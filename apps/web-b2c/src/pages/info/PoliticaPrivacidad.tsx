@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import InfoPageLayout from "@/components/layout/InfoPageLayout";
 
 const PoliticaPrivacidad = () => {
@@ -26,7 +27,10 @@ const PoliticaPrivacidad = () => {
           </p>
           <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
             <li>
-              <strong>Datos que nos das directamente:</strong> cuando hacés una reserva o comprás 
+              <strong>Consultas públicas:</strong> los datos del formulario se usan para preparar un mensaje. Al abrir WhatsApp se comparte ese texto con el proveedor y vos decidís si lo enviás al equipo.
+            </li>
+            <li>
+              <strong>En los servicios habilitados:</strong> cuando hacés una reserva o comprás
               entradas, necesitamos tu nombre, email, número de teléfono, cantidad de personas 
               y fecha del evento o reserva.
             </li>
@@ -168,6 +172,7 @@ const PoliticaPrivacidad = () => {
           </p>
         </section>
       </div>
+      <Link className="tf-btn secondary" to="/contacto">Contactar a TAIRET</Link>
     </InfoPageLayout>
   );
 };

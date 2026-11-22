@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
-import { HashRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Navigate, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -15,7 +15,6 @@ const Index = lazy(() => import("./pages/Index"));
 const LinkedPage = lazy(() => import("./components/prelaunch/LinkedPage"));
 const HalloweenArchive = lazy(() => import("./components/halloweenPost/HalloweenArchive"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const ZonaAsuncion = lazy(() => import("./pages/zona/Asuncion"));
 const ZonaSanBernardino = lazy(() => import("./pages/zona/SanBernardino"));
 const ZonaCiudadDelEste = lazy(() => import("./pages/zona/CiudadDelEste"));
 const SimpleInfoPage = lazy(() => import("./pages/SimpleInfoPage"));
@@ -69,7 +68,7 @@ const App = () => (
             {linkedPaths.map(path => <Route key={path} path={path} element={<LinkedPage path={path} />} />)}
             <Route path="/halloween" element={<HalloweenArchive />} />
             <Route path="/halloween/fiesta/:slug" element={<HalloweenArchive />} />
-            <Route path="/zona/asuncion" element={<ZonaAsuncion />} />
+            <Route path="/zona/asuncion" element={<Navigate replace to="/asuncion" />} />
             <Route path="/zona/san-bernardino" element={<ZonaSanBernardino />} />
             <Route path="/zona/ciudad-del-este" element={<ZonaCiudadDelEste />} />
             <Route path="/evento/:eventId" element={<EventProfile />} />

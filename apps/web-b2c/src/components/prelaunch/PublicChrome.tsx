@@ -94,7 +94,7 @@ export function PublicFooter(){return (<footer aria-label="Pie de página de TAI
 <Link to="/asuncion">
 {"Asunción"}
 </Link>
-<Link to="/eventos">
+<Link to="/halloween">
 {"Eventos"}
 </Link>
 <Link to="/mapa">
@@ -195,7 +195,7 @@ export function PublicDock(){return (<nav aria-label="Navegación inferior" clas
 {"Mapa"}
 </span>
 </Link>
-<Link data-nav="eventos" to="/eventos">
+<Link data-nav="halloween" to="/halloween">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Zm12 3v2m0 4v2">
 </path>
@@ -217,96 +217,54 @@ export function PublicDock(){return (<nav aria-label="Navegación inferior" clas
 </Link>
 </nav>);}
 
-export function ConsentBanner(){return (<div aria-label="Preferencias de cookies" className="r4-cookie-banner" id="r4-cookie-banner" role="region">
-<div><p>Podés permitir estadísticas y contenido externo, o seguir sin ellos. Cambiá tu elección cuando quieras.</p></div>
-<div className="r4-cookie-actions">
-<button className="tf-btn" data-r4-cookie-accept="" type="button">Aceptar</button>
-<button className="tf-btn secondary" data-r4-cookie-reject="" type="button">Rechazar</button>
-<button className="tf-btn secondary" data-r4-preferences="" type="button">Configurar</button>
-</div>
-</div>);}
+export function ConsentBanner() {
+  return <section id="r4-cookie-banner" className="r4-cookie-banner" aria-labelledby="cookie-banner-title">
+    <div className="cookie-intro">
+      <h2 id="cookie-banner-title">Tus preferencias de cookies</h2>
+      <p>Usamos almacenamiento necesario para recordar tus elecciones. Vos decidís si permitís videos, mapas externos y estadísticas de uso.</p>
+    </div>
+    <div className="r4-cookie-actions">
+      <button className="tf-btn secondary" data-r4-cookie-reject type="button">Solo necesarias</button>
+      <button className="tf-btn secondary" data-r4-cookie-accept type="button">Aceptar opcionales</button>
+      <button className="cookie-customize" data-r4-preferences type="button">Personalizar</button>
+    </div>
+  </section>;
+}
 
-export function ConsentDialog(){return (<dialog aria-describedby="r4-cookie-description" aria-labelledby="r4-cookie-title" className="r4-cookie-dialog" id="r4-cookie-dialog">
-<div className="r4-cookie-inner">
-<div className="r4-cookie-head">
-<h2 id="r4-cookie-title">
-{"Preferencias de cookies."}
-</h2>
-<button aria-label="Cerrar preferencias" className="r4-cookie-close" data-r4-cookie-close="" type="button">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="m6 6 12 12M6 18 18 6">
-</path>
-</svg>
-</button>
-</div>
-<p id="r4-cookie-description">
-{"Elegí por separado contenido externo y analítica. Rechazar estas categorías no impide navegar, preparar propuestas ni abrir WhatsApp."}
-</p>
-<div className="r4-cookie-category">
-<div>
-<strong>
-{"Necesarias"}
-</strong>
-<p>
-{"Recordar tu elección de privacidad y conservar la apariencia o los favoritos que elegís usar."}
-</p>
-</div>
-<span className="r4-fixed">
-{"Siempre activas"}
-</span>
-</div>
-<div className="r4-cookie-category">
-<div>
-<strong id="r4-external-label">
-{"Contenido externo"}
-</strong>
-<p id="r4-external-description">
-{"Videos y mapas integrados. Sus proveedores pueden recibir tu IP y otros datos técnicos. Las fuentes tipográficas se cargan por separado como recursos de presentación."}
-</p>
-</div>
-<label className="r4-cookie-switch">
-<input aria-describedby="r4-external-description" aria-labelledby="r4-external-label" id="r4-external-toggle" type="checkbox" />
-<span aria-hidden="true">
-</span>
-</label>
-</div>
-<div className="r4-cookie-category">
-<div>
-<strong id="r4-analytics-label">Analítica</strong>
-<p id="r4-analytics-description">Recordar si permitís estadísticas de uso de TAIRET.</p>
-</div>
-<label className="r4-cookie-switch">
-<input aria-describedby="r4-analytics-description" aria-labelledby="r4-analytics-label" id="r4-analytics-toggle" type="checkbox" />
-<span aria-hidden="true"></span>
-</label>
-</div>
-<div className="r4-cookie-category">
-<div><strong>Publicidad</strong><p>No se habilitan píxeles, audiencias publicitarias ni permisos de marketing desde este panel.</p></div>
-<span className="r4-fixed">Desactivada</span>
-</div>
-<div className="r4-cookie-actions">
-<button className="tf-btn secondary" data-r4-cookie-reject="" type="button">
-{"Solo necesarias"}
-</button>
-<button className="tf-btn secondary" data-r4-cookie-accept="" type="button">
-{"Aceptar opcionales"}
-</button>
-<button className="tf-btn" data-r4-cookie-save="" type="button">
-{"Guardar preferencias"}
-</button>
-</div>
-<p className="r4-cookie-last">
-{"Podés cambiar tu elección desde el pie de página. "}
-<Link to="/legal/cookies">
-{"Cookies"}
-</Link>
-{" · "}
-<Link to="/legal/politica-privacidad">
-{"Privacidad"}
-</Link>
-{"."}
-</p>
-<p aria-live="polite" className="r4-cookie-status" id="r4-cookie-status" role="status">
-</p>
-</div>
-</dialog>);}
+export function ConsentDialog() {
+  return <dialog id="r4-cookie-dialog" className="r4-cookie-dialog" aria-labelledby="r4-cookie-title" aria-describedby="r4-cookie-description">
+    <div className="r4-cookie-inner">
+      <div className="r4-cookie-head">
+        <h2 id="r4-cookie-title">Elegí tus preferencias</h2>
+        <button type="button" className="r4-cookie-close" data-r4-cookie-close aria-label="Cerrar preferencias">
+          <svg aria-hidden="true" className="icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <p id="r4-cookie-description">Podés sumar tu local y preparar tu consulta con solo las necesarias.</p>
+      <div className="r4-cookie-category">
+        <div><strong>Necesarias</strong><p>Guardan tu elección y la apariencia que elegís para el sitio.</p></div>
+        <span className="r4-fixed">Siempre activas</span>
+      </div>
+      <div className="r4-cookie-category">
+        <div><strong id="r4-external-label">Videos y mapas externos</strong>
+          <p id="r4-external-description">Al cargarlos, sus proveedores pueden recibir tu dirección IP.</p></div>
+        <label className="r4-cookie-switch">
+          <input type="checkbox" id="r4-external-toggle" aria-labelledby="r4-external-label" aria-describedby="r4-external-description" />
+          <span aria-hidden="true" />
+        </label>
+      </div>
+      <div className="r4-cookie-category">
+        <div><strong id="r4-analytics-label">Estadísticas de uso</strong>
+          <p id="r4-analytics-description">Recordamos si permitís la analítica opcional de TAIRET.</p></div>
+        <label className="r4-cookie-switch">
+          <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
+          <span aria-hidden="true" />
+        </label>
+      </div>
+      <div className="r4-cookie-actions">
+        <button type="button" className="tf-btn" data-r4-cookie-save>Guardar mi elección</button>
+      </div>
+      <p className="r4-cookie-last">Podés cambiar tu elección desde Información. <Link to="/legal/cookies">Política de cookies</Link></p>
+    </div>
+  </dialog>;
+}

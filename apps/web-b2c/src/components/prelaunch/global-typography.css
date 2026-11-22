@@ -4,5 +4,8 @@
 .prelaunch{font-family:var(--tairet-font-family)}
 
 /* Public interface families; preserve the existing wordmark and graphical assets. */
-.prelaunch{--display:var(--tairet-font-family);--hw-display:var(--tairet-font-family);--tairet-brand-family:"Barlow Condensed","DisplayFallback","Arial Narrow",sans-serif}
+.prelaunch{--display:var(--tairet-brand-family);--hw-display:var(--tairet-font-family);--tairet-brand-family:"Barlow Condensed","DisplayFallback","Arial Narrow",sans-serif}
 .prelaunch .header .brand,.prelaunch #tairet-footer .tf-brand{font-family:var(--tairet-brand-family)!important}
+
+.prelaunch[data-route="home"] .cinema-copy h1 :is(.tmh-top, .tmh-bottom) { font-family: Georgia, "Times New Roman", serif; }
+.prelaunch .pl-asuncion .tu-document { --display: var(--tairet-brand-family); }

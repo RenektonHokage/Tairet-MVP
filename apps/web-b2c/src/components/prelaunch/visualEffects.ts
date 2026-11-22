@@ -1,12 +1,87 @@
-export function setupVisualEffects(root:HTMLElement,page:string){
- const motion=matchMedia("(prefers-reduced-motion: reduce)");
- const nodes=[...root.querySelectorAll<HTMLElement>(".tf-reveal")];
- const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.14});
- const reveal=()=>{if(motion.matches)nodes.forEach(n=>n.classList.add("is-visible"));else nodes.filter(n=>!n.classList.contains("is-visible")).forEach(n=>observer.observe(n));};
- reveal();motion.addEventListener("change",reveal);
- const focus=(e:FocusEvent)=>(e.target as Element).closest(".tf-reveal")?.classList.add("is-visible");root.addEventListener("focusin",focus);
- const images=[...root.querySelectorAll<HTMLImageElement>("[data-scene-img]")];let scene=0;
- const timer=page==="home"&&images.length>1?window.setInterval(()=>{if(!document.hidden&&!motion.matches){scene=(scene+1)%images.length;images.forEach((im,i)=>im.classList.toggle("active",i===scene));}},7000):null;
- return()=>{if(timer!==null)clearInterval(timer);observer.disconnect();motion.removeEventListener("change",reveal);root.removeEventListener("focusin",focus);};
+function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
+  const hero = root.querySelector<HTMLElement>(".cinema-scenes");
+  if (!hero) return () => {};
+  const images = [...hero.querySelectorAll<HTMLImageElement>("[data-scene-img]")];
+  if (images.length < 2) return () => {};
+
+  let visible = false;
+  let active = 0;
+  let candidate = 1;
+  let generation = 0;
+  let timer: number | undefined;
+
+  function stop() {
+    generation++;
+    window.clearTimeout(timer);
+  }
+  function schedule() {
+    stop();
+    if (!visible || document.hidden || motion.matches) return;
+    const run = generation;
+    const transitionAt = performance.now() + 7000;
+    timer = window.setTimeout(async () => {
+      const index = candidate;
+      candidate = (candidate + 1) % images.length;
+      const next = images[index];
+      if (!next.hasAttribute("src") && next.dataset.src) next.src = next.dataset.src;
+      try {
+        await next.decode();
+      } catch {
+        if (run === generation) schedule();
+        return;
+      }
+      if (run !== generation) return;
+      timer = window.setTimeout(() => {
+        images[active].classList.remove("active");
+        next.classList.add("active");
+        active = index;
+        schedule();
+      }, Math.max(0, transitionAt - performance.now()));
+    }, 5000);
+  }
+  function sync() {
+    candidate = (active + 1) % images.length;
+    schedule();
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  });
+  observer.observe(hero);
+  motion.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  return () => {
+    stop();
+    observer.disconnect();
+    motion.removeEventListener("change", sync);
+    document.removeEventListener("visibilitychange", sync);
+  };
 }
 
+export function setupVisualEffects(root: HTMLElement, page: string) {
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const nodes = [...root.querySelectorAll<HTMLElement>(".tf-reveal")];
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    }
+  }), { threshold: .14 });
+  const reveal = () => {
+    for (const node of nodes) {
+      if (motion.matches) node.classList.add("is-visible");
+      else if (!node.classList.contains("is-visible")) observer.observe(node);
+    }
+  };
+  const focus = (e: FocusEvent) => (e.target as Element).closest(".tf-reveal")?.classList.add("is-visible");
+  reveal();
+  motion.addEventListener("change", reveal);
+  root.addEventListener("focusin", focus);
+  const stopScenes = page === "home" ? rotateHomeScenes(root, motion) : undefined;
+  return () => {
+    stopScenes?.();
+    observer.disconnect();
+    motion.removeEventListener("change", reveal);
+    root.removeEventListener("focusin", focus);
+  };
+}

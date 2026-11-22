@@ -1,26 +1,37 @@
-import scene2 from "../../assets/prelaunch/approved-0050982ea6317b.webp";
-import scene1 from "../../assets/prelaunch/approved-a2ede2865582b0.webp";
-import type { CSSProperties } from "react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowRight, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import asset0 from "../../assets/prelaunch/approved-f6b08509f48db8.webp";
-import asset1 from "../../assets/prelaunch/approved-0050982ea6317b.webp";
-import asset2 from "../../assets/prelaunch/approved-e477bda28dd75c.webp";
-import asset3 from "../../assets/prelaunch/approved-e5b841b9b6f0e2.webp";
-import asset4 from "../../assets/prelaunch/approved-87d272ff09db9d.webp";
+import clubScene from "../../assets/prelaunch/scene-discoteca.webp";
+import barScene from "../../assets/prelaunch/scene-bar.webp";
+import eventScene from "../../assets/prelaunch/scene-evento.webp";
+import cityPhoto from "../../assets/prelaunch/asuncion-portada.webp";
+import bars from "../../assets/prelaunch/bares.webp";
+import clubs from "../../assets/prelaunch/discotecas.webp";
+import events from "../../assets/prelaunch/eventos.webp";
 
-export function HomeView(){return (<div data-page="home">
+const categories = [
+  { name: "Bares", image: bars, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza.", title: "Tu próximo bar está por aparecer.", description: "Estamos preparando esta sección para que pronto encuentres dónde tomar algo en Asunción." },
+  { name: "Discotecas", image: clubs, alt: "Pista de discoteca con DJ", caption: "Música, entradas, mesas.", title: "El próximo boliche está en camino.", description: "Pronto vas a poder descubrir opciones para salir y elegir tu próximo plan." },
+  { name: "Eventos", image: events, alt: "Escenario iluminado al aire libre", caption: "Fechas, tickets y planes especiales.", title: "Los próximos planes se vienen.", description: "Estamos preparando un lugar para que encuentres las próximas fechas en Asunción." },
+];
+
+export function HomeView() {
+  const [selected, setSelected] = useState(categories[0]);
+  const notice = useRef<HTMLDialogElement>(null);
+  const doors = useRef<HTMLElement>(null);
+  return (<div data-page="home">
 <section className="cinema-hero">
-<div className="cinema-scenes">
-<img alt="Ambiente de bar" className="active" data-photo="a05" data-scene-img="0" src={asset0} />
-<img alt="Terraza nocturna" data-scene-img="2" src={scene2} />
-<img alt="Pista nocturna" data-scene-img="1" src={scene1} />
+<div className="cinema-scenes" aria-hidden="true">
+<img alt="Discoteca con DJ y público" className="active" data-photo="a05" data-scene-img="0" src={clubScene} />
+<img alt="Bar elegante" data-scene-img="1" data-src={barScene} />
+<img alt="Evento con música en vivo" data-scene-img="2" data-src={eventScene} />
 </div>
 <div className="cinema-copy">
 <h1>
 {"¿Dónde salimos hoy?"}
 </h1>
-<h1 className="tmh-mobile-only" style={{"display":"none"} as CSSProperties}>
-<span aria-hidden="true" className="tmh-kicker" style={{"display":"none"} as CSSProperties}>
+<h1 className="tmh-mobile-only" style={{"display":"none"}}>
+<span aria-hidden="true" className="tmh-kicker" style={{"display":"none"}}>
 {"TU NOCHE EMPIEZA ACA"}
 </span>
 <span className="tmh-top">
@@ -75,7 +86,7 @@ export function HomeView(){return (<div data-page="home">
 </rect>
 </svg>
 <span>
-{"Reservas de mesas"}
+{"Mesas"}
 </span>
 </div>
 <div className="capability">
@@ -90,7 +101,7 @@ export function HomeView(){return (<div data-page="home">
 </path>
 </svg>
 <span>
-{"Entradas y Free Pass"}
+{"Entradas"}
 </span>
 </div>
 <div className="capability">
@@ -107,7 +118,7 @@ export function HomeView(){return (<div data-page="home">
 <section className="gateway cinema-gateway">
 <div className="shell gateway-in">
 <figure className="photo">
-<img alt="Ambiente nocturno de referencia" className="" data-photo="a01" src={asset1} />
+<img alt="Asunción de noche" className="" data-photo="a01" loading="lazy" src={cityPhoto} />
 </figure>
 <div className="gateway-copy">
 <span className="small-label">
@@ -116,9 +127,10 @@ export function HomeView(){return (<div data-page="home">
 <h2>
 {"Asunción no duerme"}
 </h2>
-<p>
+<p className="gateway-description-full">
 {"Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche."}
 </p>
+<p className="gateway-description-compact">Conocé lo que se viene para tu próxima noche.</p>
 <div className="actions">
 <Link className="button" to="/asuncion">
 {"Explorá Asunción"}
@@ -133,6 +145,15 @@ export function HomeView(){return (<div data-page="home">
 </section>
 <section className="cinema-flow">
 <div className="shell">
+<div className="flow-mobile-editorial">
+  <div className="flow-mobile-topline"><span>De la duda al plan</span></div>
+  <h2>Menos vueltas.<br /><span>Más noche.</span></h2>
+  <p>Conocé las propuestas de TAIRET y preparate para encontrar tu próximo plan.</p>
+  <button className="flow-mobile-link" type="button" onClick={() => {
+    doors.current?.focus({ preventScroll: true });
+    doors.current?.scrollIntoView({ behavior: "instant" });
+  }}>Encontrá tu próximo plan <ArrowDown className="icon" aria-hidden="true" /></button>
+</div>
 <h2 className="flow-title">
 {"De la idea a la salida."}
 </h2>
@@ -164,7 +185,7 @@ export function HomeView(){return (<div data-page="home">
 </div>
 </div>
 </section>
-<section className="extra-section night-doors-section">
+<section ref={doors} id="que-te-pinta-esta-noche" aria-label="¿Qué te pinta esta noche?" tabIndex={-1} className="extra-section night-doors-section">
 <div className="shell">
 <div className="extra-head">
 <div>
@@ -176,40 +197,29 @@ export function HomeView(){return (<div data-page="home">
 </div>
 </div>
 <div className="night-doors">
-<Link className="night-door" to="/bares">
-<img alt="Bar nocturno elegante con barra iluminada, tragos y gente socializando" data-photo="custom-bares" src={asset2} />
-<div>
-<strong>
-{"Bares"}
-</strong>
-<span>
-{"Tomar algo, comer, terraza."}
-</span>
+{categories.map(category => (
+  <button className="night-door" type="button" data-coming-soon={category.name.toLowerCase()} key={category.name}
+    onClick={() => { setSelected(category); notice.current?.showModal(); }}>
+    <img src={category.image} alt={category.alt} loading="lazy" />
+    <div><strong>{category.name}</strong><span>{category.caption}</span></div>
+  </button>
+))}
 </div>
-</Link>
-<Link className="night-door" to="/discotecas">
-<img alt="Discoteca nocturna con pista llena, DJ y luces vibrantes" data-photo="custom-discotecas" src={asset3} />
-<div>
-<strong>
-{"Discotecas"}
-</strong>
-<span>
-{"Música, entradas, mesas."}
-</span>
-</div>
-</Link>
-<Link className="night-door" to="/eventos">
-<img alt="Evento nocturno al aire libre con escenario iluminado, público elegante y ambiente premium" data-photo="custom-eventos" src={asset4} />
-<div>
-<strong>
-{"Eventos"}
-</strong>
-<span>
-{"Fechas, tickets y planes especiales."}
-</span>
-</div>
-</Link>
-</div>
+<dialog ref={notice} className="night-soon-dialog" aria-labelledby="night-soon-title" onClick={e => {
+  if (e.target === e.currentTarget) notice.current?.close();
+}}>
+  <div className="night-soon-photo">
+    <img src={selected.image} loading="lazy" alt="" />
+    <span className="night-soon-caption">TAIRET / ASUNCIÓN</span>
+    <strong className="night-soon-category">{selected.name.toUpperCase()}</strong>
+    <button className="night-soon-close" aria-label="Cerrar aviso" onClick={() => notice.current?.close()}><X /></button>
+  </div>
+  <div className="night-soon-copy">
+    <span className="night-soon-kicker">Próximamente en TAIRET</span>
+    <h2 id="night-soon-title">{selected.title}</h2><p>{selected.description}</p>
+    <div className="night-soon-bottom"><button className="button" onClick={() => notice.current?.close()}>Volver a TAIRET <ArrowRight size={16} /></button></div>
+  </div>
+</dialog>
 </div>
 </section>
 <section className="join-band">

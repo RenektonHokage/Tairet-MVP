@@ -1,5 +1,3 @@
-import { Link } from "react-router-dom";
-
 export function CityView(){return (<div className="tu-document" data-theme="dark">
 <div className="tu-body" data-study-theme="dark">
 <div>
@@ -17,15 +15,15 @@ export function CityView(){return (<div className="tu-document" data-theme="dark
 {"Elegí dónde empieza tu noche."}
 </p>
 <div aria-label="Categorías en Asunción" className="hero-kinds">
-<Link to="/bares"><span>{"Bares"}</span></Link>
+<span>{"Bares"}</span>
 <b aria-hidden="true">
 {"/"}
 </b>
-<Link to="/discotecas"><span>{"Discotecas"}</span></Link>
+<span>{"Discotecas"}</span>
 <b aria-hidden="true">
 {"/"}
 </b>
-<Link to="/eventos"><span>{"Eventos"}</span></Link>
+<span>{"Eventos"}</span>
 </div>
 </div>
 </div>
@@ -40,15 +38,15 @@ export function CityView(){return (<div className="tu-document" data-theme="dark
 {"dónde salir."}
 </h2>
 <p>
-{"Explorá los mejores bares, boliches y eventos de Asunción. Filtrá por zona, ambiente o música y viví una noche inolvidable."}
+{"Estamos reuniendo bares, discotecas y eventos de Asunción. Seguí las novedades mientras preparamos el catálogo."}
 </p>
-<Link className="path-cta" to="/zona/asuncion">
-{"Explorá los locales "}
+<a className="path-cta" href="https://www.instagram.com/tairetpy/" target="_blank" rel="noopener noreferrer">
+{"Seguinos en Instagram "}
 <svg aria-hidden="true" viewBox="0 0 24 24">
 <path d="M5 12h14m-5-5 5 5-5 5">
 </path>
 </svg>
-</Link>
+</a>
 <div aria-hidden="true" className="path-decor">
 {"La noche"}
 <br />
@@ -126,6 +124,11 @@ export function CityView(){return (<div className="tu-document" data-theme="dark
 </span>
 </div>
 </aside>
+</section>
+<section className="prelaunch-note" aria-labelledby="prelaunch-title">
+  <span className="prelaunch-note-kicker">TAIRET · PRELANZAMIENTO</span>
+  <h2 className="prelaunch-note-heading" id="prelaunch-title">La noche está por comenzar.</h2>
+  <p className="prelaunch-note-copy">TAIRET está en prelanzamiento. Estamos preparando el catálogo público de locales, reservas y entradas.</p>
 </section>
 </div>
 </div>

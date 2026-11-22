@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import InfoPageLayout from "@/components/layout/InfoPageLayout";
 
 const TerminosCondiciones = () => {
@@ -24,8 +25,7 @@ const TerminosCondiciones = () => {
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-3">
             Tairet es una plataforma digital que conecta a usuarios con bares, boliches y 
-            organizadores de eventos nocturnos en Paraguay. A través de Tairet podés explorar 
-            locales, ver información sobre eventos, hacer reservas y comprar entradas.
+            organizadores de eventos nocturnos en Paraguay. Durante el prelanzamiento podés consultar la guía histórica y contactar al equipo. Las condiciones de reservas y compras aplican cuando el servicio correspondiente esté habilitado.
           </p>
           <p className="text-muted-foreground leading-relaxed">
             <strong>Importante:</strong> Tairet no es el organizador de los eventos ni el dueño 
@@ -81,15 +81,14 @@ const TerminosCondiciones = () => {
             4. Compra de entradas
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-3">
-            La compra de entradas próximamente se realizará a través de una pasarela de pago externa segura. 
+            Si comprás en una ticketera externa, consultá las condiciones de esa fecha en el canal de venta.
             Tairet no almacena datos completos de tu tarjeta de crédito o débito.
           </p>
           <p className="text-muted-foreground leading-relaxed mb-3">
-            Las condiciones de cancelación dependen exclusivamente del local. 
-            Una vez confirmada la compra, no se permiten cambios ni reembolsos.
+            Consultá las condiciones de cambio, cancelación y devolución que correspondan a tu compra.
           </p>
           <p className="text-muted-foreground leading-relaxed">
-            Una vez confirmada la compra, recibirás tu entrada por correo electrónico.
+            Conservá el comprobante y consultá el estado de entrega por el canal donde realizaste la compra.
           </p>
         </section>
 
@@ -155,6 +154,7 @@ const TerminosCondiciones = () => {
           </p>
         </section>
       </div>
+      <Link className="tf-btn secondary" to="/contacto">Contactar a TAIRET</Link>
     </InfoPageLayout>
   );
 };

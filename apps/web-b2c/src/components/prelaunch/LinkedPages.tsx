@@ -1,8 +1,11 @@
+import { publicContact } from "./publicContact";
+import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
+import { ContactInquiry } from "./PublicInquiry";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import asset2 from "../../assets/prelaunch/approved-e477bda28dd75c.webp";
-import asset3 from "../../assets/prelaunch/approved-e5b841b9b6f0e2.webp";
-import asset4 from "../../assets/prelaunch/approved-87d272ff09db9d.webp";
+import asset2 from "../../assets/prelaunch/bares.webp";
+import asset3 from "../../assets/prelaunch/discotecas.webp";
+import asset4 from "../../assets/prelaunch/eventos.webp";
 
 export function MapPage(){return (<section aria-labelledby="tu-map-title" className="tf-page r4" data-page="mapa">
 <div className="tf-wrap">
@@ -39,80 +42,35 @@ export function ContactPage(){return (<section aria-labelledby="tf-contact-title
 </svg>
 {"Volver"}
 </button>
-<header className="r4-heading tf-reveal">
-<h1 id="tf-contact-title" tabIndex={-1}>
-{"Contanos qué necesitás."}
-</h1>
-<p>
-{"Una consulta sobre el hub, tu local o tus datos. Elegí el motivo y el canal que te resulte más cómodo."}
-</p>
+<header className="r4-heading contact-heading">
+  <h1 id="tf-contact-title" tabIndex={-1}>Contanos qué necesitás.</h1>
+  <p>Escribinos directamente por WhatsApp o por correo.</p>
 </header>
-<div className="r4-contact-layout">
-<div className="r4-contact-reasons">
-<section className="tf-reveal">
-<span>
-{"01"}
-</span>
-<h2>
-{"Sobre una publicación"}
-</h2>
-<p>
-{"Incluí el nombre del evento y el enlace. Indicá qué dato falta o debe corregirse."}
-</p>
-</section>
-<section className="tf-reveal">
-<span>
-{"02"}
-</span>
-<h2>
-{"Para locales y organizadores"}
-</h2>
-<p>
-{"Contanos qué propuesta gestionás. La solicitud de incorporación permite preparar la información básica."}
-</p>
-</section>
-<section className="tf-reveal">
-<span>
-{"03"}
-</span>
-<h2>
-{"Privacidad y autorizaciones"}
-</h2>
-<p>
-{"Podés solicitar acceso, corrección, eliminación o baja de comunicaciones, o informar un uso no autorizado de contenido."}
-</p>
-</section>
+<div className="contact-channels" aria-label="Canales de contacto" role="group">
+  <a data-contact-channel="whatsapp" href={"https://wa.me/" + normalizeWhatsAppNumber(publicContact.phone)} target="_blank" rel="noopener noreferrer">
+    <strong>WhatsApp</strong><span>{publicContact.phone}</span>
+  </a>
+  <a data-contact-channel="email" href={"mailto:" + publicContact.email}>
+    <strong>Correo electrónico</strong><span>{publicContact.email}</span>
+  </a>
 </div>
-<aside className="r4-contact-direct tf-reveal">
-<h2>
-{"Hablemos."}
-</h2>
-<a data-contact-channel="whatsapp" href="https://wa.me/595972827780" rel="noopener noreferrer" target="_blank">
-{"WhatsApp "}
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M5 12h14m-5-5 5 5-5 5">
-</path>
-</svg>
-</a>
-<a data-contact-channel="email" href="mailto:tairet.contacto@gmail.com">
-{"TAIRET.contacto@gmail.com "}
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M5 12h14m-5-5 5 5-5 5">
-</path>
-</svg>
-</a>
-<p>
-{"Escribí solo la información necesaria. No envíes contraseñas, datos de tarjetas ni documentos de identidad para una consulta general."}
-</p>
-<Link className="tf-btn secondary" to="/para-locales/solicitud">
-{"Sumar mi local"}
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M5 12h14m-5-5 5 5-5 5">
-</path>
-</svg>
-</Link>
-</aside>
+<div className="contact-shortcuts">
+  <button type="button" className="tf-btn secondary" onClick={() => {
+    const input = document.querySelector<HTMLElement>("#contact-name");
+    const target = input?.offsetParent ? input : document.querySelector<HTMLElement>(".inquiry-review h2");
+    target?.focus();
+  }}>Preparar una consulta</button>
+  <Link className="tf-btn secondary" to="/para-locales/solicitud">Sumar mi local</Link>
 </div>
+<ContactInquiry />
+<details className="r4-disclosure">
+  <summary>Qué incluir en tu consulta</summary>
+  <div>
+    <p>Para corregir una publicación, incluí el nombre del evento, el enlace y el dato que debería cambiar.</p>
+    <p>También podés pedir acceso, corrección o eliminación de tus datos, solicitar la baja de comunicaciones o informar un uso no autorizado de contenido.</p>
+    <p>Compartí solo lo necesario. Evitá enviar contraseñas, datos de tarjetas o documentos de identidad en una consulta general.</p>
+  </div>
+</details>
 <section className="r4-prose-band tf-reveal">
 <h2>
 {"Sobre una compra externa."}
@@ -146,7 +104,7 @@ export function BarOwnerPage(){return (<section aria-labelledby="tf-venue-bar-ti
 {"Orden para tus reservas."}
 </h1>
 <p>
-{"Un perfil con la información del local, reservas por fecha y métricas para entender el interés de tus clientes."}
+{"Estamos incorporando bares. Conocé la propuesta de perfiles, reservas por fecha y métricas para tu local."}
 </p>
 <Link className="tf-btn" to="/para-locales/solicitud?tipo=bar">
 {"Consultar por mi bar"}
@@ -261,7 +219,7 @@ export function ClubOwnerPage(){return (<section aria-labelledby="tf-venue-club-
 {"Cada fecha, en orden."}
 </h1>
 <p>
-{"Entradas, mesas, métricas y un perfil que reúna la información que el público busca antes de salir."}
+{"Conocé la propuesta para discotecas. La activación de entradas, mesas y métricas se coordina con cada local."}
 </p>
 <Link className="tf-btn" to="/para-locales/solicitud?tipo=discoteca">
 {"Consultar por mi discoteca"}
@@ -376,9 +334,9 @@ export function OrganizerPage(){return (<section aria-labelledby="tf-organizers-
 {"con toda la información."}
 </h1>
 <p>
-{"Una página propia para reunir fecha, lugar, entradas y contacto. El público encuentra los detalles sin tener que reconstruirlos entre publicaciones."}
+{"Estamos preparando una página por evento para reunir fecha, lugar, entradas y contacto. El público encuentra los detalles sin tener que reconstruirlos entre publicaciones."}
 </p>
-<Link className="tf-btn" to="/contacto">
+<Link className="tf-btn" to="/para-locales/solicitud?tipo=evento">
 {"Consultar por mi evento"}
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M5 12h14m-5-5 5 5-5 5">

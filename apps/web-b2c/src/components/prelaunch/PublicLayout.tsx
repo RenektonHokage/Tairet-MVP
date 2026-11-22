@@ -10,6 +10,7 @@ import "./global-typography.css";
 
 export function PublicLayout({ page, title, children }: { page: string; title: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
+  const searchNotice = useRef<HTMLDialogElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const { consent, persisted } = useConsentState();
@@ -48,7 +49,7 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
         ? (compactSearch.matches ? "Buscar fiesta…" : "Buscar fiesta, música o zona…")
         : (compactSearch.matches ? "Buscar…" : "Buscar por zona, local o música…");
     };
-    const currentNav = isGuide ? undefined : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
+    const currentNav = isGuide ? "halloween" : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
     for (const link of el.querySelectorAll<HTMLElement>("[data-nav]")) {
       if (link.dataset.nav === currentNav) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -96,10 +97,6 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
     const analytics = dialog.querySelector<HTMLInputElement>("#r4-analytics-toggle");
     if (external) external.checked = consent?.external === true;
     if (analytics) analytics.checked = consent?.analytics === true;
-    const status = dialog.querySelector("#r4-cookie-status");
-    if (status) status.textContent = consent
-      ? `Contenido externo: ${consent.external ? "permitido" : "bloqueado"}. Analítica: ${consent.analytics ? "permitida" : "bloqueada"}.`
-      : "Todavía no elegiste una preferencia.";
     priorOverflow.current = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     dialog.showModal();
@@ -142,7 +139,12 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
     if (!(form instanceof HTMLFormElement) || !form.matches(".catalog-search")) return;
     event.preventDefault();
     const q = String(new FormData(form).get("q") ?? "").trim();
-    navigate({ pathname: isGuide ? "/halloween" : "/explorar", search: q ? new URLSearchParams({ q }).toString() : "" });
+    if (isGuide) {
+      const params = new URLSearchParams(location.search);
+      if (q) params.set("q", q);
+      else params.delete("q");
+      navigate({ pathname: "/halloween", search: params.toString() });
+    } else if (q) searchNotice.current?.showModal();
   }
 
   return <MediaPreferences.Provider value={{ external: consent?.external === true, openPreferences }}>
@@ -152,6 +154,15 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
       <PublicHeader />
       <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main>
       <PublicFooter /><PublicDock />
+      <dialog ref={searchNotice} className="night-soon-dialog" aria-labelledby="search-notice-title">
+        <div className="dialog-in">
+          <div className="dialog-top"><h2 id="search-notice-title">Próximamente en TAIRET</h2>
+            <button className="icon-btn" aria-label="Cerrar aviso" onClick={() => searchNotice.current?.close()}>×</button>
+          </div>
+          <p>Estamos reuniendo los primeros locales y fiestas de Asunción. Mientras tanto, podés consultar la guía histórica de Halloween 2026.</p>
+          <div className="actions"><button className="button" onClick={() => { searchNotice.current?.close(); navigate("/halloween"); }}>Ver Halloween</button></div>
+        </div>
+      </dialog>
       {!consent && <ConsentBanner />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}

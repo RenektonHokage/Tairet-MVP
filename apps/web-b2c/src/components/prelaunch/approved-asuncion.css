@@ -28,7 +28,7 @@
   }
   .prelaunch .pl-asuncion .brand {display:inline-flex;align-items:center;gap:10px;justify-self:start;white-space:nowrap;border:0;padding:0;background:transparent;color:var(--ink);font-size:23px;font-weight:800;letter-spacing:-.045em}
   .prelaunch .pl-asuncion .hero {height:clamp(410px,30.2vw,480px);position:relative;isolation:isolate;overflow:hidden;background:#0b0c0f;color:#fff}
-  .prelaunch .pl-asuncion .hero-photo{position:absolute;z-index:-3;inset:0;background-image:url("../../assets/prelaunch/approved-ae707404a9f88f.webp");background-size:cover;background-position:center 54%;transform:scale(1.003)}
+  .prelaunch .pl-asuncion .hero-photo{position:absolute;z-index:-3;inset:0;background-image:url("../../assets/prelaunch/asuncion-noche.webp");background-size:cover;background-position:center 54%;transform:scale(1.003)}
   .prelaunch .pl-asuncion .hero::before {content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,rgba(5,7,9,.99) 0%,rgba(5,7,9,.94) 15%,rgba(5,7,9,.72) 34%,rgba(5,7,9,.09) 69%,rgba(5,7,9,.04) 100%)}
   .prelaunch .pl-asuncion .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(3,4,6,.26) 0%,transparent 34%,rgba(0,0,0,.11) 100%)}
   .prelaunch .pl-asuncion .hero-inner{width:min(1470px,calc(100% - 84px));height:100%;margin-inline:auto;display:flex;align-items:center}
@@ -220,3 +220,14 @@
 .prelaunch .pl-asuncion .tu-body dialog{z-index:1200}
 .prelaunch .pl-asuncion .tu-body .tu-video-control{position:absolute;z-index:12;right:20px;bottom:24px;display:grid;place-items:center;width:38px;height:38px;border:1px solid #fff6;border-radius:50%;background:#1118;color:#fff;cursor:pointer}
 .prelaunch .pl-asuncion .tu-video-control svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7}
+
+
+/* Correct integrated postlaunch Asunción photo. Keep current prelaunch page structure. */
+.prelaunch .pl-asuncion .hero-photo{background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;transform:none!important;-webkit-mask-image:none!important;mask-image:none!important}
+@media(max-width:760px){.prelaunch .pl-asuncion .hero-photo{background-position:65% center!important}}
+/* Editorial prelaunch disclosure: inside the Asunción Shadow DOM. */
+.prelaunch .pl-asuncion .prelaunch-note{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:9px!important;text-align:center!important;margin:0!important;padding:35px 22px 40px!important;background:linear-gradient(180deg,#11151a 0%,#080a0d 100%)!important;border-top:1px solid #30343b!important;border-bottom:1px solid #30343b!important;max-width:none!important}
+.prelaunch .pl-asuncion .prelaunch-note-kicker{font:600 10px/1.4 var(--ui)!important;letter-spacing:.22em!important;color:#c7cbd1!important;text-transform:uppercase!important}
+.prelaunch .pl-asuncion .prelaunch-note-heading{font:700 clamp(34px,4vw,54px)/.96 var(--display)!important;letter-spacing:-.027em!important;color:#f7f7f8!important;margin:4px 0 2px!important;text-wrap:balance!important}
+.prelaunch .pl-asuncion .prelaunch-note-copy{font:400 clamp(13px,1.18vw,16px)/1.7 var(--ui)!important;color:#bfc3ca!important;max-width:60ch!important;margin:0!important;letter-spacing:0!important}
+@media(max-width:760px){.prelaunch .pl-asuncion .prelaunch-note{padding:32px 24px 38px!important;gap:9px!important}.prelaunch .pl-asuncion .prelaunch-note-heading{font-size:39px!important;max-width:13ch!important}.prelaunch .pl-asuncion .prelaunch-note-copy{font-size:13px!important;line-height:1.65!important}}
