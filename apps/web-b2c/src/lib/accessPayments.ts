@@ -1,5 +1,17 @@
 import { getApiBase } from "@/lib/api";
 
+// The public API continues to serve the other verticals and order status during cutover.
+export function accessCheckoutOrigin(configured: string | undefined, defaultOrigin: string): string {
+  if (configured === undefined) return defaultOrigin;
+  let value: URL;
+  try { value = new URL(configured); } catch { throw new Error("Invalid Access checkout origin"); }
+  if (value.protocol !== "https:" || value.username || value.password || value.search || value.hash
+      || value.pathname !== "/" || (configured !== value.origin && configured !== value.origin + "/")) {
+    throw new Error("Invalid Access checkout origin");
+  }
+  return value.origin;
+}
+
 export type AccessBancardSingleBuyErrorCode =
   | "invalid_request"
   | "quantity_limit_exceeded"
@@ -138,7 +150,8 @@ export function getAccessBancardSingleBuyErrorMessage(
 export async function createAccessBancardSingleBuy(
   input: AccessBancardSingleBuyRequest
 ): Promise<AccessBancardSingleBuySuccess> {
-  const response = await fetch(`${getApiBase()}/payments/access/bancard/single-buy`, {
+  const origin = accessCheckoutOrigin(import.meta.env?.VITE_ACCESS_CHECKOUT_API_ORIGIN, getApiBase());
+  const response = await fetch(`${origin}/payments/access/bancard/single-buy`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

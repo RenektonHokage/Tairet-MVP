@@ -1,0 +1,21 @@
+WITH rel(name) AS (VALUES
+ ('access_ticket_types'),('platform_admin_users'),('access_orders'),('access_order_items'),('access_entries'),
+ ('access_stock_limits'),('access_stock_reservations'),('payment_attempts'),('access_checkout_idempotency_keys')),
+r AS (SELECT c.* FROM pg_catalog.pg_class c JOIN rel ON rel.name=c.relname WHERE c.relnamespace='public'::regnamespace),
+facts AS (
+ SELECT r.relname t,'relation' k,r.relname::text id,jsonb_build_array(r.relkind,r.relpersistence,r.relrowsecurity,r.relforcerowsecurity,pg_get_userbyid(r.relowner)) val FROM r
+ UNION ALL SELECT r.relname,'column',a.attname::text,jsonb_build_array(a.attnum,format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid),co.collname) FROM r JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum>0 AND NOT a.attisdropped LEFT JOIN pg_attrdef d ON d.adrelid=r.oid AND d.adnum=a.attnum LEFT JOIN pg_collation co ON co.oid=a.attcollation
+ UNION ALL SELECT r.relname,'constraint',k.conname::text,jsonb_build_array(k.contype,pg_get_constraintdef(k.oid,true),k.convalidated,k.condeferrable,k.condeferred) FROM r JOIN pg_constraint k ON k.conrelid=r.oid
+ UNION ALL SELECT r.relname,'index',ic.relname::text,jsonb_build_array(pg_get_indexdef(ic.oid),ix.indisvalid,ix.indisready) FROM r JOIN pg_index ix ON ix.indrelid=r.oid JOIN pg_class ic ON ic.oid=ix.indexrelid
+ UNION ALL SELECT r.relname,'trigger',t.tgname::text,jsonb_build_array(pg_get_triggerdef(t.oid,true),t.tgenabled) FROM r JOIN pg_trigger t ON t.tgrelid=r.oid AND NOT t.tgisinternal
+ UNION ALL SELECT r.relname,'acl',concat_ws('/',pg_get_userbyid(x.grantor),CASE WHEN x.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END,x.privilege_type),to_jsonb(x.is_grantable) FROM r CROSS JOIN LATERAL aclexplode(coalesce(r.relacl,acldefault('r',r.relowner))) x
+ UNION ALL SELECT r.relname,'column_acl',concat_ws('/',a.attname,pg_get_userbyid(x.grantor),CASE WHEN x.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(x.grantee) END,x.privilege_type),to_jsonb(x.is_grantable) FROM r JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum>0 AND NOT a.attisdropped CROSS JOIN LATERAL aclexplode(a.attacl) x
+ UNION ALL SELECT r.relname,'policy',k.polname::text,jsonb_build_array(k.polcmd,k.polpermissive,pg_get_expr(k.polqual,k.polrelid),pg_get_expr(k.polwithcheck,k.polrelid),(SELECT jsonb_agg(CASE WHEN roleid=0 THEN 'PUBLIC' ELSE pg_get_userbyid(roleid) END ORDER BY CASE WHEN roleid=0 THEN 'PUBLIC' ELSE pg_get_userbyid(roleid) END COLLATE "C") FROM unnest(k.polroles) roleid)) FROM r JOIN pg_policy k ON k.polrelid=r.oid
+ UNION ALL SELECT r.relname,'external_fk',child.relname||'/'||k.conname,jsonb_build_array(n.nspname,pg_get_constraintdef(k.oid,true),k.convalidated) FROM r JOIN pg_constraint k ON k.confrelid=r.oid AND k.contype='f' JOIN pg_class child ON child.oid=k.conrelid JOIN pg_namespace n ON n.oid=child.relnamespace
+), grouped AS (SELECT t,k,count(*) cnt,encode(sha256(convert_to(jsonb_agg(jsonb_build_array(id,val) ORDER BY id COLLATE "C")::text,'UTF8')),'hex') h FROM facts GROUP BY 1,2),
+routines AS (SELECT p.oid::regprocedure::text sig,pg_get_userbyid(p.proowner) owner,p.prosecdef,p.provolatile,p.proconfig,encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex') definition_sha256 FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname=ANY(ARRAY['create_access_paid_checkout','next_bancard_shop_process_id','confirm_bancard_access_payment','issue_access_entries_for_paid_order'])),
+special AS (SELECT t.relname,a.attname,format_type(a.atttypid,a.atttypmod) typ,a.attnotnull,pg_get_expr(d.adbin,d.adrelid) def FROM pg_class t JOIN pg_attribute a ON a.attrelid=t.oid LEFT JOIN pg_attrdef d ON d.adrelid=t.oid AND d.adnum=a.attnum WHERE t.relnamespace='public'::regnamespace AND (t.relname,a.attname) IN (('locals','is_published'),('locals','is_club_catalog_hidden'),('reservations','cancel_reason')))
+SELECT current_setting('transaction_read_only') read_only,current_setting('server_version_num') version,
+ (SELECT jsonb_agg(to_jsonb(g) ORDER BY t COLLATE "C",k COLLATE "C") FROM grouped g) catalog,
+ (SELECT jsonb_agg(to_jsonb(f) ORDER BY sig COLLATE "C") FROM routines f) functions,
+ (SELECT jsonb_agg(to_jsonb(s) ORDER BY relname,attname) FROM special s) other_vertical_columns;

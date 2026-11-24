@@ -1,0 +1,371 @@
+{
+  "read_only": "on",
+  "version": "170006",
+  "catalog": [
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_checkout_idempotency_keys",
+      "cnt": 16
+    },
+    {
+      "h": "f897017de767c8e29117714241bdb56adaa232d65c131acde7ba285f084610ae",
+      "k": "column",
+      "t": "access_checkout_idempotency_keys",
+      "cnt": 17
+    },
+    {
+      "h": "f4b00adc26e5ba83e6103681fbb281bc64eb8a86893d936a40dd4d0cf96a5fc8",
+      "k": "constraint",
+      "t": "access_checkout_idempotency_keys",
+      "cnt": 19
+    },
+    {
+      "h": "b3a7c54f5af79ed2bc4689df51033bce3b711ad30021e5d71ccec59a64ab43a0",
+      "k": "index",
+      "t": "access_checkout_idempotency_keys",
+      "cnt": 7
+    },
+    {
+      "h": "573f23278e04ea0f8e94c3594ac60ed335064f462641c9fe0028628716d27c17",
+      "k": "relation",
+      "t": "access_checkout_idempotency_keys",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_entries",
+      "cnt": 16
+    },
+    {
+      "h": "132a74c5e83fdbed33728fb542d1b5208556117939e12c781a282661129f7574",
+      "k": "column",
+      "t": "access_entries",
+      "cnt": 21
+    },
+    {
+      "h": "ec275050c7d342bf14bd5ed13a83c44ab113208b8b6bf1d032084d49ae0691f1",
+      "k": "constraint",
+      "t": "access_entries",
+      "cnt": 19
+    },
+    {
+      "h": "91147b564211baea4a39a02051de0b28e72fcf704b249b14c7c71c718a1e70d4",
+      "k": "index",
+      "t": "access_entries",
+      "cnt": 8
+    },
+    {
+      "h": "7f7d068d930dcc3dd801a49167f010eb19923db7fe4f2a1870aa59601354788d",
+      "k": "relation",
+      "t": "access_entries",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_order_items",
+      "cnt": 16
+    },
+    {
+      "h": "b7d4964b66f87017935d306d06c60cf80e869db0d34eb39f9884d2d5b254e70e",
+      "k": "column",
+      "t": "access_order_items",
+      "cnt": 11
+    },
+    {
+      "h": "d726dee1a864ce927998fc4060579ac9f8e07becb431375675e8658836990c2a",
+      "k": "constraint",
+      "t": "access_order_items",
+      "cnt": 14
+    },
+    {
+      "h": "ad058df6f9ed34f953b1826bf52b800919f4644f442945ad1137693fac37cd0d",
+      "k": "external_fk",
+      "t": "access_order_items",
+      "cnt": 4
+    },
+    {
+      "h": "6ca18ab5d82719679a49ae5c054fcbc9432eeb452416edd894e6d81d7c4f5753",
+      "k": "index",
+      "t": "access_order_items",
+      "cnt": 6
+    },
+    {
+      "h": "8c1601d44b7156083cdd34abc19b477822604ace02fdfb260093c4767bfc98c5",
+      "k": "relation",
+      "t": "access_order_items",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_orders",
+      "cnt": 16
+    },
+    {
+      "h": "67b026cb112652fee577ec43cb758871b0c704fd0bbed87eafc54344fdb9f92e",
+      "k": "column",
+      "t": "access_orders",
+      "cnt": 22
+    },
+    {
+      "h": "4221ee5ef14b0db75ccde39bd34a772dfc2cac923b082667fb211404d8259b8d",
+      "k": "constraint",
+      "t": "access_orders",
+      "cnt": 20
+    },
+    {
+      "h": "a8a3e248b6673002bbacce4a084a705b08b82d5f9eacb2c7a69ab280c4977a24",
+      "k": "external_fk",
+      "t": "access_orders",
+      "cnt": 13
+    },
+    {
+      "h": "46b1c7672f9a94320a72dfcd5697098b4a4392bfcf1b7256e49ef347f7f96db1",
+      "k": "index",
+      "t": "access_orders",
+      "cnt": 10
+    },
+    {
+      "h": "5dbf76a135e78247eb336e2d972f4b50ad58984f9194b5f01233a2a2ce4e3d8c",
+      "k": "relation",
+      "t": "access_orders",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_stock_limits",
+      "cnt": 16
+    },
+    {
+      "h": "8f53ef0634a299b9f20b8f323674b85e34bdc5ebeff3cc5dfed9b49a191ece96",
+      "k": "column",
+      "t": "access_stock_limits",
+      "cnt": 10
+    },
+    {
+      "h": "26bd41ddd8d1a29ef1ce67a8d4237a94d35752952740c9c2e622f277a7645630",
+      "k": "constraint",
+      "t": "access_stock_limits",
+      "cnt": 11
+    },
+    {
+      "h": "06491139e6f129c54e164efa3a723315c360361aeb24182fcac14ee1036b8398",
+      "k": "external_fk",
+      "t": "access_stock_limits",
+      "cnt": 1
+    },
+    {
+      "h": "9cbd7d95617d05e08f3e3bed20d21eee18829e85fcf1f27b91f3885056c05eb6",
+      "k": "index",
+      "t": "access_stock_limits",
+      "cnt": 4
+    },
+    {
+      "h": "51139e7ba6a10627e9816eaaf7aad8a797f2674ccc2b35cb95dc16355027416f",
+      "k": "relation",
+      "t": "access_stock_limits",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_stock_reservations",
+      "cnt": 16
+    },
+    {
+      "h": "143a94929d5d0baadd321d0679ba6a473984247747085069418121f91aba78b1",
+      "k": "column",
+      "t": "access_stock_reservations",
+      "cnt": 13
+    },
+    {
+      "h": "17799ee0780f38287e480f6b9d7d5bc9df603618f4ce710db35492b8d72f254a",
+      "k": "constraint",
+      "t": "access_stock_reservations",
+      "cnt": 21
+    },
+    {
+      "h": "c244243e92a1f61b9cdae417d498ab4cb85d94fd35c9a84c9a0eabae5d9a4a22",
+      "k": "index",
+      "t": "access_stock_reservations",
+      "cnt": 7
+    },
+    {
+      "h": "707b940995faded3b6cf84c3b46505d9185259415a28696000edd245ae900e67",
+      "k": "relation",
+      "t": "access_stock_reservations",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "access_ticket_types",
+      "cnt": 16
+    },
+    {
+      "h": "7ad56b79f215f79170752d2e3f2062db6ec87ba9f56290c10849dc97af0d13cb",
+      "k": "column",
+      "t": "access_ticket_types",
+      "cnt": 14
+    },
+    {
+      "h": "70c6bb8da45c3f69194a0fddb43b85c3cc54ae3d572b591ce142a66db04c1079",
+      "k": "constraint",
+      "t": "access_ticket_types",
+      "cnt": 13
+    },
+    {
+      "h": "bb553f9a7ff671bd2c64314a9f97b7a5ea04bcb6bf4e1a363956d0d58edaa60c",
+      "k": "external_fk",
+      "t": "access_ticket_types",
+      "cnt": 13
+    },
+    {
+      "h": "5efc5e7838abbc4db72097990af2a1c543538e97d5178020fdacc78447d3b98b",
+      "k": "index",
+      "t": "access_ticket_types",
+      "cnt": 7
+    },
+    {
+      "h": "f73f399ae17303f3556515fe6d197c421a4ad8521e54cc3ede135683f659c8c9",
+      "k": "relation",
+      "t": "access_ticket_types",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "payment_attempts",
+      "cnt": 16
+    },
+    {
+      "h": "c15a5e313fd35819d6a487b48f900ebc1fe6fefccd7864aaf8bf16e6bbc12e3c",
+      "k": "column",
+      "t": "payment_attempts",
+      "cnt": 31
+    },
+    {
+      "h": "59b2fb70ed3b7488a20310c1d5087752351c507807f609c96fd1ae0f8e17b93e",
+      "k": "constraint",
+      "t": "payment_attempts",
+      "cnt": 24
+    },
+    {
+      "h": "7d1f66538413d5f5764deeb68ee398ef17e793deaba36e3548a77eef8cab1a41",
+      "k": "external_fk",
+      "t": "payment_attempts",
+      "cnt": 1
+    },
+    {
+      "h": "20190a7a23868218b141aae8d57abc38b99299d8d100c4d86a78ab907bb9fd23",
+      "k": "index",
+      "t": "payment_attempts",
+      "cnt": 12
+    },
+    {
+      "h": "1a94d2a6066d5b35dbb769404b42362e166f8e98b8377b8094c3c591729ddd81",
+      "k": "relation",
+      "t": "payment_attempts",
+      "cnt": 1
+    },
+    {
+      "h": "588074136710203adcbcdbc509276e9733c77917f5b3ea1501113514b45b743a",
+      "k": "acl",
+      "t": "platform_admin_users",
+      "cnt": 16
+    },
+    {
+      "h": "a305ad082f20797e84f305ab6fe04c08a6d1bce57ace2899a13d854725846e37",
+      "k": "column",
+      "t": "platform_admin_users",
+      "cnt": 7
+    },
+    {
+      "h": "ff2e367679840a8d2b07ec26e845f9ba9b7fc14d8b18c955014c744f0367c36a",
+      "k": "constraint",
+      "t": "platform_admin_users",
+      "cnt": 4
+    },
+    {
+      "h": "55015f7b012e60abe3924d6299619aa5047dfe4e5cb7090f76a1c2a9b6e380af",
+      "k": "index",
+      "t": "platform_admin_users",
+      "cnt": 4
+    },
+    {
+      "h": "af2ad373491633cc62b11e9f314860d29ab6ed320d5cae5d031f6ef2563015fc",
+      "k": "relation",
+      "t": "platform_admin_users",
+      "cnt": 1
+    }
+  ],
+  "functions": [
+    {
+      "sig": "confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "prosecdef": true,
+      "provolatile": "v",
+      "definition_sha256": "464665bb59c91291d7b9f298e625ff64deae5cbc23d2648680d3ac87b108c647"
+    },
+    {
+      "sig": "create_access_paid_checkout(text,uuid,uuid,date,jsonb,jsonb,text,text,integer)",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "prosecdef": true,
+      "provolatile": "v",
+      "definition_sha256": "e2c1f91de0b36922efa774ca720c14190fbf5d26e5f2b9ce27c1ef88567bf08f"
+    },
+    {
+      "sig": "issue_access_entries_for_paid_order(uuid,uuid)",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "prosecdef": true,
+      "provolatile": "v",
+      "definition_sha256": "f0dbc1e7abb1b6908d6d9661675530294454a4c68039dffec6cbe87efc1663f2"
+    },
+    {
+      "sig": "next_bancard_shop_process_id()",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "prosecdef": true,
+      "provolatile": "v",
+      "definition_sha256": "d0b875495e09cf2abdcb280c7897f095d096ebe6e6ccb03faa65ef6ecfb07a93"
+    }
+  ],
+  "other_vertical_columns": [
+    {
+      "def": "false",
+      "typ": "boolean",
+      "attname": "is_club_catalog_hidden",
+      "relname": "locals",
+      "attnotnull": true
+    },
+    {
+      "def": "false",
+      "typ": "boolean",
+      "attname": "is_published",
+      "relname": "locals",
+      "attnotnull": true
+    },
+    {
+      "def": null,
+      "typ": "text",
+      "attname": "cancel_reason",
+      "relname": "reservations",
+      "attnotnull": false
+    }
+  ]
+}

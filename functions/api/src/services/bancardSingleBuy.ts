@@ -1,3 +1,4 @@
+import { bindBancardCallbackCall, permitsNewBancardCheckout } from "./bancardCallbackProfile";
 import { createHash, randomUUID } from "node:crypto";
 import type { AccessBancardSingleBuyInput } from "../schemas/accessBancardSingleBuy";
 
@@ -386,7 +387,9 @@ export async function paymentRpc(
 ): Promise<PaymentDbResponse> {
   const { supabase } = await import("./supabase");
   if (signal.aborted) throw new Error("Payment RPC deadline");
-  const { data, error } = await supabase.rpc(name, parameters).abortSignal(signal);
+  const call = bindBancardCallbackCall(name, parameters, process.env);
+  if (!call) return { data: null, error: { code: "55000", message: "Unqualified Bancard callback profile" } };
+  const { data, error } = await supabase.rpc(call.name, call.parameters).abortSignal(signal);
   return { data, error };
 }
 export function freezePaymentInput<T>(value: T): T {
@@ -674,6 +677,7 @@ function checkedSingleBuyClock(source: PaymentClock): PaymentClock {
 export async function createAccessBancardSingleBuy(
   input: AccessBancardSingleBuyInput, dependencies: BancardSingleBuyDependencies = {},
 ): Promise<BancardSingleBuyResult> {
+  if (!permitsNewBancardCheckout(dependencies.env ?? process.env)) return unavailable();
   const clock = checkedSingleBuyClock(dependencies.clock ?? paymentClock);
   const startedAt = clock.now();
   const deadline = startedAt + 55_000;
@@ -687,6 +691,20 @@ export async function createAccessBancardSingleBuy(
   const frozenInput = freezePaymentInput(input);
   const requestHash = stableRequestHash(frozenInput);
   const rpc = dependencies.rpc ?? paymentRpc;
+  async function boundPublicResult(envelope: PaymentEnvelope): Promise<BancardSingleBuyResult> {
+    const stored = envelope.public_result;
+    if (!stored) return ambiguous();
+    if (!stored.body.ok || (dependencies.env ?? process.env).BANCARD_CALLBACK_PROFILE === undefined) return stored;
+    if (!config || stored.body.iframe.public_key !== config.publicKey || !isPaymentUuid(envelope.order_id)
+        || !isPaymentUuid(envelope.payment_attempt_id)) return ambiguous();
+    const evidence = await paymentRequest(paymentPhase(clock, deadline), rpc, "access_bancard_dispatch_matches", {
+      p_order_id: envelope.order_id, p_attempt_id: envelope.payment_attempt_id,
+      p_reference: stored.body.shop_process_id, p_environment: "production",
+      p_merchant_sha256: createHash("sha256").update(config.publicKey, "utf8").digest("hex"),
+    });
+    return evidence.kind === "response" && !evidence.value.error && evidence.value.data === true ? stored : ambiguous();
+  }
+
   const read = { name: "read_access_bancard_operation", args: freezePaymentInput({ p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_dispatch_id: null }) };
   const create = { name: "create_access_bancard_checkout", args: freezePaymentInput({
     p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_source_type: frozenInput.source_type,
@@ -709,7 +727,7 @@ export async function createAccessBancardSingleBuy(
   }
   if (initial.public_result) {
     if (isCheckoutExpiredResult(initial.public_result) && frozenInput.source_type !== "event") return unavailable();
-    return initial.public_result;
+    return boundPublicResult(initial);
   }
   if (!initial.ok || initial.dispatch_id !== null) return ambiguous();
   const checkout = initial.checkout;
@@ -759,7 +777,7 @@ export async function createAccessBancardSingleBuy(
   if (admission.value.public_result) {
     if (isCheckoutExpiredResult(admission.value.public_result)
       && (frozenInput.source_type !== "event" || !sameCheckout(admission.value))) return unavailable();
-    return admission.value.public_result;
+    return boundPublicResult(admission.value);
   }
   if (!admission.value.ok || !correlated(admission.value)
     || !["ADMITTED", "SAME_DISPATCH_ADMITTED", "DISPATCH_ADMITTED"].includes(admission.value.status)) return unavailable();
@@ -818,5 +836,5 @@ export async function createAccessBancardSingleBuy(
     } });
   if (c.kind !== "resolved" || !c.value.ok || !correlated(c.value) || c.value.status === "RESULT_CONFLICT") return ambiguous();
   if (c.value.status === "CURRENT_PAYMENT_STATE_REQUIRES_RECONCILIATION") return ambiguous();
-  return c.value.public_result ?? ambiguous();
+  return boundPublicResult(c.value);
 }
