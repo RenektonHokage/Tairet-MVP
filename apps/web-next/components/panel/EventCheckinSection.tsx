@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { getEventEntries, type CanonicalEventEntryItem as EventEntryListItem } from "@/lib/eventsCanonicalCheckin";
+
+import { FormEvent, useCallback, useMemo, useState } from "react";
 
 import {
   checkInEventEntryByToken,
@@ -9,14 +11,12 @@ import {
   getEventCheckinStatusVariant,
   parseEventCheckinToken,
   type EventCheckinResponse,
-} from "@/lib/eventCheckin";
+} from "@/lib/eventsCanonicalCheckin";
 import {
-  getEventEntries,
   getEventEntryCheckinStatusBadgeVariant,
   getEventEntryCheckinStatusLabel,
   getEventEntryStatusBadgeVariant,
   getEventEntryStatusLabel,
-  type EventEntryListItem,
 } from "@/lib/eventEntries";
 import { EventCheckinScanner } from "./EventCheckinScanner";
 import {
@@ -37,7 +37,7 @@ interface EventCheckinSectionProps {
   className?: string;
 }
 
-const MANUAL_SEARCH_PAGE_SIZE = 25;
+
 
 type ResultTone = "success" | "warn" | "danger" | "neutral";
 
@@ -61,17 +61,7 @@ function formatDateTime(value: string | null | undefined): string | null {
 }
 
 function formatAttendeeName(result: EventCheckinResponse): string | null {
-  const attendee = result.attendee;
-  if (!attendee) {
-    return null;
-  }
-
-  const fullName = [attendee.name, attendee.last_name]
-    .map((part) => part?.trim() ?? "")
-    .filter(Boolean)
-    .join(" ");
-
-  return fullName || null;
+  return result.holderDisplayName ?? null;
 }
 
 function normalizeDisplayValue(value: string | null | undefined): string | null {
@@ -104,7 +94,7 @@ function getResultDescription(status: EventCheckinResponse["status"]): string {
     case "event_not_operable":
       return "El evento no está habilitado para validar entradas.";
     default:
-      return "No se pudo validar la entrada.";
+      return "No pudimos confirmar el resultado. Reintentá el mismo QR.";
   }
 }
 
@@ -148,15 +138,7 @@ function ResultField({ label, value }: { label: string; value: string | null }) 
 }
 
 function formatEntryAttendeeName(item: EventEntryListItem): string {
-  return [item.attendee.name, item.attendee.last_name]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join(" ");
-}
-
-function formatEntryDocument(value: string): string {
-  const normalizedValue = value.trim();
-  return normalizedValue.length > 0 ? normalizedValue : "-";
+  return item.holderDisplayName;
 }
 
 function isEntryUsable(item: EventEntryListItem): boolean {
@@ -184,7 +166,6 @@ function EventCheckinResultCard({ result }: { result: EventCheckinResponse }) {
   const tone = getResultTone(result);
   const title = status ? getEventCheckinStatusLabel(status) : "No se pudo validar la entrada";
   const attendeeName = formatAttendeeName(result);
-  const attendeeDocument = normalizeDisplayValue(result.attendee?.document);
   const ticketName = normalizeDisplayValue(result.entry?.ticket_name);
   const checkinStatus = normalizeDisplayValue(result.entry?.checkin_status);
   const usedAt = formatDateTime(result.entry?.used_at);
@@ -211,9 +192,9 @@ function EventCheckinResultCard({ result }: { result: EventCheckinResponse }) {
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <ResultField label="Ticket" value={ticketName} />
             <ResultField label="Asistente" value={attendeeName} />
-            <ResultField label="Documento" value={attendeeDocument} />
             <ResultField label="Estado check-in" value={checkinStatus} />
             <ResultField label="Usada en" value={usedAt} />
+            <ResultField label="Método del primer uso" value={result.firstUseMethod} />
             <ResultField label="Evento" value={eventTitle} />
             <ResultField label="Estado evento" value={eventStatus} />
           </dl>
@@ -238,7 +219,6 @@ function ManualEntrySummary({ item }: ManualEntrySummaryProps) {
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <ResultField label="Asistente" value={attendeeName || "Sin nombre"} />
-      <ResultField label="Documento" value={formatEntryDocument(item.attendee.document)} />
       <ResultField label="Ticket" value={item.entry.ticket_name} />
       <ResultField label="Estado" value={getEventEntryStatusLabel(item.entry.status)} />
       <ResultField
@@ -274,9 +254,7 @@ function ManualEntryResultCard({
             <h3 className="text-sm font-semibold text-neutral-950">
               {attendeeName || "Sin nombre"}
             </h3>
-            <p className="mt-1 text-xs text-neutral-500">
-              Documento {formatEntryDocument(item.attendee.document)}
-            </p>
+            <p className="mt-1 text-xs text-neutral-500">{item.publicRef}</p>
           </div>
           <div className="text-sm text-neutral-700">
             <span className="font-medium text-neutral-950">{item.entry.ticket_name}</span>
@@ -376,7 +354,10 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
   const [inputValue, setInputValue] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [result, setResult] = useState<EventCheckinResponse | null>(null);
+  const [result, setResult] = useState<{
+    source: "scanner" | "form";
+    response: EventCheckinResponse;
+  } | null>(null);
   const [manualQuery, setManualQuery] = useState("");
   const [manualSearchLoading, setManualSearchLoading] = useState(false);
   const [manualSearchError, setManualSearchError] = useState<string | null>(null);
@@ -393,6 +374,11 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
   const manualRequestBusy =
     manualSearchLoading || isSubmitting || isManualSubmitting || scannerProcessing;
   const scannerDisabled = isSubmitting || isManualSubmitting || manualSearchLoading;
+  const clearScanResult = useCallback(() => {
+    setResult(null);
+    setLocalError(null);
+    setManualSearchError(null);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -418,11 +404,11 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         eventId: normalizedEventId,
         token: parsedToken.token,
       });
-      setResult(response);
+      setResult({ source: "form", response });
       setInputValue("");
     } catch {
       setResult(null);
-      setLocalError("No se pudo validar la entrada.");
+      setLocalError("No pudimos confirmar el resultado. Reintentá el mismo QR.");
     } finally {
       setIsSubmitting(false);
     }
@@ -443,14 +429,14 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
     if (!normalizedQuery) {
       setManualResults([]);
       setManualHasSearched(false);
-      setManualSearchError("Ingresá al menos 2 caracteres para buscar una entrada.");
+      setManualSearchError("Ingresá la referencia de compra para buscar una entrada.");
       return;
     }
 
-    if (normalizedQuery.length === 1) {
+    if (!/^acc_[0-9a-f]{32}$/.test(normalizedQuery)) {
       setManualResults([]);
       setManualHasSearched(false);
-      setManualSearchError("La búsqueda requiere al menos 2 caracteres.");
+      setManualSearchError("Ingresá una referencia de compra válida (acc_…).");
       return;
     }
 
@@ -459,8 +445,6 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
       const response = await getEventEntries({
         eventId: normalizedEventId,
         q: normalizedQuery,
-        pageSize: MANUAL_SEARCH_PAGE_SIZE,
-        sort: "created_at_desc",
       });
 
       setManualResults(response.items);
@@ -495,7 +479,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         entryId,
       });
 
-      setResult(response);
+      setResult({ source: "form", response });
       setConfirmEntry(null);
 
       if (response.entry?.id) {
@@ -517,7 +501,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
       }
     } catch {
       setResult(null);
-      setManualSearchError("No se pudo validar la entrada manualmente.");
+      setManualSearchError("No pudimos confirmar el resultado. Consultá o reintentá la misma entrada.");
     } finally {
       setManualSubmittingEntryId(null);
     }
@@ -534,12 +518,11 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         disabled={scannerDisabled}
         eventId={normalizedEventId}
         onProcessingChange={setScannerProcessing}
-        onResult={(scannerResult) => {
-          setLocalError(null);
-          setManualSearchError(null);
-          setResult(scannerResult);
-        }}
-      />
+        onScanStart={clearScanResult}
+        onResult={(response) => setResult({ source: "scanner", response })}
+      >
+        {result?.source === "scanner" && <EventCheckinResultCard result={result.response} />}
+      </EventCheckinScanner>
 
       <Card>
         <CardHeader>
@@ -600,7 +583,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         <CardHeader>
           <CardTitle>Fallback manual</CardTitle>
           <CardDescription>
-            Buscá una entrada por nombre, documento o referencia y validala solo después
+            Buscá las entradas por referencia de compra y validá una entrada solo después
             de confirmar.
           </CardDescription>
         </CardHeader>
@@ -626,7 +609,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
                   setManualHasSearched(false);
                   setConfirmEntry(null);
                 }}
-                placeholder="Buscar por nombre, apellido o documento"
+                placeholder="Referencia de compra acc_…"
                 type="text"
                 value={manualQuery}
               />
@@ -658,7 +641,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
           !manualSearchError ? (
             <EmptyState
               className="py-6"
-              description="Probá con otro nombre, apellido o documento."
+              description="Verificá la referencia de compra y el evento seleccionado."
               title="No se encontraron entradas."
             />
           ) : null}
@@ -688,9 +671,8 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         </CardContent>
       </Card>
 
-      {result ? (
-        <EventCheckinResultCard result={result} />
-      ) : (
+      {result?.source === "form" && <EventCheckinResultCard result={result.response} />}
+      {!result && (
         <EmptyState
           description="El resultado de la última validación aparecerá en esta sección."
           title="Sin validaciones recientes"

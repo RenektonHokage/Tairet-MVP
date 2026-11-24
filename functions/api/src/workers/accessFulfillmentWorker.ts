@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import {
   ACCESS_FULFILLMENT_LEASE_SAFETY_MARGIN_MS,
@@ -6,6 +6,15 @@ import {
 } from "../config/accessFulfillment";
 import type {
   AccessFulfillmentClient,
+  AccessFulfillmentAuthorization,
+  AuthorizedFulfillmentWorkItem,
+  ReconcileAuthorizedOrderResult,
+  ReconcileOrderFulfillmentResult,
+  AdmitEmailDeliveryInput,
+  AdmitEmailDeliveryResult,
+  AdmissibleEmailDeliveryProcessingResponse,
+  RecordEmailAdmittedOutcomeInput,
+  RecordEmailAdmittedOutcomeResult,
   AccessEmailPreclaimTerminalFailureErrorCode,
   ClaimEmailDeliveryInput,
   ClaimEmailDeliveryResult,
@@ -17,7 +26,16 @@ import type {
   RecordEmailPreclaimTerminalFailureResult,
   ReleaseFulfillmentLeaseResult,
 } from "../services/accessFulfillment";
-import { isCorrelatedEmailDeliveryProcessingResponse } from "../services/accessFulfillment";
+import {
+  accessFulfillmentAuthorizationsEqual,
+  accessFulfillmentEpochsEqual,
+  parseAccessFulfillmentAuthorization,
+  parseFulfillmentBatchResponse,
+  isCorrelatedEmailDeliveryProcessingResponse,
+  isF01EmailDeliveryProcessingResponse,
+  parseEmailDeliveryAdmissionResponse,
+  parseEmailAdmittedOutcomeResponse,
+} from "../services/accessFulfillment";
 import {
   ACCESS_ENTRIES_EMAIL_SUBJECT,
   ACCESS_ENTRIES_EMAIL_TEMPLATE_VERSION,
@@ -58,9 +76,12 @@ export type AccessFulfillmentWorkerClient = Pick<
   AccessFulfillmentClient,
   | "claimFulfillmentBatch"
   | "reconcileOrderFulfillment"
+  | "reconcileAuthorizedOrder"
   | "releaseFulfillmentLease"
   | "claimEmailDelivery"
   | "recordEmailDeliveryOutcome"
+  | "admitEmailDelivery"
+  | "recordEmailAdmittedOutcome"
   | "recordEmailPreclaimTerminalFailure"
 >;
 
@@ -113,6 +134,7 @@ export interface AccessFulfillmentWorkerDependencies {
   client: AccessFulfillmentWorkerClient;
   config: AccessFulfillmentWorkerConfig;
   generateToken: () => string;
+  generateAdmissionId?: () => string;
   now: () => number;
   sleep: AccessFulfillmentWorkerSleep;
   logger: AccessFulfillmentWorkerLogger;
@@ -232,6 +254,7 @@ type EmailExecutionPhase =
   | "terminal_preclaim_recording"
   | "claim_recovery"
   | "processing_conclusive"
+  | "final_admission"
   | "provider_started"
   | "outcome_settlement"
   | "settled";
@@ -269,11 +292,38 @@ type ProviderOutcomeTuple = Readonly<{
   retryAfterSeconds: number | null;
 }>;
 
+type AdmittedEmailResponse = Extract<
+  AdmitEmailDeliveryResult,
+  { kind: "success" }
+>["response"];
+
+interface LiveEmailAdmission {
+  readonly request: Readonly<AdmitEmailDeliveryInput>;
+  readonly response: AdmittedEmailResponse;
+  readonly conclusiveAttemptStartedAtMs: number;
+  // This knowledge belongs only to this invocation; it is never restored from AD.
+  sendState: "NOT_STARTED" | "STARTED";
+}
+
+type EmailAdmissionConclusion =
+  | { kind: "admitted"; unit: LiveEmailAdmission }
+  | { kind: "denied" }
+  | { kind: "failed"; errorCode: string };
+
+function unknownEmailCommitTransport(result: { code?: string }): boolean {
+  return result.code === undefined || result.code === "ABORT_ERR" || result.code === "PGRST500";
+}
+
+function retryableEmailTransport(result: { code?: string }): boolean {
+  return unknownEmailCommitTransport(result) ||
+    (result.code !== undefined && ["55P03", "40001", "40P01"].includes(result.code));
+}
+
 type OutcomeSettlementConclusion =
   | { kind: "settled"; accounting: EmailAccounting }
   | { kind: "unsettled"; accounting: EmailAccounting; errorCode: string };
 type EmailLoadConclusion =
-  | { kind: "success"; data: AccessEmailMessageData }
+  | { kind: "success"; data: AccessEmailMessageData; authorization: AccessFulfillmentAuthorization }
   | {
       kind: "retry";
       errorCode:
@@ -487,16 +537,53 @@ function isCanonicalBase64(value: unknown): value is string {
   );
 }
 
+function isAuthorizedItem(item: ClaimedItem): item is AuthorizedFulfillmentWorkItem {
+  return "work_authority" in item && item.work_authority === "AUTHORIZED";
+}
+
+function loadedAuthorizationMatches(
+  item: ClaimedItem,
+  authorization: AccessFulfillmentAuthorization,
+): boolean {
+  if (isAuthorizedItem(item)) {
+    return accessFulfillmentAuthorizationsEqual(item.authorization, authorization);
+  }
+  // Only the predecessor AP work item can use the predecessor email path.
+  // LOCAL_INITIAL_BOOTSTRAP ends after its issuance adapter, before email.
+  return !("work_authority" in item) &&
+    authorization.fulfillment_authorization_kind === "APPROVED_PAYMENT" &&
+    authorization.payment_attempt_id === item.approved_payment_attempt_id;
+}
+function deliveryAuthorizationMatches(
+  response: unknown,
+  item: ClaimedItem,
+  authorization: AccessFulfillmentAuthorization,
+): boolean {
+  if (typeof response === "object" && response !== null &&
+      Object.prototype.hasOwnProperty.call(response, "authorization")) {
+    const actual = parseAccessFulfillmentAuthorization(
+      (response as Record<string, unknown>).authorization,
+    );
+    return actual !== null && accessFulfillmentAuthorizationsEqual(actual, authorization);
+  }
+  return !isAuthorizedItem(item) &&
+    authorization.fulfillment_authorization_kind === "APPROVED_PAYMENT";
+}
+
 function validateLoadedEmailData(
   value: unknown,
-  expectedOrderId: string,
-): AccessEmailMessageData | null {
-  const success = readExactRecord(value, ["kind", "orderId", "data"]);
+  item: ClaimedItem,
+): { data: AccessEmailMessageData; authorization: AccessFulfillmentAuthorization } | null {
+  const success = readExactRecord(value, ["kind", "orderId", "authorization", "data"]);
   if (
     !success ||
     success.kind !== "success" ||
-    success.orderId !== expectedOrderId
+    success.orderId !== item.order_id
   ) {
+    return null;
+  }
+  const authorization = parseAccessFulfillmentAuthorization(success.authorization);
+  if (!authorization || !loadedAuthorizationMatches(item, authorization)) {
     return null;
   }
   const data = readExactRecord(success.data, [
@@ -588,12 +675,15 @@ function validateLoadedEmailData(
   }
 
   return Object.freeze({
-    buyerEmail: data.buyerEmail,
-    buyerName: data.buyerName,
-    publicRef: data.publicRef,
-    sourceName: data.sourceName,
-    accessDate: data.accessDate,
-    entries: Object.freeze(entries),
+    authorization,
+    data: Object.freeze({
+      buyerEmail: data.buyerEmail,
+      buyerName: data.buyerName,
+      publicRef: data.publicRef,
+      sourceName: data.sourceName,
+      accessDate: data.accessDate,
+      entries: Object.freeze(entries),
+    }),
   });
 }
 
@@ -1034,13 +1124,19 @@ export class AccessFulfillmentWorker {
         };
       }
       tokenCycleFirstAttemptStartedAtMs ??= currentClaimAttemptStartedAtMs;
+      const batchRemainingMs = 8_000 -
+        (currentClaimAttemptStartedAtMs - tokenCycleFirstAttemptStartedAtMs);
+      if (retryAttempt >= 3 || batchRemainingMs <= 0) {
+        const fatal = this.latchFatalStop("batch_retry_exhausted");
+        return { kind: "fatal", errorCode: fatal.errorCode };
+      }
 
       const fatalBeforeClaim = this.fatalState;
       if (fatalBeforeClaim) {
         return { kind: "fatal", errorCode: fatalBeforeClaim.errorCode };
       }
       const invocation = await this.invokeWithDeadline(
-        this.dependencies.config.rpcTimeoutMs,
+        Math.min(this.dependencies.config.rpcTimeoutMs, 2_000, batchRemainingMs),
         signal,
         (requestSignal) =>
           this.dependencies.client.claimFulfillmentBatch(
@@ -1089,6 +1185,14 @@ export class AccessFulfillmentWorker {
       }
 
       if (result.kind === "success") {
+        if ("contract_version" in result.response) {
+          const checked = parseFulfillmentBatchResponse(result.response);
+          if (checked.kind !== "success" || !("contract_version" in checked.response)) {
+            const fatal = this.latchFatalStop("worker_claim_malformed_response");
+            return { kind: "fatal", errorCode: fatal.errorCode };
+          }
+          result = checked;
+        }
         const durationMs = this.durationMs(tokenCycleFirstAttemptStartedAtMs);
         const fatalDuringDuration = this.fatalState;
         if (durationMs === undefined || fatalDuringDuration) {
@@ -1144,12 +1248,17 @@ export class AccessFulfillmentWorker {
         const fatal = this.latchFatalStop(errorCode);
         return { kind: "fatal", errorCode: fatal.errorCode };
       }
+      if (result.kind === "transport_error" && !retryableEmailTransport(result)) {
+        const fatal = this.latchFatalStop("worker_claim_transport_error");
+        return { kind: "fatal", errorCode: fatal.errorCode };
+      }
 
       retryAttempt += 1;
-      const delayMs = accessFulfillmentClaimRetryDelayMs(
-        retryAttempt,
-        this.dependencies.config,
-      );
+      if (retryAttempt >= 3) {
+        const fatal = this.latchFatalStop("batch_retry_exhausted");
+        return { kind: "fatal", errorCode: fatal.errorCode };
+      }
+      const delayMs = retryAttempt === 1 ? 100 : 250;
       const errorCode =
         invocationErrorCode ??
         (result.kind === "business_error"
@@ -1163,6 +1272,10 @@ export class AccessFulfillmentWorker {
           errorCode:
             fatalDuringRetryLog?.errorCode ?? "worker_monotonic_clock_invalid",
         };
+      }
+      if (durationMs + delayMs >= 8_000) {
+        const fatal = this.latchFatalStop("batch_retry_exhausted");
+        return { kind: "fatal", errorCode: fatal.errorCode };
       }
       this.safeLog("warn", "access_fulfillment_batch_claim_failed", {
         tokenHash,
@@ -1520,6 +1633,7 @@ export class AccessFulfillmentWorker {
       claimDeadlineMs,
       signal,
       built.built,
+      loaded.authorization,
       phase,
     );
     if (claim.kind === "failed") {
@@ -1551,7 +1665,7 @@ export class AccessFulfillmentWorker {
     }
 
     const processing = claim.response;
-    if (!isCorrelatedEmailDeliveryProcessingResponse(processing)) {
+    if (!isF01EmailDeliveryProcessingResponse(processing)) {
       return this.settleLegacyEmailProcessing(
         item,
         reconcileLeaseToken,
@@ -1574,11 +1688,29 @@ export class AccessFulfillmentWorker {
       }),
     );
 
+    phase = "final_admission";
+    const admission = await this.admitEmailWithRecovery(
+      item,
+      reconcileLeaseToken,
+      conservativeLocalLeaseDeadlineMs,
+      processing,
+      loaded.authorization,
+    );
+    if (admission.kind === "denied") {
+      this.safeLog("info", "access_fulfillment_email_admission_denied",
+        this.emailMetadata(item, tokenHash, phase));
+      // A persisted no-send decision is not a provider outcome or a lease release.
+      return { kind: "deferred" };
+    }
+    if (admission.kind === "failed") {
+      return this.emailUnsettled(item, tokenHash, phase, admission.errorCode);
+    }
+
     const providerTuple = await this.invokeEmailProviderOnce(
       item,
       tokenHash,
       conservativeLocalLeaseDeadlineMs,
-      claim.conclusiveAttemptStartedAtMs,
+      admission.unit,
       processing,
       built.built,
       signal,
@@ -1596,10 +1728,10 @@ export class AccessFulfillmentWorker {
         errorCode: providerTuple.errorCode,
         retryAfterSeconds: providerTuple.retryAfterSeconds,
       });
-    const settlement = await this.settleEmailOutcomeWithRecovery(
+    const settlement = await this.settleAdmittedEmailOutcomeWithRecovery(
       item,
       tokenHash,
-      conservativeLocalLeaseDeadlineMs,
+      admission.unit,
       frozenOutcomeRequest,
       phase,
     );
@@ -1693,17 +1825,14 @@ export class AccessFulfillmentWorker {
       };
     }
 
-    let data: AccessEmailMessageData | null = null;
+    let loaded: ReturnType<typeof validateLoadedEmailData> = null;
     try {
-      data = validateLoadedEmailData(
-        invocation.result as unknown,
-        item.order_id,
-      );
+      loaded = validateLoadedEmailData(invocation.result as unknown, item);
     } catch {
-      data = null;
+      loaded = null;
     }
-    if (data) {
-      return { kind: "success", data };
+    if (loaded) {
+      return { kind: "success", ...loaded };
     }
 
     const result = readExactRecord(invocation.result as unknown, [
@@ -2156,13 +2285,18 @@ export class AccessFulfillmentWorker {
 
       const result = invocation.result;
       if (result.kind === "transport_error") {
+        if (!retryableEmailTransport(result)) {
+          return this.emailUnsettled(item, tokenHash, phase,
+            "worker_email_terminal_preclaim_transport_error");
+        }
         continue;
       }
       if (result.kind === "success") {
         if (
           result.response.order_id === item.order_id &&
           result.response.generation === item.email_generation &&
-          result.response.epoch === item.reconcile_lease_epoch &&
+          typeof result.response.epoch === "number" &&
+          accessFulfillmentEpochsEqual(result.response.epoch, item.reconcile_lease_epoch) &&
           result.response.error_code === errorCode &&
           result.response.status === "manual_review" &&
           result.response.terminal === true &&
@@ -2252,6 +2386,7 @@ export class AccessFulfillmentWorker {
     claimDeadlineMs: number,
     signal: AbortSignal,
     built: BuiltAccessEntriesEmailMessage,
+    authorization: AccessFulfillmentAuthorization,
     phase: EmailExecutionPhase,
   ): Promise<EmailClaimConclusion> {
     const fatalBeforeMutation = this.fatalState;
@@ -2339,6 +2474,10 @@ export class AccessFulfillmentWorker {
 
       const result = invocation.result;
       if (result.kind === "transport_error") {
+        if (!retryableEmailTransport(result)) {
+          return { kind: "failed", result: this.emailUnsettled(item, tokenHash, phase,
+            "worker_email_claim_transport_error") };
+        }
         continue;
       }
       if (result.kind === "malformed_response" || result.kind === "unknown_status") {
@@ -2357,7 +2496,8 @@ export class AccessFulfillmentWorker {
           if (
             result.response.order_id !== item.order_id ||
             result.response.generation !== item.email_generation ||
-            result.response.epoch !== item.reconcile_lease_epoch
+            !accessFulfillmentEpochsEqual(result.response.epoch, item.reconcile_lease_epoch) ||
+            !deliveryAuthorizationMatches(result.response, item, authorization)
           ) {
             return {
               kind: "failed",
@@ -2382,13 +2522,13 @@ export class AccessFulfillmentWorker {
             : { kind: "failed", result: released };
         }
 
-        const correlated = isCorrelatedEmailDeliveryProcessingResponse(
-          result.response,
-        )
+        const correlated = (isF01EmailDeliveryProcessingResponse(result.response) ||
+          isCorrelatedEmailDeliveryProcessingResponse(result.response))
           ? this.validateCorrelatedEmailProcessing(
               result.response,
               item,
               built,
+              authorization,
             )
           : null;
         if (correlated) {
@@ -2398,11 +2538,13 @@ export class AccessFulfillmentWorker {
             conclusiveAttemptStartedAtMs: invocation.startedAtMs,
           };
         }
-        if (!isCorrelatedEmailDeliveryProcessingResponse(result.response)) {
+        if (!isF01EmailDeliveryProcessingResponse(result.response) &&
+            !isCorrelatedEmailDeliveryProcessingResponse(result.response)) {
           const legacy = this.validateLegacyEmailProcessing(
             result.response,
             item,
             built,
+            authorization,
           );
           if (legacy) {
             return {
@@ -2428,6 +2570,7 @@ export class AccessFulfillmentWorker {
         continue;
       }
       if (
+        "order_id" in result.response &&
         result.response.order_id !== undefined &&
         result.response.order_id !== item.order_id
       ) {
@@ -2508,15 +2651,17 @@ export class AccessFulfillmentWorker {
   }
 
   private validateCorrelatedEmailProcessing(
-    response: CorrelatedEmailDeliveryProcessingResponse,
+    response: CorrelatedEmailDeliveryProcessingResponse | AdmissibleEmailDeliveryProcessingResponse,
     item: ClaimedItem,
     built: BuiltAccessEntriesEmailMessage,
-  ): CorrelatedEmailDeliveryProcessingResponse | null {
+    authorization: AccessFulfillmentAuthorization,
+  ): CorrelatedEmailDeliveryProcessingResponse | AdmissibleEmailDeliveryProcessingResponse | null {
     if (
-      !isCorrelatedEmailDeliveryProcessingResponse(response) ||
+      (!isF01EmailDeliveryProcessingResponse(response) &&
+        !isCorrelatedEmailDeliveryProcessingResponse(response)) ||
       response.order_id !== item.order_id ||
       response.generation !== item.email_generation ||
-      response.epoch !== item.reconcile_lease_epoch ||
+      !accessFulfillmentEpochsEqual(response.epoch, item.reconcile_lease_epoch) ||
       response.provider !== "resend" ||
       !isCanonicalUuid(response.delivery_attempt_id) ||
       response.idempotency_key !==
@@ -2528,7 +2673,8 @@ export class AccessFulfillmentWorker {
       response.template_version !== built.templateVersion ||
       !LOWERCASE_SHA256.test(response.entry_snapshot_hash) ||
       !Number.isSafeInteger(response.idempotency_remaining_ms) ||
-      response.idempotency_remaining_ms < 0
+      response.idempotency_remaining_ms < 0 ||
+      !deliveryAuthorizationMatches(response, item, authorization)
     ) {
       return null;
     }
@@ -2544,9 +2690,10 @@ export class AccessFulfillmentWorker {
     value: unknown,
     item: ClaimedItem,
     built: BuiltAccessEntriesEmailMessage,
+    authorization: AccessFulfillmentAuthorization,
   ): Exclude<
     Extract<ClaimEmailDeliveryResult, { kind: "success" }>["response"],
-    CorrelatedEmailDeliveryProcessingResponse | { status: "skipped_sent" }
+    CorrelatedEmailDeliveryProcessingResponse | AdmissibleEmailDeliveryProcessingResponse | { status: "skipped_sent" }
   > | null {
     const response = readExactRecord(value, [
       "ok",
@@ -2568,7 +2715,8 @@ export class AccessFulfillmentWorker {
       response.status !== "processing" ||
       response.order_id !== item.order_id ||
       response.generation !== item.email_generation ||
-      response.epoch !== item.reconcile_lease_epoch ||
+      typeof response.epoch !== "number" ||
+      !accessFulfillmentEpochsEqual(response.epoch, item.reconcile_lease_epoch) ||
       response.provider !== "resend" ||
       !isCanonicalUuid(response.delivery_attempt_id) ||
       response.idempotency_key !==
@@ -2580,7 +2728,8 @@ export class AccessFulfillmentWorker {
       typeof response.entry_snapshot_hash !== "string" ||
       !LOWERCASE_SHA256.test(response.entry_snapshot_hash) ||
       response.template_version !== built.templateVersion ||
-      typeof response.idempotent !== "boolean"
+      typeof response.idempotent !== "boolean" ||
+      !deliveryAuthorizationMatches(response, item, authorization)
     ) {
       return null;
     }
@@ -2599,10 +2748,174 @@ export class AccessFulfillmentWorker {
       idempotent: response.idempotent,
     }) as Exclude<
       Extract<ClaimEmailDeliveryResult, { kind: "success" }>["response"],
-      CorrelatedEmailDeliveryProcessingResponse | { status: "skipped_sent" }
+      CorrelatedEmailDeliveryProcessingResponse | AdmissibleEmailDeliveryProcessingResponse | { status: "skipped_sent" }
     >;
   }
 
+
+  private async admitEmailWithRecovery(
+    item: ClaimedItem,
+    reconcileLeaseToken: string,
+    localLeaseDeadlineMs: number,
+    processing: AdmissibleEmailDeliveryProcessingResponse,
+    authorization: AccessFulfillmentAuthorization,
+  ): Promise<EmailAdmissionConclusion> {
+    const phaseStart = this.readObligationMonotonicNow();
+    if (phaseStart === undefined) {
+      return { kind: "failed", errorCode: "worker_email_admission_budget_exhausted" };
+    }
+    let admissionId: string;
+    try {
+      admissionId = (this.dependencies.generateAdmissionId ?? randomUUID)();
+    } catch {
+      return { kind: "failed", errorCode: "worker_email_admission_identity_invalid" };
+    }
+    if (!isCanonicalUuid(admissionId)) {
+      return { kind: "failed", errorCode: "worker_email_admission_identity_invalid" };
+    }
+    const request: Readonly<AdmitEmailDeliveryInput> = Object.freeze({
+      admissionId,
+      orderId: item.order_id,
+      deliveryAttemptId: processing.delivery_attempt_id,
+      providerCallOrdinal: processing.provider_call_ordinal,
+      generation: processing.generation,
+      reconcileLeaseToken,
+      // V2 preserves an exact decimal; legacy input was already proven safe.
+      reconcileLeaseEpoch: String(item.reconcile_lease_epoch),
+      requestPayloadHash: processing.request_payload_hash,
+      idempotencyKey: processing.idempotency_key,
+      ...("contract_version" in processing ? { authorization } : {}),
+    });
+    const deadline = Math.min(
+      localLeaseDeadlineMs - this.dependencies.config.rpcTimeoutMs - 2 * MIN_STAGE_WINDOW_MS,
+      phaseStart + this.dependencies.config.rpcTimeoutMs,
+    );
+    let ownUnknownCommit = false;
+    for (let attempt = 0; attempt < MAX_EMAIL_OBLIGATION_ATTEMPTS; attempt += 1) {
+      const invocation = await this.invokeEmailObligationAttempt<AdmitEmailDeliveryResult>(
+        deadline,
+        attempt,
+        (signal) => this.dependencies.client.admitEmailDelivery(request, { signal }),
+      );
+      if (invocation.kind === "budget_exhausted") break;
+      if (invocation.kind === "thrown" || invocation.kind === "deadline_exceeded") {
+        ownUnknownCommit ||= invocation.requestStarted;
+        continue;
+      }
+      const result = invocation.result;
+      if (result.kind === "transport_error") {
+        if (!retryableEmailTransport(result)) {
+          return { kind: "failed", errorCode: "worker_email_admission_transport_error" };
+        }
+        ownUnknownCommit ||= unknownEmailCommitTransport(result);
+        continue;
+      }
+      if (result.kind === "success") {
+        const parsed = parseEmailDeliveryAdmissionResponse(result.response, request);
+        if (parsed.kind !== "success" ||
+            parsed.response.authorization_id !== authorization.authorization_id ||
+            parsed.response.authorized_item_set_revision !== authorization.authorized_item_set_revision ||
+            parsed.response.payment_evidence_revision !== authorization.payment_evidence_revision ||
+            !deliveryAuthorizationMatches(parsed.response, item, authorization)) {
+          return { kind: "failed", errorCode: "worker_email_admission_correlation_mismatch" };
+        }
+        if (parsed.response.status === "DENIED_NO_SEND") return { kind: "denied" };
+        // An already-existing AD is not evidence that this process never sent.
+        // Only recovery of this invocation's own unknown commit can be replayed.
+        if (parsed.response.idempotent && !ownUnknownCommit) {
+          return { kind: "failed", errorCode: "worker_email_admission_restart_unproven" };
+        }
+        return {
+          kind: "admitted",
+          unit: {
+            request,
+            response: Object.freeze({ ...parsed.response }),
+            conclusiveAttemptStartedAtMs: invocation.startedAtMs,
+            sendState: "NOT_STARTED",
+          },
+        };
+      }
+      if (result.kind === "business_error") {
+        const parsed = parseEmailDeliveryAdmissionResponse(result.response);
+        if (parsed.kind === "business_error" && parsed.response.retryable === true &&
+            parsed.response.error.code === "concurrency_conflict") {
+          continue;
+        }
+        return { kind: "failed", errorCode: parsed.kind === "business_error"
+          ? parsed.response.error.code : "worker_email_admission_correlation_mismatch" };
+      }
+      return { kind: "failed", errorCode: "worker_email_admission_correlation_mismatch" };
+    }
+    return { kind: "failed", errorCode: "worker_email_admission_recovery_exhausted" };
+  }
+
+  private async settleAdmittedEmailOutcomeWithRecovery(
+    item: ClaimedItem,
+    tokenHash: string,
+    unit: LiveEmailAdmission,
+    outcome: Readonly<RecordEmailDeliveryOutcomeInput>,
+    phase: EmailExecutionPhase,
+  ): Promise<OutcomeSettlementConclusion> {
+    const phaseStart = this.readObligationMonotonicNow();
+    if (phaseStart === undefined) {
+      return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+        "worker_email_outcome_settlement_exhausted");
+    }
+    // Receipt preserves the original fence and remains bounded even after expiry
+    // or global cancellation. A renewed lease is never borrowed for settlement.
+    const request: Readonly<RecordEmailAdmittedOutcomeInput> = Object.freeze({
+      ...outcome,
+      admissionId: unit.request.admissionId,
+      reconcileLeaseToken: unit.request.reconcileLeaseToken,
+      reconcileLeaseEpoch: unit.request.reconcileLeaseEpoch,
+    });
+    const deadline = phaseStart + this.dependencies.config.rpcTimeoutMs;
+    for (let attempt = 0; attempt < MAX_EMAIL_OBLIGATION_ATTEMPTS; attempt += 1) {
+      const invocation = await this.invokeEmailObligationAttempt<RecordEmailAdmittedOutcomeResult>(
+        deadline,
+        attempt,
+        (signal) => this.dependencies.client.recordEmailAdmittedOutcome(request, { signal }),
+      );
+      if (invocation.kind === "budget_exhausted") break;
+      if (invocation.kind === "thrown" || invocation.kind === "deadline_exceeded") continue;
+      const result = invocation.result;
+      if (result.kind === "transport_error") {
+        if (retryableEmailTransport(result)) continue;
+        return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+          "worker_email_outcome_transport_error");
+      }
+      if (result.kind === "success") {
+        const parsed = parseEmailAdmittedOutcomeResponse(result.response, request);
+        if (parsed.kind !== "success") {
+          return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+            "worker_email_outcome_correlation_mismatch");
+        }
+        if (parsed.response.status === "RECEIPT_RECORDED_PENDING_RECONCILIATION") {
+          return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+            "worker_email_receipt_pending_reconciliation");
+        }
+        const settlement = parsed.response.settlement;
+        const accounting: EmailAccounting | null = settlement === null
+          ? outcome.outcome === "accepted"
+            ? Object.freeze({ accepted: true })
+            : Object.freeze({
+                ...(outcome.outcome === "ambiguous" ? { ambiguous: true as const } : {}),
+                manualReviewUnknown: true,
+              })
+          : this.accountEmailSettlementSuccess(outcome, settlement);
+        if (accounting) return { kind: "settled", accounting };
+        return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+          "worker_email_outcome_correlation_mismatch");
+      }
+      const parsed = result.kind === "business_error"
+        ? parseEmailAdmittedOutcomeResponse(result.response) : null;
+      return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+        parsed?.kind === "business_error" ? parsed.response.error.code
+          : "worker_email_outcome_correlation_mismatch");
+    }
+    return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+      "worker_email_outcome_settlement_exhausted");
+  }
 
   private async settleLegacyEmailProcessing(
     item: ClaimedItem,
@@ -2611,7 +2924,7 @@ export class AccessFulfillmentWorker {
     conservativeLocalLeaseDeadlineMs: number,
     processing: Exclude<
       Extract<ClaimEmailDeliveryResult, { kind: "success" }>["response"],
-      CorrelatedEmailDeliveryProcessingResponse | { status: "skipped_sent" }
+      AdmissibleEmailDeliveryProcessingResponse | { status: "skipped_sent" }
     >,
   ): Promise<ItemProcessingResult> {
     const request: Readonly<RecordEmailDeliveryOutcomeInput> = Object.freeze({
@@ -2653,13 +2966,13 @@ export class AccessFulfillmentWorker {
     item: ClaimedItem,
     tokenHash: string,
     conservativeLocalLeaseDeadlineMs: number,
-    conclusiveClaimAttemptStartedAtMs: number,
-    processing: CorrelatedEmailDeliveryProcessingResponse,
+    unit: LiveEmailAdmission,
+    processing: AdmissibleEmailDeliveryProcessingResponse,
     built: BuiltAccessEntriesEmailMessage,
     signal: AbortSignal,
     capability: ResolvedAccessFulfillmentEmailCapability,
   ): Promise<ProviderOutcomeTuple> {
-    if (this.fatalState || signal.aborted) {
+    if (unit.sendState !== "NOT_STARTED" || this.fatalState || signal.aborted) {
       return Object.freeze({
         outcome: "failed",
         providerMessageId: null,
@@ -2679,8 +2992,9 @@ export class AccessFulfillmentWorker {
     }
     const initialBudget = this.providerBudgetAt(
       conservativeLocalLeaseDeadlineMs,
-      conclusiveClaimAttemptStartedAtMs,
-      processing.idempotency_remaining_ms,
+      unit.conclusiveAttemptStartedAtMs,
+      unit.response.idempotency_remaining_ms,
+      unit.response.lease_remaining_ms,
       nowMs,
     );
     if (
@@ -2722,6 +3036,7 @@ export class AccessFulfillmentWorker {
       const finalNowMs = this.readObligationMonotonicNow();
       if (
         finalNowMs === undefined ||
+        unit.sendState !== "NOT_STARTED" ||
         this.fatalState ||
         signal.aborted ||
         providerDeadline.signal.aborted ||
@@ -2736,8 +3051,9 @@ export class AccessFulfillmentWorker {
       }
       const finalBudget = this.providerBudgetAt(
         conservativeLocalLeaseDeadlineMs,
-        conclusiveClaimAttemptStartedAtMs,
-        processing.idempotency_remaining_ms,
+        unit.conclusiveAttemptStartedAtMs,
+        unit.response.idempotency_remaining_ms,
+        unit.response.lease_remaining_ms,
         finalNowMs,
       );
       if (
@@ -2765,6 +3081,7 @@ export class AccessFulfillmentWorker {
         | { kind: "thrown" }
       >;
       try {
+        unit.sendState = "STARTED";
         providerStarted = true;
         providerPromise = Promise.resolve(
           capability.send(providerInput, {
@@ -2783,10 +3100,11 @@ export class AccessFulfillmentWorker {
         abortPromise,
       ]);
       let tuple: ProviderOutcomeTuple;
+      // The race fixes the conclusion. A later abort must not erase a known
+      // result; it still goes through the same strict provider validation.
       if (
         conclusion.kind === "aborted" ||
-        conclusion.kind === "thrown" ||
-        combinedSignal.signal.aborted
+        conclusion.kind === "thrown"
       ) {
         tuple = providerContractAmbiguous();
       } else {
@@ -2842,22 +3160,23 @@ export class AccessFulfillmentWorker {
 
   private providerBudgetAt(
     conservativeLocalLeaseDeadlineMs: number,
-    conclusiveClaimAttemptStartedAtMs: number,
+    conclusiveAdmissionAttemptStartedAtMs: number,
     sqlIdempotencyRemainingMs: number,
+    sqlLeaseRemainingMs: number,
     nowMs: number,
   ): {
     conservativeIdempotencyRemainingMs: number;
     localProviderCapacityMs: number;
     effectiveProviderTimeoutMs: number;
   } {
-    const elapsedSinceConclusiveClaimAttemptStartedMs = Math.max(
+    const elapsedSinceConclusiveAdmissionAttemptStartedMs = Math.max(
       0,
-      nowMs - conclusiveClaimAttemptStartedAtMs,
+      nowMs - conclusiveAdmissionAttemptStartedAtMs,
     );
     const conservativeIdempotencyRemainingMs = Math.max(
       0,
       sqlIdempotencyRemainingMs -
-        elapsedSinceConclusiveClaimAttemptStartedMs,
+        elapsedSinceConclusiveAdmissionAttemptStartedMs,
     );
     const localLeaseRemainingMs = Math.max(
       0,
@@ -2865,7 +3184,8 @@ export class AccessFulfillmentWorker {
     );
     const localProviderCapacityMs = Math.max(
       0,
-      localLeaseRemainingMs -
+      Math.min(localLeaseRemainingMs,
+        Math.max(0, sqlLeaseRemainingMs - elapsedSinceConclusiveAdmissionAttemptStartedMs)) -
         this.dependencies.config.rpcTimeoutMs -
         MIN_STAGE_WINDOW_MS,
     );
@@ -2912,6 +3232,10 @@ export class AccessFulfillmentWorker {
 
       const result = invocation.result;
       if (result.kind === "transport_error") {
+        if (!retryableEmailTransport(result)) {
+          return this.outcomeSettlementUnsettled(item, tokenHash, phase,
+            "worker_email_outcome_transport_error");
+        }
         continue;
       }
       if (result.kind === "success") {
@@ -3089,19 +3413,24 @@ export class AccessFulfillmentWorker {
     if (fatalBeforeRpc) {
       return this.latchedFatalItemResult(fatalBeforeRpc.errorCode);
     }
-    const invocation = await this.invokeWithDeadline(
+    const invocation = await this.invokeWithDeadline<
+      ReconcileAuthorizedOrderResult | ReconcileOrderFulfillmentResult
+    >(
       effectiveTimeout.timeoutMs,
       signal,
-      (requestSignal) =>
-        this.dependencies.client.reconcileOrderFulfillment(
-          {
+      (requestSignal) => isAuthorizedItem(item)
+        ? this.dependencies.client.reconcileAuthorizedOrder({
+            orderId: item.order_id,
+            authorizationId: item.authorization.authorization_id,
+            reconcileLeaseToken,
+            reconcileLeaseEpoch: item.reconcile_lease_epoch,
+          }, { signal: requestSignal })
+        : this.dependencies.client.reconcileOrderFulfillment({
             orderId: item.order_id,
             paymentAttemptId: item.approved_payment_attempt_id,
             reconcileLeaseToken,
             reconcileLeaseEpoch: item.reconcile_lease_epoch,
-          },
-          { signal: requestSignal },
-        ),
+          }, { signal: requestSignal }),
     );
 
     const fatalAfterRpc = this.fatalState;
@@ -3158,10 +3487,16 @@ export class AccessFulfillmentWorker {
 
     const result = invocation.result;
     if (result.kind === "success") {
-      if (
-        result.response.order_id !== item.order_id ||
-        result.response.payment_attempt_id !== item.approved_payment_attempt_id
-      ) {
+      const response = result.response;
+      const matchingAuthority = isAuthorizedItem(item)
+        ? "authorization" in response &&
+          accessFulfillmentAuthorizationsEqual(response.authorization, item.authorization)
+        : "payment_attempt_id" in response &&
+          response.payment_attempt_id === item.approved_payment_attempt_id &&
+          (!("work_authority" in item) ||
+            ("authorization_id" in response && isCanonicalUuid(response.authorization_id) &&
+              "delivery_authority" in response && response.delivery_authority === "durable"));
+      if (response.order_id !== item.order_id || !matchingAuthority) {
         return this.releaseAfterFailure(
           item,
           reconcileLeaseToken,
@@ -3509,7 +3844,8 @@ export class AccessFulfillmentWorker {
       if (result.kind === "success") {
         if (
           result.response.order_id !== item.order_id ||
-          result.response.epoch !== item.reconcile_lease_epoch
+          typeof result.response.epoch !== "number" ||
+          !accessFulfillmentEpochsEqual(result.response.epoch, item.reconcile_lease_epoch)
         ) {
           return { kind: "failed", errorCode: "worker_release_malformed_response" };
         }
@@ -3704,6 +4040,10 @@ export class AccessFulfillmentWorker {
       const startedAtMs = this.readObligationMonotonicNow();
       if (startedAtMs === undefined || deadline.signal.aborted) {
         return { kind: "deadline_exceeded", requestStarted: false };
+      }
+      if (parentDeadlineMs - startedAtMs < MIN_STAGE_WINDOW_MS ||
+          attemptTimeoutMs - Math.max(0, startedAtMs - budgetNowMs) < MIN_STAGE_WINDOW_MS) {
+        return { kind: "budget_exhausted", requestStarted: false };
       }
 
       const abortPromise = new Promise<{ kind: "aborted" }>((resolve) => {

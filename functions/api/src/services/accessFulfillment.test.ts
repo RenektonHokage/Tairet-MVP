@@ -4,13 +4,23 @@ import { describe, it } from "node:test";
 
 import {
   ACCESS_FULFILLMENT_RPC,
+  type AccessFulfillmentAuthorization,
+  parseAccessFulfillmentAuthorization,
+  accessFulfillmentAuthorizationsEqual,
+  accessFulfillmentEpochsEqual,
+  parseReconcileAuthorizedFulfillmentResponse,
   type AccessEmailPreclaimTerminalFailureErrorCode,
   type AccessFulfillmentRpcName,
   type AccessFulfillmentRpcTransport,
   type AccessFulfillmentRpcTransportRequest,
   type AccessFulfillmentRpcTransportResult,
+  type AdmitEmailDeliveryInput,
+  type RecordEmailAdmittedOutcomeInput,
   createAccessFulfillmentClient,
   isCorrelatedEmailDeliveryProcessingResponse,
+  isF01EmailDeliveryProcessingResponse,
+  parseEmailDeliveryAdmissionResponse,
+  parseEmailAdmittedOutcomeResponse,
   parseEmailDeliveryClaimResponse,
   parseEmailDeliveryOutcomeResponse,
   parseEmailPreclaimTerminalFailureResponse,
@@ -28,6 +38,8 @@ const ENTRY_ID_A = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const ENTRY_ID_B = "00000000-0000-4000-8000-000000000000";
 const ENTRY_SNAPSHOT_HASH = "a".repeat(64);
 const REQUEST_PAYLOAD_HASH = "b".repeat(64);
+const ADMISSION_ID = "55555555-5555-4555-8555-555555555555";
+const AUTHORIZATION_ID = "66666666-6666-4666-8666-666666666666";
 
 const PRECLAIM_TERMINAL_FAILURE_ERROR_CODES = [
   "order_invalid",
@@ -124,6 +136,76 @@ const EMAIL_CLAIM_CORRELATED_PROCESSING = {
   entry_count: 2,
   request_payload_hash: REQUEST_PAYLOAD_HASH,
   idempotency_remaining_ms: 60_000,
+};
+
+const EMAIL_CLAIM_F01_PROCESSING = {
+  ...EMAIL_CLAIM_CORRELATED_PROCESSING,
+  provider_call_ordinal: 1,
+};
+
+const ADMISSION_INPUT: AdmitEmailDeliveryInput = {
+  admissionId: ADMISSION_ID,
+  orderId: ORDER_ID,
+  deliveryAttemptId: DELIVERY_ATTEMPT_ID,
+  providerCallOrdinal: 1,
+  generation: 1,
+  reconcileLeaseToken: LEASE_TOKEN,
+  reconcileLeaseEpoch: "7",
+  requestPayloadHash: REQUEST_PAYLOAD_HASH,
+  idempotencyKey: `access-email-delivery/${DELIVERY_ATTEMPT_ID}`,
+};
+
+const ADMISSION_SUCCESS = {
+  ok: true,
+  status: "ADMITTED",
+  admission_id: ADMISSION_ID,
+  order_id: ORDER_ID,
+  delivery_attempt_id: DELIVERY_ATTEMPT_ID,
+  provider_call_ordinal: 1,
+  generation: 1,
+  authorization_id: AUTHORIZATION_ID,
+  authorized_item_set_revision: "0",
+  payment_evidence_revision: "3",
+  epoch: "7",
+  request_payload_hash: REQUEST_PAYLOAD_HASH,
+  idempotency_key: `access-email-delivery/${DELIVERY_ATTEMPT_ID}`,
+  decision_code: null,
+  idempotency_remaining_ms: 60_000,
+  lease_remaining_ms: 30_000,
+  idempotent: false,
+};
+
+const RECEIPT_INPUT: RecordEmailAdmittedOutcomeInput = {
+  admissionId: ADMISSION_ID,
+  orderId: ORDER_ID,
+  deliveryAttemptId: DELIVERY_ATTEMPT_ID,
+  reconcileLeaseToken: LEASE_TOKEN,
+  reconcileLeaseEpoch: "7",
+  outcome: "accepted",
+  providerMessageId: "provider-message-synthetic",
+  errorCode: null,
+  retryAfterSeconds: null,
+};
+
+const ACCEPTED_SETTLEMENT = {
+  ok: true,
+  status: "accepted",
+  accepted: true,
+  manual_review: false,
+  order_id: ORDER_ID,
+  delivery_attempt_id: DELIVERY_ATTEMPT_ID,
+  idempotent: false,
+};
+
+const RECEIPT_SUCCESS = {
+  ok: true,
+  status: "SETTLED",
+  admission_id: ADMISSION_ID,
+  order_id: ORDER_ID,
+  delivery_attempt_id: DELIVERY_ATTEMPT_ID,
+  outcome: "accepted",
+  idempotent: false,
+  settlement: ACCEPTED_SETTLEMENT,
 };
 
 function assertMalformedEmailClaim(input: unknown): void {
@@ -856,7 +938,7 @@ describe("access fulfillment response parsers", () => {
     ) {
       assert.fail("expected validated business errors");
     }
-    assert.equal(claimError.response.delivery_attempt_id, DELIVERY_ATTEMPT_ID);
+    assert.equal("delivery_attempt_id" in claimError.response && claimError.response.delivery_attempt_id, DELIVERY_ATTEMPT_ID);
     assert.equal(outcomeError.response.error.code, "future_business_code");
     assert.equal(releaseError.response.retryable, true);
   });
@@ -1019,7 +1101,7 @@ describe("access fulfillment response parsers", () => {
     if (correlated.kind !== "business_error") {
       assert.fail("expected a correlated delivery payload drift error");
     }
-    assert.equal(correlated.response.delivery_attempt_id, DELIVERY_ATTEMPT_ID);
+    assert.equal("delivery_attempt_id" in correlated.response && correlated.response.delivery_attempt_id, DELIVERY_ATTEMPT_ID);
 
     for (const deliveryAttemptId of ["not-a-uuid", 42]) {
       assertMalformedEmailClaim({
@@ -1030,7 +1112,341 @@ describe("access fulfillment response parsers", () => {
   });
 });
 
+describe("M051_F01 closed delivery RPC contracts", () => {
+  it("preserves historical claims without granting the F01 ordinal contract", () => {
+    for (const historical of [EMAIL_CLAIM_PROCESSING, EMAIL_CLAIM_CORRELATED_PROCESSING]) {
+      assert.equal(parseEmailDeliveryClaimResponse(historical).kind, "success");
+      assert.equal(isF01EmailDeliveryProcessingResponse(historical), false);
+      assert.equal(Object.hasOwn(historical, "provider_call_ordinal"), false);
+    }
+  });
+
+  it("requires the exact authoritative ordinal on fresh and replay F01 claims", () => {
+    for (const ordinal of [1, 2, 17, 2_147_483_647]) {
+      for (const idempotent of [false, true]) {
+        const response = { ...EMAIL_CLAIM_F01_PROCESSING, provider_call_ordinal: ordinal, idempotent };
+        const parsed = parseEmailDeliveryClaimResponse(response);
+        assert.equal(parsed.kind, "success");
+        assert.equal(isF01EmailDeliveryProcessingResponse(response), true);
+        assert.equal(isCorrelatedEmailDeliveryProcessingResponse(response), true);
+        if (parsed.kind !== "success" || !isF01EmailDeliveryProcessingResponse(parsed.response)) {
+          assert.fail("expected the closed F01 claim");
+        }
+        assert.equal(parsed.response.provider_call_ordinal, ordinal);
+      }
+    }
+  });
+
+  it("rejects invalid ordinal values, aliases, and extra claim fields without coercion", () => {
+    for (const ordinal of [null, undefined, "1", 0, -1, 1.5, 2_147_483_648, NaN, Infinity]) {
+      const input = { ...EMAIL_CLAIM_F01_PROCESSING, provider_call_ordinal: ordinal };
+      assert.equal(isF01EmailDeliveryProcessingResponse(input), false);
+      assertMalformedEmailClaim(input);
+    }
+    const { provider_call_ordinal: _ordinal, ...historical } = EMAIL_CLAIM_F01_PROCESSING;
+    assertMalformedEmailClaim({ ...historical, provider_call_count: 1 });
+    assertMalformedEmailClaim({ ...EMAIL_CLAIM_F01_PROCESSING, provider_call_count: 1 });
+    assertMalformedEmailClaim({ ...EMAIL_CLAIM_F01_PROCESSING, invented: "sentinel" });
+    for (const field of ["generation", "entry_ids", "request_payload_hash"] as const) {
+      const malformed: Record<string, unknown> = { ...EMAIL_CLAIM_F01_PROCESSING };
+      delete malformed[field];
+      assertMalformedEmailClaim(malformed);
+    }
+  });
+
+  it("retains the complete durable REC marker on new, replay, and repair responses", () => {
+    for (const idempotent of [false, true]) {
+      const response = { ...RECONCILE_SUCCESS, delivery_authority: "durable", authorization_id: AUTHORIZATION_ID, idempotent };
+      for (const parser of [parseReconcileFulfillmentResponse, parseIssueAccessEntriesResponse]) {
+        const parsed = parser(response);
+        assert.equal(parsed.kind, "success");
+        if (parsed.kind !== "success") assert.fail("expected durable reconcile result");
+        assert.deepEqual(parsed.response, response);
+        for (const mutation of [
+          { authorization_id: undefined }, { authorization_id: "not-a-uuid" },
+          { delivery_authority: undefined }, { delivery_authority: "legacy" },
+          { private_marker: "sentinel" },
+        ]) {
+          assert.equal(parser({ ...response, ...mutation }).kind, "malformed_response");
+        }
+      }
+    }
+    assert.equal(parseReconcileFulfillmentResponse(RECONCILE_SUCCESS).kind, "success");
+  });
+
+  it("M051_F01_DEL_29_MALFORMED_ADMISSION_RESPONSE: requires every closed response field", () => {
+    assert.equal(parseEmailDeliveryAdmissionResponse(ADMISSION_SUCCESS, ADMISSION_INPUT).kind, "success");
+    for (const key of Object.keys(ADMISSION_SUCCESS)) {
+      const missing: Record<string, unknown> = { ...ADMISSION_SUCCESS };
+      delete missing[key];
+      assert.equal(parseEmailDeliveryAdmissionResponse(missing).kind, "malformed_response", key);
+    }
+    for (const mutation of [
+      { private_payload: "sentinel" }, { reconcile_lease_token: LEASE_TOKEN },
+      { status: "future-status" }, { decision_code: "payment_ineligible" },
+      { provider_call_ordinal: "1" }, { provider_call_ordinal: 0 },
+      { provider_call_ordinal: 2_147_483_648 }, { generation: 2_147_483_648 },
+      { request_payload_hash: "sha256:invented" }, { idempotency_key: "wrong" },
+      { idempotent: "false" }, { authorization_id: "not-a-uuid" },
+    ]) {
+      assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, ...mutation }).kind, "malformed_response");
+    }
+  });
+
+  it("preserves decimal bigint strings exactly throughout their PostgreSQL range", () => {
+    for (const field of ["authorized_item_set_revision", "payment_evidence_revision", "epoch"] as const) {
+      for (const value of ["1", "9007199254740993", "9223372036854775807"]) {
+        const parsed = parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, [field]: value });
+        assert.equal(parsed.kind, "success");
+        if (parsed.kind !== "success") assert.fail("expected exact bigint response");
+        assert.equal(parsed.response[field], value);
+      }
+      for (const value of [7, 9007199254740992, null, "", "01", "-1", "+1", "1.0", "1e3", " 1", "1 ", "9223372036854775808", "99999999999999999999"]) {
+        assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, [field]: value }).kind, "malformed_response", `${field}:${value}`);
+      }
+    }
+    assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, epoch: "0" }).kind, "malformed_response");
+    assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, payment_evidence_revision: "0" }).kind, "success");
+  });
+
+  it("enforces SQL remaining-time bounds and exact denial decision codes", () => {
+    for (const field of ["idempotency_remaining_ms", "lease_remaining_ms"] as const) {
+      for (const value of [0, 1, 2_147_483_647]) {
+        assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, [field]: value }).kind, "success");
+      }
+      for (const value of [-1, 1.5, 2_147_483_648, "1000", NaN, Infinity, null]) {
+        assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, [field]: value }).kind, "malformed_response");
+      }
+    }
+    for (const decision_code of ["payment_ineligible", "issuance_ineligible", "payload_drift", "idempotency_window_expired", "lease_expired"]) {
+      assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, status: "DENIED_NO_SEND", decision_code }).kind, "success");
+    }
+    for (const decision_code of [null, "admission_identity_conflict", "future_code"]) {
+      assert.equal(parseEmailDeliveryAdmissionResponse({ ...ADMISSION_SUCCESS, status: "DENIED_NO_SEND", decision_code }).kind, "malformed_response");
+    }
+  });
+
+  it("correlates the admission success to every returned request component", () => {
+    const changes: Array<Partial<AdmitEmailDeliveryInput>> = [
+      { admissionId: AUTHORIZATION_ID }, { orderId: AUTHORIZATION_ID },
+      { deliveryAttemptId: AUTHORIZATION_ID }, { providerCallOrdinal: 2 },
+      { generation: 2 }, { reconcileLeaseEpoch: "8" },
+      { requestPayloadHash: "c".repeat(64) }, { idempotencyKey: "wrong-key" },
+    ];
+    for (const change of changes) {
+      assert.equal(parseEmailDeliveryAdmissionResponse(ADMISSION_SUCCESS, { ...ADMISSION_INPUT, ...change }).kind, "malformed_response");
+    }
+  });
+
+  it("admits only SQL's enumerated error code and constant message pairs", () => {
+    const admittedErrors = [
+      { code: "admission_identity_conflict", message: "Admission identity conflict" },
+      { code: "admission_identity_conflict", message: "Delivery admission correlation mismatch" },
+      { code: "stale_lease", message: "Stale lease" },
+    ];
+    const receiptErrors = [
+      admittedErrors[0],
+      { code: "outcome_conflict", message: "Admitted outcome conflict" },
+    ];
+    for (const [parser, errors] of [
+      [parseEmailDeliveryAdmissionResponse, admittedErrors],
+      [parseEmailAdmittedOutcomeResponse, receiptErrors],
+    ] as const) {
+      for (const error of errors) {
+        const response = { ok: false, retryable: false, error };
+        assert.equal(parser(response).kind, "business_error");
+        for (const mutation of [
+          { retryable: true }, { retryable: undefined }, { extra: "sentinel" },
+          { error: { ...error, message: "private-sentinel" } },
+          { error: { ...error, code: "future-code" } },
+          { error: { ...error, detail: "private-sentinel" } },
+        ]) {
+          assert.equal(parser({ ...response, ...mutation }).kind, "malformed_response");
+        }
+      }
+    }
+    assert.equal(parseEmailAdmittedOutcomeResponse({ ok: false, retryable: false, error: admittedErrors[1] }).kind, "malformed_response");
+  });
+
+  it("distinguishes receipt-only, canonical settlement, and exact replay after fence expiry", () => {
+    const receiptOnly = { ...RECEIPT_SUCCESS, status: "RECEIPT_RECORDED_PENDING_RECONCILIATION", settlement: null };
+    const settledReplay = { ...RECEIPT_SUCCESS, idempotent: true, settlement: null };
+    for (const response of [RECEIPT_SUCCESS, receiptOnly, settledReplay]) {
+      const parsed = parseEmailAdmittedOutcomeResponse(response, RECEIPT_INPUT);
+      assert.equal(parsed.kind, "success");
+      if (parsed.kind !== "success") assert.fail("expected admitted receipt");
+      assert.deepEqual(parsed.response, response);
+    }
+    assert.equal(parseEmailAdmittedOutcomeResponse({ ...receiptOnly, settlement: ACCEPTED_SETTLEMENT }).kind, "malformed_response");
+  });
+
+  it("validates failed/ambiguous canonical settlement and its exact outer correlation", () => {
+    for (const outcome of ["failed", "ambiguous"]) {
+      for (const status of [outcome, "manual_review"]) {
+        const response = {
+          ...RECEIPT_SUCCESS, outcome,
+          settlement: {
+            ok: true, status, manual_review: status === "manual_review",
+            order_id: ORDER_ID, delivery_attempt_id: DELIVERY_ATTEMPT_ID,
+            retryable: status !== "manual_review", idempotent: false,
+          },
+        };
+        assert.equal(parseEmailAdmittedOutcomeResponse(response).kind, "success");
+      }
+    }
+    for (const settlement of [
+      { ...ACCEPTED_SETTLEMENT, order_id: AUTHORIZATION_ID },
+      { ...ACCEPTED_SETTLEMENT, delivery_attempt_id: AUTHORIZATION_ID },
+      { ...ACCEPTED_SETTLEMENT, idempotent: "true" },
+      { ...ACCEPTED_SETTLEMENT, raw_provider: "sentinel" },
+      { ok: false, retryable: false, error: { code: "stale_lease", message: "Stale lease" } },
+      { ok: true, status: "failed", order_id: ORDER_ID, delivery_attempt_id: DELIVERY_ATTEMPT_ID, idempotent: true },
+    ]) {
+      assert.equal(parseEmailAdmittedOutcomeResponse({ ...RECEIPT_SUCCESS, settlement }).kind, "malformed_response");
+    }
+    for (const change of [
+      { admissionId: AUTHORIZATION_ID }, { orderId: AUTHORIZATION_ID },
+      { deliveryAttemptId: AUTHORIZATION_ID }, { outcome: "failed" as const },
+    ]) {
+      assert.equal(parseEmailAdmittedOutcomeResponse(RECEIPT_SUCCESS, { ...RECEIPT_INPUT, ...change }).kind, "malformed_response");
+    }
+    for (const key of Object.keys(RECEIPT_SUCCESS)) {
+      const missing: Record<string, unknown> = { ...RECEIPT_SUCCESS };
+      delete missing[key];
+      assert.equal(parseEmailAdmittedOutcomeResponse(missing).kind, "malformed_response");
+    }
+  });
+
+  it("M051_F01_DEL_28_PRIVACY_ACL: closed diagnostics never echo unknown values or property names", () => {
+    const sentinel = "synthetic-private-sentinel";
+    for (const parser of [parseEmailDeliveryAdmissionResponse, parseEmailAdmittedOutcomeResponse]) {
+      for (const response of [
+        { ...ADMISSION_SUCCESS, status: sentinel },
+        { ...ADMISSION_SUCCESS, [sentinel]: sentinel },
+        { ...RECEIPT_SUCCESS, settlement: { ...ACCEPTED_SETTLEMENT, [sentinel]: sentinel } },
+        { ok: false, retryable: false, error: { code: sentinel, message: sentinel } },
+      ]) {
+        const parsed = parser(response);
+        assert.equal(parsed.kind, "malformed_response");
+        assert.equal(JSON.stringify(parsed).includes(sentinel), false);
+        assert.equal(JSON.stringify(parsed).includes(LEASE_TOKEN), false);
+      }
+    }
+  });
+});
+
 describe("createAccessFulfillmentClient", () => {
+  it("sends admission and receipt once with exact SQL parameters and preserved bigint strings", async () => {
+    const epoch = "9007199254740993";
+    const admissionInput = { ...ADMISSION_INPUT, reconcileLeaseEpoch: epoch };
+    const receiptInput = { ...RECEIPT_INPUT, reconcileLeaseEpoch: epoch };
+    const transport = new QueueTransport([
+      { data: { ...ADMISSION_SUCCESS, epoch }, error: null },
+      { data: RECEIPT_SUCCESS, error: null },
+    ]);
+    const client = createAccessFulfillmentClient(transport);
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    assert.equal((await client.admitEmailDelivery(admissionInput, options)).kind, "success");
+    assert.equal((await client.recordEmailAdmittedOutcome(receiptInput, options)).kind, "success");
+    assert.deepEqual(transport.calls, [
+      {
+        name: "admit_access_email_delivery",
+        parameters: {
+          p_admission_id: ADMISSION_ID, p_order_id: ORDER_ID,
+          p_delivery_attempt_id: DELIVERY_ATTEMPT_ID, p_provider_call_ordinal: 1,
+          p_generation: 1, p_reconcile_lease_token: LEASE_TOKEN,
+          p_reconcile_lease_epoch: epoch, p_request_payload_hash: REQUEST_PAYLOAD_HASH,
+          p_idempotency_key: ADMISSION_INPUT.idempotencyKey,
+        },
+      },
+      {
+        name: "record_access_email_admitted_outcome",
+        parameters: {
+          p_admission_id: ADMISSION_ID, p_order_id: ORDER_ID,
+          p_delivery_attempt_id: DELIVERY_ATTEMPT_ID,
+          p_reconcile_lease_token: LEASE_TOKEN, p_reconcile_lease_epoch: epoch,
+          p_outcome: "accepted", p_provider_message_id: RECEIPT_INPUT.providerMessageId,
+          p_error_code: null, p_retry_after_seconds: null,
+        },
+      },
+    ]);
+    assert.deepEqual(transport.signals, [controller.signal, controller.signal]);
+  });
+
+  it("preserves unlimited provider IDs byte-for-byte and sends failed/ambiguous receipt tuples unchanged", async () => {
+    const messageId = `  ${"synthetic".repeat(2048)}  `;
+    const transport = new QueueTransport([
+      { data: RECEIPT_SUCCESS, error: null },
+      { data: { ...RECEIPT_SUCCESS, outcome: "failed", status: "RECEIPT_RECORDED_PENDING_RECONCILIATION", settlement: null }, error: null },
+      { data: { ...RECEIPT_SUCCESS, outcome: "ambiguous", status: "RECEIPT_RECORDED_PENDING_RECONCILIATION", settlement: null }, error: null },
+    ]);
+    const client = createAccessFulfillmentClient(transport);
+    assert.equal((await client.recordEmailAdmittedOutcome({ ...RECEIPT_INPUT, providerMessageId: messageId })).kind, "success");
+    for (const [outcome, retryAfterSeconds] of [["failed", 0], ["ambiguous", 604_800]] as const) {
+      assert.equal((await client.recordEmailAdmittedOutcome({
+        ...RECEIPT_INPUT, outcome, providerMessageId: null,
+        errorCode: "worker_email_provider_timeout", retryAfterSeconds,
+      })).kind, "success");
+    }
+    assert.equal(transport.calls[0]?.parameters.p_provider_message_id, messageId);
+    assert.equal(transport.calls[1]?.parameters.p_retry_after_seconds, 0);
+    assert.equal(transport.calls[2]?.parameters.p_retry_after_seconds, 604_800);
+    assert.equal(transport.calls[2]?.parameters.p_error_code, "worker_email_provider_timeout");
+  });
+
+  it("rejects cross-operation admission and receipt replies without exposing response contents", async () => {
+    const transport = new QueueTransport([
+      { data: { ...ADMISSION_SUCCESS, admission_id: AUTHORIZATION_ID }, error: null },
+      { data: { ...RECEIPT_SUCCESS, admission_id: AUTHORIZATION_ID }, error: null },
+    ]);
+    const client = createAccessFulfillmentClient(transport);
+    const results = [await client.admitEmailDelivery(ADMISSION_INPUT), await client.recordEmailAdmittedOutcome(RECEIPT_INPUT)];
+    for (const result of results) {
+      assert.equal(result.kind, "malformed_response");
+      assert.equal(JSON.stringify(result).includes(AUTHORIZATION_ID), false);
+    }
+    assert.equal(transport.calls.length, 2);
+  });
+
+  it("freezes correlation before awaiting a mutable caller's admission response", async () => {
+    let resolveResponse: (result: AccessFulfillmentRpcTransportResult) => void = () => assert.fail("not initialized");
+    const response = new Promise<AccessFulfillmentRpcTransportResult>((resolve) => { resolveResponse = resolve; });
+    const calls: RecordedRpcCall[] = [];
+    const client = createAccessFulfillmentClient({
+      rpc(name, parameters) {
+        calls.push({ name, parameters });
+        return createRpcRequest(response, () => {});
+      },
+    });
+    const input = { ...ADMISSION_INPUT };
+    const resultPromise = client.admitEmailDelivery(input);
+    input.admissionId = AUTHORIZATION_ID;
+    input.providerCallOrdinal = 99;
+    resolveResponse({ data: ADMISSION_SUCCESS, error: null });
+    assert.equal((await resultPromise).kind, "success");
+    assert.equal(calls[0]?.parameters.p_admission_id, ADMISSION_ID);
+    assert.equal(calls[0]?.parameters.p_provider_call_ordinal, 1);
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: new RPC client never retries and strips raw transport diagnostics", async () => {
+    for (const code of ["55P03", "40001", "40P01", "25P02", "22003", "23505", "42501", "ABORT_ERR", "private-sentinel"]) {
+      const transport = new QueueTransport([
+        { data: { secret: "private-sentinel" }, error: { code, message: "private-sentinel" } },
+        { data: { secret: "private-sentinel" }, error: { code, message: "private-sentinel" } },
+      ]);
+      const client = createAccessFulfillmentClient(transport);
+      const results = [await client.admitEmailDelivery(ADMISSION_INPUT), await client.recordEmailAdmittedOutcome(RECEIPT_INPUT)];
+      for (const result of results) {
+        assert.equal(result.kind, "transport_error");
+        if (result.kind !== "transport_error") assert.fail("expected transport error");
+        assert.equal(result.code, code === "private-sentinel" ? undefined : code);
+        assert.equal(JSON.stringify(result).includes("private-sentinel"), false);
+      }
+      assert.equal(transport.calls.length, 2);
+    }
+  });
+
   it("calls every RPC once with its exact SQL parameter names", async () => {
     assert.equal(SERVICE_ROLE_CLIENT_IS_COMPATIBLE, true);
     assert.equal(
@@ -1351,5 +1767,277 @@ describe("createAccessFulfillmentClient", () => {
     });
     assert.equal(thrownCalls, 1);
     assert.equal(JSON.stringify(thrown).includes("sensitive thrown pre-claim detail"), false);
+  });
+});
+
+const V2_EVENT_ID = "77777777-7777-4777-8777-777777777777";
+const V2_LOCAL_ID = "88888888-8888-4888-8888-888888888888";
+const V2_AUTHORIZATIONS: readonly AccessFulfillmentAuthorization[] = [
+  {
+    authorization_id: AUTHORIZATION_ID, fulfillment_authorization_kind: "APPROVED_PAYMENT",
+    source_type: "local", local_id: V2_LOCAL_ID, event_id: null,
+    authorized_item_set_revision: "1", payment_evidence_revision: "3",
+    payment_attempt_id: PAYMENT_ATTEMPT_ID,
+  },
+  {
+    authorization_id: AUTHORIZATION_ID, fulfillment_authorization_kind: "APPROVED_PAYMENT",
+    source_type: "event", local_id: null, event_id: V2_EVENT_ID,
+    authorized_item_set_revision: "1", payment_evidence_revision: "3",
+    payment_attempt_id: PAYMENT_ATTEMPT_ID,
+  },
+  ...(["MANUAL_TRANSFER_CONFIRMED", "COURTESY_AUTHORIZED"] as const).map(
+    (fulfillment_authorization_kind) => ({
+      authorization_id: AUTHORIZATION_ID, fulfillment_authorization_kind,
+      source_type: "event" as const, local_id: null, event_id: V2_EVENT_ID,
+      authorized_item_set_revision: "1", payment_evidence_revision: "0",
+      payment_attempt_id: null,
+    }),
+  ),
+];
+
+function v2WorkItem(authorization: AccessFulfillmentAuthorization) {
+  return {
+    work_authority: "AUTHORIZED", order_id: ORDER_ID, authorization,
+    work_type: "issuance", issuance_status: "pending", email_status: "pending",
+    expected_entries: 2, issued_entries: 0, email_generation: 1,
+    reconcile_lease_epoch: "9007199254740993",
+  };
+}
+
+function v2Claim(authorization: AccessFulfillmentAuthorization) {
+  return { ...EMAIL_CLAIM_F01_PROCESSING, contract_version: 2, authorization,
+    epoch: "9007199254740993" };
+}
+
+function v2Admission(authorization: AccessFulfillmentAuthorization) {
+  return { ...ADMISSION_SUCCESS, contract_version: 2, authorization,
+    authorization_id: authorization.authorization_id,
+    authorized_item_set_revision: authorization.authorized_item_set_revision,
+    payment_evidence_revision: authorization.payment_evidence_revision,
+    epoch: "9007199254740993" };
+}
+
+function v2Reconcile(authorization: AccessFulfillmentAuthorization) {
+  const { payment_attempt_id: _payment, ...observation } = RECONCILE_SUCCESS;
+  return { ...observation, contract_version: 2, authorization, delivery_authority: "durable" };
+}
+
+describe("M053 successor closed authorization and V2 envelopes", () => {
+  it("accepts exactly the four kind/scope combinations without authority coercion", () => {
+    for (const authorization of V2_AUTHORIZATIONS) {
+      const parsed = parseAccessFulfillmentAuthorization(authorization);
+      assert.deepEqual(parsed, authorization);
+      assert.ok(parsed && Object.isFrozen(parsed));
+      assert.ok(parsed && accessFulfillmentAuthorizationsEqual(parsed, authorization));
+      for (const field of Object.keys(authorization)) {
+        const missing: Record<string, unknown> = { ...authorization };
+        delete missing[field];
+        assert.equal(parseAccessFulfillmentAuthorization(missing), null, field);
+      }
+      for (const mutation of [
+        { authorization_id: "invalid" }, { extra: true }, { source_type: "unknown" },
+        { authorized_item_set_revision: 1 }, { payment_evidence_revision: "01" },
+        { authorized_item_set_revision: "9223372036854775808" },
+      ]) assert.equal(parseAccessFulfillmentAuthorization({ ...authorization, ...mutation }), null);
+    }
+    assert.equal(parseAccessFulfillmentAuthorization({ ...V2_AUTHORIZATIONS[0], payment_attempt_id: null }), null);
+    assert.equal(parseAccessFulfillmentAuthorization({ ...V2_AUTHORIZATIONS[1], local_id: V2_LOCAL_ID }), null);
+    for (const authorization of V2_AUTHORIZATIONS.slice(2)) {
+      assert.equal(parseAccessFulfillmentAuthorization({ ...authorization, payment_attempt_id: PAYMENT_ATTEMPT_ID }), null);
+      assert.equal(parseAccessFulfillmentAuthorization({
+        ...authorization, source_type: "local", local_id: V2_LOCAL_ID, event_id: null,
+      }), null);
+    }
+  });
+
+  it("preserves exact signed64 decimal revisions and compares legacy epochs only when safe", () => {
+    for (const value of ["0", "1", "9007199254740993", "9223372036854775807"]) {
+      assert.ok(parseAccessFulfillmentAuthorization({
+        ...V2_AUTHORIZATIONS[0], authorized_item_set_revision: value, payment_evidence_revision: value,
+      }));
+    }
+    assert.equal(accessFulfillmentEpochsEqual("9007199254740993", "9007199254740993"), true);
+    assert.equal(accessFulfillmentEpochsEqual(7, "7"), true);
+    for (const unsafe of [9007199254740992, "01", "0", "9223372036854775808", null]) {
+      assert.equal(accessFulfillmentEpochsEqual(unsafe, unsafe), false);
+    }
+    assert.equal(accessFulfillmentEpochsEqual("9007199254740993", "9007199254740992"), false);
+  });
+
+  it("reads a closed authorized batch and a separate initial Local bootstrap without A", () => {
+    for (const authorization of V2_AUTHORIZATIONS) {
+      const raw = { ok: true, contract_version: 2, claimed_count: 1, idempotent: false,
+        items: [v2WorkItem(authorization)] };
+      assert.equal(parseFulfillmentBatchResponse(raw).kind, "success");
+      for (const mutation of [
+        { reconcile_lease_epoch: 7 }, { authorization: null },
+        { approved_payment_attempt_id: PAYMENT_ATTEMPT_ID }, { work_authority: "LOCAL_INITIAL_BOOTSTRAP" },
+      ]) assert.equal(parseFulfillmentBatchResponse({
+        ...raw, items: [{ ...raw.items[0], ...mutation }],
+      }).kind, "malformed_response");
+      assert.equal(parseFulfillmentBatchResponse({
+        ...raw, claimed_count: 2, items: [raw.items[0], raw.items[0]],
+      }).kind, "malformed_response");
+    }
+    const { authorization: _authorization, ...fields } = v2WorkItem(V2_AUTHORIZATIONS[0]!);
+    const bootstrap = { ...fields, work_authority: "LOCAL_INITIAL_BOOTSTRAP",
+      source_type: "local", local_id: V2_LOCAL_ID, event_id: null,
+      approved_payment_attempt_id: PAYMENT_ATTEMPT_ID };
+    const raw = { ok: true, contract_version: 2, claimed_count: 1, idempotent: false, items: [bootstrap] };
+    assert.equal(parseFulfillmentBatchResponse(raw).kind, "success");
+    for (const mutation of [
+      { authorization: V2_AUTHORIZATIONS[0] }, { authorization: null }, { work_type: "email" },
+      { source_type: "event", local_id: null, event_id: V2_EVENT_ID },
+      { approved_payment_attempt_id: null },
+    ]) assert.equal(parseFulfillmentBatchResponse({ ...raw, items: [{ ...bootstrap, ...mutation }] }).kind, "malformed_response");
+  });
+});
+
+describe("M053 successor coordinated producers and historical boundaries", () => {
+  it("correlates reconcile, claim and admission for every real authorization kind", () => {
+    for (const authorization of V2_AUTHORIZATIONS) {
+      const reconcile = v2Reconcile(authorization);
+      const expected = { orderId: ORDER_ID, authorizationId: AUTHORIZATION_ID,
+        reconcileLeaseToken: LEASE_TOKEN, reconcileLeaseEpoch: "9007199254740993" };
+      const parsed = parseReconcileAuthorizedFulfillmentResponse(reconcile, expected);
+      assert.equal(parsed.kind, "success");
+      assert.equal(parseReconcileAuthorizedFulfillmentResponse(reconcile, {
+        ...expected, authorizationId: DELIVERY_ATTEMPT_ID,
+      }).kind, "malformed_response");
+      for (const mutation of [
+        { inserted_entries: 2 }, { total_entries: 1 }, { idempotent: true },
+        { payment_attempt_id: null }, { authorization_id: AUTHORIZATION_ID },
+      ]) assert.equal(parseReconcileAuthorizedFulfillmentResponse({ ...reconcile, ...mutation }).kind, "malformed_response");
+      const claim = v2Claim(authorization);
+      assert.equal(parseEmailDeliveryClaimResponse(claim).kind, "success");
+      assert.equal(isF01EmailDeliveryProcessingResponse(claim), true);
+      assert.equal(isCorrelatedEmailDeliveryProcessingResponse(claim), true);
+      for (const mutation of [
+        { epoch: 7 }, { entry_count: 1 }, { entry_ids: [ENTRY_ID_A, ENTRY_ID_A] },
+        { idempotency_key: "wrong" }, { authorization: null }, { provider_call_ordinal: 0 },
+      ]) assertMalformedEmailClaim({ ...claim, ...mutation });
+      assert.equal(parseEmailDeliveryClaimResponse({
+        ok: true, contract_version: 2, status: "skipped_sent", order_id: ORDER_ID,
+        authorization, generation: 1, epoch: "9007199254740993", idempotent: true,
+      }).kind, "success");
+
+      const admission = v2Admission(authorization);
+      const expectedAdmission = { ...ADMISSION_INPUT, authorization,
+        reconcileLeaseEpoch: "9007199254740993" };
+      assert.equal(parseEmailDeliveryAdmissionResponse(admission, expectedAdmission).kind, "success");
+      for (const mutation of [
+        { authorization_id: DELIVERY_ATTEMPT_ID }, { authorized_item_set_revision: "2" },
+        { payment_evidence_revision: "4" }, { epoch: 7 }, { extra: true },
+      ]) assert.equal(parseEmailDeliveryAdmissionResponse({ ...admission, ...mutation }).kind, "malformed_response");
+      assert.equal(parseEmailDeliveryAdmissionResponse(admission, {
+        ...expectedAdmission, authorization: { ...authorization, authorization_id: DELIVERY_ATTEMPT_ID },
+      }).kind, "malformed_response");
+      if (authorization.fulfillment_authorization_kind !== "APPROVED_PAYMENT") {
+        assert.equal(parseEmailDeliveryAdmissionResponse({
+          ...admission, status: "DENIED_NO_SEND", decision_code: "payment_ineligible",
+        }).kind, "malformed_response");
+        assert.equal(parseEmailDeliveryAdmissionResponse({
+          ...admission, status: "DENIED_NO_SEND", decision_code: "issuance_ineligible",
+        }).kind, "success");
+      }
+      assert.equal(parseIssueAccessEntriesResponse(reconcile).kind, "malformed_response");
+    }
+  });
+
+  it("binds each V2 error context to its exact identities, code and constant message", () => {
+    const groups = [
+      ["NONE", [
+        ["invalid_request", "Invalid request"], ["order_not_found", "Order not found"],
+        ["concurrency_conflict", "Concurrency conflict"], ["internal_error", "Internal error"],
+      ]],
+      ["ORDER", [
+        ["authorization_missing", "Authorization missing"], ["authorization_mismatch", "Authorization mismatch"],
+        ["fulfillment_not_found", "Fulfillment not found"], ["history_unproven", "Issuance history is unproven"],
+        ["delivery_identity_conflict", "Delivery identity conflict"],
+      ]],
+      ["AUTHORIZATION", [
+        ["authorization_mismatch", "Authorization mismatch"], ["payment_ineligible", "Payment is ineligible"],
+        ["issuance_ineligible", "Issuance is ineligible"], ["stale_lease", "Stale lease"],
+        ["history_unproven", "Issuance history is unproven"], ["repair_conflict", "Repair conflict"],
+        ["delivery_identity_conflict", "Delivery identity conflict"], ["payload_drift", "Payload drift"],
+        ["legacy_delivery_ambiguous", "Legacy delivery is ambiguous"],
+        ["delivery_receipt_pending", "Delivery receipt pending"],
+        ["entries_count_mismatch", "Entry count mismatch"], ["entry_insert_failed", "Entry insertion failed"],
+      ]],
+    ] as const;
+    for (const [context, codes] of groups) {
+      for (const [code, message] of codes) {
+        const raw = { ok: false, contract_version: 2, status: "ERROR", context,
+          ...(context === "NONE" ? {} : { order_id: ORDER_ID }),
+          ...(context === "AUTHORIZATION" ? { authorization_id: AUTHORIZATION_ID } : {}),
+          retryable: code === "concurrency_conflict", error: { code, message } };
+        for (const parser of [
+          parseReconcileAuthorizedFulfillmentResponse, parseEmailDeliveryClaimResponse,
+          parseEmailDeliveryAdmissionResponse,
+        ]) {
+          assert.equal(parser(raw).kind, "business_error", context + "/" + code);
+          for (const mutation of [
+            { payment_attempt_id: null }, { delivery_attempt_id: DELIVERY_ATTEMPT_ID },
+            { admission_id: ADMISSION_ID }, { retryable: code !== "concurrency_conflict" },
+            { error: { code, message: "private-sentinel" } },
+            { error: { code: "unrecognized", message } },
+          ]) {
+            const parsed = parser({ ...raw, ...mutation });
+            assert.equal(parsed.kind, "malformed_response");
+            assert.equal(JSON.stringify(parsed).includes("private-sentinel"), false);
+          }
+        }
+        assert.equal(parseFulfillmentBatchResponse(raw).kind,
+          context === "NONE" ? "business_error" : "malformed_response");
+      }
+    }
+  });
+
+  it("retains AP Local history errors and every historical receipt/release boundary", () => {
+    for (const [code, message] of [
+      ["history_unproven", "Issuance history is unproven"],
+      ["repair_conflict", "Repair conflict"],
+    ]) {
+      const raw = { ok: false, order_id: ORDER_ID, payment_attempt_id: PAYMENT_ATTEMPT_ID,
+        public_ref: "ACCESS-001", error: { code, message } };
+      assert.deepEqual(parseReconcileFulfillmentResponse(raw), {
+        kind: "business_error", rpc: ACCESS_FULFILLMENT_RPC.reconcile, response: raw,
+      });
+      assert.equal(parseReconcileFulfillmentResponse({
+        ...raw, authorization_id: AUTHORIZATION_ID,
+      }).kind, "malformed_response");
+    }
+    for (const [parser, raw] of [
+      [parseEmailDeliveryOutcomeResponse, ACCEPTED_SETTLEMENT],
+      [parseEmailAdmittedOutcomeResponse, RECEIPT_SUCCESS],
+      [parseEmailPreclaimTerminalFailureResponse, EMAIL_PRECLAIM_TERMINAL_FRESH],
+      [parseFulfillmentLeaseReleaseResponse, { ok: true, status: "released",
+        order_id: ORDER_ID, epoch: 7, retryable: true }],
+    ] as const) {
+      assert.equal(parser(raw).kind, "success");
+      assert.equal(parser({ ...raw, contract_version: 2, authorization: V2_AUTHORIZATIONS[0] }).kind, "malformed_response");
+    }
+    assert.equal(parseEmailAdmittedOutcomeResponse({
+      ...RECEIPT_SUCCESS, idempotent: true, settlement: null,
+    }).kind, "success");
+    assert.equal(parseEmailAdmittedOutcomeResponse({
+      ...RECEIPT_SUCCESS, status: "RECEIPT_RECORDED_PENDING_RECONCILIATION",
+    }).kind, "malformed_response");
+  });
+
+  it("sends the A-centric RPC once with exact bigint and without a kind selector", async () => {
+    const authorization = V2_AUTHORIZATIONS[2]!;
+    const transport = new QueueTransport([{ data: v2Reconcile(authorization), error: null }]);
+    const client = createAccessFulfillmentClient(transport);
+    const result = await client.reconcileAuthorizedOrder({
+      orderId: ORDER_ID, authorizationId: AUTHORIZATION_ID,
+      reconcileLeaseToken: LEASE_TOKEN, reconcileLeaseEpoch: "9007199254740993",
+    });
+    assert.equal(result.kind, "success");
+    assert.deepEqual(transport.calls, [{
+      name: "reconcile_access_authorized_order",
+      parameters: { p_order_id: ORDER_ID, p_authorization_id: AUTHORIZATION_ID,
+        p_reconcile_lease_token: LEASE_TOKEN, p_reconcile_lease_epoch: "9007199254740993" },
+    }]);
   });
 });

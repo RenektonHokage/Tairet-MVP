@@ -1,0 +1,1118 @@
+{
+  "schema": "TAIRET_EVENTS_HOSTED_STATIC_SOURCE_SELECTION_V1",
+  "profile": "events-hosted-r8",
+  "baseCommit": "159deeca83a555fb7b522dc3ee38bb1040855ed1",
+  "baseTree": "648cff7337e37d397798002a7d1c2d6e36f1ce67",
+  "candidateContentId": "b2dac80ea5c0685dca93b4777f0a9066039ed8e2046dcc07961e65a931c9654b",
+  "candidateIdentityRecipe": "SHA256 of compact UTF8 JSON array {path,bytes,sha256}, keys in that order, with path=logicalPath; all 57 sources sorted by POSIX logicalPath (ordinal codepoint order), ensure_ascii=false, comma/colon separators, no trailing newline. Bootstrap and profile documentation are not candidate content.",
+  "pathBase": "Repository root; all physicalPath values are explicit relative paths, never globs.",
+  "counts": {
+    "candidateLogicalSources": 57,
+    "successorCopies": 24,
+    "reusedOriginals": 33,
+    "installationSteps": 57,
+    "candidateSourcesInstalled": 56,
+    "externalBootstrapSteps": 1
+  },
+  "acceptedScope": [
+    "Fresh isolated installation only",
+    "Supabase PostgreSQL 17.11 / UTF8 / postgres executor / READ COMMITTED",
+    "Previously verified hosted role, ACL, extension and default-expression profile only",
+    "FRESH_INSTALLATION_CONTROLLED_DDL_EXCLUSIVITY: sole installation controller; advisory lock coordinates participants, not administrators ignoring the protocol"
+  ],
+  "executionMode": "One independent invocation/connection per listed file, in installationSteps order; no concatenation or persistent multi-file session is established.",
+  "exclusions": [
+    "Not an upgrade profile",
+    "No backfill",
+    "No universal hosted-platform compatibility",
+    "No authorization to provision, execute SQL, expose capabilities or use production"
+  ],
+  "evidence": {
+    "archives": [
+      {
+        "kind": "review",
+        "file": "EV_HOSTED_R8_REVIEW_R1_f7c319c2_ENTREGA (1).zip",
+        "sha256": "6a7c5956d889d7d7104c65dcd5698a885ae989da4f5ccf89660dafcfd483582a",
+        "manifestSHA256": "6041fa3122fc38faf5242f555cd3fc1acf3101b6c1bac6ce95c8eef365f7cfae"
+      },
+      {
+        "kind": "r8",
+        "file": "EV_HOSTED_BOUNDARIES_R8_ac285510_ENTREGA.zip",
+        "sha256": "b47a5c3e7d08ddc980340672fdd3a1327857c3bcc7209d2a8d701e64545fbbe7",
+        "manifestSHA256": "0d668b07b315a124d101756e07c472e68b406f58f8cfb1be704011d97dc13675"
+      }
+    ],
+    "reviewVerdict": "PASS_INDEPENDENT_EVENTS_HOSTED_R8_FRESH_INSTALLATION_ACCEPTANCE",
+    "reviewDeliveryContentId": "1094366610339d27c1a7c65bfc8def4f70acdd37641178e961b3d738a0ea5b3c"
+  },
+  "sources": [
+    {
+      "logicalPath": "infra/sql/migrations/001_add_order_customer_fields.sql",
+      "physicalPath": "infra/sql/migrations/001_add_order_customer_fields.sql",
+      "bytes": 906,
+      "sha256": "08d6c3b10f7f8000cfad2ebe6aa24926acac5d82b475266bab7674b04bbd7ccd",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/002_add_gallery_column.sql",
+      "physicalPath": "infra/sql/migrations/002_add_gallery_column.sql",
+      "bytes": 1652,
+      "sha256": "d372f9de7739e74411817f513c7275df550eef1209e47ad1eb52b6ed9418e372",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/003_add_local_attributes.sql",
+      "physicalPath": "infra/sql/migrations/003_add_local_attributes.sql",
+      "bytes": 395,
+      "sha256": "6c5f51dd8e905866f428519da45ccf8a2d89ba33bb1e7e3d7f573b394437a920",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/004_add_min_age.sql",
+      "physicalPath": "infra/sql/migrations/004_add_min_age.sql",
+      "bytes": 690,
+      "sha256": "653a9ec9ad0d2eccfe76d7787844628d550fc680848b5ea4b12bf209542fb15f",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/005_add_city.sql",
+      "physicalPath": "infra/sql/migrations/005_add_city.sql",
+      "bytes": 322,
+      "sha256": "b6e73c9dae9de20544b44e9f1df8d1e005bd942926d5a4c3e74b6f4c4ea91f4c",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/006_create_catalog_tables.sql",
+      "physicalPath": "infra/sql/migrations/006_create_catalog_tables.sql",
+      "bytes": 3857,
+      "sha256": "32bc920d6130c24edb758e3cc87e2529e3f592e6aa71b856ec6332da18f274ec",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/007_money_bigint.sql",
+      "physicalPath": "infra/sql/migrations/007_money_bigint.sql",
+      "bytes": 1945,
+      "sha256": "4cb8a64af7bc3ee4f8bf4b658c6a7f4dde86559afbd93b06b2f915c88dc44915",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/008_add_promos_active_sort.sql",
+      "physicalPath": "infra/sql/migrations/008_add_promos_active_sort.sql",
+      "bytes": 586,
+      "sha256": "2574431e551828ec1dae8575c0233583f42a36c93ec002df49f9fbf94ecd13ca",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/009_add_club_manual_tables.sql",
+      "physicalPath": "infra/sql/migrations/009_add_club_manual_tables.sql",
+      "bytes": 589,
+      "sha256": "e72cc47608c35e5b34d524f4377ce168c6c29c0fd3ac786cb879c5579eb58fe7",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/010_add_local_daily_ops_tables.sql",
+      "physicalPath": "infra/sql/migrations/010_add_local_daily_ops_tables.sql",
+      "bytes": 807,
+      "sha256": "ead1411854a80a4fa756d567b6ed9981128428fdd791f23814b0c546f4fcbe28",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/011_add_orders_valid_window.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/011_add_orders_valid_window.sql",
+      "bytes": 4832,
+      "sha256": "6a65cd95958089c673235e4cdeeec5329c1fa27060670e21bee94590c3dc2e39",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/012_add_orders_intended_date_night_window.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/012_add_orders_intended_date_night_window.sql",
+      "bytes": 2233,
+      "sha256": "6b9b08ca777253ef468a54d7945cc694c14db34dfa8cec5bcb5ab0c5230b8ef3",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/013_create_reviews.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/013_create_reviews.sql",
+      "bytes": 1530,
+      "sha256": "46ffdae628453a1a8464b729a925312221ff2a8f4d5946c8594e7caa59bd08aa",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/014_add_locals_latlng.sql",
+      "physicalPath": "infra/sql/migrations/014_add_locals_latlng.sql",
+      "bytes": 914,
+      "sha256": "399a3024dcf842a47b84bea35a3f4ef6c99018cc4f95c61c624c2c9a4930258b",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/015_reconcile_locals_schema.sql",
+      "physicalPath": "infra/sql/migrations/015_reconcile_locals_schema.sql",
+      "bytes": 1997,
+      "sha256": "9a6ff934a3d55802dc671ba03784466ee994a5780b041c857ff79d8076fdac9d",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/016_add_locals_opening_hours.sql",
+      "physicalPath": "infra/sql/migrations/016_add_locals_opening_hours.sql",
+      "bytes": 667,
+      "sha256": "69638c328c917d4648840b3f000b265d7b589e704fa299d8eaa22b24a40850d0",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/016_harden_tracking_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/016_harden_tracking_rls_backend_only.sql",
+      "bytes": 1867,
+      "sha256": "513dc9ddeec74bb8f7847117841c3f6905f2d721917c6570b9b513a765dd8604",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/017_harden_promos_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/017_harden_promos_rls_backend_only.sql",
+      "bytes": 425,
+      "sha256": "54aea165f1920915e1d471e5fc3e38c00936ef334fc5cd4bb1a3fd91938c9ee8",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/018_harden_reviews_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/018_harden_reviews_rls_backend_only.sql",
+      "bytes": 430,
+      "sha256": "38aa921c556d0d52c26bf67f504213fc24fdac9903ca1ef37997df98d4a99a13",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/019_harden_local_daily_ops_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/019_harden_local_daily_ops_data_api.sql",
+      "bytes": 603,
+      "sha256": "2433e96d1003785c9982b7fd5e9c2b6dd87e69a01513adfac6ed50591e44ec78",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/020_harden_orders_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/020_harden_orders_data_api.sql",
+      "bytes": 450,
+      "sha256": "dd5c28b8b7d1649ca6b69eaa1f81f80775778253636ded4af749ab891589890b",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/021_harden_locals_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/021_harden_locals_data_api.sql",
+      "bytes": 385,
+      "sha256": "1de5802de7bd3b05404f5093f9c2f36c63869603ccc34857908a1001526f46cf",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/022_harden_reservations_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/022_harden_reservations_data_api.sql",
+      "bytes": 496,
+      "sha256": "10c789a77da8b3e27b3956e01cb110ea6d1c7288deada54e77fc84e341473e05",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/023_harden_catalog_types_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/023_harden_catalog_types_data_api.sql",
+      "bytes": 673,
+      "sha256": "5f2e941d971c6365945621372674f09f36b1d536ac57641ab06aec5e34f94a1e",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/024_harden_panel_users_payment_events_grants.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/024_harden_panel_users_payment_events_grants.sql",
+      "bytes": 681,
+      "sha256": "15cb08077c0340ab86f4c20abf9bcd01b9d03fce0163ffa7f412dbcc57ccafd0",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/025_create_operational_activity_events.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/025_create_operational_activity_events.sql",
+      "bytes": 1950,
+      "sha256": "d206834fc6b77766c537a090c8b854c8b2eb56085f05b348cf2a2d323e991ca5",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/026_add_panel_users_display_name.sql",
+      "physicalPath": "infra/sql/migrations/026_add_panel_users_display_name.sql",
+      "bytes": 493,
+      "sha256": "1810b7ffaaa3bab8d035abd532a1721f06b31e96d5f19f63c5ffb67c99c19268",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/027_create_event_pilot_tables.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/027_create_event_pilot_tables.sql",
+      "bytes": 10946,
+      "sha256": "0d10a4ac0e32392f802e6d4bc8a4ade94f7cd94ba447ba9d6ac2ae4687346174",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/028_add_event_packages_and_order_items.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/028_add_event_packages_and_order_items.sql",
+      "bytes": 5710,
+      "sha256": "7adeb210f8dfd8e400528166c15c31f1eb85d862de1d9a6c03065c2dd084f668",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/029_create_issue_event_manual_order_rpc.sql",
+      "physicalPath": "infra/sql/migrations/029_create_issue_event_manual_order_rpc.sql",
+      "bytes": 15320,
+      "sha256": "a28dbf4be5eb08284c00b1023c43aa4ee113518d5a2e74128df587d229fe1061",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/030_create_event_checkin_rpc.sql",
+      "physicalPath": "infra/sql/migrations/030_create_event_checkin_rpc.sql",
+      "bytes": 11855,
+      "sha256": "f8653ff0136eeae3a055691f3e8d62f8faca02e9510d7044715a35b92248efe6",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/031_create_event_manual_checkin_rpc.sql",
+      "physicalPath": "infra/sql/migrations/031_create_event_manual_checkin_rpc.sql",
+      "bytes": 11533,
+      "sha256": "48deccb23e4ed596d58d9eaa9da1bb66b26ce0a590dfcde271a77147874966b6",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/032_create_event_activity_events.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/032_create_event_activity_events.sql",
+      "bytes": 6458,
+      "sha256": "51d8c46ea1e6d1f72f1e38987231ef70fa0d7320c6b740db575155078bc36ae9",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/033_access_core_slice_1.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/033_access_core_slice_1.sql",
+      "bytes": 4001,
+      "sha256": "ac066d448aa25942f13d73140c463839b8eb1823ef35000c1fdae9c93831eac2",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/034_access_core_slice_2.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/034_access_core_slice_2.sql",
+      "bytes": 9501,
+      "sha256": "a15563f546f46f98e47164eb6de02d760994c8c2edfd9aaae773b848a7484c82",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/035_access_core_slice_3.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/035_access_core_slice_3.sql",
+      "bytes": 8620,
+      "sha256": "825540e98b3857030b815633d06a8a5ede2601ef4e3fdff87b50e6a97aa77084",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/036_access_core_slice_4.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/036_access_core_slice_4.sql",
+      "bytes": 6280,
+      "sha256": "d3ce906d21a01f0d3ca4e38ce4dea0d67eb106ad8c8e6ab05e2a7be184742403",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/037_access_core_slice_5.sql",
+      "physicalPath": "infra/sql/migrations/037_access_core_slice_5.sql",
+      "bytes": 16065,
+      "sha256": "ebe658be9aa5ed99e9fec6cb16fc3ddf6422760eda85b787c581a11470f8d7c3",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/038_access_core_slice_6.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/038_access_core_slice_6.sql",
+      "bytes": 5794,
+      "sha256": "3bd0717a1939376221486dc34bf348ce5346082946930989315286c567793708",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/039_access_core_slice_8.sql",
+      "physicalPath": "infra/sql/migrations/039_access_core_slice_8.sql",
+      "bytes": 17118,
+      "sha256": "c83c2dd73997ba546f4a3baab025f591f183ca1131a01291145315771d821284",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/040_access_core_slice_9_issue_entries.sql",
+      "physicalPath": "infra/sql/migrations/040_access_core_slice_9_issue_entries.sql",
+      "bytes": 7126,
+      "sha256": "c05f5c5f70094853e44aa5895922b6a5e31626a83e58f72a96e6cff87d2ffc59",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/041_access_core_slice_9e_checkin.sql",
+      "physicalPath": "infra/sql/migrations/041_access_core_slice_9e_checkin.sql",
+      "bytes": 9836,
+      "sha256": "2b040c56bdd4783967c93f7eab48d29c211d0fcf43725c71b691f1a1b527ca90",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/042_access_ticket_availability_rules.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/042_access_ticket_availability_rules.sql",
+      "bytes": 8103,
+      "sha256": "bd83ffaaed6baa24f95a617824b16ca4761fcd231a6ff44e2560da3f0d4e2eb7",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/043_access_ticket_availability_materializer.sql",
+      "physicalPath": "infra/sql/migrations/043_access_ticket_availability_materializer.sql",
+      "bytes": 23958,
+      "sha256": "19ebc029a233b81c9af49797ca536d6e5e4b39c793b1ccae4017357f0a82c217",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/044_access_core_late_callback_idempotency.sql",
+      "physicalPath": "infra/sql/migrations/044_access_core_late_callback_idempotency.sql",
+      "bytes": 28287,
+      "sha256": "be68ef7e17ab20a8999cd2f653ecc52d2cbf880ab751534f6021209048d3dd4c",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/045_access_core_paid_checkin_operational_window.sql",
+      "physicalPath": "infra/sql/migrations/045_access_core_paid_checkin_operational_window.sql",
+      "bytes": 12558,
+      "sha256": "ed8ab99b34b53adc72aaf61cff319e7a69ea5148dcac59cb7f88f5883d63da60",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/046_access_core_recoverable_fulfillment.sql",
+      "physicalPath": "infra/sql/migrations/046_access_core_recoverable_fulfillment.sql",
+      "bytes": 163792,
+      "sha256": "6f1b39fc66b53856e19475b20539de1377f20e29fe6ad99a79472c97dba2fe0c",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/047_access_email_preclaim_terminal_failure.sql",
+      "physicalPath": "infra/sql/migrations/047_access_email_preclaim_terminal_failure.sql",
+      "bytes": 46349,
+      "sha256": "6bebbe803cc5c85094352bbcbc261df5ce26780fb1ae38d956089f48b67f20b4",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/048_access_email_preclaim_terminal_after_ambiguous.sql",
+      "physicalPath": "infra/sql/migrations/048_access_email_preclaim_terminal_after_ambiguous.sql",
+      "bytes": 24852,
+      "sha256": "249a75c0da2f80a66e0d0717a88d8c4710cf51f210098078a375692fd4567532",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/049_access_email_delivery_claim_correlation.sql",
+      "physicalPath": "infra/sql/migrations/049_access_email_delivery_claim_correlation.sql",
+      "bytes": 55698,
+      "sha256": "cc3b71a988fafa3298344ec73731abc0ce8219c1dc35110e59916e5344f6d234",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/050_access_events_durable_tanda_and_scope_contract.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/050_access_events_durable_tanda_and_scope_contract.sql",
+      "bytes": 115758,
+      "sha256": "2081db4ff47341d511757c94da55c9c31c4a012fb1b5baab5f909f0fa6089b29",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/051_access_events_typed_authorization_parent_revision_serialization.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/051_access_events_typed_authorization_parent_revision_serialization.sql",
+      "bytes": 464858,
+      "sha256": "b396627bfc7666dae697fdbb2151e87405547ada7ae888c07ed26a2706dbd84f",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/052_access_events_activity_reconciliation_and_strict_refunds.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/052_access_events_activity_reconciliation_and_strict_refunds.sql",
+      "bytes": 963633,
+      "sha256": "157d933dcd51e04b47fa9a59bc1654aba7b8a5afb42a283af2ceb42104284ef1",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/053_access_events_checkout_confirmation_and_fulfillment_contract_r2.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/053_access_events_checkout_confirmation_and_fulfillment_contract_r2.sql",
+      "bytes": 1438133,
+      "sha256": "3944de77b4e96039d422657790ffccb435f0768fbf2a75e70bb8029301a060ca",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    },
+    {
+      "logicalPath": "infra/sql/migrations/054_access_events_catalog_backend_read.sql",
+      "physicalPath": "infra/sql/migrations/054_access_events_catalog_backend_read.sql",
+      "bytes": 9851,
+      "sha256": "5a12f1158bb15bd4d6949cce5b6b3554617d4bffdc891b82c1fac10de226cf53",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/rls.sql",
+      "physicalPath": "infra/sql/rls.sql",
+      "bytes": 3606,
+      "sha256": "cade88fb324935ec7e9722aeb0c4008f91d0769fc9976d9c0dce9525837994e1",
+      "mode": "100644",
+      "selection": "ORIGINAL_BASE_SOURCE"
+    },
+    {
+      "logicalPath": "infra/sql/schema.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/schema.sql",
+      "bytes": 7899,
+      "sha256": "c254e9f1c6222a85b37814631dd0deb276c5ac18f1be6909d627f2f293885622",
+      "mode": "100644",
+      "selection": "R8_SUCCESSOR"
+    }
+  ],
+  "inventoryOnly": [
+    {
+      "logicalPath": "infra/sql/rls.sql",
+      "reason": "Included in the accepted 57-source inventory but not executed. The tested RLS step is the separate byte-exact bootstrap."
+    }
+  ],
+  "installationSteps": [
+    {
+      "step": 1,
+      "logicalPath": "infra/sql/schema.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/schema.sql",
+      "bytes": 7899,
+      "sha256": "c254e9f1c6222a85b37814631dd0deb276c5ac18f1be6909d627f2f293885622",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 0
+    },
+    {
+      "step": 2,
+      "logicalPath": null,
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/bootstrap/BOOTSTRAP_RLS.sql",
+      "bytes": 596,
+      "sha256": "810c67c533abd84cde26ef0d49723ed11d7acbb6b72b0d135b8ce3341b7d61ff",
+      "kind": "TESTED_RLS_BOOTSTRAP",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 1
+    },
+    {
+      "step": 3,
+      "logicalPath": "infra/sql/migrations/001_add_order_customer_fields.sql",
+      "physicalPath": "infra/sql/migrations/001_add_order_customer_fields.sql",
+      "bytes": 906,
+      "sha256": "08d6c3b10f7f8000cfad2ebe6aa24926acac5d82b475266bab7674b04bbd7ccd",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 2
+    },
+    {
+      "step": 4,
+      "logicalPath": "infra/sql/migrations/002_add_gallery_column.sql",
+      "physicalPath": "infra/sql/migrations/002_add_gallery_column.sql",
+      "bytes": 1652,
+      "sha256": "d372f9de7739e74411817f513c7275df550eef1209e47ad1eb52b6ed9418e372",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 3
+    },
+    {
+      "step": 5,
+      "logicalPath": "infra/sql/migrations/003_add_local_attributes.sql",
+      "physicalPath": "infra/sql/migrations/003_add_local_attributes.sql",
+      "bytes": 395,
+      "sha256": "6c5f51dd8e905866f428519da45ccf8a2d89ba33bb1e7e3d7f573b394437a920",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 4
+    },
+    {
+      "step": 6,
+      "logicalPath": "infra/sql/migrations/004_add_min_age.sql",
+      "physicalPath": "infra/sql/migrations/004_add_min_age.sql",
+      "bytes": 690,
+      "sha256": "653a9ec9ad0d2eccfe76d7787844628d550fc680848b5ea4b12bf209542fb15f",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 5
+    },
+    {
+      "step": 7,
+      "logicalPath": "infra/sql/migrations/005_add_city.sql",
+      "physicalPath": "infra/sql/migrations/005_add_city.sql",
+      "bytes": 322,
+      "sha256": "b6e73c9dae9de20544b44e9f1df8d1e005bd942926d5a4c3e74b6f4c4ea91f4c",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 6
+    },
+    {
+      "step": 8,
+      "logicalPath": "infra/sql/migrations/006_create_catalog_tables.sql",
+      "physicalPath": "infra/sql/migrations/006_create_catalog_tables.sql",
+      "bytes": 3857,
+      "sha256": "32bc920d6130c24edb758e3cc87e2529e3f592e6aa71b856ec6332da18f274ec",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 7
+    },
+    {
+      "step": 9,
+      "logicalPath": "infra/sql/migrations/007_money_bigint.sql",
+      "physicalPath": "infra/sql/migrations/007_money_bigint.sql",
+      "bytes": 1945,
+      "sha256": "4cb8a64af7bc3ee4f8bf4b658c6a7f4dde86559afbd93b06b2f915c88dc44915",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 8
+    },
+    {
+      "step": 10,
+      "logicalPath": "infra/sql/migrations/008_add_promos_active_sort.sql",
+      "physicalPath": "infra/sql/migrations/008_add_promos_active_sort.sql",
+      "bytes": 586,
+      "sha256": "2574431e551828ec1dae8575c0233583f42a36c93ec002df49f9fbf94ecd13ca",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 9
+    },
+    {
+      "step": 11,
+      "logicalPath": "infra/sql/migrations/009_add_club_manual_tables.sql",
+      "physicalPath": "infra/sql/migrations/009_add_club_manual_tables.sql",
+      "bytes": 589,
+      "sha256": "e72cc47608c35e5b34d524f4377ce168c6c29c0fd3ac786cb879c5579eb58fe7",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 10
+    },
+    {
+      "step": 12,
+      "logicalPath": "infra/sql/migrations/010_add_local_daily_ops_tables.sql",
+      "physicalPath": "infra/sql/migrations/010_add_local_daily_ops_tables.sql",
+      "bytes": 807,
+      "sha256": "ead1411854a80a4fa756d567b6ed9981128428fdd791f23814b0c546f4fcbe28",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 11
+    },
+    {
+      "step": 13,
+      "logicalPath": "infra/sql/migrations/011_add_orders_valid_window.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/011_add_orders_valid_window.sql",
+      "bytes": 4832,
+      "sha256": "6a65cd95958089c673235e4cdeeec5329c1fa27060670e21bee94590c3dc2e39",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 12
+    },
+    {
+      "step": 14,
+      "logicalPath": "infra/sql/migrations/012_add_orders_intended_date_night_window.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/012_add_orders_intended_date_night_window.sql",
+      "bytes": 2233,
+      "sha256": "6b9b08ca777253ef468a54d7945cc694c14db34dfa8cec5bcb5ab0c5230b8ef3",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 13
+    },
+    {
+      "step": 15,
+      "logicalPath": "infra/sql/migrations/013_create_reviews.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/013_create_reviews.sql",
+      "bytes": 1530,
+      "sha256": "46ffdae628453a1a8464b729a925312221ff2a8f4d5946c8594e7caa59bd08aa",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 14
+    },
+    {
+      "step": 16,
+      "logicalPath": "infra/sql/migrations/014_add_locals_latlng.sql",
+      "physicalPath": "infra/sql/migrations/014_add_locals_latlng.sql",
+      "bytes": 914,
+      "sha256": "399a3024dcf842a47b84bea35a3f4ef6c99018cc4f95c61c624c2c9a4930258b",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 15
+    },
+    {
+      "step": 17,
+      "logicalPath": "infra/sql/migrations/015_reconcile_locals_schema.sql",
+      "physicalPath": "infra/sql/migrations/015_reconcile_locals_schema.sql",
+      "bytes": 1997,
+      "sha256": "9a6ff934a3d55802dc671ba03784466ee994a5780b041c857ff79d8076fdac9d",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 16
+    },
+    {
+      "step": 18,
+      "logicalPath": "infra/sql/migrations/016_add_locals_opening_hours.sql",
+      "physicalPath": "infra/sql/migrations/016_add_locals_opening_hours.sql",
+      "bytes": 667,
+      "sha256": "69638c328c917d4648840b3f000b265d7b589e704fa299d8eaa22b24a40850d0",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 17
+    },
+    {
+      "step": 19,
+      "logicalPath": "infra/sql/migrations/016_harden_tracking_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/016_harden_tracking_rls_backend_only.sql",
+      "bytes": 1867,
+      "sha256": "513dc9ddeec74bb8f7847117841c3f6905f2d721917c6570b9b513a765dd8604",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 18
+    },
+    {
+      "step": 20,
+      "logicalPath": "infra/sql/migrations/017_harden_promos_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/017_harden_promos_rls_backend_only.sql",
+      "bytes": 425,
+      "sha256": "54aea165f1920915e1d471e5fc3e38c00936ef334fc5cd4bb1a3fd91938c9ee8",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 19
+    },
+    {
+      "step": 21,
+      "logicalPath": "infra/sql/migrations/018_harden_reviews_rls_backend_only.sql",
+      "physicalPath": "infra/sql/migrations/018_harden_reviews_rls_backend_only.sql",
+      "bytes": 430,
+      "sha256": "38aa921c556d0d52c26bf67f504213fc24fdac9903ca1ef37997df98d4a99a13",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 20
+    },
+    {
+      "step": 22,
+      "logicalPath": "infra/sql/migrations/019_harden_local_daily_ops_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/019_harden_local_daily_ops_data_api.sql",
+      "bytes": 603,
+      "sha256": "2433e96d1003785c9982b7fd5e9c2b6dd87e69a01513adfac6ed50591e44ec78",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 21
+    },
+    {
+      "step": 23,
+      "logicalPath": "infra/sql/migrations/020_harden_orders_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/020_harden_orders_data_api.sql",
+      "bytes": 450,
+      "sha256": "dd5c28b8b7d1649ca6b69eaa1f81f80775778253636ded4af749ab891589890b",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 22
+    },
+    {
+      "step": 24,
+      "logicalPath": "infra/sql/migrations/021_harden_locals_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/021_harden_locals_data_api.sql",
+      "bytes": 385,
+      "sha256": "1de5802de7bd3b05404f5093f9c2f36c63869603ccc34857908a1001526f46cf",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 23
+    },
+    {
+      "step": 25,
+      "logicalPath": "infra/sql/migrations/022_harden_reservations_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/022_harden_reservations_data_api.sql",
+      "bytes": 496,
+      "sha256": "10c789a77da8b3e27b3956e01cb110ea6d1c7288deada54e77fc84e341473e05",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 24
+    },
+    {
+      "step": 26,
+      "logicalPath": "infra/sql/migrations/023_harden_catalog_types_data_api.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/023_harden_catalog_types_data_api.sql",
+      "bytes": 673,
+      "sha256": "5f2e941d971c6365945621372674f09f36b1d536ac57641ab06aec5e34f94a1e",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 25
+    },
+    {
+      "step": 27,
+      "logicalPath": "infra/sql/migrations/024_harden_panel_users_payment_events_grants.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/024_harden_panel_users_payment_events_grants.sql",
+      "bytes": 681,
+      "sha256": "15cb08077c0340ab86f4c20abf9bcd01b9d03fce0163ffa7f412dbcc57ccafd0",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 26
+    },
+    {
+      "step": 28,
+      "logicalPath": "infra/sql/migrations/025_create_operational_activity_events.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/025_create_operational_activity_events.sql",
+      "bytes": 1950,
+      "sha256": "d206834fc6b77766c537a090c8b854c8b2eb56085f05b348cf2a2d323e991ca5",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 27
+    },
+    {
+      "step": 29,
+      "logicalPath": "infra/sql/migrations/026_add_panel_users_display_name.sql",
+      "physicalPath": "infra/sql/migrations/026_add_panel_users_display_name.sql",
+      "bytes": 493,
+      "sha256": "1810b7ffaaa3bab8d035abd532a1721f06b31e96d5f19f63c5ffb67c99c19268",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 28
+    },
+    {
+      "step": 30,
+      "logicalPath": "infra/sql/migrations/027_create_event_pilot_tables.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/027_create_event_pilot_tables.sql",
+      "bytes": 10946,
+      "sha256": "0d10a4ac0e32392f802e6d4bc8a4ade94f7cd94ba447ba9d6ac2ae4687346174",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 29
+    },
+    {
+      "step": 31,
+      "logicalPath": "infra/sql/migrations/028_add_event_packages_and_order_items.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/028_add_event_packages_and_order_items.sql",
+      "bytes": 5710,
+      "sha256": "7adeb210f8dfd8e400528166c15c31f1eb85d862de1d9a6c03065c2dd084f668",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 30
+    },
+    {
+      "step": 32,
+      "logicalPath": "infra/sql/migrations/029_create_issue_event_manual_order_rpc.sql",
+      "physicalPath": "infra/sql/migrations/029_create_issue_event_manual_order_rpc.sql",
+      "bytes": 15320,
+      "sha256": "a28dbf4be5eb08284c00b1023c43aa4ee113518d5a2e74128df587d229fe1061",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 31
+    },
+    {
+      "step": 33,
+      "logicalPath": "infra/sql/migrations/030_create_event_checkin_rpc.sql",
+      "physicalPath": "infra/sql/migrations/030_create_event_checkin_rpc.sql",
+      "bytes": 11855,
+      "sha256": "f8653ff0136eeae3a055691f3e8d62f8faca02e9510d7044715a35b92248efe6",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 32
+    },
+    {
+      "step": 34,
+      "logicalPath": "infra/sql/migrations/031_create_event_manual_checkin_rpc.sql",
+      "physicalPath": "infra/sql/migrations/031_create_event_manual_checkin_rpc.sql",
+      "bytes": 11533,
+      "sha256": "48deccb23e4ed596d58d9eaa9da1bb66b26ce0a590dfcde271a77147874966b6",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 33
+    },
+    {
+      "step": 35,
+      "logicalPath": "infra/sql/migrations/032_create_event_activity_events.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/032_create_event_activity_events.sql",
+      "bytes": 6458,
+      "sha256": "51d8c46ea1e6d1f72f1e38987231ef70fa0d7320c6b740db575155078bc36ae9",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 34
+    },
+    {
+      "step": 36,
+      "logicalPath": "infra/sql/migrations/033_access_core_slice_1.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/033_access_core_slice_1.sql",
+      "bytes": 4001,
+      "sha256": "ac066d448aa25942f13d73140c463839b8eb1823ef35000c1fdae9c93831eac2",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 35
+    },
+    {
+      "step": 37,
+      "logicalPath": "infra/sql/migrations/034_access_core_slice_2.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/034_access_core_slice_2.sql",
+      "bytes": 9501,
+      "sha256": "a15563f546f46f98e47164eb6de02d760994c8c2edfd9aaae773b848a7484c82",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 36
+    },
+    {
+      "step": 38,
+      "logicalPath": "infra/sql/migrations/035_access_core_slice_3.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/035_access_core_slice_3.sql",
+      "bytes": 8620,
+      "sha256": "825540e98b3857030b815633d06a8a5ede2601ef4e3fdff87b50e6a97aa77084",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 37
+    },
+    {
+      "step": 39,
+      "logicalPath": "infra/sql/migrations/036_access_core_slice_4.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/036_access_core_slice_4.sql",
+      "bytes": 6280,
+      "sha256": "d3ce906d21a01f0d3ca4e38ce4dea0d67eb106ad8c8e6ab05e2a7be184742403",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 38
+    },
+    {
+      "step": 40,
+      "logicalPath": "infra/sql/migrations/037_access_core_slice_5.sql",
+      "physicalPath": "infra/sql/migrations/037_access_core_slice_5.sql",
+      "bytes": 16065,
+      "sha256": "ebe658be9aa5ed99e9fec6cb16fc3ddf6422760eda85b787c581a11470f8d7c3",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 39
+    },
+    {
+      "step": 41,
+      "logicalPath": "infra/sql/migrations/038_access_core_slice_6.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/038_access_core_slice_6.sql",
+      "bytes": 5794,
+      "sha256": "3bd0717a1939376221486dc34bf348ce5346082946930989315286c567793708",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 40
+    },
+    {
+      "step": 42,
+      "logicalPath": "infra/sql/migrations/039_access_core_slice_8.sql",
+      "physicalPath": "infra/sql/migrations/039_access_core_slice_8.sql",
+      "bytes": 17118,
+      "sha256": "c83c2dd73997ba546f4a3baab025f591f183ca1131a01291145315771d821284",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 41
+    },
+    {
+      "step": 43,
+      "logicalPath": "infra/sql/migrations/040_access_core_slice_9_issue_entries.sql",
+      "physicalPath": "infra/sql/migrations/040_access_core_slice_9_issue_entries.sql",
+      "bytes": 7126,
+      "sha256": "c05f5c5f70094853e44aa5895922b6a5e31626a83e58f72a96e6cff87d2ffc59",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 42
+    },
+    {
+      "step": 44,
+      "logicalPath": "infra/sql/migrations/041_access_core_slice_9e_checkin.sql",
+      "physicalPath": "infra/sql/migrations/041_access_core_slice_9e_checkin.sql",
+      "bytes": 9836,
+      "sha256": "2b040c56bdd4783967c93f7eab48d29c211d0fcf43725c71b691f1a1b527ca90",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 43
+    },
+    {
+      "step": 45,
+      "logicalPath": "infra/sql/migrations/042_access_ticket_availability_rules.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/042_access_ticket_availability_rules.sql",
+      "bytes": 8103,
+      "sha256": "bd83ffaaed6baa24f95a617824b16ca4761fcd231a6ff44e2560da3f0d4e2eb7",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 44
+    },
+    {
+      "step": 46,
+      "logicalPath": "infra/sql/migrations/043_access_ticket_availability_materializer.sql",
+      "physicalPath": "infra/sql/migrations/043_access_ticket_availability_materializer.sql",
+      "bytes": 23958,
+      "sha256": "19ebc029a233b81c9af49797ca536d6e5e4b39c793b1ccae4017357f0a82c217",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 45
+    },
+    {
+      "step": 47,
+      "logicalPath": "infra/sql/migrations/044_access_core_late_callback_idempotency.sql",
+      "physicalPath": "infra/sql/migrations/044_access_core_late_callback_idempotency.sql",
+      "bytes": 28287,
+      "sha256": "be68ef7e17ab20a8999cd2f653ecc52d2cbf880ab751534f6021209048d3dd4c",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 46
+    },
+    {
+      "step": 48,
+      "logicalPath": "infra/sql/migrations/045_access_core_paid_checkin_operational_window.sql",
+      "physicalPath": "infra/sql/migrations/045_access_core_paid_checkin_operational_window.sql",
+      "bytes": 12558,
+      "sha256": "ed8ab99b34b53adc72aaf61cff319e7a69ea5148dcac59cb7f88f5883d63da60",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 47
+    },
+    {
+      "step": 49,
+      "logicalPath": "infra/sql/migrations/046_access_core_recoverable_fulfillment.sql",
+      "physicalPath": "infra/sql/migrations/046_access_core_recoverable_fulfillment.sql",
+      "bytes": 163792,
+      "sha256": "6f1b39fc66b53856e19475b20539de1377f20e29fe6ad99a79472c97dba2fe0c",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 48
+    },
+    {
+      "step": 50,
+      "logicalPath": "infra/sql/migrations/047_access_email_preclaim_terminal_failure.sql",
+      "physicalPath": "infra/sql/migrations/047_access_email_preclaim_terminal_failure.sql",
+      "bytes": 46349,
+      "sha256": "6bebbe803cc5c85094352bbcbc261df5ce26780fb1ae38d956089f48b67f20b4",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 49
+    },
+    {
+      "step": 51,
+      "logicalPath": "infra/sql/migrations/048_access_email_preclaim_terminal_after_ambiguous.sql",
+      "physicalPath": "infra/sql/migrations/048_access_email_preclaim_terminal_after_ambiguous.sql",
+      "bytes": 24852,
+      "sha256": "249a75c0da2f80a66e0d0717a88d8c4710cf51f210098078a375692fd4567532",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 50
+    },
+    {
+      "step": 52,
+      "logicalPath": "infra/sql/migrations/049_access_email_delivery_claim_correlation.sql",
+      "physicalPath": "infra/sql/migrations/049_access_email_delivery_claim_correlation.sql",
+      "bytes": 55698,
+      "sha256": "cc3b71a988fafa3298344ec73731abc0ce8219c1dc35110e59916e5344f6d234",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "INSTALL_PREFIX_DECLARATION.json",
+      "originalStep": 51
+    },
+    {
+      "step": 53,
+      "logicalPath": "infra/sql/migrations/050_access_events_durable_tanda_and_scope_contract.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/050_access_events_durable_tanda_and_scope_contract.sql",
+      "bytes": 115758,
+      "sha256": "2081db4ff47341d511757c94da55c9c31c4a012fb1b5baab5f909f0fa6089b29",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "runs/install_050/result.json",
+      "recordedStartUTC": "2026-11-06T03:38:14.022201+00:00",
+      "recordedFinishUTC": "2026-11-06T03:38:17.749194+00:00"
+    },
+    {
+      "step": 54,
+      "logicalPath": "infra/sql/migrations/051_access_events_typed_authorization_parent_revision_serialization.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/051_access_events_typed_authorization_parent_revision_serialization.sql",
+      "bytes": 464858,
+      "sha256": "b396627bfc7666dae697fdbb2151e87405547ada7ae888c07ed26a2706dbd84f",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "runs/install_051/result.json",
+      "recordedStartUTC": "2026-11-06T03:45:24.931705+00:00",
+      "recordedFinishUTC": "2026-11-06T03:45:29.558023+00:00"
+    },
+    {
+      "step": 55,
+      "logicalPath": "infra/sql/migrations/052_access_events_activity_reconciliation_and_strict_refunds.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/052_access_events_activity_reconciliation_and_strict_refunds.sql",
+      "bytes": 963633,
+      "sha256": "157d933dcd51e04b47fa9a59bc1654aba7b8a5afb42a283af2ceb42104284ef1",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "runs/install_052/result.json",
+      "recordedStartUTC": "2026-11-06T03:47:57.175499+00:00",
+      "recordedFinishUTC": "2026-11-06T03:48:04.015301+00:00"
+    },
+    {
+      "step": 56,
+      "logicalPath": "infra/sql/migrations/053_access_events_checkout_confirmation_and_fulfillment_contract_r2.sql",
+      "physicalPath": "infra/sql/profiles/events-hosted-r8/migrations/053_access_events_checkout_confirmation_and_fulfillment_contract_r2.sql",
+      "bytes": 1438133,
+      "sha256": "3944de77b4e96039d422657790ffccb435f0768fbf2a75e70bb8029301a060ca",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "runs/install_053/result.json",
+      "recordedStartUTC": "2026-11-06T03:51:31.090648+00:00",
+      "recordedFinishUTC": "2026-11-06T03:51:38.999686+00:00"
+    },
+    {
+      "step": 57,
+      "logicalPath": "infra/sql/migrations/054_access_events_catalog_backend_read.sql",
+      "physicalPath": "infra/sql/migrations/054_access_events_catalog_backend_read.sql",
+      "bytes": 9851,
+      "sha256": "5a12f1158bb15bd4d6949cce5b6b3554617d4bffdc891b82c1fac10de226cf53",
+      "kind": "CANDIDATE_SOURCE",
+      "orderSource": "runs/install_054/result.json",
+      "recordedStartUTC": "2026-11-06T03:56:53.798037+00:00",
+      "recordedFinishUTC": "2026-11-06T03:56:57.136106+00:00"
+    }
+  ],
+  "orderEvidence": {
+    "prefix": {
+      "path": "INSTALL_PREFIX_DECLARATION.json",
+      "sha256": "567588de66a28d696416c1e7a60002c78a7e31f0ce5c94a985e10f2cbf20c722",
+      "steps": 52
+    },
+    "tail": [
+      {
+        "path": "runs/install_050/result.json",
+        "sha256": "aced9beda5efd22a043bdc8f3c126c691f99aa5920c9e57d09e804d2e7989285"
+      },
+      {
+        "path": "runs/install_051/result.json",
+        "sha256": "ec1cd71dc1c66a2f7719ba2c6de45f4ff79d803ee7c012413023829ce0af362b"
+      },
+      {
+        "path": "runs/install_052/result.json",
+        "sha256": "3a8a49dbf2366c0d92acfe29237978eee6c0a1f16c2f3274ca964f5eef16d846"
+      },
+      {
+        "path": "runs/install_053/result.json",
+        "sha256": "e43f9e50516f1bb19885e7e6d8644ea6854358a9449debe8fe71b0504b39cecb"
+      },
+      {
+        "path": "runs/install_054/result.json",
+        "sha256": "e779d788286b1d6a14b00019b045aadce81ee8c8da018b7815e95cdefd0b2a6d"
+      }
+    ]
+  }
+}

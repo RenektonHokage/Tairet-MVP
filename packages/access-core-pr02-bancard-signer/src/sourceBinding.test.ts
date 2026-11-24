@@ -51,7 +51,7 @@ function createIsolatedBindingFixture(): string {
 
 describe("Bancard confirm source bindings", () => {
   it("freezes the four exact source identities and the allowed/prohibited routes", () => {
-    assert.equal(BANCARD_CONFIRM_SOURCE_BINDINGS.baseCommit, "0c503b5dcbe334ebf1a79612d813f3f0f402e5b7");
+    assert.equal(BANCARD_CONFIRM_SOURCE_BINDINGS.baseCommit, "f91e6db440e475359e2db34193750e933234f2c3");
     assert.equal(BANCARD_CONFIRM_SOURCE_BINDINGS.allowedRoute, "POST /payments/bancard/confirm");
     assert.equal(BANCARD_CONFIRM_SOURCE_BINDINGS.prohibitedRoute, "POST /payments/callback");
     assert.equal(BANCARD_CONFIRM_SOURCE_BINDINGS.files.length, 4);
@@ -67,8 +67,8 @@ describe("Bancard confirm source bindings", () => {
       [
         {
           path: "functions/api/src/services/bancardConfirm.ts",
-          sha256: "55c58014c464e4282954af270276fb78aa8b888736a41f443186d1594600de6c",
-          gitBlob: "29f4de3e26a96d37350a9d6b74bc694caa5f590a",
+          sha256: "814682ae601c95c58e1d09363eb00011a7f9885a0c584fd1590fb567c2dadd95",
+          gitBlob: "343c823b611af252ec9d3c3d9bc34d140af70772",
           mode: "100644",
         },
         {
@@ -96,7 +96,7 @@ describe("Bancard confirm source bindings", () => {
   it("verifies the current repository without importing API code", () => {
     assert.deepEqual(verifyBancardConfirmSourceBindings(REPOSITORY_ROOT), {
       ok: true,
-      baseCommit: "0c503b5dcbe334ebf1a79612d813f3f0f402e5b7",
+      baseCommit: "f91e6db440e475359e2db34193750e933234f2c3",
       verifiedBindingCount: 4,
       errorCode: null,
       path: null,

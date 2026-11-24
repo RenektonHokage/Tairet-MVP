@@ -6,8 +6,8 @@ import { resolve } from "node:path";
 const SOURCE_FILES = Object.freeze([
   Object.freeze({
     path: "functions/api/src/services/bancardConfirm.ts",
-    sha256: "55c58014c464e4282954af270276fb78aa8b888736a41f443186d1594600de6c",
-    gitBlob: "29f4de3e26a96d37350a9d6b74bc694caa5f590a",
+    sha256: "814682ae601c95c58e1d09363eb00011a7f9885a0c584fd1590fb567c2dadd95",
+    gitBlob: "343c823b611af252ec9d3c3d9bc34d140af70772",
     mode: "100644",
     protects: "MD5 formula and verifier",
   }),
@@ -35,7 +35,7 @@ const SOURCE_FILES = Object.freeze([
 ] as const);
 
 export const BANCARD_CONFIRM_SOURCE_BINDINGS = Object.freeze({
-  baseCommit: "0c503b5dcbe334ebf1a79612d813f3f0f402e5b7",
+  baseCommit: "f91e6db440e475359e2db34193750e933234f2c3",
   allowedRoute: "POST /payments/bancard/confirm",
   prohibitedRoute: "POST /payments/callback",
   files: SOURCE_FILES,

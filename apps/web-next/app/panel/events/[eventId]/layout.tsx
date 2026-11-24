@@ -13,5 +13,5 @@ export default async function EventPanelLayout({
 }: EventPanelLayoutProps) {
   const { eventId } = await params;
 
-  return <EventPanelShell eventId={eventId.trim()}>{children}</EventPanelShell>;
+  return <EventPanelShell key={eventId.trim()} eventId={eventId.trim()}>{children}</EventPanelShell>;
 }

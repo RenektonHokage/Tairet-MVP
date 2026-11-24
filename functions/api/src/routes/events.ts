@@ -1,3 +1,4 @@
+import { createEventsCatalogReader } from "../services/eventsCatalog";
 import { Router } from "express";
 import { z, ZodError } from "zod";
 import { whatsappClickSchema } from "../schemas/whatsapp";
@@ -5,6 +6,19 @@ import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
 
 export const eventsRouter = Router();
+
+const catalog = createEventsCatalogReader(supabase);
+eventsRouter.get("/catalog", async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try { return res.json({ items: await catalog.list() }); }
+  catch { return res.status(503).json({ error: "event_catalog_unavailable" }); }
+});
+eventsRouter.get("/catalog/:slug", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(req.params.slug) || req.params.slug.length > 120)
+    return res.status(400).json({ error: "invalid_event_slug" });
+  return res.json(await catalog.read(req.params.slug));
+});
 
 const promoOpenSchema = z.object({
   promo_id: z.string().uuid(),

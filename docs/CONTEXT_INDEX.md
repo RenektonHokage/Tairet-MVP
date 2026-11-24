@@ -1,17 +1,19 @@
 # Tairet · Contexto técnico canónico
 
-Corte del **20/11/2026**, hora de Asunción. Para continuar un trabajo, abrir el estado del área. Allí están el contrato aplicable, el último hito probado, el entorno de la prueba y las condiciones pendientes.
+Corte del **20/11/2026**, hora de Asunción, con Events actualizado al **24/11/2026**. Para continuar un trabajo, abrir el estado del área. Allí están el contrato aplicable, el último hito probado, el entorno de la prueba y las condiciones pendientes.
 
 | Área | Punto de entrada | Hito al corte |
 | --- | --- | --- |
 | Bares | [Estado de Bares](bares/CURRENT_STATE.md) | B-01, B-02 y B-03 publicados. Ensayo privado aprobado. Pendiente el primer establecimiento piloto. |
 | Discotecas | [Estado de Free Pass y entradas pagadas](discotecas/CURRENT_STATE.md) | Free Pass aprobado con un club sintético en producción y retirado del catálogo. Las entradas pagadas tienen su propio checkpoint Bancard Staging. |
-| Events | [Estado de Events](events/CURRENT_STATE.md) | Rama independiente. Bancard Staging aprobó una compra. R5 cerró con la orden pendiente y el E2E incompleto. |
+| Events | [Estado de Events](events/CURRENT_STATE.md) | Candidata de integración local v1.3 sobre el main remoto verificado del 24/11. Staging acreditó callback auténtico, pago, dos entradas y correo recibido. R5 cerrado. Cámara física en PC validada en laboratorio. Pendientes revisión y habilitación productiva y la prueba específica de Android. |
 | Access Core | [Estado de Access](access-core/CURRENT_STATE.md) · [Contratos y roadmap](access-core/INDEX.md) | Último cierre de producto 9E.5B4B. Continúan los gates de transferencia de autoridad B6 y de rollout B7. |
 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
 ## Base Git y web pública
+
+El 24/11 la lectura de origen situó `refs/heads/main` en `0df4ab745dfafe3b101613e1d75947717210757a`, que incluye el prelanzamiento público v3. La candidata local de Events v1.3 parte de esa revisión. Su matriz de esquema distingue las fuentes nominales de Events del historial numerado de Bares y Discotecas. La verificación de producción corresponde a una autorización posterior.
 
 El 20/11 `git ls-remote --heads origin` devolvió `b5a23f4b4f1eb941ff7faff2f2e7fedebcfbfb83` para `main`. Su línea de producto contiene, en orden, Bares `4c40aa3`, Free Pass `c55bcc2`, recuperación B2C `d77674a` y retirada del catálogo `b5a23f4`. Events `b17a1cc` está en una rama local independiente. El mapa y las fuentes del 02/11 se recuperaron del candidato original y de su copia documental local del 03/11 (`eea290e`), que quedó fuera de esta línea de `main`.
 

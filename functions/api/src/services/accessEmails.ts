@@ -15,6 +15,7 @@ type EmailDeliveryStatus =
   | "sent"
   | "skipped_already_sent"
   | "skipped_failed"
+  | "deferred_durable"
   | "failed"
   | "no_entries";
 
@@ -42,6 +43,7 @@ interface AccessOrderEmailRow {
   buyer_last_name: string;
   buyer_email: string;
   status: string;
+  fulfillment_authorization_id: unknown;
 }
 
 interface AccessOrderItemEmailRow {
@@ -70,7 +72,7 @@ function result(
   errorCode?: string
 ): AccessOrderEntriesEmailResult {
   return {
-    ok: status === "sent" || status === "skipped_already_sent" || status === "skipped_failed",
+    ok: status === "sent" || status === "skipped_already_sent" || status === "skipped_failed" || status === "deferred_durable",
     status,
     entriesClaimed,
     entriesSent,
@@ -132,24 +134,31 @@ async function fetchSourceName(order: AccessOrderEmailRow): Promise<string | nul
 }
 
 async function fetchOrder(orderId: string, publicRefForLog: string | null): Promise<AccessOrderEmailRow | null> {
-  const { data, error } = await supabase
-    .from("access_orders")
-    .select(
-      "id, public_ref, source_type, local_id, event_id, access_date, buyer_name, buyer_last_name, buyer_email, status"
-    )
-    .eq("id", orderId)
-    .maybeSingle();
+  try {
+    const { data, error } = await supabase
+      .from("access_orders")
+      .select(
+        "id, public_ref, source_type, local_id, event_id, access_date, buyer_name, buyer_last_name, buyer_email, status, fulfillment_authorization_id"
+      )
+      .eq("id", orderId)
+      .maybeSingle();
 
-  if (error) {
+    if (error) {
+      logger.error("Failed to fetch Access Core order for email", {
+        publicRef: publicRefForLog ?? "unknown",
+        errorCode: "order_fetch_failed",
+      });
+      return null;
+    }
+
+    return data as AccessOrderEmailRow | null;
+  } catch {
     logger.error("Failed to fetch Access Core order for email", {
       publicRef: publicRefForLog ?? "unknown",
       errorCode: "order_fetch_failed",
-      error: error.message,
     });
     return null;
   }
-
-  return data as AccessOrderEmailRow | null;
 }
 
 async function fetchOrderItems(orderId: string, publicRef: string): Promise<AccessOrderItemEmailRow[] | null> {
@@ -275,6 +284,22 @@ async function markAccessEntriesEmailFailed(
 }
 
 export async function sendAccessOrderEntriesEmail(
+  input: SendAccessOrderEntriesEmailInput
+): Promise<AccessOrderEntriesEmailResult> {
+  const order = await fetchOrder(input.orderId, input.publicRef ?? null);
+  if (!order) {
+    return result("failed", 0, 0, "order_not_found");
+  }
+  if (readString(order.fulfillment_authorization_id)) {
+    return result("deferred_durable", 0, 0, "durable_delivery_required");
+  }
+  return result("failed", 0, 0, "durable_delivery_authority_unknown");
+}
+
+// Retain the predecessor continuation without exposing a new legacy entrypoint.
+// Existing invocations run in their already-loaded module; new calls use only
+// the gate above. Removing this historical body belongs to a later cutover.
+async function legacyPre051OrderEntriesEmail(
   input: SendAccessOrderEntriesEmailInput
 ): Promise<AccessOrderEntriesEmailResult> {
   const order = await fetchOrder(input.orderId, input.publicRef ?? null);

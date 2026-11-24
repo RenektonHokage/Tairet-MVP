@@ -1,14 +1,9 @@
-import { createHash } from "node:crypto";
-import { supabase } from "./supabase";
-import { logger } from "../utils/logger";
-import { sha256Hex } from "../utils/idempotency";
+import { createHash, randomUUID } from "node:crypto";
 import type { AccessBancardSingleBuyInput } from "../schemas/accessBancardSingleBuy";
 
 const PROVIDER = "bancard";
 const PROVIDER_OPERATION = "single_buy";
-const IDEMPOTENCY_LOCK_MS = 120_000;
-const IDEMPOTENCY_EXPIRES_MS = 24 * 60 * 60 * 1000;
-const MAX_SHOP_PROCESS_ID_RETRIES = 3;
+
 const DEFAULT_BANCARD_TIMEOUT_MS = 15_000;
 const MIN_BANCARD_TIMEOUT_MS = 1_000;
 const MAX_BANCARD_TIMEOUT_MS = 30_000;
@@ -19,6 +14,7 @@ type PublicErrorCode =
   | "idempotency_conflict"
   | "checkout_in_progress"
   | "checkout_failed"
+  | "checkout_expired"
   | "stock_unconfigured"
   | "sold_out"
   | "bancard_config_missing"
@@ -66,14 +62,6 @@ interface BancardConfig {
   timeoutMs: number;
 }
 
-interface IdempotencyRow {
-  id: string;
-  request_hash: string;
-  status: "processing" | "succeeded" | "failed" | "manual_review" | "expired";
-  response_payload: unknown;
-  error_payload: unknown;
-  locked_until: string | null;
-}
 
 interface PaidCheckoutRpcSuccess {
   ok: true;
@@ -89,21 +77,6 @@ interface PaidCheckoutRpcSuccess {
   provider_amount_text: string;
 }
 
-interface PaidCheckoutRpcFailure {
-  ok: false;
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
-type PaidCheckoutRpcResult = PaidCheckoutRpcSuccess | PaidCheckoutRpcFailure;
-
-interface ShopProcessAssignment {
-  shopProcessId: string;
-  requestPayload: Record<string, unknown>;
-  providerPayload: Record<string, unknown>;
-}
 
 function publicError(code: PublicErrorCode, message: string): PublicErrorBody {
   return {
@@ -122,6 +95,7 @@ function statusForErrorCode(code: PublicErrorCode): number {
       return 400;
     case "idempotency_conflict":
     case "checkout_in_progress":
+    case "checkout_expired":
     case "stock_unconfigured":
     case "sold_out":
       return 409;
@@ -146,12 +120,9 @@ function resultFromError(code: PublicErrorCode, message: string): BancardSingleB
   };
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Unknown error";
-}
 
-function getTrimmedEnv(name: string): string | null {
-  const value = process.env[name]?.trim();
+function getTrimmedEnv(env: Readonly<Record<string, string | undefined>>, name: string): string | null {
+  const value = env[name]?.trim();
   return value && value.length > 0 ? value : null;
 }
 
@@ -164,11 +135,11 @@ function clampTimeoutMs(rawValue: string | null): number {
   return Math.min(Math.max(parsed, MIN_BANCARD_TIMEOUT_MS), MAX_BANCARD_TIMEOUT_MS);
 }
 
-function getBancardConfig(): BancardConfig | null {
-  const publicKey = getTrimmedEnv("BANCARD_PUBLIC_KEY");
-  const privateKey = getTrimmedEnv("BANCARD_PRIVATE_KEY");
-  const baseUrl = getTrimmedEnv("BANCARD_BASE_URL");
-  const b2cBaseUrl = getTrimmedEnv("B2C_BASE_URL");
+function getBancardConfig(env: Readonly<Record<string, string | undefined>>): BancardConfig | null {
+  const publicKey = getTrimmedEnv(env, "BANCARD_PUBLIC_KEY");
+  const privateKey = getTrimmedEnv(env, "BANCARD_PRIVATE_KEY");
+  const baseUrl = getTrimmedEnv(env, "BANCARD_BASE_URL");
+  const b2cBaseUrl = getTrimmedEnv(env, "B2C_BASE_URL");
 
   if (!publicKey || !privateKey || !baseUrl || !b2cBaseUrl) {
     return null;
@@ -179,8 +150,8 @@ function getBancardConfig(): BancardConfig | null {
     privateKey,
     baseUrl: baseUrl.replace(/\/+$/, ""),
     b2cBaseUrl: b2cBaseUrl.replace(/\/+$/, ""),
-    environment: getTrimmedEnv("BANCARD_ENVIRONMENT"),
-    timeoutMs: clampTimeoutMs(getTrimmedEnv("BANCARD_HTTP_TIMEOUT_MS")),
+    environment: getTrimmedEnv(env, "BANCARD_ENVIRONMENT"),
+    timeoutMs: clampTimeoutMs(getTrimmedEnv(env, "BANCARD_HTTP_TIMEOUT_MS")),
   };
 }
 
@@ -255,35 +226,6 @@ function parseProviderResponseBody(text: string): unknown {
   }
 }
 
-function isPublicSuccessBody(value: unknown): value is PublicSuccessBody {
-  return isRecord(value) && value.ok === true && typeof value.public_ref === "string";
-}
-
-function isPublicErrorBody(value: unknown): value is PublicErrorBody {
-  return (
-    isRecord(value) &&
-    value.ok === false &&
-    isRecord(value.error) &&
-    typeof value.error.code === "string" &&
-    typeof value.error.message === "string"
-  );
-}
-
-function rpcErrorToPublicError(errorCode: string | undefined, message: string | undefined): PublicErrorBody {
-  if (errorCode === "stock_unconfigured") {
-    return publicError("stock_unconfigured", message ?? "Stock is unconfigured");
-  }
-
-  if (errorCode === "sold_out") {
-    return publicError("sold_out", message ?? "Sold out");
-  }
-
-  if (errorCode === "internal_error") {
-    return publicError("internal_error", "Internal error");
-  }
-
-  return publicError("checkout_failed", message ?? "Checkout failed");
-}
 
 function normalizeAmountGs(value: unknown): number | null {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
@@ -332,202 +274,6 @@ function parsePaidCheckoutSuccess(value: unknown): PaidCheckoutRpcSuccess | null
   };
 }
 
-async function getExistingIdempotencyRow(idempotencyKey: string): Promise<IdempotencyRow | null> {
-  const { data, error } = await supabase
-    .from("access_checkout_idempotency_keys")
-    .select("id, request_hash, status, response_payload, error_payload, locked_until")
-    .eq("provider", PROVIDER)
-    .eq("provider_operation", PROVIDER_OPERATION)
-    .eq("idempotency_key", idempotencyKey)
-    .maybeSingle();
-
-  if (error) {
-    logger.error("Failed to fetch Access Core idempotency row", { error: error.message });
-    return null;
-  }
-
-  return data as IdempotencyRow | null;
-}
-
-async function createIdempotencyRow(input: AccessBancardSingleBuyInput, requestHash: string): Promise<BancardSingleBuyResult | { id: string }> {
-  const now = new Date();
-  const lockedUntil = new Date(now.getTime() + IDEMPOTENCY_LOCK_MS).toISOString();
-  const expiresAt = new Date(now.getTime() + IDEMPOTENCY_EXPIRES_MS).toISOString();
-
-  const { data, error } = await supabase
-    .from("access_checkout_idempotency_keys")
-    .insert({
-      provider: PROVIDER,
-      provider_operation: PROVIDER_OPERATION,
-      idempotency_key: input.idempotency_key,
-      request_hash: requestHash,
-      status: "processing",
-      locked_until: lockedUntil,
-      expires_at: expiresAt,
-    })
-    .select("id")
-    .single();
-
-  if (!error && data?.id) {
-    return { id: data.id as string };
-  }
-
-  if (error?.code !== "23505") {
-    logger.error("Failed to create Access Core idempotency row", { error: error?.message });
-    return resultFromError("internal_error", "Internal error");
-  }
-
-  const existing = await getExistingIdempotencyRow(input.idempotency_key);
-  if (!existing) {
-    return resultFromError("internal_error", "Internal error");
-  }
-
-  if (existing.request_hash !== requestHash) {
-    return resultFromError("idempotency_conflict", "Idempotency key was already used with a different request");
-  }
-
-  if (existing.status === "succeeded") {
-    if (isPublicSuccessBody(existing.response_payload)) {
-      return { status: 200, body: existing.response_payload };
-    }
-
-    return resultFromError("internal_error", "Internal error");
-  }
-
-  if (existing.status === "failed") {
-    if (isPublicErrorBody(existing.error_payload)) {
-      return { status: statusForErrorCode(existing.error_payload.error.code), body: existing.error_payload };
-    }
-
-    return resultFromError("internal_error", "Internal error");
-  }
-
-  if (existing.status === "manual_review") {
-    return resultFromError("bancard_ambiguous", "Payment is under manual review");
-  }
-
-  // V1 does not reclaim expired/old processing locks to avoid duplicate Bancard calls.
-  return resultFromError("checkout_in_progress", "Checkout is already in progress");
-}
-
-async function closeIdempotency(
-  id: string,
-  status: "succeeded" | "failed" | "manual_review",
-  payload: PublicSuccessBody | PublicErrorBody,
-  orderId: string | null,
-  paymentAttemptId: string | null
-): Promise<void> {
-  const now = new Date().toISOString();
-  const updatePayload: Record<string, unknown> = {
-    status,
-    updated_at: now,
-  };
-
-  if (orderId && paymentAttemptId) {
-    updatePayload.order_id = orderId;
-    updatePayload.payment_attempt_id = paymentAttemptId;
-  }
-
-  if (status === "succeeded") {
-    updatePayload.response_payload = payload;
-    updatePayload.completed_at = now;
-  } else {
-    const errorPayload = payload as PublicErrorBody;
-    updatePayload.error_payload = errorPayload;
-    updatePayload.last_error = errorPayload.error.message;
-    if (status === "failed") {
-      updatePayload.failed_at = now;
-    }
-  }
-
-  const { data, error } = await supabase
-    .from("access_checkout_idempotency_keys")
-    .update(updatePayload)
-    .eq("id", id)
-    .eq("status", "processing")
-    .select("id, status")
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Failed to close Access Core idempotency row: ${error.message}`);
-  }
-
-  if (!data?.id || data.status !== status) {
-    throw new Error("Access Core idempotency row was not closed");
-  }
-}
-
-async function finishBeforeProviderCall(
-  id: string,
-  status: number,
-  body: PublicErrorBody,
-  orderId: string | null,
-  paymentAttemptId: string | null
-): Promise<BancardSingleBuyResult> {
-  try {
-    await closeIdempotency(id, "failed", body, orderId, paymentAttemptId);
-    return { status, body };
-  } catch (error) {
-    logger.error("Failed to close Access Core idempotency before provider call", {
-      id,
-      error: errorMessage(error),
-    });
-    return resultFromError("internal_error", "Internal error");
-  }
-}
-
-async function closeAfterProviderCall(
-  id: string,
-  status: "failed" | "manual_review",
-  body: PublicErrorBody,
-  orderId: string,
-  paymentAttemptId: string
-): Promise<void> {
-  try {
-    await closeIdempotency(id, status, body, orderId, paymentAttemptId);
-  } catch (error) {
-    logger.error("Critical: failed to close Access Core idempotency after provider call", {
-      id,
-      status,
-      orderId,
-      paymentAttemptId,
-      error: errorMessage(error),
-    });
-  }
-}
-
-async function createPaidCheckout(input: AccessBancardSingleBuyInput): Promise<PaidCheckoutRpcResult | null> {
-  const { data, error } = await supabase.rpc("create_access_paid_checkout", {
-    p_source_type: input.source_type,
-    p_local_id: input.source_type === "local" ? input.local_id ?? null : null,
-    p_event_id: input.source_type === "event" ? input.event_id ?? null : null,
-    p_access_date: input.access_date,
-    p_buyer: input.buyer,
-    p_items: input.items,
-    p_provider: PROVIDER,
-    p_provider_operation: PROVIDER_OPERATION,
-  });
-
-  if (error) {
-    logger.error("Failed to call create_access_paid_checkout", { error: error.message });
-    return null;
-  }
-
-  return data as PaidCheckoutRpcResult;
-}
-
-async function getNextShopProcessId(): Promise<string | null> {
-  const { data, error } = await supabase.rpc("next_bancard_shop_process_id");
-
-  if (error || typeof data !== "string" || !/^[0-9]{15}$/.test(data)) {
-    logger.error("Failed to generate Bancard shop_process_id", {
-      error: error?.message,
-    });
-    return null;
-  }
-
-  return data;
-}
 
 function buildUrls(config: BancardConfig, publicRef: string): { returnUrl: string; cancelUrl: string } {
   const ref = encodeURIComponent(publicRef);
@@ -576,159 +322,6 @@ function buildBancardPayload(
   return { requestPayload, providerPayload };
 }
 
-async function assignShopProcessId(
-  config: BancardConfig,
-  checkout: PaidCheckoutRpcSuccess
-): Promise<ShopProcessAssignment | null> {
-  for (let attempt = 1; attempt <= MAX_SHOP_PROCESS_ID_RETRIES; attempt += 1) {
-    const shopProcessId = await getNextShopProcessId();
-    if (!shopProcessId) return null;
-
-    const { requestPayload, providerPayload } = buildBancardPayload(config, checkout, shopProcessId);
-    const { data, error } = await supabase
-      .from("payment_attempts")
-      .update({
-        provider_attempt_ref: shopProcessId,
-        request_payload: {
-          provider: PROVIDER,
-          provider_operation: PROVIDER_OPERATION,
-          endpoint: `${config.baseUrl}/vpos/api/0.3/single_buy`,
-          payload: requestPayload,
-          environment: config.environment,
-        },
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", checkout.payment_attempt_id)
-      .eq("status", "created")
-      .eq("provider", PROVIDER)
-      .eq("provider_operation", PROVIDER_OPERATION)
-      .select("id")
-      .maybeSingle();
-
-    if (!error && data?.id) {
-      return { shopProcessId, requestPayload, providerPayload };
-    }
-
-    if (error?.code === "23505") {
-      logger.warn("Bancard shop_process_id collision, retrying", { attempt });
-      continue;
-    }
-
-    logger.error("Failed to persist Bancard shop_process_id", {
-      paymentAttemptId: checkout.payment_attempt_id,
-      error: error?.message,
-    });
-    return null;
-  }
-
-  logger.error("Could not assign Bancard shop_process_id after retries", {
-    paymentAttemptId: checkout.payment_attempt_id,
-  });
-  return null;
-}
-
-async function updatePaymentAttemptStatus(
-  paymentAttemptId: string,
-  status: "provider_ready" | "technical_error" | "manual_review",
-  responsePayload: unknown,
-  message: string | null
-): Promise<boolean> {
-  const now = new Date().toISOString();
-  const updatePayload: Record<string, unknown> = {
-    status,
-    response_payload: responsePayload,
-    updated_at: now,
-  };
-
-  if (status === "provider_ready") {
-    updatePayload.provider_ready_at = now;
-  }
-
-  if (status === "technical_error" && message) {
-    updatePayload.last_error = message;
-  }
-
-  if (status === "manual_review" && message) {
-    updatePayload.manual_review_reason = message;
-  }
-
-  const { data, error } = await supabase
-    .from("payment_attempts")
-    .update(updatePayload)
-    .eq("id", paymentAttemptId)
-    .eq("status", "created")
-    .eq("provider", PROVIDER)
-    .eq("provider_operation", PROVIDER_OPERATION)
-    .select("id")
-    .maybeSingle();
-
-  if (error || !data?.id) {
-    logger.error("Failed to update payment_attempt status", {
-      paymentAttemptId,
-      status,
-      error: error?.message,
-    });
-    return false;
-  }
-
-  return true;
-}
-
-async function moveReservationsToManualHold(orderId: string): Promise<void> {
-  const { error } = await supabase
-    .from("access_stock_reservations")
-    .update({ status: "manual_hold" })
-    .eq("order_id", orderId)
-    .eq("status", "reserved");
-
-  if (error) {
-    logger.error("Failed to move Access Core reservations to manual_hold", {
-      orderId,
-      error: error.message,
-    });
-  }
-}
-
-async function callBancardSingleBuy(
-  config: BancardConfig,
-  providerPayload: Record<string, unknown>
-): Promise<
-  | { kind: "response"; httpStatus: number; body: unknown }
-  | { kind: "timeout"; error: string }
-  | { kind: "network_error"; error: string }
-> {
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, config.timeoutMs);
-
-  try {
-    const response = await fetch(`${config.baseUrl}/vpos/api/0.3/single_buy`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(providerPayload),
-      signal: controller.signal,
-    });
-
-    const bodyText = await response.text();
-    return {
-      kind: "response",
-      httpStatus: response.status,
-      body: parseProviderResponseBody(bodyText),
-    };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return timedOut || (error instanceof Error && error.name === "AbortError")
-      ? { kind: "timeout", error: message }
-      : { kind: "network_error", error: message };
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 function extractBancardProcessId(body: unknown): string | null {
   return (
@@ -767,165 +360,463 @@ function publicSuccess(
   };
 }
 
-export async function createAccessBancardSingleBuy(input: AccessBancardSingleBuyInput): Promise<BancardSingleBuyResult> {
-  const config = getBancardConfig();
-  if (!config) {
-    return resultFromError("bancard_config_missing", "Bancard configuration is missing");
-  }
-
-  const requestHash = sha256Hex(normalizedRequestPayload(input));
-  const idempotency = await createIdempotencyRow(input, requestHash);
-  if ("status" in idempotency) {
-    return idempotency;
-  }
-
-  const rpcResult = await createPaidCheckout(input);
-  if (!rpcResult) {
-    const body = publicError("internal_error", "Internal error");
-    return finishBeforeProviderCall(idempotency.id, 500, body, null, null);
-  }
-
-  if (rpcResult.ok === false) {
-    const body = rpcErrorToPublicError(rpcResult.error?.code, rpcResult.error?.message);
-    return finishBeforeProviderCall(idempotency.id, statusForErrorCode(body.error.code), body, null, null);
-  }
-
-  const checkout = parsePaidCheckoutSuccess(rpcResult);
-  if (!checkout || checkout.provider !== PROVIDER || checkout.provider_operation !== PROVIDER_OPERATION) {
-    const body = publicError("internal_error", "Internal error");
-    return finishBeforeProviderCall(idempotency.id, 500, body, null, null);
-  }
-
-  const assignment = await assignShopProcessId(config, checkout);
-  if (!assignment) {
-    const body = publicError("internal_error", "Internal error");
-    const technicalErrorUpdated = await updatePaymentAttemptStatus(
-      checkout.payment_attempt_id,
-      "technical_error",
-      null,
-      body.error.message
-    );
-
-    if (!technicalErrorUpdated) {
-      logger.error("Critical: failed to mark payment_attempt technical_error before Bancard call", {
-        orderId: checkout.order_id,
-        paymentAttemptId: checkout.payment_attempt_id,
-      });
+// R3 DB phases are shared only by the two payment callers. No external work is
+// accepted by this runner; every invocation is a separate RPC transaction.
+export interface PaymentDbError {
+  code?: string;
+  message?: string;
+  details?: string;
+}
+export interface PaymentDbResponse { data: unknown; error: PaymentDbError | null }
+export type PaymentRpc = (
+  name: string,
+  parameters: Record<string, unknown>,
+  signal: AbortSignal,
+) => Promise<PaymentDbResponse>;
+export interface PaymentClock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+export const paymentClock: PaymentClock = {
+  now: () => performance.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+export async function paymentRpc(
+  name: string, parameters: Record<string, unknown>, signal: AbortSignal,
+): Promise<PaymentDbResponse> {
+  const { supabase } = await import("./supabase");
+  if (signal.aborted) throw new Error("Payment RPC deadline");
+  const { data, error } = await supabase.rpc(name, parameters).abortSignal(signal);
+  return { data, error };
+}
+export function freezePaymentInput<T>(value: T): T {
+  const copy = structuredClone(value);
+  function freeze(item: unknown): void {
+    if (item && typeof item === "object") {
+      Object.values(item).forEach(freeze);
+      Object.freeze(item);
     }
-
-    return finishBeforeProviderCall(
-      idempotency.id,
-      500,
-      body,
-      checkout.order_id,
-      checkout.payment_attempt_id
-    );
   }
-
-  const providerResult = await callBancardSingleBuy(config, assignment.providerPayload);
-
-  if (providerResult.kind !== "response") {
-    const errorCode = providerResult.kind === "timeout" ? "bancard_timeout" : "bancard_ambiguous";
-    const body = publicError(errorCode, providerResult.kind === "timeout" ? "Bancard request timed out" : "Bancard request is ambiguous");
-    await updatePaymentAttemptStatus(checkout.payment_attempt_id, "manual_review", null, body.error.message);
-    await moveReservationsToManualHold(checkout.order_id);
-    await closeAfterProviderCall(
-      idempotency.id,
-      "manual_review",
-      body,
-      checkout.order_id,
-      checkout.payment_attempt_id
-    );
-    return { status: 202, body };
-  }
-
-  const sanitizedResponse = {
-    http_status: providerResult.httpStatus,
-    body: sanitizeProviderPayload(providerResult.body),
-  };
-  const providerStatus = extractBancardStatus(providerResult.body);
-  const processId = extractBancardProcessId(providerResult.body);
-
-  if (providerResult.httpStatus >= 200 && providerResult.httpStatus < 300 && providerStatus === "success" && processId) {
-    const body = publicSuccess(config, checkout, assignment.shopProcessId, processId);
-    const updated = await updatePaymentAttemptStatus(checkout.payment_attempt_id, "provider_ready", sanitizedResponse, null);
-
-    if (!updated) {
-      const ambiguousBody = publicError("bancard_ambiguous", "Bancard response received but local update failed");
-      await moveReservationsToManualHold(checkout.order_id);
-      await closeAfterProviderCall(
-        idempotency.id,
-        "manual_review",
-        ambiguousBody,
-        checkout.order_id,
-        checkout.payment_attempt_id
-      );
-      return { status: 202, body: ambiguousBody };
-    }
-
-    try {
-      await closeIdempotency(idempotency.id, "succeeded", body, checkout.order_id, checkout.payment_attempt_id);
-    } catch (error) {
-      const ambiguousBody = publicError("bancard_ambiguous", "Bancard response received but idempotency close failed");
-      logger.error("Critical: failed to close Access Core idempotency after Bancard success", {
-        id: idempotency.id,
-        orderId: checkout.order_id,
-        paymentAttemptId: checkout.payment_attempt_id,
-        error: errorMessage(error),
-      });
-      await closeAfterProviderCall(
-        idempotency.id,
-        "manual_review",
-        ambiguousBody,
-        checkout.order_id,
-        checkout.payment_attempt_id
-      );
-      return {
-        status: 202,
-        body: ambiguousBody,
-      };
-    }
-
-    return { status: 200, body };
-  }
-
-  const body = publicError("bancard_http_error", "Bancard request failed");
-  const updated = await updatePaymentAttemptStatus(checkout.payment_attempt_id, "technical_error", sanitizedResponse, body.error.message);
-  if (!updated) {
-    const ambiguousBody = publicError("bancard_ambiguous", "Bancard response received but local update failed");
-    await moveReservationsToManualHold(checkout.order_id);
-    await closeAfterProviderCall(
-      idempotency.id,
-      "manual_review",
-      ambiguousBody,
-      checkout.order_id,
-      checkout.payment_attempt_id
-    );
-    return { status: 202, body: ambiguousBody };
-  }
-
+  freeze(copy);
+  return copy;
+}
+export function paymentConcurrencyResponse(data: unknown): boolean {
+  return isRecord(data) && data.ok === false && data.retryable === true
+    && isRecord(data.error) && data.error.code === "concurrency_conflict";
+}
+const TRANSIENT_SQLSTATES = new Set(["55P03", "40001", "40P01"]);
+export interface PaymentPhase {
+  readonly deadline: number;
+  readonly clock: PaymentClock;
+  mutations: number;
+  readbacks: number;
+}
+export function paymentPhase(clock: PaymentClock, overallDeadline: number): PaymentPhase {
+  return { clock, deadline: Math.min(clock.now() + 8_000, overallDeadline), mutations: 0, readbacks: 0 };
+}
+type RequestOutcome = { kind: "response"; value: PaymentDbResponse } | { kind: "unknown" };
+export async function paymentRequest(
+  phase: PaymentPhase, rpc: PaymentRpc, name: string, args: Record<string, unknown>,
+): Promise<RequestOutcome> {
+  if (phase.clock.now() + 2_000 > phase.deadline) return { kind: "unknown" };
+  const start = phase.clock.now();
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await closeIdempotency(idempotency.id, "failed", body, checkout.order_id, checkout.payment_attempt_id);
-  } catch (error) {
-    const ambiguousBody = publicError("bancard_ambiguous", "Bancard response received but idempotency close failed");
-    logger.error("Critical: failed to close Access Core idempotency after Bancard error", {
-      id: idempotency.id,
-      orderId: checkout.order_id,
-      paymentAttemptId: checkout.payment_attempt_id,
-      error: errorMessage(error),
+    const timeout = new Promise<RequestOutcome>((resolve) => {
+      timer = setTimeout(() => { controller.abort(); resolve({ kind: "unknown" }); }, 2_000);
     });
-    await closeAfterProviderCall(
-      idempotency.id,
-      "manual_review",
-      ambiguousBody,
-      checkout.order_id,
-      checkout.payment_attempt_id
-    );
-    return {
-      status: 202,
-      body: ambiguousBody,
-    };
+    const request: Promise<RequestOutcome> = Promise.resolve()
+      .then(() => rpc(name, args, controller.signal))
+      .then((value) => ({ kind: "response" as const, value }), () => ({ kind: "unknown" as const }));
+    const outcome = await Promise.race([request, timeout]);
+    if (phase.clock.now() - start > 2_000 || phase.clock.now() > phase.deadline) {
+      controller.abort();
+      return { kind: "unknown" };
+    }
+    return outcome;
+  } finally {
+    clearTimeout(timer);
   }
+}
+export type PaymentRecovery<T> =
+  | { kind: "resolved"; value: T }
+  | { kind: "replay" }
+  | { kind: "stop" };
+export async function runPaymentPhase<T>(options: {
+  phase: PaymentPhase;
+  rpc: PaymentRpc;
+  request: () => { name: string; args: Record<string, unknown> };
+  accept: (data: unknown) => T | null;
+  readback: { name: string; args: Record<string, unknown> };
+  recover: (data: unknown) => PaymentRecovery<T>;
+  referenceCollision?: () => Promise<boolean>;
+  readbackIsMutation?: boolean;
+}): Promise<{ kind: "resolved"; value: T } | { kind: "unresolved" | "permanent" }> {
+  const { phase, rpc } = options;
+  let mutatingReadback = false;
+  while (phase.mutations < 3 && phase.clock.now() + 2_000 <= phase.deadline) {
+    if (phase.mutations > 0) {
+      const backoff = [100, 250][phase.mutations - 1];
+      if (phase.clock.now() + backoff + 2_000 > phase.deadline) break;
+      try {
+        await phase.clock.sleep(backoff);
+      } catch {
+        // A cancelled/failed wait permits no new request and proves no rollback.
+        return { kind: "unresolved" };
+      }
+    }
+    if (phase.clock.now() + 2_000 > phase.deadline) break;
+    if (mutatingReadback && phase.readbacks >= 3) break;
+    const call = mutatingReadback ? options.readback : options.request();
+    if (mutatingReadback) phase.readbacks++;
+    phase.mutations++;
+    const outcome = await paymentRequest(phase, rpc, call.name, call.args);
+    let unknown = outcome.kind === "unknown";
+    let identityCollision = false;
+    if (outcome.kind === "response") {
+      const { data, error } = outcome.value;
+      if (!error) {
+        if (paymentConcurrencyResponse(data)) continue;
+        if (mutatingReadback) {
+          const recovery = options.recover(data);
+          if (recovery.kind === "resolved") return recovery;
+          if (recovery.kind === "stop") return { kind: "permanent" };
+          continue;
+        }
+        const value = options.accept(data);
+        if (value !== null) return { kind: "resolved", value };
+        // A malformed successful transport cannot establish rollback.
+        unknown = true;
+      } else if (TRANSIENT_SQLSTATES.has(error.code ?? "")) {
+        continue; // PostgREST reports a failed transaction, not a lost response.
+      } else if (error.code === "23505") {
+        const exactReference = /(?:constraint|index) "idx_payment_attempts_provider_attempt_ref_unique"/.test(error.message ?? "");
+        if (exactReference && options.referenceCollision && phase.mutations < 3) {
+          if (await options.referenceCollision()) continue;
+          return { kind: "permanent" };
+        }
+        identityCollision = true;
+        unknown = true;
+      } else if (!error.code || !/^[0-9A-Z]{5}$/.test(error.code)) {
+        unknown = true;
+      } else {
+        // 25P02 alone does not identify a transient original failure. Each RPC
+        // has ended its transaction; never retry that aborted transaction.
+        return { kind: "permanent" };
+      }
+    }
+    if (unknown) {
+      if (options.readbackIsMutation) {
+        // REC recovery is another mutation: use the same ordinal, awaited
+        // backoff, deadline and raw-error classifier on the next iteration.
+        // An identity collision needs conclusive identity evidence, not another
+        // mutation disguised as a read.
+        if (identityCollision) return { kind: "unresolved" };
+        mutatingReadback = true;
+        continue;
+      }
+      let mayReplay = false;
+      while (phase.readbacks < 3 && phase.clock.now() + 2_000 <= phase.deadline) {
+        phase.readbacks++;
+        const read = await paymentRequest(phase, rpc, options.readback.name, options.readback.args);
+        if (read.kind === "unknown" || read.value.error) continue;
+        const recovery = options.recover(read.value.data);
+        if (recovery.kind === "resolved") return recovery;
+        if (recovery.kind === "stop") return { kind: "permanent" };
+        mayReplay = true;
+        break;
+      }
+      if (!mayReplay || identityCollision) return { kind: "unresolved" };
+    }
+  }
+  return { kind: "unresolved" };
+}
 
-  return { status: 502, body };
+export interface BancardSingleBuyDependencies {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly rpc?: PaymentRpc;
+  readonly fetch?: typeof fetch;
+  readonly clock?: PaymentClock;
+  readonly dispatchId?: () => string;
+}
+export interface PaymentEnvelope {
+  ok: boolean;
+  status: string;
+  idempotent: boolean;
+  checkout_id: string | null;
+  order_id: string | null;
+  payment_attempt_id: string | null;
+  dispatch_id: string | null;
+  provider_attempt_ref: string | null;
+  checkout: PaidCheckoutRpcSuccess | null;
+  public_result: BancardSingleBuyResult | null;
+  error: { code: string; message: string } | null;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+export function isPaymentUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID.test(value);
+}
+function exactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+}
+const PUBLIC_ERROR_CODES = new Set<PublicErrorCode>([
+  "invalid_request", "quantity_limit_exceeded", "idempotency_conflict", "checkout_in_progress",
+  "checkout_failed", "checkout_expired", "stock_unconfigured", "sold_out", "bancard_config_missing",
+  "bancard_http_error", "bancard_timeout", "bancard_ambiguous", "internal_error",
+]);
+function isPublicErrorCode(value: unknown): value is PublicErrorCode {
+  return typeof value === "string" && [...PUBLIC_ERROR_CODES].some((code) => code === value);
+}
+function parsePublicResult(value: unknown): BancardSingleBuyResult | null {
+  if (!isRecord(value) || !exactKeys(value, ["status", "body"]) || !isRecord(value.body)) return null;
+  const b = value.body;
+  if (b.ok === false && exactKeys(b, ["ok", "error"]) && isRecord(b.error)
+    && exactKeys(b.error, ["code", "message"]) && isPublicErrorCode(b.error.code)
+    && typeof b.error.message === "string" && b.error.message.length > 0
+    && (b.error.code !== "checkout_expired" || b.error.message === "Checkout expired")
+    && value.status === statusForErrorCode(b.error.code)) {
+    return { status: value.status, body: publicError(b.error.code, b.error.message) };
+  }
+  if (b.ok !== true || value.status !== 200 || !exactKeys(b, ["ok", "public_ref", "expires_at", "amount_gs", "currency", "provider_amount_text", "provider", "provider_operation", "shop_process_id", "process_id", "iframe"])
+    || typeof b.public_ref !== "string" || !b.public_ref || typeof b.expires_at !== "string" || !Number.isFinite(Date.parse(b.expires_at))
+    || typeof b.amount_gs !== "number" || normalizeAmountGs(b.amount_gs) === null
+    || b.currency !== "PYG" || b.provider !== PROVIDER || b.provider_operation !== PROVIDER_OPERATION
+    || b.provider_amount_text !== `${b.amount_gs}.00` || typeof b.shop_process_id !== "string" || !b.shop_process_id
+    || typeof b.process_id !== "string" || !b.process_id || !isRecord(b.iframe)
+    || !exactKeys(b.iframe, ["public_key", "process_id"]) || typeof b.iframe.public_key !== "string" || !b.iframe.public_key
+    || b.iframe.process_id !== b.process_id) return null;
+  return { status: 200, body: { ok: true, public_ref: b.public_ref, expires_at: b.expires_at,
+    amount_gs: b.amount_gs, currency: "PYG", provider_amount_text: b.provider_amount_text,
+    provider: PROVIDER, provider_operation: PROVIDER_OPERATION, shop_process_id: b.shop_process_id,
+    process_id: b.process_id, iframe: { public_key: b.iframe.public_key, process_id: b.process_id } } };
+}
+function isCheckoutExpiredResult(value: BancardSingleBuyResult | null): boolean {
+  return value?.body.ok === false && value.body.error.code === "checkout_expired";
+}
+export function parsePaymentEnvelope(value: unknown, statuses: readonly string[]): PaymentEnvelope | null {
+  if (!isRecord(value) || !exactKeys(value, ["ok", "status", "idempotent", "checkout_id", "order_id", "payment_attempt_id", "dispatch_id", "provider_attempt_ref", "checkout", "public_result", "error"])
+    || typeof value.ok !== "boolean" || typeof value.status !== "string" || !statuses.includes(value.status)
+    || typeof value.idempotent !== "boolean") return null;
+  const { checkout_id, order_id, payment_attempt_id, dispatch_id, provider_attempt_ref } = value;
+  if ((checkout_id !== null && !isPaymentUuid(checkout_id)) || (order_id !== null && !isPaymentUuid(order_id))
+    || (payment_attempt_id !== null && !isPaymentUuid(payment_attempt_id)) || (dispatch_id !== null && !isPaymentUuid(dispatch_id))
+    || (provider_attempt_ref !== null && (typeof provider_attempt_ref !== "string" || !provider_attempt_ref.replace(/^ +| +$/g, "")))) return null;
+  const checkout = value.checkout === null ? null : parsePaidCheckoutSuccess(value.checkout);
+  if (value.checkout !== null && (!checkout || !isRecord(value.checkout)
+    || !exactKeys(value.checkout, ["ok", "order_id", "public_ref", "status", "expires_at", "payment_attempt_id", "provider", "provider_operation", "amount_gs", "currency", "provider_amount_text"])
+    || checkout.order_id !== order_id || checkout.payment_attempt_id !== payment_attempt_id
+    || checkout.status !== "pending_payment" || checkout.provider !== PROVIDER || checkout.provider_operation !== PROVIDER_OPERATION
+    || checkout.provider_amount_text !== `${checkout.amount_gs}.00` || !Number.isFinite(Date.parse(checkout.expires_at)))) return null;
+  const public_result = value.public_result === null ? null : parsePublicResult(value.public_result);
+  if (value.public_result !== null && !public_result) return null;
+  if (public_result?.body.ok === true && checkout) {
+    const body = public_result.body;
+    if (body.public_ref !== checkout.public_ref || body.expires_at !== checkout.expires_at
+      || body.amount_gs !== checkout.amount_gs || body.provider_amount_text !== checkout.provider_amount_text
+      || (provider_attempt_ref !== null && body.shop_process_id !== provider_attempt_ref)) return null;
+  }
+  let error: PaymentEnvelope["error"] = null;
+  if (value.error !== null) {
+    if (!isRecord(value.error) || !exactKeys(value.error, ["code", "message"])
+      || typeof value.error.code !== "string" || typeof value.error.message !== "string") return null;
+    error = { code: value.error.code, message: value.error.message };
+  }
+  if (value.status === "DISPATCH_REJECTED" || isCheckoutExpiredResult(public_result)) {
+    // Only the new Event rejection has this shape. Existing financial outcomes
+    // and callback envelopes retain their original parsing contract.
+    const freshOrRepeatedPrepare = value.status === "DISPATCH_REJECTED";
+    if (!isCheckoutExpiredResult(public_result) || !checkout || !checkout_id || !order_id || !payment_attempt_id
+      || dispatch_id !== null || provider_attempt_ref !== null
+      || (freshOrRepeatedPrepare
+        ? value.ok !== false || error?.code !== "checkout_expired" || error.message !== "Checkout expired"
+        : !["RESULT_COMMITTED", "EXISTING_RESULT"].includes(value.status)
+          || value.ok !== true || value.idempotent !== true || error !== null)) return null;
+  }
+  return { ok: value.ok, status: value.status, idempotent: value.idempotent,
+    checkout_id, order_id, payment_attempt_id, dispatch_id, provider_attempt_ref, checkout, public_result, error };
+}
+const READ_STATUSES = ["ABSENT", "CHECKOUT_COMMITTED", "DISPATCH_ADMITTED", "RESULT_COMMITTED", "IDENTITY_CONFLICT"];
+function stableRequestHash(input: AccessBancardSingleBuyInput): string {
+  // Identical recursive key ordering to utils/idempotency, without importing its
+  // unrelated eager database client into this injectable caller.
+  function ordered(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(ordered);
+    if (isRecord(value)) return Object.fromEntries(Object.keys(value).sort().map((key) => [key, ordered(value[key])]));
+    return value;
+  }
+  return createHash("sha256").update(JSON.stringify(ordered(normalizedRequestPayload(input)))).digest("hex");
+}
+const unavailable = (): BancardSingleBuyResult => ({ status: 503, body: publicError("internal_error", "Internal error") });
+const ambiguous = (): BancardSingleBuyResult => resultFromError("bancard_ambiguous", "Payment is under manual review");
+
+// Validate observations without replacing the source clock or resetting budgets.
+// A non-finite or regressing observation invalidates this invocation permanently.
+function checkedSingleBuyClock(source: PaymentClock): PaymentClock {
+  let last: number | null = null;
+  let invalid = false;
+  return {
+    now() {
+      if (invalid) return Number.NaN;
+      let value: number;
+      try { value = source.now(); } catch { invalid = true; return Number.NaN; }
+      if (!Number.isFinite(value) || (last !== null && value < last)) {
+        invalid = true;
+        return Number.NaN;
+      }
+      last = value;
+      return value;
+    },
+    sleep: (ms) => source.sleep(ms),
+  };
+}
+
+export async function createAccessBancardSingleBuy(
+  input: AccessBancardSingleBuyInput, dependencies: BancardSingleBuyDependencies = {},
+): Promise<BancardSingleBuyResult> {
+  const clock = checkedSingleBuyClock(dependencies.clock ?? paymentClock);
+  const startedAt = clock.now();
+  const deadline = startedAt + 55_000;
+  if (!Number.isFinite(startedAt) || !Number.isFinite(deadline) || deadline <= startedAt) return unavailable();
+  // The service exposes one checkout command, never a bulk/UPSERT/MERGE writer.
+  if (!isRecord(input) || Object.keys(input).some((key) => ![
+    "source_type", "local_id", "event_id", "access_date", "buyer", "items", "idempotency_key",
+  ].includes(key))) return resultFromError("invalid_request", "Invalid request");
+  const config = getBancardConfig(dependencies.env ?? process.env);
+  if (!config) return resultFromError("bancard_config_missing", "Bancard configuration is missing");
+  const frozenInput = freezePaymentInput(input);
+  const requestHash = stableRequestHash(frozenInput);
+  const rpc = dependencies.rpc ?? paymentRpc;
+  const read = { name: "read_access_bancard_operation", args: freezePaymentInput({ p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_dispatch_id: null }) };
+  const create = { name: "create_access_bancard_checkout", args: freezePaymentInput({
+    p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_source_type: frozenInput.source_type,
+    p_local_id: frozenInput.source_type === "local" ? frozenInput.local_id ?? null : null,
+    p_event_id: frozenInput.source_type === "event" ? frozenInput.event_id ?? null : null,
+    p_access_date: frozenInput.access_date, p_buyer: frozenInput.buyer, p_items: frozenInput.items,
+    p_reservation_ttl_seconds: 600, // Preserve the 037 predecessor default.
+  }) };
+  const a = await runPaymentPhase<PaymentEnvelope>({ phase: paymentPhase(clock, deadline), rpc, request: () => create,
+    accept: (data) => parsePaymentEnvelope(data, ["CREATED", "EXISTING_CHECKOUT", "EXISTING_RESULT", "IDEMPOTENCY_CONFLICT", "LEGACY_UNBOUND_REQUIRES_RECONCILIATION"]),
+    readback: read, recover(data) {
+      const e = parsePaymentEnvelope(data, READ_STATUSES);
+      if (!e) return { kind: "stop" };
+      return e.status === "ABSENT" ? { kind: "replay" } : { kind: "resolved", value: e };
+    } });
+  if (a.kind !== "resolved") return a.kind === "permanent" ? resultFromError("internal_error", "Internal error") : unavailable();
+  const initial = a.value;
+  if (["IDEMPOTENCY_CONFLICT", "IDENTITY_CONFLICT"].includes(initial.status) && initial.error?.code !== "legacy_unbound_requires_reconciliation") {
+    return resultFromError("idempotency_conflict", "Idempotency key was already used with a different request");
+  }
+  if (initial.public_result) {
+    if (isCheckoutExpiredResult(initial.public_result) && frozenInput.source_type !== "event") return unavailable();
+    return initial.public_result;
+  }
+  if (!initial.ok || initial.dispatch_id !== null) return ambiguous();
+  const checkout = initial.checkout;
+  if (!checkout || !initial.checkout_id || !initial.order_id || !initial.payment_attempt_id) return unavailable();
+  const dispatch = (dependencies.dispatchId ?? randomUUID)();
+  if (!isPaymentUuid(dispatch)) return unavailable();
+  const b = paymentPhase(clock, deadline);
+  let reference: string | null = null;
+  let payload: ReturnType<typeof buildBancardPayload> | null = null;
+  let prepareArgs: Record<string, unknown> = {};
+  async function nextReference(): Promise<boolean> {
+    const response = await paymentRequest(b, rpc, "next_bancard_shop_process_id", {});
+    if (response.kind !== "response" || response.value.error || typeof response.value.data !== "string" || !/^[0-9]{15}$/.test(response.value.data)) return false;
+    reference = response.value.data;
+    payload = buildBancardPayload(config!, checkout!, reference);
+    prepareArgs = freezePaymentInput({ p_order_id: initial.order_id, p_payment_attempt_id: initial.payment_attempt_id,
+      p_checkout_id: initial.checkout_id, p_dispatch_id: dispatch, p_provider_attempt_ref: reference,
+      p_sanitized_request: { provider: PROVIDER, provider_operation: PROVIDER_OPERATION,
+        endpoint: `${config!.baseUrl}/vpos/api/0.3/single_buy`, payload: payload.requestPayload, environment: config!.environment } });
+    return true;
+  }
+  if (!await nextReference()) return unavailable();
+  function sameCheckout(e: PaymentEnvelope): boolean {
+    return e.checkout_id === initial.checkout_id && e.order_id === initial.order_id
+      && e.payment_attempt_id === initial.payment_attempt_id
+      && e.checkout?.public_ref === checkout?.public_ref && e.checkout?.expires_at === checkout?.expires_at
+      && e.checkout?.amount_gs === checkout?.amount_gs && e.checkout?.provider_amount_text === checkout?.provider_amount_text;
+  }
+  function correlated(e: PaymentEnvelope): boolean {
+    return sameCheckout(e) && e.dispatch_id === dispatch && e.provider_attempt_ref === reference;
+  }
+  const admission = await runPaymentPhase<PaymentEnvelope>({ phase: b, rpc,
+    request: () => ({ name: "prepare_access_bancard_single_buy", args: prepareArgs }),
+    accept: (data) => parsePaymentEnvelope(data, ["ADMITTED", "SAME_DISPATCH_ADMITTED", "OTHER_DISPATCH_ALREADY_ADMITTED", "REFERENCE_CONFLICT", "STATE_CONFLICT", "DISPATCH_REJECTED"]),
+    readback: read, recover(data) {
+      const e = parsePaymentEnvelope(data, READ_STATUSES);
+      if (!e) return { kind: "stop" };
+      if (isCheckoutExpiredResult(e.public_result)) {
+        return frozenInput.source_type === "event" && e.status === "RESULT_COMMITTED" && sameCheckout(e)
+          ? { kind: "resolved", value: e } : { kind: "stop" };
+      }
+      if (!e.ok) return { kind: "stop" };
+      if (e.status === "CHECKOUT_COMMITTED" && sameCheckout(e)) return { kind: "replay" };
+      return correlated(e) ? { kind: "resolved", value: e } : { kind: "stop" };
+    }, referenceCollision: nextReference });
+  if (admission.kind !== "resolved") return admission.kind === "permanent" ? resultFromError("internal_error", "Internal error") : unavailable();
+  if (admission.value.public_result) {
+    if (isCheckoutExpiredResult(admission.value.public_result)
+      && (frozenInput.source_type !== "event" || !sameCheckout(admission.value))) return unavailable();
+    return admission.value.public_result;
+  }
+  if (!admission.value.ok || !correlated(admission.value)
+    || !["ADMITTED", "SAME_DISPATCH_ADMITTED", "DISPATCH_ADMITTED"].includes(admission.value.status)) return unavailable();
+  // Only this live invocation generated this dispatch and has never called HTTP.
+  // Replacements stop above on any pre-existing admission, including expired C.
+  if (!payload || !reference) return unavailable();
+  const providerPayload: Record<string, unknown> = buildBancardPayload(config, checkout, reference).providerPayload;
+  const providerStart = clock.now();
+  if (!Number.isFinite(providerStart) || providerStart > b.deadline
+    || providerStart + config.timeoutMs + 8_000 > deadline) return unavailable();
+  const controller = new AbortController();
+  let providerTimer: ReturnType<typeof setTimeout> | undefined;
+  type Observation = { status: number; body: unknown } | null;
+  let observation: Observation = null;
+  let timedOut = false;
+  try {
+    const timeout = new Promise<Observation>((resolve) => {
+      providerTimer = setTimeout(() => { timedOut = true; controller.abort(); resolve(null); }, config.timeoutMs);
+    });
+    const request = (async (): Promise<Observation> => {
+      const response = await (dependencies.fetch ?? fetch)(`${config.baseUrl}/vpos/api/0.3/single_buy`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(providerPayload), signal: controller.signal,
+      });
+      return { status: response.status, body: parseProviderResponseBody(await response.text()) };
+    })().catch(() => null);
+    observation = await Promise.race([request, timeout]);
+    if (clock.now() - providerStart > config.timeoutMs) { timedOut = true; controller.abort(); observation = null; }
+  } finally { clearTimeout(providerTimer); }
+  let disposition: "KNOWN_SUCCESS" | "KNOWN_FAILURE" | "UNKNOWN" = "UNKNOWN";
+  let publicResult = timedOut ? resultFromError("bancard_timeout", "Bancard request timed out") : ambiguous();
+  if (observation) {
+    const processId = extractBancardProcessId(observation.body);
+    if (observation.status >= 200 && observation.status < 300 && extractBancardStatus(observation.body) === "success" && processId) {
+      disposition = "KNOWN_SUCCESS";
+      publicResult = { status: 200, body: publicSuccess(config, checkout, reference, processId) };
+    } else {
+      disposition = "KNOWN_FAILURE";
+      publicResult = resultFromError("bancard_http_error", "Bancard request failed");
+    }
+  }
+  const record = { name: "record_access_bancard_single_buy_result", args: freezePaymentInput({
+    p_order_id: initial.order_id, p_payment_attempt_id: initial.payment_attempt_id, p_checkout_id: initial.checkout_id,
+    p_dispatch_id: dispatch, p_provider_attempt_ref: reference, p_disposition: disposition,
+    p_http_status: observation?.status ?? null, p_sanitized_response: observation ? sanitizeProviderPayload(observation.body) : null,
+    p_public_result: publicResult,
+  }) };
+  const c = await runPaymentPhase<PaymentEnvelope>({ phase: paymentPhase(clock, deadline), rpc, request: () => record,
+    accept: (data) => parsePaymentEnvelope(data, ["RECORDED", "EXACT_REPLAY", "RESULT_CONFLICT", "CURRENT_PAYMENT_STATE_REQUIRES_RECONCILIATION"]),
+    readback: { ...read, args: freezePaymentInput({ ...read.args, p_dispatch_id: dispatch }) },
+    recover(data) {
+      const e = parsePaymentEnvelope(data, READ_STATUSES);
+      if (!e || !e.ok || !correlated(e)) return { kind: "stop" };
+      if (e.status === "RESULT_COMMITTED") return { kind: "resolved", value: e };
+      return e.status === "DISPATCH_ADMITTED" ? { kind: "replay" } : { kind: "stop" };
+    } });
+  if (c.kind !== "resolved" || !c.value.ok || !correlated(c.value) || c.value.status === "RESULT_CONFLICT") return ambiguous();
+  if (c.value.status === "CURRENT_PAYMENT_STATE_REQUIRES_RECONCILIATION") return ambiguous();
+  return c.value.public_result ?? ambiguous();
 }

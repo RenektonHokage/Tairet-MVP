@@ -2,13 +2,14 @@
 
 import type { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   checkInEventEntryByToken,
+  describeEventQrRequestError,
   parseEventCheckinToken,
   type EventCheckinResponse,
-} from "@/lib/eventCheckin";
+} from "@/lib/eventsCanonicalCheckin";
 import {
   Card,
   CardContent,
@@ -30,8 +31,10 @@ type ScannerStatus =
   | "scanner_error";
 
 interface EventCheckinScannerProps {
+  children?: ReactNode;
   disabled?: boolean;
   eventId: string;
+  onScanStart: () => void;
   onProcessingChange?: (isProcessing: boolean) => void;
   onResult: (result: EventCheckinResponse) => void;
 }
@@ -63,12 +66,15 @@ function getScannerStatusLabel(status: ScannerStatus): string {
 }
 
 export function EventCheckinScanner({
+  children,
   disabled = false,
   eventId,
+  onScanStart,
   onProcessingChange,
   onResult,
 }: EventCheckinScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const readerRef = useRef<BrowserQRCodeReader | null>(null);
   const scannerControlsRef = useRef<IScannerControls | null>(null);
   const scanningEnabledRef = useRef(false);
@@ -86,6 +92,15 @@ export function EventCheckinScanner({
   useEffect(() => {
     disabledRef.current = disabled;
   }, [disabled]);
+
+  useEffect(() => {
+    const feedback = feedbackRef.current;
+    if (scannerStatus !== "paused_after_result" || !feedback?.textContent) return;
+    const bounds = feedback.getBoundingClientRect();
+    if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+      feedback.scrollIntoView({ block: "start", inline: "nearest" });
+    }
+  }, [scannerStatus]);
 
   const clearNoticeTimeout = useCallback(() => {
     if (noticeTimeoutRef.current) {
@@ -224,8 +239,8 @@ export function EventCheckinScanner({
 
         onResult(response);
         setScannerStatus("paused_after_result");
-      } catch {
-        showScannerMessage("No se pudo validar la entrada.");
+      } catch (error) {
+        showScannerMessage(describeEventQrRequestError(error));
         setScannerStatus("paused_after_result");
       } finally {
         isProcessingRef.current = false;
@@ -234,6 +249,40 @@ export function EventCheckinScanner({
     },
     [eventId, onProcessingChange, onResult, showScannerMessage]
   );
+
+  const readImage = useCallback(async (file: File) => {
+    if (disabled || isProcessingRef.current) return;
+    onScanStart();
+    cleanupCamera("idle");
+    isProcessingRef.current = true;
+    onProcessingChange?.(true);
+    setScannerMessage(null);
+    const url = URL.createObjectURL(file);
+    try {
+      const { BrowserQRCodeReader } = await import("@zxing/browser");
+      const hints = new Map<DecodeHintType, unknown>();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+      const reader = new BrowserQRCodeReader(hints);
+      const decoded = await reader.decodeFromImageUrl(url);
+      if (!isMountedRef.current) return;
+      isProcessingRef.current = false;
+      lastProcessedTokenRef.current = null;
+      invalidQrCooldownUntilRef.current = 0;
+      scanningEnabledRef.current = true;
+      await handleDecodedText(decoded.getText());
+      setScannerStatus("paused_after_result");
+    } catch {
+      if (isMountedRef.current) {
+        showScannerMessage("No pudimos leer y confirmar este QR. Podés reintentar la misma imagen.");
+        setScannerStatus("paused_after_result");
+      }
+    } finally {
+      URL.revokeObjectURL(url);
+      isProcessingRef.current = false;
+      onProcessingChange?.(false);
+    }
+  }, [cleanupCamera, disabled, handleDecodedText, onProcessingChange, onScanStart, showScannerMessage]);
 
   const startCamera = useCallback(async () => {
     if (
@@ -246,6 +295,7 @@ export function EventCheckinScanner({
       return;
     }
 
+    onScanStart();
     if (!navigator.mediaDevices?.enumerateDevices) {
       setScannerStatus("no_camera");
       setScannerMessage("No se detectó cámara disponible. Usá el input manual o el fallback.");
@@ -319,20 +369,21 @@ export function EventCheckinScanner({
       setScannerStatus("scanner_error");
       setScannerMessage("No se pudo iniciar el scanner.");
     }
-  }, [cleanupCamera, disabled, handleDecodedText, scannerStatus, waitForVideoElement]);
+  }, [cleanupCamera, disabled, handleDecodedText, onScanStart, scannerStatus, waitForVideoElement]);
 
   const handleScanAnother = useCallback(() => {
     if (disabled || isProcessingRef.current || !scannerControlsRef.current) {
       return;
     }
 
+    onScanStart();
     lastProcessedTokenRef.current = null;
     lastProcessedAtRef.current = 0;
     invalidQrCooldownUntilRef.current = 0;
     scanningEnabledRef.current = true;
     setScannerMessage(null);
     setScannerStatus("scanning");
-  }, [disabled]);
+  }, [disabled, onScanStart]);
 
   const handleStopCamera = useCallback(() => {
     setScannerMessage(null);
@@ -360,6 +411,24 @@ export function EventCheckinScanner({
         <CardDescription>Activá la cámara para validar entradas por QR.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div ref={feedbackRef} role="status" aria-live="polite" aria-atomic="true">
+          {children}
+          {scannerMessage ? (
+            <p className="text-sm font-medium text-rose-700">{scannerMessage}</p>
+          ) : null}
+        </div>
+        <label className="block space-y-2 text-sm font-medium text-neutral-800">
+          <span>Leer QR desde una imagen</span>
+          <input type="file" accept="image/png" aria-label="Leer QR desde una imagen"
+            disabled={disabled || scannerStatus === "processing"}
+            className="block w-full rounded-lg border border-neutral-300 bg-white p-2"
+            onChange={event => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void readImage(file);
+            }} />
+        </label>
+
         <div className="rounded-xl border border-neutral-200 bg-neutral-950 p-2">
           <div className="relative overflow-hidden rounded-lg bg-black">
             <video
@@ -401,9 +470,6 @@ export function EventCheckinScanner({
 
         <div className="space-y-2">
           <p className={panelUi.mutedText}>{getScannerStatusLabel(scannerStatus)}</p>
-          {scannerMessage ? (
-            <p className="text-sm font-medium text-rose-700">{scannerMessage}</p>
-          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

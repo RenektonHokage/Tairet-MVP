@@ -1,4 +1,5 @@
 import {
+  parseAccessEmailAuthorizationRow,
   parseAccessEmailEntryRows,
   parseAccessEmailEventRow,
   parseAccessEmailLocalRow,
@@ -12,9 +13,19 @@ import {
 
 export const ACCESS_EMAIL_MESSAGE_DATA_SELECT = Object.freeze({
   order:
-    "id, public_ref, source_type, local_id, event_id, access_date, buyer_name, buyer_last_name, buyer_email, status",
+    "id, public_ref, source_type, local_id, event_id, access_date, buyer_name, buyer_last_name, buyer_email, status, order_source, fulfillment_authorization_id, authorized_item_set_revision::text, item_set_revision::text, payment_evidence_revision::text",
+  authorization: [
+    "authorization_id, order_id, source_type, local_id, event_id, fulfillment_authorization_kind, payment_attempt_id",
+    "actor_kind, fulfillment_authorized_by, fulfillment_authorization_reference, authorized_item_set_revision::text",
+    "item_set_serialization_version, authorized_item_count, authorized_commercial_unit_count::text, authorized_stock_unit_count::text",
+    "authorized_expected_entry_count, authorized_total_amount_minor::text, authorized_currency, authorized_item_set_hash",
+    "manual_confirmed_amount_minor::text, manual_currency, manual_confirmed_at, manual_reconciliation_evidence_reference",
+    "courtesy_reason_code, courtesy_reason_text, approved_payment_provider, approved_payment_provider_operation",
+    "approved_payment_response_code, approved_payment_confirmed_at, approved_payment_provider_attempt_ref",
+    "approved_payment_provider_transaction_id, approved_payment_provider_amount_text",
+  ].join(", "),
   orderItems:
-    "id, order_id, access_ticket_type_id, name_snapshot, quantity, entries_per_unit",
+    "id, order_id, access_ticket_type_id, name_snapshot, quantity, entries_per_unit, source_type, local_id, event_id, event_product_code_snapshot, commercial_batch_code_snapshot, stock_units, payment_kind, unit_price_gs::text, subtotal_gs::text, currency",
   entries:
     "id, order_id, order_item_id, access_ticket_type_id, unit_index, checkin_token, attendee_name, attendee_last_name, access_date, status, checkin_status",
   local: "name",
@@ -102,6 +113,20 @@ export function createAccessEmailMessageDataSupabaseReader(
             .select(ACCESS_EMAIL_MESSAGE_DATA_SELECT.order)
             .eq("id", orderId),
         parseAccessEmailOrderRow,
+        options,
+        true,
+      );
+    },
+
+    readAuthorization(orderId, authorizationId, options) {
+      return executeQuery(
+        () =>
+          client
+            .from("access_order_fulfillment_authorizations")
+            .select(ACCESS_EMAIL_MESSAGE_DATA_SELECT.authorization)
+            .eq("order_id", orderId)
+            .eq("authorization_id", authorizationId),
+        parseAccessEmailAuthorizationRow,
         options,
         true,
       );

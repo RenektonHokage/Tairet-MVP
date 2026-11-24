@@ -4,6 +4,10 @@ import {
   canonicalizeAccessEntriesEmailEntries,
   type AccessEntriesEmailEntry,
 } from "./accessEmailMessage";
+import {
+  parseAccessFulfillmentAuthorization,
+  type AccessFulfillmentAuthorization,
+} from "./accessFulfillment";
 
 const uuidSchema = z.string().uuid().transform((value) => value.toLowerCase());
 const nonEmptyStringSchema = z.string().refine(
@@ -44,6 +48,18 @@ const accessDateSchema = z
   .string()
   .refine(isValidAccessDate, "invalid access date");
 const positiveIntegerSchema = z.number().int().safe().positive();
+const positiveSqlIntegerSchema = positiveIntegerSchema.max(2_147_483_647);
+const nonNegativeBigintStringSchema = z.string().regex(/^(0|[1-9][0-9]*)$/).refine(
+  (value) => value.length < 19 ||
+    (value.length === 19 && value <= "9223372036854775807"),
+  "must fit a nonnegative PostgreSQL bigint",
+);
+const commercialCodeSchema = z.string().max(64).regex(/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/);
+const finiteTimestampSchema = z.string().refine(
+  (value) => Number.isFinite(Date.parse(value)),
+  "must be a finite timestamp",
+);
+const POSTGRES_BIGINT_MAX = 9_223_372_036_854_775_807n;
 
 export interface AccessEmailOrderRow {
   readonly id: string;
@@ -60,7 +76,19 @@ export interface AccessEmailOrderRow {
     | "paid"
     | "cancelled"
     | "expired"
-    | "manual_review";
+    | "manual_review"
+    | "authorized";
+  readonly order_source:
+    | "electronic_checkout"
+    | "manual_transfer"
+    | "courtesy"
+    | "organizer_allocation"
+    | "support_replacement"
+    | null;
+  readonly fulfillment_authorization_id: string | null;
+  readonly authorized_item_set_revision: string | null;
+  readonly item_set_revision: string;
+  readonly payment_evidence_revision: string;
 }
 
 export interface AccessEmailOrderItemRow {
@@ -70,6 +98,16 @@ export interface AccessEmailOrderItemRow {
   readonly name_snapshot: string;
   readonly quantity: number;
   readonly entries_per_unit: number;
+  readonly source_type: "local" | "event";
+  readonly local_id: string | null;
+  readonly event_id: string | null;
+  readonly event_product_code_snapshot: string | null;
+  readonly commercial_batch_code_snapshot: string | null;
+  readonly stock_units: number;
+  readonly payment_kind: "paid" | "free_pass";
+  readonly unit_price_gs: string;
+  readonly subtotal_gs: string;
+  readonly currency: "PYG";
 }
 
 export interface AccessEmailEntryRow {
@@ -111,7 +149,19 @@ const orderRowSchema: z.ZodType<AccessEmailOrderRow> = z
       "cancelled",
       "expired",
       "manual_review",
+      "authorized",
     ]),
+    order_source: z.enum([
+      "electronic_checkout",
+      "manual_transfer",
+      "courtesy",
+      "organizer_allocation",
+      "support_replacement",
+    ]).nullable(),
+    fulfillment_authorization_id: uuidSchema.nullable(),
+    authorized_item_set_revision: nonNegativeBigintStringSchema.nullable(),
+    item_set_revision: nonNegativeBigintStringSchema,
+    payment_evidence_revision: nonNegativeBigintStringSchema,
   })
   .strict();
 
@@ -121,10 +171,64 @@ const orderItemRowSchema: z.ZodType<AccessEmailOrderItemRow> = z
     order_id: uuidSchema,
     access_ticket_type_id: uuidSchema,
     name_snapshot: nonEmptyStringSchema,
-    quantity: positiveIntegerSchema,
-    entries_per_unit: positiveIntegerSchema,
+    quantity: positiveSqlIntegerSchema,
+    entries_per_unit: positiveSqlIntegerSchema,
+    source_type: z.enum(["local", "event"]),
+    local_id: uuidSchema.nullable(),
+    event_id: uuidSchema.nullable(),
+    event_product_code_snapshot: commercialCodeSchema.nullable(),
+    commercial_batch_code_snapshot: commercialCodeSchema.nullable(),
+    stock_units: positiveSqlIntegerSchema,
+    payment_kind: z.enum(["paid", "free_pass"]),
+    unit_price_gs: nonNegativeBigintStringSchema,
+    subtotal_gs: nonNegativeBigintStringSchema,
+    currency: z.literal("PYG"),
   })
   .strict();
+
+const authorizationRowSchema = z.object({
+  authorization_id: uuidSchema,
+  order_id: uuidSchema,
+  source_type: z.enum(["local", "event"]),
+  local_id: uuidSchema.nullable(),
+  event_id: uuidSchema.nullable(),
+  fulfillment_authorization_kind: z.enum([
+    "APPROVED_PAYMENT", "MANUAL_TRANSFER_CONFIRMED", "COURTESY_AUTHORIZED",
+  ]),
+  payment_attempt_id: uuidSchema.nullable(),
+  actor_kind: z.enum(["SYSTEM_PAYMENT", "EVENT_OWNER"]),
+  fulfillment_authorized_by: uuidSchema.nullable(),
+  fulfillment_authorization_reference: nonEmptyStringSchema,
+  authorized_item_set_revision: nonNegativeBigintStringSchema,
+  item_set_serialization_version: z.literal(1),
+  authorized_item_count: positiveSqlIntegerSchema,
+  authorized_commercial_unit_count: nonNegativeBigintStringSchema,
+  authorized_stock_unit_count: nonNegativeBigintStringSchema,
+  authorized_expected_entry_count: positiveSqlIntegerSchema,
+  authorized_total_amount_minor: nonNegativeBigintStringSchema,
+  authorized_currency: z.literal("PYG"),
+  authorized_item_set_hash: z.string().regex(/^\\x[0-9a-f]{64}$/),
+  manual_confirmed_amount_minor: nonNegativeBigintStringSchema.nullable(),
+  manual_currency: z.literal("PYG").nullable(),
+  manual_confirmed_at: finiteTimestampSchema.nullable(),
+  manual_reconciliation_evidence_reference: nonEmptyStringSchema.nullable(),
+  courtesy_reason_code: z.enum([
+    "ORGANIZER_ALLOCATION", "SPONSOR_ALLOCATION", "STAFF_GUEST",
+    "CUSTOMER_SUPPORT_REPLACEMENT", "PROMOTIONAL_COMP", "OTHER",
+  ]).nullable(),
+  courtesy_reason_text: nonEmptyStringSchema.nullable(),
+  approved_payment_provider: z.literal("bancard").nullable(),
+  approved_payment_provider_operation: z.literal("single_buy").nullable(),
+  approved_payment_response_code: z.literal("00").nullable(),
+  approved_payment_confirmed_at: finiteTimestampSchema.nullable(),
+  approved_payment_provider_attempt_ref: nonEmptyStringSchema.nullable(),
+  approved_payment_provider_transaction_id: nonEmptyStringSchema.nullable(),
+  approved_payment_provider_amount_text: z.string().regex(/^(0|[1-9][0-9]*)\.00$/).nullable(),
+}).strict();
+
+export type AccessEmailAuthorizationRow = Readonly<
+  z.infer<typeof authorizationRowSchema>
+>;
 
 const entryRowSchema: z.ZodType<AccessEmailEntryRow> = z
   .object({
@@ -193,6 +297,12 @@ export function parseAccessEmailOrderRow(
   return parseNullableObject(orderRowSchema, input);
 }
 
+export function parseAccessEmailAuthorizationRow(
+  input: unknown,
+): AccessEmailMessageDataParseResult<AccessEmailAuthorizationRow | null> {
+  return parseNullableObject(authorizationRowSchema, input);
+}
+
 export function parseAccessEmailOrderItemRows(
   input: unknown,
 ): AccessEmailMessageDataParseResult<readonly AccessEmailOrderItemRow[]> {
@@ -232,6 +342,11 @@ export interface AccessEmailMessageDataReader {
     orderId: string,
     options?: AccessEmailMessageDataReadOptions,
   ): Promise<AccessEmailMessageDataReadResult<AccessEmailOrderRow | null>>;
+  readAuthorization(
+    orderId: string,
+    authorizationId: string,
+    options?: AccessEmailMessageDataReadOptions,
+  ): Promise<AccessEmailMessageDataReadResult<AccessEmailAuthorizationRow | null>>;
   readOrderItems(
     orderId: string,
     options?: AccessEmailMessageDataReadOptions,
@@ -279,6 +394,7 @@ export type AccessEmailMessageDataLoadResult =
   | Readonly<{
       kind: "success";
       orderId: string;
+      authorization: AccessFulfillmentAuthorization;
       data: AccessEmailMessageData;
     }>
   | Readonly<{
@@ -352,6 +468,95 @@ function parseSuccessfulRead<Value>(
     : Object.freeze({ kind: "invalid_data" });
 }
 
+function authorizationForOrder(
+  order: AccessEmailOrderRow,
+  row: AccessEmailAuthorizationRow,
+): AccessFulfillmentAuthorization | null {
+  if (
+    row.order_id !== order.id ||
+    row.authorization_id !== order.fulfillment_authorization_id ||
+    row.authorized_item_set_revision !== order.authorized_item_set_revision ||
+    row.authorized_item_set_revision !== order.item_set_revision ||
+    row.source_type !== order.source_type ||
+    row.local_id !== order.local_id ||
+    row.event_id !== order.event_id
+  ) return null;
+
+  const authorization = parseAccessFulfillmentAuthorization({
+    authorization_id: row.authorization_id,
+    fulfillment_authorization_kind: row.fulfillment_authorization_kind,
+    source_type: row.source_type,
+    local_id: row.local_id,
+    event_id: row.event_id,
+    authorized_item_set_revision: row.authorized_item_set_revision,
+    payment_evidence_revision: order.payment_evidence_revision,
+    payment_attempt_id: row.payment_attempt_id,
+  });
+  if (!authorization) return null;
+
+  const manualFields = [
+    row.manual_confirmed_amount_minor,
+    row.manual_currency,
+    row.manual_confirmed_at,
+    row.manual_reconciliation_evidence_reference,
+  ];
+  const courtesyFields = [row.courtesy_reason_code, row.courtesy_reason_text];
+  const approvedFields = [
+    row.approved_payment_provider,
+    row.approved_payment_provider_operation,
+    row.approved_payment_response_code,
+    row.approved_payment_confirmed_at,
+    row.approved_payment_provider_attempt_ref,
+    row.approved_payment_provider_transaction_id,
+    row.approved_payment_provider_amount_text,
+  ];
+  if (authorization.fulfillment_authorization_kind === "APPROVED_PAYMENT") {
+    return order.status === "paid" &&
+      order.order_source === "electronic_checkout" &&
+      row.actor_kind === "SYSTEM_PAYMENT" &&
+      row.fulfillment_authorized_by === null &&
+      row.fulfillment_authorization_reference ===
+        "payment_attempt:" + authorization.payment_attempt_id &&
+      row.authorized_total_amount_minor !== "0" &&
+      manualFields.every((value) => value === null) &&
+      courtesyFields.every((value) => value === null) &&
+      row.approved_payment_provider === "bancard" &&
+      row.approved_payment_provider_operation === "single_buy" &&
+      row.approved_payment_response_code === "00" &&
+      row.approved_payment_confirmed_at !== null &&
+      row.approved_payment_provider_attempt_ref !== null &&
+      row.approved_payment_provider_amount_text ===
+        row.authorized_total_amount_minor + ".00"
+      ? authorization : null;
+  }
+  if (
+    order.status !== "authorized" ||
+    row.actor_kind !== "EVENT_OWNER" ||
+    row.fulfillment_authorized_by === null ||
+    approvedFields.some((value) => value !== null)
+  ) return null;
+
+  if (
+    authorization.fulfillment_authorization_kind === "MANUAL_TRANSFER_CONFIRMED"
+  ) {
+    return order.order_source === "manual_transfer" &&
+      row.authorized_total_amount_minor !== "0" &&
+      row.manual_confirmed_amount_minor === row.authorized_total_amount_minor &&
+      row.manual_currency === row.authorized_currency &&
+      row.manual_confirmed_at !== null &&
+      row.manual_reconciliation_evidence_reference !== null &&
+      courtesyFields.every((value) => value === null)
+      ? authorization : null;
+  }
+  return (
+    order.order_source === "courtesy" ||
+    order.order_source === "organizer_allocation" ||
+    order.order_source === "support_replacement"
+  ) && manualFields.every((value) => value === null) &&
+    row.courtesy_reason_code !== null && row.courtesy_reason_text !== null
+    ? authorization : null;
+}
+
 interface ValidatedOrderItems {
   readonly itemById: ReadonlyMap<string, AccessEmailOrderItemRow>;
   readonly expectedByItemId: ReadonlyMap<string, number>;
@@ -359,36 +564,71 @@ interface ValidatedOrderItems {
 }
 
 function validateOrderItems(
-  orderId: string,
+  order: AccessEmailOrderRow,
+  authorization: AccessEmailAuthorizationRow,
   items: readonly AccessEmailOrderItemRow[],
 ): ValidatedOrderItems | null {
-  if (items.length === 0) return null;
+  if (items.length === 0 || items.length !== authorization.authorized_item_count) {
+    return null;
+  }
 
   const itemById = new Map<string, AccessEmailOrderItemRow>();
   const expectedByItemId = new Map<string, number>();
   const ticketTypeIds = new Set<string>();
   let totalExpectedEntries = 0;
+  let commercialUnits = 0n;
+  let stockUnits = 0n;
+  let totalAmount = 0n;
 
   for (const item of items) {
     if (
-      item.order_id !== orderId ||
+      item.order_id !== order.id ||
+      item.source_type !== order.source_type ||
+      item.local_id !== order.local_id ||
+      item.event_id !== order.event_id ||
       itemById.has(item.id) ||
-      ticketTypeIds.has(item.access_ticket_type_id)
-    ) {
-      return null;
-    }
+      ticketTypeIds.has(item.access_ticket_type_id) ||
+      item.stock_units !== item.quantity ||
+      (item.source_type === "local"
+        ? item.event_product_code_snapshot !== null ||
+          item.commercial_batch_code_snapshot !== null
+        : item.event_product_code_snapshot === null ||
+          item.commercial_batch_code_snapshot === null)
+    ) return null;
+
+    const price = BigInt(item.unit_price_gs);
+    const subtotal = BigInt(item.subtotal_gs);
+    if (
+      price * BigInt(item.quantity) !== subtotal ||
+      (item.payment_kind === "paid" ? price <= 0n : price !== 0n)
+    ) return null;
 
     const expected = item.quantity * item.entries_per_unit;
     if (!Number.isSafeInteger(expected) || expected <= 0) return null;
-
     const nextTotal = totalExpectedEntries + expected;
-    if (!Number.isSafeInteger(nextTotal) || nextTotal <= 0) return null;
+    if (!Number.isSafeInteger(nextTotal) || nextTotal > 2_147_483_647) return null;
+
+    commercialUnits += BigInt(item.quantity);
+    stockUnits += BigInt(item.stock_units);
+    totalAmount += subtotal;
+    if (
+      commercialUnits > POSTGRES_BIGINT_MAX ||
+      stockUnits > POSTGRES_BIGINT_MAX ||
+      totalAmount > POSTGRES_BIGINT_MAX
+    ) return null;
 
     itemById.set(item.id, item);
     expectedByItemId.set(item.id, expected);
     ticketTypeIds.add(item.access_ticket_type_id);
     totalExpectedEntries = nextTotal;
   }
+
+  if (
+    totalExpectedEntries !== authorization.authorized_expected_entry_count ||
+    commercialUnits.toString() !== authorization.authorized_commercial_unit_count ||
+    stockUnits.toString() !== authorization.authorized_stock_unit_count ||
+    totalAmount.toString() !== authorization.authorized_total_amount_minor
+  ) return null;
 
   return Object.freeze({
     itemById,
@@ -519,9 +759,10 @@ function validateOrderSource(order: AccessEmailOrderRow): string | null {
 /**
  * These PostgREST reads are deliberately separate and are not a transactional
  * snapshot. This loader neither claims delivery nor computes snapshot/payload
- * hashes. The future claim_access_email_delivery call remains the authoritative
- * fence and revalidates entry IDs, snapshot, payload hash and template version
- * before any provider call.
+ * hashes. The returned authority is read from A and correlated with O and items;
+ * it is not inferred from the request or a provider-send permission. SQL claim
+ * and admission revalidate current evidence, entry IDs, snapshot, payload hash,
+ * template version and fence before any provider call.
  */
 export async function loadAccessEmailMessageData(
   reader: AccessEmailMessageDataReader,
@@ -555,9 +796,40 @@ export async function loadAccessEmailMessageData(
   const order = orderRead.data;
   if (!order) return terminalError("order_not_found");
   if (order.id !== normalizedOrderId) return terminalError("order_invalid");
-  if (order.status !== "paid") return terminalError("order_not_paid");
+  if (order.status !== "paid" && order.status !== "authorized") {
+    return terminalError("order_not_paid");
+  }
   const sourceId = validateOrderSource(order);
-  if (!sourceId) return terminalError("order_invalid");
+  const authorizationId = order.fulfillment_authorization_id;
+  if (
+    !sourceId ||
+    authorizationId === null ||
+    order.authorized_item_set_revision === null ||
+    order.authorized_item_set_revision !== order.item_set_revision
+  ) return terminalError("order_invalid");
+
+  const authorizationInvocation = await invokeReader(
+    signal,
+    () => reader.readAuthorization(
+      normalizedOrderId,
+      authorizationId,
+      readOptions,
+    ),
+  );
+  if (authorizationInvocation.kind === "aborted") return ABORTED_RESULT;
+  const authorizationRead = parseSuccessfulRead(
+    authorizationInvocation.result,
+    parseAccessEmailAuthorizationRow,
+  );
+  if (authorizationRead.kind === "aborted") return ABORTED_RESULT;
+  if (authorizationRead.kind === "transport_error") {
+    return retryableError("order_read_failed");
+  }
+  if (authorizationRead.kind === "invalid_data" || authorizationRead.data === null) {
+    return terminalError("order_invalid");
+  }
+  const authorization = authorizationForOrder(order, authorizationRead.data);
+  if (!authorization) return terminalError("order_invalid");
 
   const itemsInvocation = await invokeReader(
     signal,
@@ -575,7 +847,11 @@ export async function loadAccessEmailMessageData(
   if (itemsRead.kind === "invalid_data") {
     return terminalError("order_items_invalid");
   }
-  const validatedItems = validateOrderItems(normalizedOrderId, itemsRead.data);
+  const validatedItems = validateOrderItems(
+    order,
+    authorizationRead.data,
+    itemsRead.data,
+  );
   if (!validatedItems) return terminalError("order_items_invalid");
 
   const entriesInvocation = await invokeReader(
@@ -652,6 +928,7 @@ export async function loadAccessEmailMessageData(
   return Object.freeze({
     kind: "success",
     orderId: normalizedOrderId,
+    authorization,
     data,
   });
 }

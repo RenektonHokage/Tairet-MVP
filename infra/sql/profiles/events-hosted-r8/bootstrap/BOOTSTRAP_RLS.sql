@@ -1,0 +1,12 @@
+begin;
+alter table public.locals enable row level security;
+alter table public.promos enable row level security;
+alter table public.orders enable row level security;
+alter table public.payment_events enable row level security;
+alter table public.reservations enable row level security;
+alter table public.events_public enable row level security;
+alter table public.whatsapp_clicks enable row level security;
+alter table public.profile_views enable row level security;
+alter table public.panel_users enable row level security;
+alter table public.local_daily_ops enable row level security;
+commit;

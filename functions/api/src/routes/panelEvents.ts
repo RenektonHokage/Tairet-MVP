@@ -1,3 +1,4 @@
+import { panelEventsCanonicalRouter } from "./panelEventsCanonical";
 import { NextFunction, Request, Response, Router } from "express";
 import { eventPanelAuth } from "../middlewares/eventPanelAuth";
 import { requireEventRole } from "../middlewares/requireEventRole";
@@ -12,6 +13,7 @@ import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
 
 export const panelEventsRouter = Router({ mergeParams: true });
+panelEventsRouter.use("/:eventId/canonical", panelEventsCanonicalRouter);
 
 type EventTicketTypeRow = {
   id: string;

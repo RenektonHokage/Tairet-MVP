@@ -14,10 +14,10 @@ export type AccessBancardSingleBuyErrorCode =
   | "bancard_ambiguous"
   | "internal_error";
 
-export interface AccessBancardSingleBuyRequest {
-  source_type: "local";
-  local_id: string;
-  event_id: null;
+export type AccessBancardSingleBuyRequest = (
+  | { source_type: "local"; local_id: string; event_id: null }
+  | { source_type: "event"; local_id: null; event_id: string }
+) & {
   access_date: string;
   buyer: {
     name: string;
@@ -50,23 +50,17 @@ export interface AccessBancardSingleBuySuccess {
   };
 }
 
-interface AccessBancardSingleBuyErrorBody {
-  ok: false;
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
-
 export class AccessBancardSingleBuyError extends Error {
   code: AccessBancardSingleBuyErrorCode;
   status: number;
+  readonly definitiveNoDispatch: boolean;
 
-  constructor(code: AccessBancardSingleBuyErrorCode, status: number) {
+  constructor(code: AccessBancardSingleBuyErrorCode, status: number, definitiveNoDispatch = false) {
     super(code);
     this.name = "AccessBancardSingleBuyError";
     this.code = code;
     this.status = status;
+    this.definitiveNoDispatch = definitiveNoDispatch;
   }
 }
 
@@ -112,8 +106,8 @@ function isAccessBancardSingleBuySuccess(value: unknown): value is AccessBancard
 function readAccessBancardErrorCode(value: unknown): AccessBancardSingleBuyErrorCode {
   if (!isRecord(value)) return "internal_error";
 
-  const payload = value as AccessBancardSingleBuyErrorBody;
-  const code = payload.error?.code;
+  const code = isRecord(value.error) && typeof value.error.code === "string"
+    ? value.error.code : undefined;
   if (code && ACCESS_BANCARD_ERROR_CODES.has(code as AccessBancardSingleBuyErrorCode)) {
     return code as AccessBancardSingleBuyErrorCode;
   }
@@ -156,7 +150,10 @@ export async function createAccessBancardSingleBuy(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new AccessBancardSingleBuyError(readAccessBancardErrorCode(payload), response.status);
+    const definitiveNoDispatch = input.source_type === "event" && response.status === 409
+      && isRecord(payload) && payload.ok === false && isRecord(payload.error)
+      && payload.error.code === "checkout_expired" && payload.error.message === "Checkout expired";
+    throw new AccessBancardSingleBuyError(readAccessBancardErrorCode(payload), response.status, definitiveNoDispatch);
   }
 
   if (!isAccessBancardSingleBuySuccess(payload)) {

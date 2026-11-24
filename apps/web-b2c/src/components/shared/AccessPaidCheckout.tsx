@@ -53,7 +53,7 @@ function loadBancardCheckoutScript(): Promise<void> {
     return bancardScriptPromise;
   }
 
-  bancardScriptPromise = new Promise((resolve, reject) => {
+  bancardScriptPromise = new Promise<void>((resolve, reject) => {
     const existingScript = document.getElementById(BANCARD_CHECKOUT_SCRIPT_ID) as HTMLScriptElement | null;
     const timeoutId = window.setTimeout(() => {
       rejectWithCleanup(new Error("Bancard checkout script timed out"));

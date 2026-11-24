@@ -3,7 +3,21 @@ import { describe, it } from "node:test";
 
 import {
   ACCESS_FULFILLMENT_RPC,
+  parseFulfillmentBatchResponse,
+  parseReconcileAuthorizedFulfillmentResponse,
+  parseReconcileFulfillmentResponse,
+  parseFulfillmentLeaseReleaseResponse,
+  type AccessFulfillmentAuthorization,
+  type ReconcileAuthorizedOrderInput,
+  type ReconcileAuthorizedOrderResult,
+  parseEmailDeliveryAdmissionResponse,
+  parseEmailDeliveryClaimResponse,
+  parseEmailAdmittedOutcomeResponse,
   type AccessFulfillmentRpcCallOptions,
+  type AdmitEmailDeliveryInput,
+  type AdmitEmailDeliveryResult,
+  type RecordEmailAdmittedOutcomeInput,
+  type RecordEmailAdmittedOutcomeResult,
   type ClaimEmailDeliveryInput,
   type ClaimEmailDeliveryResult,
   type ClaimFulfillmentBatchInput,
@@ -94,7 +108,7 @@ const DURABLE_ENV = {
 } as const;
 
 type BatchSuccess = Extract<ClaimFulfillmentBatchResult, { kind: "success" }>;
-type BatchItem = BatchSuccess["response"]["items"][number];
+type BatchItem = Exclude<BatchSuccess["response"], { contract_version: 2 }>["items"][number];
 
 function claimedItem(
   orderId: string,
@@ -161,7 +175,7 @@ function releaseSuccess(
       ok: true,
       status: "released",
       order_id: input.orderId,
-      epoch: input.reconcileLeaseEpoch,
+      epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
       retryable: true,
     },
   };
@@ -203,7 +217,23 @@ const EMAIL_ORDER_ITEM_B = "60000000-0000-4000-8000-000000000002";
 const EMAIL_ATTEMPT_A = "70000000-0000-4000-8000-000000000001";
 const EMAIL_PROVIDER_MESSAGE_A = "synthetic-provider-message";
 const EMAIL_SNAPSHOT_HASH = "a".repeat(64);
+const EMAIL_ADMISSION_A = "90000000-0000-4000-8000-000000000010";
+const EMAIL_AUTHORIZATION_A = "90000000-0000-4000-8000-000000000011";
 
+const EMAIL_AUTHORIZATION: AccessFulfillmentAuthorization = Object.freeze({
+  authorization_id: EMAIL_AUTHORIZATION_A,
+  fulfillment_authorization_kind: "APPROVED_PAYMENT",
+  source_type: "local", local_id: ORDER_B, event_id: null,
+  payment_attempt_id: PAYMENT_A,
+  authorized_item_set_revision: "1", payment_evidence_revision: "2",
+});
+
+function legacyTestEpoch(value: number | string): number {
+  // Test-only predecessor numeric producer, never a SQL-response bridge.
+  const epoch = typeof value === "number" ? value : Number(value);
+  assert.ok(Number.isSafeInteger(epoch) && epoch > 0 && String(epoch) === String(value));
+  return epoch;
+}
 function canonicalEmailData(): AccessEmailMessageData {
   return Object.freeze({
     buyerEmail: "buyer@example.test",
@@ -291,6 +321,7 @@ class RecordingEmailCapability implements AccessFulfillmentEmailCapability {
   loadHandler: AccessFulfillmentEmailCapability["load"] = async (orderId) => ({
     kind: "success",
     orderId,
+    authorization: EMAIL_AUTHORIZATION,
     data: canonicalEmailData(),
   });
   buildHandler: AccessFulfillmentEmailCapability["build"] = async (data) =>
@@ -323,16 +354,16 @@ class RecordingEmailCapability implements AccessFulfillmentEmailCapability {
   }
 }
 
-type CorrelatedProcessingResponse = Extract<
+type CorrelatedProcessingResponse = Exclude<Extract<
   Extract<ClaimEmailDeliveryResult, { kind: "success" }>["response"],
   { status: "processing"; entry_count: number }
->;
+>, { contract_version: 2 }>;
 type LegacyProcessingResponse = Exclude<
   Extract<
     Extract<ClaimEmailDeliveryResult, { kind: "success" }>["response"],
     { status: "processing" }
   >,
-  CorrelatedProcessingResponse
+  CorrelatedProcessingResponse | { contract_version: 2 }
 >;
 
 function correlatedEmailClaimSuccess(
@@ -353,7 +384,8 @@ function correlatedEmailClaimSuccess(
     request_payload_hash: input.requestPayloadHash,
     template_version: input.templateVersion,
     idempotency_remaining_ms: 120_000,
-    epoch: input.reconcileLeaseEpoch,
+    provider_call_ordinal: 1,
+    epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
     idempotent: false,
     ...overrides,
   };
@@ -379,7 +411,7 @@ function legacyEmailClaimSuccess(
     entry_ids: [...input.entryIds],
     entry_snapshot_hash: EMAIL_SNAPSHOT_HASH,
     template_version: input.templateVersion,
-    epoch: input.reconcileLeaseEpoch,
+    epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
     idempotent: false,
     ...overrides,
   };
@@ -399,7 +431,8 @@ function emailOutcomeSuccess(
   } = {},
 ): RecordEmailDeliveryOutcomeResult {
   const idempotent = options.idempotent ?? false;
-  const manualReview = options.manualReview ?? false;
+  const manualReview = options.manualReview ??
+    (input.outcome === "failed" && input.retryAfterSeconds === null);
   if (input.outcome === "accepted") {
     return {
       kind: "success",
@@ -457,7 +490,7 @@ function emailTerminalSuccess(
       terminal: true,
       order_id: input.orderId,
       generation: input.emailGeneration,
-      epoch: input.reconcileLeaseEpoch,
+      epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
       error_code: input.errorCode,
       idempotent,
     },
@@ -608,9 +641,65 @@ type EmailTerminalHandler = (
   | Promise<RecordEmailPreclaimTerminalFailureResult>
   | RecordEmailPreclaimTerminalFailureResult;
 
+function admissionSuccess(
+  input: AdmitEmailDeliveryInput,
+  overrides: Partial<Extract<Extract<AdmitEmailDeliveryResult, { kind: "success" }>["response"], { status: "ADMITTED" }>> = {},
+): Extract<AdmitEmailDeliveryResult, { kind: "success" }> {
+  return {
+    kind: "success", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+    response: {
+      ok: true, status: "ADMITTED", admission_id: input.admissionId,
+      order_id: input.orderId, delivery_attempt_id: input.deliveryAttemptId,
+      provider_call_ordinal: input.providerCallOrdinal, generation: input.generation,
+      authorization_id: EMAIL_AUTHORIZATION_A, authorized_item_set_revision: "1",
+      payment_evidence_revision: "2", epoch: input.reconcileLeaseEpoch,
+      request_payload_hash: input.requestPayloadHash, idempotency_key: input.idempotencyKey,
+      decision_code: null, idempotency_remaining_ms: 120_000,
+      lease_remaining_ms: 300_000, idempotent: false,
+      ...overrides,
+    },
+  };
+}
+
+function admittedReceiptSuccess(
+  input: RecordEmailAdmittedOutcomeInput,
+  options: { pending?: boolean; settlementNull?: boolean; idempotent?: boolean } = {},
+): RecordEmailAdmittedOutcomeResult {
+  const canonical = emailOutcomeSuccess({ ...input, reconcileLeaseEpoch: 1 },
+    { idempotent: options.idempotent });
+  assert.equal(canonical.kind, "success");
+  if (canonical.kind !== "success") assert.fail("expected canonical test settlement");
+  return parseEmailAdmittedOutcomeResponse({
+    ok: true,
+    status: options.pending ? "RECEIPT_RECORDED_PENDING_RECONCILIATION" : "SETTLED",
+    admission_id: input.admissionId,
+    order_id: input.orderId,
+    delivery_attempt_id: input.deliveryAttemptId,
+    outcome: input.outcome,
+    idempotent: options.idempotent ?? false,
+    settlement: options.pending || options.settlementNull ? null : canonical.response,
+  }, input);
+}
+
 class RecordingWorkerClient implements AccessFulfillmentWorkerClient {
+  readonly emailAdmissionCalls: AdmitEmailDeliveryInput[] = [];
+  readonly emailReceiptCalls: RecordEmailAdmittedOutcomeInput[] = [];
+  readonly emailAdmissionSignals: Array<AbortSignal | undefined> = [];
+  readonly emailReceiptSignals: Array<AbortSignal | undefined> = [];
+  private readonly canonicalReceiptViews = new WeakMap<RecordEmailAdmittedOutcomeInput, RecordEmailDeliveryOutcomeInput>();
+  admissionHandler: (
+    input: AdmitEmailDeliveryInput, options?: AccessFulfillmentRpcCallOptions,
+  ) => Promise<AdmitEmailDeliveryResult> | AdmitEmailDeliveryResult = (input) => admissionSuccess(input);
+  receiptHandler?: (
+    input: RecordEmailAdmittedOutcomeInput, options?: AccessFulfillmentRpcCallOptions,
+  ) => Promise<RecordEmailAdmittedOutcomeResult> | RecordEmailAdmittedOutcomeResult;
   readonly claimCalls: ClaimFulfillmentBatchInput[] = [];
   readonly reconcileCalls: ReconcileOrderFulfillmentInput[] = [];
+  readonly authorizedReconcileCalls: ReconcileAuthorizedOrderInput[] = [];
+  authorizedReconcileHandler: (input: ReconcileAuthorizedOrderInput) =>
+    ReconcileAuthorizedOrderResult | Promise<ReconcileAuthorizedOrderResult> = () => {
+      throw new Error("Unexpected authorized reconcile");
+    };
   readonly releaseCalls: ReleaseFulfillmentLeaseInput[] = [];
   readonly claimSignals: Array<AbortSignal | undefined> = [];
   readonly emailClaimCalls: ClaimEmailDeliveryInput[] = [];
@@ -654,6 +743,14 @@ class RecordingWorkerClient implements AccessFulfillmentWorkerClient {
     return this.reconcileHandler(input, options);
   }
 
+  async reconcileAuthorizedOrder(
+    input: ReconcileAuthorizedOrderInput,
+    options?: AccessFulfillmentRpcCallOptions,
+  ): Promise<ReconcileAuthorizedOrderResult> {
+    this.authorizedReconcileCalls.push(input);
+    this.reconcileSignals.push(options?.signal);
+    return this.authorizedReconcileHandler(input);
+  }
   async releaseFulfillmentLease(
     input: ReleaseFulfillmentLeaseInput,
     options?: AccessFulfillmentRpcCallOptions,
@@ -681,6 +778,60 @@ class RecordingWorkerClient implements AccessFulfillmentWorkerClient {
     return this.emailOutcomeHandler(input, options);
   }
 
+  async admitEmailDelivery(
+    input: AdmitEmailDeliveryInput,
+    options?: AccessFulfillmentRpcCallOptions,
+  ): Promise<AdmitEmailDeliveryResult> {
+    this.emailAdmissionCalls.push(input);
+    this.emailAdmissionSignals.push(options?.signal);
+    return this.admissionHandler(input, options);
+  }
+
+  async recordEmailAdmittedOutcome(
+    input: RecordEmailAdmittedOutcomeInput,
+    options?: AccessFulfillmentRpcCallOptions,
+  ): Promise<RecordEmailAdmittedOutcomeResult> {
+    this.emailReceiptCalls.push(input);
+    this.emailReceiptSignals.push(options?.signal);
+    if (this.receiptHandler) return this.receiptHandler(input, options);
+    // Preserve the predecessor canonical-settlement assertions while separately
+    // recording every actual receipt input above, including admission and fence.
+    let canonical = this.canonicalReceiptViews.get(input);
+    if (!canonical) {
+      canonical = Object.freeze({
+        orderId: input.orderId,
+        deliveryAttemptId: input.deliveryAttemptId,
+        reconcileLeaseToken: input.reconcileLeaseToken,
+        reconcileLeaseEpoch: legacyTestEpoch(input.reconcileLeaseEpoch),
+        outcome: input.outcome,
+        providerMessageId: input.providerMessageId,
+        errorCode: input.errorCode,
+        retryAfterSeconds: input.retryAfterSeconds,
+      });
+      this.canonicalReceiptViews.set(input, canonical);
+    }
+    this.emailOutcomeCalls.push(canonical);
+    this.emailOutcomeSignals.push(options?.signal);
+    const settlement = await this.emailOutcomeHandler(canonical, options);
+    if (settlement.kind !== "success") {
+      if (settlement.kind === "transport_error" || settlement.kind === "malformed_response") {
+        return { ...settlement, rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome };
+      }
+      return parseEmailAdmittedOutcomeResponse(
+        settlement.kind === "business_error" ? settlement.response : null,
+      );
+    }
+    return {
+      kind: "success", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+      response: {
+        ok: true, status: "SETTLED", admission_id: input.admissionId,
+        order_id: input.orderId, delivery_attempt_id: input.deliveryAttemptId,
+        outcome: input.outcome, idempotent: settlement.response.idempotent,
+        settlement: settlement.response,
+      },
+    };
+  }
+
   async recordEmailPreclaimTerminalFailure(
     input: RecordEmailPreclaimTerminalFailureInput,
     options?: AccessFulfillmentRpcCallOptions,
@@ -702,6 +853,7 @@ function createWorkerHarness(
     logger?: MemoryLogger;
     createDeadline?: AccessFulfillmentWorkerDeadlineFactory;
     emailCapability?: AccessFulfillmentEmailCapability;
+    generateAdmissionId?: () => string;
   } = {},
 ) {
   const logger = options.logger ?? new MemoryLogger();
@@ -720,6 +872,7 @@ function createWorkerHarness(
       }
       return token;
     },
+    generateAdmissionId: options.generateAdmissionId ?? (() => EMAIL_ADMISSION_A),
     now:
       options.now ??
       (() => {
@@ -752,6 +905,7 @@ function createDurableWorkerHarness(
     now?: () => number;
     createDeadline?: AccessFulfillmentWorkerDeadlineFactory;
     logger?: MemoryLogger;
+    generateAdmissionId?: () => string;
   } = {},
 ) {
   const client = options.client ?? new RecordingWorkerClient();
@@ -770,6 +924,7 @@ function createDurableWorkerHarness(
     createDeadline: options.createDeadline,
     logger: options.logger,
     emailCapability: capability,
+    generateAdmissionId: options.generateAdmissionId,
   });
   return { ...harness, client, capability };
 }
@@ -794,6 +949,8 @@ function assertUniversalEmailInvariants(
     client.emailClaimCalls,
     client.emailTerminalCalls,
     client.emailOutcomeCalls,
+    client.emailAdmissionCalls,
+    client.emailReceiptCalls,
   ]) {
     for (let index = 1; index < calls.length; index += 1) {
       assert.equal(calls[index], calls[0], "recovery must reuse object identity");
@@ -1100,7 +1257,7 @@ describe("access fulfillment worker startup", () => {
         assert.equal(activeReader, reader);
         assert.equal(orderId, ORDER_A);
         assert.ok(options?.signal);
-        return { kind: "success", orderId, data: emailData };
+        return { kind: "success", orderId, authorization: EMAIL_AUTHORIZATION, data: emailData };
       },
       async buildMessage(input) {
         events.push("build");
@@ -1170,6 +1327,7 @@ describe("access fulfillment worker startup", () => {
             assert.deepEqual(loadResult, {
               kind: "success",
               orderId: ORDER_A,
+              authorization: EMAIL_AUTHORIZATION,
               data: emailData,
             });
             const buildResult = await dependencies.emailCapability?.build(emailData);
@@ -1247,7 +1405,7 @@ describe("access fulfillment worker startup", () => {
           return reader;
         },
         async loadMessageData(_reader, orderId) {
-          return { kind: "success", orderId, data: canonicalEmailData() };
+          return { kind: "success", orderId, authorization: EMAIL_AUTHORIZATION, data: canonicalEmailData() };
         },
         async buildMessage(input) {
           return canonicalBuiltMessage(input);
@@ -1479,7 +1637,7 @@ describe("access fulfillment worker claim lifecycle", () => {
       client.claimCalls.map((input) => input.reconcileLeaseToken),
       [TOKEN_A, TOKEN_A],
     );
-    assert.deepEqual(harness.sleepCalls, [1_000]);
+    assert.deepEqual(harness.sleepCalls, [100]);
   });
 
   it("generates a new token only after the prior cycle concludes", async () => {
@@ -1617,7 +1775,7 @@ describe("access fulfillment worker claim lifecycle", () => {
     assert.equal(result.stopReason, "normal_completion");
     assert.deepEqual(
       scheduler.entries.map((entry) => entry.timeoutMs),
-      [25_000, 23_100],
+      [2_000, 23_100],
     );
   });
 
@@ -1651,7 +1809,7 @@ describe("access fulfillment worker claim lifecycle", () => {
     assert.equal(result.kind, "completed");
     assert.deepEqual(
       scheduler.entries.map((entry) => entry.timeoutMs),
-      [25_000, 25_000, 19_100],
+      [2_000, 2_000, 19_100],
     );
     assert.equal(client.claimCalls.length, 2);
     assert.equal(new Set(client.claimCalls.map((input) => input.reconcileLeaseToken)).size, 1);
@@ -1836,7 +1994,7 @@ describe("access fulfillment worker item handling", () => {
             status: "released",
             terminal: true,
             order_id: input.orderId,
-            epoch: input.reconcileLeaseEpoch,
+            epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
             retryable: false,
           },
         }),
@@ -2237,7 +2395,7 @@ describe("access fulfillment worker deadlines and local lease budget", () => {
     assert.equal(client.releaseCalls[0]?.errorCode, "worker_reconcile_timeout");
     assert.deepEqual(
       scheduler.entries.map((entry) => entry.timeoutMs),
-      [25_000, 500, 500],
+      [2_000, 500, 500],
     );
 
     const logCount = harness.logger.entries.length;
@@ -3259,6 +3417,7 @@ describe("access fulfillment durable email capability and preclaim", () => {
         handler: async () => ({
           kind: "success",
           orderId: ORDER_B,
+          authorization: EMAIL_AUTHORIZATION,
           data: canonicalEmailData(),
         }),
       },
@@ -3269,6 +3428,7 @@ describe("access fulfillment durable email capability and preclaim", () => {
           ({
             kind: "success",
             orderId: ORDER_A,
+            authorization: EMAIL_AUTHORIZATION,
             data: { ...canonicalEmailData(), extra: true },
           }) as unknown as AccessEmailMessageDataLoadResult,
       },
@@ -3757,7 +3917,7 @@ describe("access fulfillment durable email claim and correlation", () => {
         status: "skipped_sent",
         order_id: input.orderId,
         generation: 1,
-        epoch: input.reconcileLeaseEpoch,
+        epoch: legacyTestEpoch(input.reconcileLeaseEpoch),
         idempotent: true,
       },
     });
@@ -4326,13 +4486,13 @@ describe("access fulfillment durable email provider mapping and timing", () => {
     }
   });
 
-  it("uses the conclusive retry attempt start and enforces equality and minus-one remaining boundaries", async () => {
+  it("uses the conclusive admission attempt start and enforces equality and minus-one remaining boundaries", async () => {
     for (const remaining of [6_100, 6_099]) {
       const clock = new ManualMonotonicClock(0);
       const harness = createDurableWorkerHarness({ now: clock.now });
-      harness.client.emailClaimHandler = (input) => {
+      harness.client.admissionHandler = (input) => {
         clock.set(100);
-        return correlatedEmailClaimSuccess(input, {
+        return admissionSuccess(input, {
           idempotency_remaining_ms: remaining,
         });
       };
@@ -4358,21 +4518,25 @@ describe("access fulfillment durable email provider mapping and timing", () => {
     const clock = new ManualMonotonicClock(0);
     const retry = createDurableWorkerHarness({ now: clock.now });
     let attempts = 0;
-    retry.client.emailClaimHandler = (input) => {
+    retry.client.admissionHandler = (input) => {
       attempts += 1;
       if (attempts === 1) {
         clock.set(1_000);
-        return transportEmailClaim();
+        return { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+          message: "Supabase RPC transport failed" };
       }
-      return correlatedEmailClaimSuccess(input, {
+      return admissionSuccess(input, {
         idempotency_remaining_ms: 6_000,
+        idempotent: true,
       });
     };
     const retryResult = await retry.worker.runOnce(
       new AbortController().signal,
     );
     assert.equal(retryResult.kind, "completed");
-    assert.equal(retry.client.emailClaimCalls.length, 2);
+    assert.equal(retry.client.emailClaimCalls.length, 1);
+    assert.equal(retry.client.emailAdmissionCalls.length, 2);
+    assert.equal(retry.client.emailAdmissionCalls[0], retry.client.emailAdmissionCalls[1]);
     assert.equal(retry.capability.providerCalls.length, 1);
   });
 
@@ -4380,11 +4544,12 @@ describe("access fulfillment durable email provider mapping and timing", () => {
     const localClock = new ManualMonotonicClock(0);
     const local = createDurableWorkerHarness({
       now: localClock.now,
-      config: { leaseSeconds: 17 },
+      config: { leaseSeconds: 30 },
     });
-    local.client.emailClaimHandler = (input) => {
-      localClock.set(1);
-      return correlatedEmailClaimSuccess(input, {
+    local.client.admissionHandler = (input) => {
+      // A conclusive but delayed reply cannot extend the conservative lease.
+      localClock.set(13_001);
+      return admissionSuccess(input, {
         idempotency_remaining_ms: 120_000,
       });
     };
@@ -4399,8 +4564,8 @@ describe("access fulfillment durable email provider mapping and timing", () => {
     );
 
     const sql = createDurableWorkerHarness();
-    sql.client.emailClaimHandler = (input) =>
-      correlatedEmailClaimSuccess(input, {
+    sql.client.admissionHandler = (input) =>
+      admissionSuccess(input, {
         idempotency_remaining_ms: 0,
       });
     const sqlResult = await sql.worker.runOnce(
@@ -4556,6 +4721,7 @@ describe("access fulfillment durable email provider mapping and timing", () => {
       return {
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: canonicalEmailData(),
       };
     };
@@ -4786,9 +4952,9 @@ describe("access fulfillment durable email outcome settlement", () => {
         calls += 1;
         if (calls === 1) {
           return first === "concurrency"
-            ? emailOutcomeBusinessError("concurrency_conflict", {
-                retryable: true,
-              })
+            // The admitted receipt RPC propagates SQL concurrency failures;
+            // its closed business errors are permanent identity/outcome conflicts.
+            ? { ...transportEmailOutcome(), code: "40001" }
             : transportEmailOutcome();
         }
         return emailOutcomeSuccess(input, { idempotent: true });
@@ -4843,7 +5009,7 @@ describe("access fulfillment durable email outcome settlement", () => {
     );
   });
 
-  it("classifies every conclusive settlement conflict without release or a second provider call", async () => {
+  it("preserves every conclusive historical settlement conflict without release or a new provider call", async () => {
     const codes = [
       "stale_lease",
       "outcome_conflict",
@@ -4859,6 +5025,9 @@ describe("access fulfillment durable email outcome settlement", () => {
 
     for (const code of codes) {
       const harness = createDurableWorkerHarness();
+      // These predecessor error envelopes remain meaningful for historical
+      // processing settlement; admitted receipt uses its own closed contract.
+      harness.client.emailClaimHandler = (input) => legacyEmailClaimSuccess(input);
       harness.client.emailOutcomeHandler = () =>
         emailOutcomeBusinessError(code, {
           order_id: ORDER_A,
@@ -4879,13 +5048,14 @@ describe("access fulfillment durable email outcome settlement", () => {
       );
       assert.equal(result.summary.emailUnsettledCount, 1, code);
       assert.equal(result.summary.emailAcceptedCount, 0, code);
-      assert.equal(harness.capability.providerCalls.length, 1, code);
+      assert.equal(harness.capability.providerCalls.length, 0, code);
+      assert.equal(harness.client.emailAdmissionCalls.length, 0, code);
       assert.equal(harness.client.emailOutcomeCalls.length, 1, code);
       assert.equal(harness.client.releaseCalls.length, 0, code);
     }
   });
 
-  it("fails closed on settlement correlation mismatch, malformed response, and unknown status", async () => {
+  it("preserves historical settlement rejection for correlation mismatch, malformed response, and unknown status", async () => {
     const scenarios: Array<{
       name: string;
       handler: EmailOutcomeHandler;
@@ -4943,6 +5113,7 @@ describe("access fulfillment durable email outcome settlement", () => {
 
     for (const scenario of scenarios) {
       const harness = createDurableWorkerHarness();
+      harness.client.emailClaimHandler = (input) => legacyEmailClaimSuccess(input);
       harness.client.emailOutcomeHandler = scenario.handler;
       const result = await harness.worker.runOnce(
         new AbortController().signal,
@@ -4955,7 +5126,8 @@ describe("access fulfillment durable email outcome settlement", () => {
         scenario.name,
       );
       assert.equal(result.summary.emailUnsettledCount, 1, scenario.name);
-      assert.equal(harness.capability.providerCalls.length, 1, scenario.name);
+      assert.equal(harness.capability.providerCalls.length, 0, scenario.name);
+      assert.equal(harness.client.emailAdmissionCalls.length, 0, scenario.name);
       assert.equal(harness.client.emailOutcomeCalls.length, 1, scenario.name);
       assert.equal(harness.client.releaseCalls.length, 0, scenario.name);
     }
@@ -4980,7 +5152,9 @@ describe("access fulfillment durable email outcome settlement", () => {
     );
 
     const scheduler = new ControlledDeadlineScheduler();
+    const receiptClock = new ManualMonotonicClock(0);
     const deadline = createDurableWorkerHarness({
+      now: receiptClock.now,
       createDeadline: controlledDeadlineFactory(scheduler),
     });
     const firstStarted = deferred<void>();
@@ -4997,20 +5171,22 @@ describe("access fulfillment durable email outcome settlement", () => {
     await firstStarted.promise;
     let activeIndex = -1;
     scheduler.entries.forEach((entry, index) => {
-      if (entry.timeoutMs === 10_000 && !entry.cancelled) {
+      if (entry.timeoutMs === 5_000 && !entry.cancelled) {
         activeIndex = index;
       }
     });
     assert.notEqual(activeIndex, -1);
+    receiptClock.set(5_000);
     scheduler.fire(activeIndex);
     await secondStarted.promise;
     activeIndex = -1;
     scheduler.entries.forEach((entry, index) => {
-      if (entry.timeoutMs === 10_000 && !entry.cancelled) {
+      if (entry.timeoutMs === 5_000 && !entry.cancelled) {
         activeIndex = index;
       }
     });
     assert.notEqual(activeIndex, -1);
+    receiptClock.set(10_000);
     scheduler.fire(activeIndex);
     const deadlineResult = await run;
 
@@ -5054,6 +5230,7 @@ describe("access fulfillment durable email outcome settlement", () => {
       return {
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: canonicalEmailData(),
       };
     };
@@ -5099,6 +5276,7 @@ describe("access fulfillment durable email edge races and safe logging", () => {
           load: async () => ({
             kind: "success",
             orderId: ORDER_A,
+            authorization: EMAIL_AUTHORIZATION,
             data: canonicalEmailData(),
           }),
         },
@@ -5114,6 +5292,7 @@ describe("access fulfillment durable email edge races and safe logging", () => {
           load: async () => ({
             kind: "success",
             orderId: ORDER_A,
+            authorization: EMAIL_AUTHORIZATION,
             data: canonicalEmailData(),
           }),
           build: async () => canonicalBuiltMessage(),
@@ -5129,6 +5308,7 @@ describe("access fulfillment durable email edge races and safe logging", () => {
         load: async () => ({
           kind: "success",
           orderId: ORDER_A,
+          authorization: EMAIL_AUTHORIZATION,
           data: canonicalEmailData(),
         }),
         build: async () => canonicalBuiltMessage(),
@@ -5538,6 +5718,7 @@ describe("access fulfillment durable email edge races and safe logging", () => {
       return {
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: canonicalEmailData(),
       };
     };
@@ -5605,6 +5786,7 @@ describe("access fulfillment durable email edge races and safe logging", () => {
     capability.loadHandler = async (orderId) => ({
       kind: "success",
       orderId,
+      authorization: EMAIL_AUTHORIZATION,
       data,
     });
     capability.buildHandler = async (loaded) => {
@@ -5779,6 +5961,7 @@ describe("access fulfillment durable email defensive validation edges", () => {
       capability.loadHandler = async (orderId) => ({
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: {
           ...base,
           entries: base.entries.map((entry, index) =>
@@ -5862,6 +6045,7 @@ describe("access fulfillment durable email hostile contracts and stale retention
       ({
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: { ...data, entries: throwingEntries },
       }) as AccessEmailMessageDataLoadResult;
     const loader = createDurableWorkerHarness({
@@ -5940,6 +6124,7 @@ describe("access fulfillment durable email hostile contracts and stale retention
           : {
               kind: "success",
               orderId,
+              authorization: EMAIL_AUTHORIZATION,
               data: canonicalEmailData(),
             };
       };
@@ -6241,6 +6426,7 @@ describe("access fulfillment durable email explicit checklist boundaries", () =>
       return {
         kind: "success",
         orderId,
+        authorization: EMAIL_AUTHORIZATION,
         data: canonicalEmailData(),
       };
     };
@@ -6268,5 +6454,1157 @@ describe("access fulfillment durable email explicit checklist boundaries", () =>
     assert.equal(harness.client.emailOutcomeCalls.length, 1);
     assert.equal(capability.providerCalls.length, 1);
     assert.equal(harness.client.releaseCalls.length, 0);
+  });
+});
+
+describe("M051_F01 delivery final admission and ordinal addendum", () => {
+  it("uses only the real parsed claim ordinal and preserves the whole admission tuple", async () => {
+    for (const ordinal of [1, 7, 2_147_483_647]) {
+      const order: string[] = [];
+      const harness = createDurableWorkerHarness({ now: () => 0 });
+      harness.client.emailClaimHandler = (input) => {
+        order.push("claim");
+        const claim = correlatedEmailClaimSuccess(input, { provider_call_ordinal: ordinal });
+        assert.equal(claim.kind, "success");
+        if (claim.kind !== "success") assert.fail("expected test claim");
+        return parseEmailDeliveryClaimResponse(claim.response);
+      };
+      harness.client.admissionHandler = (input) => {
+        order.push("admission");
+        assert.equal(harness.capability.providerCalls.length, 0);
+        assert.deepEqual(input, {
+          admissionId: EMAIL_ADMISSION_A, orderId: ORDER_A,
+          deliveryAttemptId: EMAIL_ATTEMPT_A, providerCallOrdinal: ordinal,
+          generation: 1, reconcileLeaseToken: TOKEN_A, reconcileLeaseEpoch: "1",
+          requestPayloadHash: canonicalBuiltMessage().requestPayloadHash,
+          idempotencyKey: `access-email-delivery/${EMAIL_ATTEMPT_A}`,
+        });
+        assert.equal(Object.isFrozen(input), true);
+        return admissionSuccess(input);
+      };
+      harness.capability.providerHandler = () => {
+        order.push("send");
+        return { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A };
+      };
+      harness.client.receiptHandler = (input) => {
+        order.push("receipt");
+        assert.equal(input.admissionId, EMAIL_ADMISSION_A);
+        assert.equal(input.reconcileLeaseEpoch, "1");
+        return admittedReceiptSuccess(input);
+      };
+      assert.equal((await harness.worker.runOnce(new AbortController().signal)).kind, "completed");
+      assert.deepEqual(order, ["claim", "admission", "send", "receipt"]);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(harness.client.releaseCalls.length, 0);
+    }
+  });
+
+  it("preserves both historical claim forms without fabricating an ordinal or new send authority", async () => {
+    for (const version of ["046", "049"]) {
+      const harness = createDurableWorkerHarness();
+      harness.client.emailClaimHandler = (input) => {
+        if (version === "046") return legacyEmailClaimSuccess(input);
+        const result = correlatedEmailClaimSuccess(input);
+        if (result.kind !== "success") assert.fail("expected test claim");
+        const historical: Record<string, unknown> = { ...result.response };
+        delete historical.provider_call_ordinal;
+        return parseEmailDeliveryClaimResponse(historical);
+      };
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal", version);
+      assert.equal(harness.client.emailAdmissionCalls.length, 0, version);
+      assert.equal(harness.capability.providerCalls.length, 0, version);
+      assert.equal(harness.client.emailOutcomeCalls.length, 1, version);
+      assert.equal(harness.client.emailReceiptCalls.length, 0, version);
+      assert.equal(harness.client.releaseCalls.length, 0, version);
+    }
+  });
+
+  it("rejects invalid ordinal forms at parser and worker before admission or provider", async () => {
+    for (const ordinal of [null, "1", 0, -1, 1.5, 2_147_483_648]) {
+      const harness = createDurableWorkerHarness();
+      harness.client.emailClaimHandler = (input) => {
+        const claim = correlatedEmailClaimSuccess(input);
+        if (claim.kind !== "success") assert.fail("expected test claim");
+        return parseEmailDeliveryClaimResponse({ ...claim.response, provider_call_ordinal: ordinal });
+      };
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal", String(ordinal));
+      assert.equal(harness.client.emailAdmissionCalls.length, 0);
+      assert.equal(harness.capability.providerCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+    }
+  });
+
+  it("M051_F01_DEL_29_MALFORMED_ADMISSION_RESPONSE: real parser rejection always leaves send zero", async () => {
+    const mutations = [
+      (response: Record<string, unknown>) => { delete response.authorization_id; },
+      (response: Record<string, unknown>) => { response.payment_evidence_revision = "9223372036854775808"; },
+      (response: Record<string, unknown>) => { response.epoch = 1; },
+      (response: Record<string, unknown>) => { response.provider_call_ordinal = 2; },
+      (response: Record<string, unknown>) => { response.admission_id = ORDER_B; },
+      (response: Record<string, unknown>) => { response.private_sentinel = "synthetic-private-sentinel"; },
+    ];
+    for (const mutate of mutations) {
+      const harness = createDurableWorkerHarness();
+      harness.client.admissionHandler = (input) => {
+        const raw: Record<string, unknown> = { ...admissionSuccess(input).response };
+        mutate(raw);
+        return parseEmailDeliveryAdmissionResponse(raw, input);
+      };
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal");
+      assert.equal(harness.client.emailAdmissionCalls.length, 1);
+      assert.equal(harness.capability.providerCalls.length, 0);
+      assert.equal(harness.client.emailReceiptCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assert.equal(JSON.stringify(harness.logger.entries).includes("synthetic-private-sentinel"), false);
+    }
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: lost admission replies reuse the same UUID and exact request", async () => {
+    for (const code of [undefined, "ABORT_ERR", "PGRST500"]) {
+      let generatedIds = 0;
+      const harness = createDurableWorkerHarness({
+        now: () => 0,
+        generateAdmissionId: () => { generatedIds += 1; return EMAIL_ADMISSION_A; },
+      });
+      harness.client.admissionHandler = (input) =>
+        harness.client.emailAdmissionCalls.length === 1
+          ? { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+              ...(code ? { code } : {}), message: "Supabase RPC transport failed" }
+          : admissionSuccess(input, { idempotent: true });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "completed", String(code));
+      assert.equal(generatedIds, 1);
+      assert.equal(harness.client.emailAdmissionCalls.length, 2);
+      assert.equal(harness.client.emailAdmissionCalls[0], harness.client.emailAdmissionCalls[1]);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assertUniversalEmailInvariants(harness.client, harness.capability);
+    }
+  });
+
+  it("does not turn first-observed admitted replay or known rollback into NOT_STARTED proof", async () => {
+    for (const precedingCode of [undefined, "55P03", "40001", "40P01"]) {
+      const harness = createDurableWorkerHarness();
+      harness.client.admissionHandler = (input) =>
+        precedingCode && harness.client.emailAdmissionCalls.length === 1
+          ? { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+              code: precedingCode, message: "Supabase RPC transport failed" }
+          : admissionSuccess(input, { idempotent: true });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal");
+      assert.equal(result.kind === "fatal" && result.errorCode, "worker_email_admission_restart_unproven");
+      assert.equal(harness.capability.providerCalls.length, 0);
+      assert.equal(harness.client.emailReceiptCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+    }
+  });
+
+  it("treats each persisted DENIED decision as no-send without provider failure or release", async () => {
+    for (const decision_code of ["payment_ineligible", "issuance_ineligible", "payload_drift", "idempotency_window_expired", "lease_expired"]) {
+      const harness = createDurableWorkerHarness();
+      harness.client.admissionHandler = (input) => parseEmailDeliveryAdmissionResponse({
+        ...admissionSuccess(input).response, status: "DENIED_NO_SEND", decision_code,
+      }, input);
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "completed", decision_code);
+      assert.equal(harness.client.emailAdmissionCalls.length, 1);
+      assert.equal(harness.capability.providerCalls.length, 0);
+      assert.equal(harness.client.emailReceiptCalls.length, 0);
+      assert.equal(harness.client.emailOutcomeCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assert.equal(result.summary.emailRetryScheduledCount, 0);
+    }
+  });
+
+  it("M051_F01_DEL_14_TIMING_BOUNDARIES: final SQL lease equality sends once and minus one never sends", async () => {
+    for (const remaining of [12_000, 11_999]) {
+      const scheduler = new ControlledDeadlineScheduler();
+      const harness = createDurableWorkerHarness({
+        now: () => 0, createDeadline: controlledDeadlineFactory(scheduler),
+      });
+      harness.client.admissionHandler = (input) => admissionSuccess(input, {
+        lease_remaining_ms: remaining, idempotency_remaining_ms: 2_000,
+      });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "completed");
+      assert.equal(harness.capability.providerCalls.length, remaining === 12_000 ? 1 : 0);
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assert.equal(harness.client.emailReceiptCalls[0]?.errorCode,
+        remaining === 12_000 ? null : "worker_email_idempotency_window_insufficient");
+      if (remaining === 12_000) assert.ok(scheduler.entries.some((entry) => entry.timeoutMs === 1_000));
+    }
+  });
+
+  it("M051_F01_DEL_14_TIMING_BOUNDARIES: final guard observes one millisecond consumed by provider setup", async () => {
+    for (const elapsed of [0, 1]) {
+      const clock = new ManualMonotonicClock(0);
+      const client = new RecordingWorkerClient();
+      const harness = createDurableWorkerHarness({
+        client, now: clock.now,
+        createDeadline: (timeoutMs, signal) => {
+          if (client.emailAdmissionCalls.length === 1 && client.emailReceiptCalls.length === 0 && timeoutMs === 5_000) {
+            clock.set(elapsed);
+          }
+          return createAbortDeadline(timeoutMs, signal);
+        },
+      });
+      client.admissionHandler = (input) => admissionSuccess(input, { idempotency_remaining_ms: 6_000 });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "completed");
+      assert.equal(harness.capability.providerCalls.length, elapsed === 0 ? 1 : 0);
+      assert.equal(client.emailReceiptCalls.length, 1);
+      assert.equal(client.emailReceiptCalls[0]?.outcome, elapsed === 0 ? "accepted" : "failed");
+    }
+  });
+
+  it("M051_F01_DEL_14_TIMING_BOUNDARIES: starts no admission request below the minimum after setup", async () => {
+    for (const remaining of [1_000, 999]) {
+      const client = new RecordingWorkerClient();
+      const clock = new ManualMonotonicClock(0);
+      let consumed = false;
+      const harness = createDurableWorkerHarness({
+        client, now: clock.now,
+        createDeadline: (timeoutMs, signal) => {
+          if (!consumed && client.emailClaimCalls.length === 1 && client.emailAdmissionCalls.length === 0) {
+            consumed = true;
+            clock.set(timeoutMs - remaining);
+          }
+          return createAbortDeadline(timeoutMs, signal);
+        },
+      });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(consumed, true);
+      assert.equal(client.emailAdmissionCalls.length, remaining === 1_000 ? 1 : 0);
+      assert.equal(harness.capability.providerCalls.length, remaining === 1_000 ? 1 : 0);
+      assert.equal(result.kind, remaining === 1_000 ? "completed" : "fatal");
+    }
+  });
+
+  it("does not yield between the final guard and the sole external send start", async () => {
+    const controller = new AbortController();
+    const client = new RecordingWorkerClient();
+    let providerSetup = false;
+    let queuedShutdown = false;
+    let sendBeganBeforeShutdown = false;
+    const harness = createDurableWorkerHarness({
+      client,
+      now: () => {
+        if (providerSetup && !queuedShutdown) {
+          queuedShutdown = true;
+          queueMicrotask(() => controller.abort());
+        }
+        return 0;
+      },
+      createDeadline: (timeoutMs, signal) => {
+        if (client.emailAdmissionCalls.length === 1 && client.emailReceiptCalls.length === 0 && timeoutMs === 5_000) providerSetup = true;
+        return createAbortDeadline(timeoutMs, signal);
+      },
+    });
+    harness.capability.providerHandler = () => {
+      sendBeganBeforeShutdown = !controller.signal.aborted;
+      return { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A };
+    };
+    await harness.worker.runOnce(controller.signal);
+    assert.equal(queuedShutdown, true);
+    assert.equal(sendBeganBeforeShutdown, true);
+    assert.equal(harness.capability.providerCalls.length, 1);
+    assert.equal(client.emailReceiptCalls.length, 1);
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: every retryable email phase preserves its exact request and sends at most once", async () => {
+    for (const code of [undefined, "55P03", "40001", "40P01", "ABORT_ERR", "PGRST500"]) {
+      for (const phase of ["terminal", "claim", "admission", "receipt"] as const) {
+        const capability = new RecordingEmailCapability();
+        if (phase === "terminal") capability.loadHandler = async () => ({
+          kind: "terminal_error", errorCode: "entries_not_found",
+        });
+        const harness = createDurableWorkerHarness({ capability, now: () => 0 });
+        const transport = (rpc: typeof ACCESS_FULFILLMENT_RPC[keyof typeof ACCESS_FULFILLMENT_RPC]) => ({
+          kind: "transport_error" as const, rpc, ...(code ? { code } : {}),
+          message: "Supabase RPC transport failed" as const,
+        });
+        if (phase === "terminal") harness.client.emailTerminalHandler = (input) =>
+          harness.client.emailTerminalCalls.length === 1
+            ? transport(ACCESS_FULFILLMENT_RPC.recordEmailPreclaimTerminalFailure)
+            : emailTerminalSuccess(input, true);
+        if (phase === "claim") harness.client.emailClaimHandler = (input) =>
+          harness.client.emailClaimCalls.length === 1
+            ? transport(ACCESS_FULFILLMENT_RPC.claimEmail)
+            : correlatedEmailClaimSuccess(input, { idempotent: true, provider_call_ordinal: 7 });
+        if (phase === "admission") harness.client.admissionHandler = (input) =>
+          harness.client.emailAdmissionCalls.length === 1
+            ? transport(ACCESS_FULFILLMENT_RPC.admitEmail)
+            : admissionSuccess(input);
+        if (phase === "receipt") harness.client.receiptHandler = (input) =>
+          harness.client.emailReceiptCalls.length === 1
+            ? transport(ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome)
+            : admittedReceiptSuccess(input, { idempotent: true });
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.kind, "completed", `${phase}/${code}`);
+        const requests = phase === "terminal" ? harness.client.emailTerminalCalls
+          : phase === "claim" ? harness.client.emailClaimCalls
+          : phase === "admission" ? harness.client.emailAdmissionCalls
+          : harness.client.emailReceiptCalls;
+        assert.equal(requests.length, 2, `${phase}/${code}`);
+        assert.equal(requests[0], requests[1]);
+        assert.equal(Object.isFrozen(requests[0]), true);
+        assert.equal(capability.providerCalls.length, phase === "terminal" ? 0 : 1);
+        assert.equal(harness.client.releaseCalls.length, 0);
+        if (phase === "claim") assert.equal(harness.client.emailAdmissionCalls[0]?.providerCallOrdinal, 7);
+      }
+    }
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: permanent SQL failures never consume a second email request", async () => {
+    for (const code of ["22023", "42501", "55000", "23505", "P0002"]) {
+      for (const phase of ["terminal", "claim", "admission", "receipt"] as const) {
+        const capability = new RecordingEmailCapability();
+        if (phase === "terminal") capability.loadHandler = async () => ({
+          kind: "terminal_error", errorCode: "entries_not_found",
+        });
+        const harness = createDurableWorkerHarness({ capability });
+        const transport = (rpc: typeof ACCESS_FULFILLMENT_RPC[keyof typeof ACCESS_FULFILLMENT_RPC]) => ({
+          kind: "transport_error" as const, rpc, code,
+          message: "Supabase RPC transport failed" as const,
+        });
+        if (phase === "terminal") harness.client.emailTerminalHandler = () => transport(ACCESS_FULFILLMENT_RPC.recordEmailPreclaimTerminalFailure);
+        if (phase === "claim") harness.client.emailClaimHandler = () => transport(ACCESS_FULFILLMENT_RPC.claimEmail);
+        if (phase === "admission") harness.client.admissionHandler = () => transport(ACCESS_FULFILLMENT_RPC.admitEmail);
+        if (phase === "receipt") harness.client.receiptHandler = () => transport(ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome);
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.kind, "fatal", `${phase}/${code}`);
+        const requests = phase === "terminal" ? harness.client.emailTerminalCalls
+          : phase === "claim" ? harness.client.emailClaimCalls
+          : phase === "admission" ? harness.client.emailAdmissionCalls
+          : harness.client.emailReceiptCalls;
+        assert.equal(requests.length, 1);
+        assert.equal(capability.providerCalls.length, phase === "receipt" ? 1 : 0);
+        assert.equal(harness.client.releaseCalls.length, 0);
+      }
+    }
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: admission and receipt exhaustion never restart claim or send", async () => {
+    for (const phase of ["admission", "receipt"] as const) {
+      const harness = createDurableWorkerHarness({ now: () => 0 });
+      if (phase === "admission") harness.client.admissionHandler = () => ({
+        kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+        message: "Supabase RPC transport failed",
+      });
+      else harness.client.receiptHandler = () => ({
+        kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+        message: "Supabase RPC transport failed",
+      });
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal");
+      assert.equal(harness.client.emailClaimCalls.length, 1);
+      assert.equal(harness.client.emailAdmissionCalls.length, phase === "admission" ? 2 : 1);
+      assert.equal(harness.client.emailReceiptCalls.length, phase === "receipt" ? 2 : 0);
+      assert.equal(harness.capability.providerCalls.length, phase === "receipt" ? 1 : 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      const requests = phase === "admission" ? harness.client.emailAdmissionCalls : harness.client.emailReceiptCalls;
+      assert.equal(requests[0], requests[1]);
+      await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(requests.length, 2, "latched fatal cannot renew an exhausted obligation");
+      assert.equal(harness.generatedTokenCount(), 1);
+    }
+  });
+
+  it("M051_F01_DEL_21_DB_RETRY_NO_RESEND: actual admission timeout preserves identity and discounts from the replay start", async () => {
+    const scheduler = new ControlledDeadlineScheduler();
+    const clock = new ManualMonotonicClock(0);
+    const started = deferred<void>();
+    const never = deferred<AdmitEmailDeliveryResult>();
+    const harness = createDurableWorkerHarness({ now: clock.now, createDeadline: controlledDeadlineFactory(scheduler) });
+    harness.client.admissionHandler = (input) => {
+      if (harness.client.emailAdmissionCalls.length === 1) {
+        started.resolve();
+        return never.promise;
+      }
+      clock.set(5_010);
+      return admissionSuccess(input, { idempotent: true, idempotency_remaining_ms: 6_010 });
+    };
+    const pending = harness.worker.runOnce(new AbortController().signal);
+    await started.promise;
+    const active = scheduler.entries.findIndex((entry) => !entry.cancelled);
+    assert.equal(scheduler.entries[active]?.timeoutMs, 5_000);
+    clock.set(5_000);
+    scheduler.fire(active);
+    const result = await pending;
+    assert.equal(result.kind, "completed");
+    assert.equal(harness.client.emailAdmissionCalls.length, 2);
+    assert.equal(harness.client.emailAdmissionCalls[0], harness.client.emailAdmissionCalls[1]);
+    assert.equal(harness.capability.providerCalls.length, 1);
+    assert.equal(harness.client.emailReceiptCalls.length, 1);
+    never.resolve(admissionSuccess(harness.client.emailAdmissionCalls[0]!));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(harness.capability.providerCalls.length, 1, "late reply cannot start another send");
+  });
+
+  it("M051_F01_DEL_30_CANCEL_AFTER_PROVIDER_START: shutdown preserves two bounded receipt attempts on independent signals", async () => {
+    const controller = new AbortController();
+    const started = deferred<void>();
+    const never = deferred<AccessEmailProviderOutcome>();
+    const harness = createDurableWorkerHarness({ now: () => 0 });
+    harness.capability.providerHandler = () => { started.resolve(); return never.promise; };
+    harness.client.receiptHandler = (input, options) => {
+      assert.equal(controller.signal.aborted, true);
+      assert.equal(options?.signal?.aborted, false);
+      assert.equal(input.outcome, "ambiguous");
+      assert.equal(input.reconcileLeaseToken, TOKEN_A);
+      assert.equal(input.reconcileLeaseEpoch, "1");
+      return harness.client.emailReceiptCalls.length === 1
+        ? { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+            message: "Supabase RPC transport failed" }
+        : admittedReceiptSuccess(input, { idempotent: true });
+    };
+    const pending = harness.worker.runOnce(controller.signal);
+    await started.promise;
+    controller.abort();
+    const result = await pending;
+    assert.equal(result.kind, "shutdown");
+    assert.equal(result.summary.emailAmbiguousCount, 1);
+    assert.equal(harness.capability.providerCalls.length, 1);
+    assert.equal(harness.client.emailReceiptCalls.length, 2);
+    assert.equal(harness.client.emailReceiptCalls[0], harness.client.emailReceiptCalls[1]);
+    assert.notEqual(harness.client.emailReceiptSignals[0], harness.client.emailReceiptSignals[1]);
+    assert.equal(harness.client.releaseCalls.length, 0);
+  });
+
+  it("receipt-only and already-settled replay preserve the original fence after local lease expiry", async () => {
+    for (const pending of [false, true]) {
+      const clock = new ManualMonotonicClock(0);
+      const scheduler = new ControlledDeadlineScheduler();
+      const harness = createDurableWorkerHarness({ now: clock.now, createDeadline: controlledDeadlineFactory(scheduler) });
+      harness.capability.providerHandler = () => {
+        clock.set(300_000);
+        return { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A };
+      };
+      harness.client.receiptHandler = (input, options) => {
+        assert.equal(options?.signal?.aborted, false);
+        assert.equal(input.reconcileLeaseToken, TOKEN_A);
+        assert.equal(input.reconcileLeaseEpoch, "1");
+        assert.equal(input.admissionId, EMAIL_ADMISSION_A);
+        return admittedReceiptSuccess(input, { pending, settlementNull: true, idempotent: true });
+      };
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, pending ? "fatal" : "completed");
+      assert.equal(result.summary.emailUnsettledCount, pending ? 1 : 0);
+      assert.equal(result.summary.emailAcceptedCount, pending ? 0 : 1);
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assert.equal(harness.client.emailClaimCalls.length, 1);
+      assert.equal(harness.client.emailAdmissionCalls.length, 1);
+      assert.equal(harness.client.emailOutcomeCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(scheduler.entries.at(-1)?.timeoutMs, 5_000);
+    }
+  });
+
+  it("does not hide malformed receipt or correlation drift behind a new send or settlement retry", async () => {
+    for (const mutate of [
+      (raw: Record<string, unknown>) => { raw.admission_id = ORDER_B; },
+      (raw: Record<string, unknown>) => { raw.outcome = "ambiguous"; },
+      (raw: Record<string, unknown>) => { raw.private_sentinel = "synthetic-private-sentinel"; },
+    ]) {
+      const harness = createDurableWorkerHarness();
+      harness.client.receiptHandler = (input) => {
+        const canonical = admittedReceiptSuccess(input);
+        if (canonical.kind !== "success") assert.fail("expected test receipt");
+        const raw: Record<string, unknown> = { ...canonical.response };
+        mutate(raw);
+        return parseEmailAdmittedOutcomeResponse(raw, input);
+      };
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.kind, "fatal");
+      assert.equal(result.summary.emailUnsettledCount, 1);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assert.equal(harness.client.emailClaimCalls.length, 1);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assert.equal(JSON.stringify(harness.logger.entries).includes("synthetic-private-sentinel"), false);
+    }
+  });
+
+  it("bounds batch recovery at three requests, exact token, 100/250 backoff, and two seconds each", async () => {
+    const scheduler = new ControlledDeadlineScheduler();
+    const client = new RecordingWorkerClient();
+    client.claimHandler = () => ({
+      kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.claimBatch,
+      message: "Supabase RPC transport failed",
+    });
+    const harness = createWorkerHarness(client, { now: () => 0, createDeadline: controlledDeadlineFactory(scheduler) });
+    const result = await harness.worker.runOnce(new AbortController().signal);
+    assert.equal(result.kind, "fatal");
+    assert.equal(result.kind === "fatal" && result.errorCode, "batch_retry_exhausted");
+    assert.equal(client.claimCalls.length, 3);
+    assert.deepEqual(client.claimCalls, Array(3).fill(client.claimCalls[0]));
+    assert.deepEqual(harness.sleepCalls, [100, 250]);
+    assert.deepEqual(scheduler.entries.map((entry) => entry.timeoutMs), [2_000, 2_000, 2_000]);
+    assert.equal(harness.generatedTokenCount(), 1);
+    await harness.worker.runOnce(new AbortController().signal);
+    assert.equal(client.claimCalls.length, 3);
+    assert.equal(harness.generatedTokenCount(), 1);
+  });
+
+  it("does not renew the eight-second batch budget when a controlled retry wait exhausts it", async () => {
+    const clock = new ManualMonotonicClock(0);
+    const scheduler = new ControlledDeadlineScheduler();
+    const client = new RecordingWorkerClient();
+    client.claimHandler = () => ({
+      kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.claimBatch,
+      message: "Supabase RPC transport failed",
+    });
+    const delays: number[] = [];
+    const harness = createWorkerHarness(client, {
+      now: clock.now, createDeadline: controlledDeadlineFactory(scheduler),
+      sleep: async (delay) => { delays.push(delay); clock.set(8_000); },
+    });
+    const result = await harness.worker.runOnce(new AbortController().signal);
+    assert.equal(result.kind, "fatal");
+    assert.equal(result.kind === "fatal" && result.errorCode, "batch_retry_exhausted");
+    assert.equal(client.claimCalls.length, 1);
+    assert.deepEqual(delays, [100]);
+    assert.equal(harness.generatedTokenCount(), 1);
+    assert.deepEqual(scheduler.entries.map((entry) => entry.timeoutMs), [2_000]);
+  });
+});
+
+describe("M051_F01_DEL_30_CANCEL_AFTER_PROVIDER_START: WR-01 known outcome preservation", () => {
+  const outcomes: ReadonlyArray<{
+    provider: AccessEmailProviderOutcome;
+    receipt: Pick<RecordEmailAdmittedOutcomeInput, "outcome" | "providerMessageId" | "errorCode" | "retryAfterSeconds">;
+  }> = [
+    { provider: { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A },
+      receipt: { outcome: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A, errorCode: null, retryAfterSeconds: null } },
+    { provider: { kind: "failed_terminal", errorCode: "provider_permanent_failure" },
+      receipt: { outcome: "failed", providerMessageId: null, errorCode: "provider_permanent_failure", retryAfterSeconds: null } },
+    { provider: { kind: "failed_retryable", errorCode: "provider_rate_limited", retryAfterSeconds: 123 },
+      receipt: { outcome: "failed", providerMessageId: null, errorCode: "provider_rate_limited", retryAfterSeconds: 123 } },
+    { provider: { kind: "ambiguous", errorCode: "provider_timeout", retryAfterSeconds: 456 },
+      receipt: { outcome: "ambiguous", providerMessageId: null, errorCode: "provider_timeout", retryAfterSeconds: 456 } },
+  ];
+  const uncertain = { outcome: "ambiguous" as const, providerMessageId: null,
+    errorCode: "worker_email_provider_contract_ambiguous", retryAfterSeconds: null };
+
+  function assertReceipt(
+    input: RecordEmailAdmittedOutcomeInput,
+    expected: typeof outcomes[number]["receipt"],
+  ): void {
+    assert.deepEqual(input, {
+      orderId: ORDER_A, deliveryAttemptId: EMAIL_ATTEMPT_A,
+      admissionId: EMAIL_ADMISSION_A, reconcileLeaseToken: TOKEN_A,
+      reconcileLeaseEpoch: "1", ...expected,
+    });
+    assert.equal(Object.isFrozen(input), true);
+  }
+
+  for (const { provider, receipt } of outcomes) {
+    it(`preserves ${provider.kind} before shutdown, with no-cancel and receipt-start controls`, async () => {
+      for (const cancelMode of ["none", "after_result", "after_receipt"] as const) {
+        const controller = new AbortController();
+        const events: string[] = [];
+        const capability = new RecordingEmailCapability();
+        capability.provider.send = (input, options) => {
+          capability.providerCalls.push({ input, signal: options?.signal });
+          assert.equal(controller.signal.aborted, false);
+          const result = Promise.resolve(provider);
+          events.push("provider_known");
+          if (cancelMode === "after_result") {
+            queueMicrotask(() => queueMicrotask(() => queueMicrotask(() => {
+              events.push("shutdown"); controller.abort();
+            })));
+          }
+          return result;
+        };
+        const harness = createDurableWorkerHarness({ capability, now: () => 0 });
+        harness.client.receiptHandler = (input, options) => {
+          events.push("receipt");
+          assert.equal(options?.signal?.aborted, false);
+          assertReceipt(input, receipt);
+          if (cancelMode === "after_receipt") {
+            events.push("shutdown"); controller.abort();
+          }
+          return admittedReceiptSuccess(input);
+        };
+        const result = await harness.worker.runOnce(controller.signal);
+        assert.equal(result.kind, cancelMode === "none" ? "completed" : "shutdown");
+        assert.deepEqual(events, cancelMode === "none" ? ["provider_known", "receipt"]
+          : cancelMode === "after_result" ? ["provider_known", "shutdown", "receipt"]
+          : ["provider_known", "receipt", "shutdown"]);
+        assert.equal(harness.client.emailReceiptCalls.length, 1);
+        assert.equal(harness.client.emailAdmissionCalls.length, 1);
+        assert.equal(capability.providerCalls.length, 1);
+        assert.equal(harness.client.releaseCalls.length, 0);
+        assert.equal(result.summary.emailUnsettledCount, 0);
+      }
+    });
+  }
+
+  for (const { provider, receipt } of outcomes.slice(0, 2)) {
+    it(`preserves ${provider.kind} at both reviewer peer-fatal seams without accepting fatal-first outcomes`, async () => {
+      for (let offset = 0; offset <= 12; offset += 1) {
+        const events: string[] = [];
+        const peerLoad = deferred<AccessEmailMessageDataLoadResult>();
+        const providerResult = deferred<AccessEmailProviderOutcome>();
+        class PeerFatalLogger extends MemoryLogger {
+          override error(event: string, metadata?: Record<string, unknown>): void {
+            super.error(event, metadata);
+            if (event === "access_fulfillment_worker_fatal_latched") events.push("peer_fatal");
+          }
+        }
+        const capability = new RecordingEmailCapability();
+        capability.loadHandler = async (orderId) => orderId === ORDER_B
+          ? peerLoad.promise : { kind: "success", orderId, authorization: EMAIL_AUTHORIZATION, data: canonicalEmailData() };
+        capability.provider.send = (input, options) => {
+          capability.providerCalls.push({ input, signal: options?.signal });
+          peerLoad.resolve({ kind: "terminal_error", errorCode: "order_not_found" });
+          let remaining = offset;
+          const finish = (): void => {
+            if (remaining-- > 0) queueMicrotask(finish);
+            else providerResult.resolve(provider);
+          };
+          finish();
+          void providerResult.promise.then(() => { events.push("provider_known"); });
+          return providerResult.promise;
+        };
+        const harness = createDurableWorkerHarness({ capability, now: () => 0,
+          logger: new PeerFatalLogger(), config: { concurrency: 2 },
+          items: [claimedItem(ORDER_A, "email"), claimedItem(ORDER_B, "email")] });
+        harness.client.receiptHandler = (input, options) => {
+          events.push("receipt");
+          assert.equal(options?.signal?.aborted, false);
+          assertReceipt(input, offset <= 4 ? receipt : uncertain);
+          return admittedReceiptSuccess(input);
+        };
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.kind, "fatal");
+        assert.equal(result.kind === "fatal" && result.errorCode, "order_not_found");
+        assert.equal(events.indexOf("provider_known") < events.indexOf("peer_fatal"), offset <= 4);
+        if (offset === 3 || offset === 4) {
+          assert.deepEqual(events, ["provider_known", "peer_fatal", "receipt"]);
+        }
+        assert.equal(capability.providerCalls.length, 1);
+        assert.equal(harness.client.emailReceiptCalls.length, 1);
+        assert.equal(harness.client.emailAdmissionCalls.length, 1);
+        assert.equal(harness.client.releaseCalls.length, 0);
+      }
+    });
+  }
+
+  it("keeps abort-first receipt fixed when accepted, failed or rejected promises arrive after settlement", async () => {
+    for (const late of ["accepted", "failed", "rejected"] as const) {
+      const controller = new AbortController();
+      const started = deferred<void>();
+      const pendingOutcome = deferred<AccessEmailProviderOutcome>();
+      const events: string[] = [];
+      const harness = createDurableWorkerHarness({ now: () => 0 });
+      harness.capability.providerHandler = () => { started.resolve(); return pendingOutcome.promise; };
+      harness.client.receiptHandler = (input) => {
+        events.push("receipt"); assertReceipt(input, uncertain);
+        return admittedReceiptSuccess(input);
+      };
+      const run = harness.worker.runOnce(controller.signal);
+      await started.promise;
+      events.push("shutdown"); controller.abort();
+      const result = await run;
+      assert.equal(result.kind, "shutdown");
+      const fixed = harness.client.emailReceiptCalls[0]!;
+      events.push("late_outcome");
+      if (late === "rejected") pendingOutcome.reject(new Error("Synthetic late failure"));
+      else pendingOutcome.resolve(outcomes[late === "accepted" ? 0 : 1]!.provider);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      assert.deepEqual(events, ["shutdown", "receipt", "late_outcome"]);
+      assertReceipt(fixed, uncertain);
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assert.equal(result.summary.emailAmbiguousCount, 1);
+    }
+  });
+
+  it("does not start a provider on pre-abort or cancellation during final provider deadline setup", async () => {
+    for (const beforeRun of [true, false]) {
+      const controller = new AbortController();
+      const scheduler = new ControlledDeadlineScheduler();
+      const harness = createDurableWorkerHarness({ now: () => 0, createDeadline: (ms, external) => {
+        // Batch, loader, claim, admission, then provider: cancel synchronously
+        // in public deadline setup, before the worker's final no-await guard.
+        if (!beforeRun && harness.client.emailAdmissionCalls.length === 1) controller.abort();
+        return createAbortDeadline(ms, external, scheduler.schedule);
+      } });
+      if (beforeRun) controller.abort();
+      const result = await harness.worker.runOnce(controller.signal);
+      assert.equal(result.kind, "shutdown");
+      assert.equal(harness.capability.providerCalls.length, 0);
+      assert.equal(harness.client.emailAdmissionCalls.length, beforeRun ? 0 : 1);
+      assert.equal(harness.client.emailReceiptCalls.length, beforeRun ? 0 : 1);
+      if (!beforeRun) assertReceipt(harness.client.emailReceiptCalls[0]!, {
+        outcome: "failed", providerMessageId: null,
+        errorCode: "provider_call_not_started_aborted", retryAfterSeconds: 60,
+      });
+    }
+  });
+
+  it("still validates result payloads when shutdown follows a winning invalid result", async () => {
+    for (const invalid of [
+      { kind: "accepted", providerMessageId: " " },
+      { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A, unexpected: true },
+      { kind: "failed_terminal", errorCode: "unsafe error" },
+      { kind: "failed_retryable", errorCode: "provider_failure", retryAfterSeconds: -1 },
+      Object.defineProperty({}, "kind", { enumerable: true, get() { throw new Error("Synthetic hostile getter"); } }),
+    ]) {
+      const controller = new AbortController();
+      const capability = new RecordingEmailCapability();
+      capability.provider.send = (input, options) => {
+        capability.providerCalls.push({ input, signal: options?.signal });
+        queueMicrotask(() => queueMicrotask(() => queueMicrotask(() => controller.abort())));
+        return Promise.resolve(invalid as AccessEmailProviderOutcome);
+      };
+      const harness = createDurableWorkerHarness({ capability, now: () => 0 });
+      harness.client.receiptHandler = (input) => { assertReceipt(input, uncertain); return admittedReceiptSuccess(input); };
+      const result = await harness.worker.runOnce(controller.signal);
+      assert.equal(result.kind, "shutdown");
+      assert.equal(harness.client.emailReceiptCalls.length, 1);
+      assert.equal(capability.providerCalls.length, 1);
+    }
+  });
+
+  it("replays one known receipt with its original fence and remaining budget, never a second send", async () => {
+    for (const { provider, receipt } of outcomes.slice(0, 2)) {
+      for (const recovery of ["rollback", "unknown_commit", "exhausted", "receipt_only"] as const) {
+        const controller = new AbortController();
+        const clock = new ManualMonotonicClock(0);
+        const scheduler = new ControlledDeadlineScheduler();
+        const capability = new RecordingEmailCapability();
+        capability.provider.send = (input, options) => {
+          capability.providerCalls.push({ input, signal: options?.signal });
+          queueMicrotask(() => queueMicrotask(() => queueMicrotask(() => controller.abort())));
+          return Promise.resolve(provider);
+        };
+        const harness = createDurableWorkerHarness({ capability, now: clock.now,
+          createDeadline: controlledDeadlineFactory(scheduler) });
+        harness.client.receiptHandler = (input, options) => {
+          assertReceipt(input, receipt);
+          assert.equal(controller.signal.aborted, true);
+          assert.equal(options?.signal?.aborted, false);
+          if (harness.client.emailReceiptCalls.length === 1) {
+            assert.equal(scheduler.entries.at(-1)?.timeoutMs, 5_000);
+            clock.set(4_000);
+            return { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+              ...(recovery === "rollback" ? { errorCode: "40001" } : {}),
+              message: "Supabase RPC transport failed" };
+          }
+          assert.equal(scheduler.entries.at(-1)?.timeoutMs, 6_000, "retry consumes the same phase budget");
+          if (recovery === "exhausted") return {
+            kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+            message: "Supabase RPC transport failed",
+          };
+          return admittedReceiptSuccess(input, { pending: recovery === "receipt_only",
+            idempotent: recovery === "unknown_commit" });
+        };
+        const result = await harness.worker.runOnce(controller.signal);
+        const unsettled = recovery === "exhausted" || recovery === "receipt_only";
+        assert.equal(result.summary.emailUnsettledCount, unsettled ? 1 : 0);
+        assert.equal(result.kind, unsettled ? "fatal" : "shutdown");
+        assert.equal(harness.client.emailReceiptCalls.length, 2);
+        assert.equal(harness.client.emailReceiptCalls[0], harness.client.emailReceiptCalls[1]);
+        assert.notEqual(harness.client.emailReceiptSignals[0], harness.client.emailReceiptSignals[1]);
+        assert.equal(harness.client.emailClaimCalls.length, 1);
+        assert.equal(harness.client.emailAdmissionCalls.length, 1);
+        assert.equal(harness.capability.providerCalls.length, 1);
+        assert.equal(harness.client.releaseCalls.length, 0);
+        assert.equal(harness.generatedTokenCount(), 1);
+      }
+    }
+  });
+});
+
+const M053_AUTHORIZATIONS: readonly AccessFulfillmentAuthorization[] = [
+  EMAIL_AUTHORIZATION,
+  { ...EMAIL_AUTHORIZATION, source_type: "event", local_id: null, event_id: ORDER_C },
+  ...(["MANUAL_TRANSFER_CONFIRMED", "COURTESY_AUTHORIZED"] as const).map(
+    (fulfillment_authorization_kind) => ({
+      authorization_id: EMAIL_AUTHORIZATION_A, fulfillment_authorization_kind,
+      source_type: "event" as const, local_id: null, event_id: ORDER_C,
+      payment_attempt_id: null, authorized_item_set_revision: "1",
+      payment_evidence_revision: "0",
+    }),
+  ),
+];
+
+function m053Batch(
+  authorization: AccessFulfillmentAuthorization,
+  workType: "issuance" | "email",
+  epoch = "1",
+): ClaimFulfillmentBatchResult {
+  return parseFulfillmentBatchResponse({
+    ok: true, contract_version: 2, claimed_count: 1, idempotent: false,
+    items: [{
+      work_authority: "AUTHORIZED", order_id: ORDER_A, authorization,
+      work_type: workType, issuance_status: workType === "email" ? "complete" : "pending",
+      email_status: "pending", expected_entries: 2,
+      issued_entries: workType === "email" ? 2 : 0, email_generation: 1,
+      reconcile_lease_epoch: epoch,
+    }],
+  });
+}
+
+function m053Claim(
+  input: ClaimEmailDeliveryInput,
+  authorization: AccessFulfillmentAuthorization,
+): ClaimEmailDeliveryResult {
+  return parseEmailDeliveryClaimResponse({
+    ok: true, contract_version: 2, status: "processing",
+    order_id: input.orderId, authorization, delivery_attempt_id: EMAIL_ATTEMPT_A,
+    generation: 1, provider: "resend", idempotency_key: "access-email-delivery/" + EMAIL_ATTEMPT_A,
+    entry_ids: [...input.entryIds], entry_count: input.entryIds.length,
+    entry_snapshot_hash: EMAIL_SNAPSHOT_HASH, request_payload_hash: input.requestPayloadHash,
+    template_version: input.templateVersion, idempotency_remaining_ms: 120_000,
+    provider_call_ordinal: 1, epoch: String(input.reconcileLeaseEpoch), idempotent: false,
+  });
+}
+
+function m053Admission(
+  input: AdmitEmailDeliveryInput,
+  authorization: AccessFulfillmentAuthorization,
+  overrides: Readonly<Record<string, unknown>> = {},
+): AdmitEmailDeliveryResult {
+  return parseEmailDeliveryAdmissionResponse({
+    ...admissionSuccess(input).response, contract_version: 2, authorization,
+    authorization_id: authorization.authorization_id,
+    authorized_item_set_revision: authorization.authorized_item_set_revision,
+    payment_evidence_revision: authorization.payment_evidence_revision,
+    ...overrides,
+  }, input);
+}
+
+function m053EmailHarness(
+  authorization: AccessFulfillmentAuthorization,
+  epoch = "1",
+) {
+  const harness = createDurableWorkerHarness({ now: () => 0 });
+  harness.client.claimHandler = () => m053Batch(authorization, "email", epoch);
+  harness.capability.loadHandler = async (orderId) => ({
+    kind: "success", orderId, authorization, data: canonicalEmailData(),
+  });
+  harness.client.emailClaimHandler = (input) => m053Claim(input, authorization);
+  harness.client.admissionHandler = (input) => m053Admission(input, authorization);
+  harness.client.receiptHandler = (input) => admittedReceiptSuccess(input);
+  return harness;
+}
+
+describe("M053 successor authority propagation", () => {
+  it("reconciles AP Local, AP Event and both human kinds only through their real A", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const client = new RecordingWorkerClient();
+      client.claimHandler = () => m053Batch(authorization, "issuance", "9007199254740993");
+      client.authorizedReconcileHandler = (input) =>
+        parseReconcileAuthorizedFulfillmentResponse({
+          ok: true, contract_version: 2, status: "issued", order_id: input.orderId,
+          public_ref: "ACCESS-TEST", authorization, expected_entries: 2,
+          existing_entries_before: 0, inserted_entries: 2, total_entries: 2,
+          idempotent: false, delivery_authority: "durable",
+        }, input);
+      const harness = createWorkerHarness(client);
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.summary.reconciledCount, 1);
+      assert.deepEqual(client.authorizedReconcileCalls, [{
+        orderId: ORDER_A, authorizationId: EMAIL_AUTHORIZATION_A,
+        reconcileLeaseToken: TOKEN_A, reconcileLeaseEpoch: "9007199254740993",
+      }]);
+      assert.equal(client.reconcileCalls.length, 0);
+      assert.equal(client.releaseCalls.length, 0);
+      assert.equal(client.emailClaimCalls.length, 0);
+    }
+  });
+
+  it("propagates the same A through loader, claim and admission without changing builder data", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const harness = m053EmailHarness(authorization, "9007199254740993");
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.summary.emailAcceptedCount, 1);
+      assert.equal(harness.capability.providerCalls.length, 1);
+      assert.equal(harness.client.emailAdmissionCalls[0]?.reconcileLeaseEpoch, "9007199254740993");
+      assert.deepEqual(harness.client.emailAdmissionCalls[0]?.authorization, authorization);
+      assert.equal(harness.client.emailReceiptCalls[0]?.reconcileLeaseEpoch, "9007199254740993");
+      assert.deepEqual(Object.keys(harness.capability.buildCalls[0]!).sort(),
+        ["accessDate", "buyerEmail", "buyerName", "entries", "publicRef", "sourceName"]);
+      assert.equal(harness.client.reconcileCalls.length, 0);
+      assert.equal(harness.client.authorizedReconcileCalls.length, 0);
+      assert.equal(harness.client.releaseCalls.length, 0);
+      assertUniversalEmailInvariants(harness.client, harness.capability);
+    }
+  });
+
+  it("ends initial Local bootstrap after AP obtains A, before a separate typed email phase", async () => {
+    const client = new RecordingWorkerClient();
+    const capability = new RecordingEmailCapability();
+    client.claimHandler = () => parseFulfillmentBatchResponse({
+      ok: true, contract_version: 2, claimed_count: 1, idempotent: false,
+      items: [{ work_authority: "LOCAL_INITIAL_BOOTSTRAP", order_id: ORDER_A,
+        source_type: "local", local_id: ORDER_B, event_id: null,
+        approved_payment_attempt_id: PAYMENT_A, work_type: "issuance",
+        issuance_status: "pending", email_status: "pending", expected_entries: 2,
+        issued_entries: 0, email_generation: 1, reconcile_lease_epoch: "1" }],
+    });
+    client.reconcileHandler = (input) => parseReconcileFulfillmentResponse({
+      ...reconcileSuccess(input).response, delivery_authority: "durable",
+      authorization_id: EMAIL_AUTHORIZATION_A,
+    });
+    const harness = createWorkerHarness(client, {
+      emailCapability: capability, config: { durableEmailDeliveryEnabled: true },
+    });
+    const result = await harness.worker.runOnce(new AbortController().signal);
+    assert.equal(result.summary.reconciledCount, 1);
+    assert.equal(client.reconcileCalls.length, 1);
+    assert.equal(client.reconcileCalls[0]?.paymentAttemptId, PAYMENT_A);
+    assert.equal(client.authorizedReconcileCalls.length, 0);
+    assert.equal(capability.loadCalls.length, 0);
+    assert.equal(capability.providerCalls.length, 0);
+    const next = m053EmailHarness(EMAIL_AUTHORIZATION);
+    assert.equal((await next.worker.runOnce(new AbortController().signal)).summary.emailAcceptedCount, 1);
+    assert.equal(next.client.reconcileCalls.length, 0);
+  });
+});
+
+describe("M053 successor no-send and replay boundaries", () => {
+  it("rejects each changed A/kind/P/scope/revision at loader, claim or admission", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const mutations = [
+        { authorization_id: ORDER_D }, { authorized_item_set_revision: "2" },
+        { payment_evidence_revision: "4" }, { source_type: "unknown" },
+        { local_id: ORDER_E }, { event_id: ORDER_E },
+        { payment_attempt_id: PAYMENT_B }, { fulfillment_authorization_kind: "invented" },
+        { authorization_extra: true },
+      ];
+      for (const phase of ["loader", "claim", "admission"] as const) {
+        for (const mutation of mutations) {
+          const harness = m053EmailHarness(authorization);
+          const changed = { ...authorization, ...mutation };
+          if (phase === "loader") {
+            harness.capability.loadHandler = async (orderId) => ({
+              kind: "success", orderId, authorization: changed, data: canonicalEmailData(),
+            }) as unknown as AccessEmailMessageDataLoadResult;
+          } else if (phase === "claim") {
+            harness.client.emailClaimHandler = (input) => {
+              const valid = m053Claim(input, authorization);
+              if (valid.kind !== "success") assert.fail("expected fixture claim");
+              return parseEmailDeliveryClaimResponse({ ...valid.response, authorization: changed });
+            };
+          } else {
+            harness.client.admissionHandler = (input) =>
+              m053Admission(input, changed as AccessFulfillmentAuthorization);
+          }
+          const result = await harness.worker.runOnce(new AbortController().signal);
+          assert.equal(result.kind, "fatal", phase + "/" + Object.keys(mutation)[0]);
+          assert.equal(harness.capability.providerCalls.length, 0);
+          assert.equal(harness.client.emailReceiptCalls.length, 0);
+          assert.equal(harness.client.releaseCalls.length, 0);
+          assert.equal(harness.client.authorizedReconcileCalls.length, 0);
+        }
+      }
+    }
+  });
+
+  it("does not promote a human authorization through a predecessor claim or admission", async () => {
+    for (const authorization of M053_AUTHORIZATIONS.slice(2)) {
+      for (const phase of ["claim", "admission"] as const) {
+        const harness = m053EmailHarness(authorization);
+        if (phase === "claim") {
+          harness.client.emailClaimHandler = (input) => correlatedEmailClaimSuccess(input);
+        } else {
+          harness.client.admissionHandler = (input) => admissionSuccess(input, {
+            payment_evidence_revision: authorization.payment_evidence_revision,
+          });
+        }
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.kind, "fatal");
+        assert.equal(harness.capability.providerCalls.length, 0);
+        assert.equal(harness.client.emailOutcomeCalls.length, 0);
+        assert.equal(harness.client.emailReceiptCalls.length, 0);
+        assert.equal(harness.client.releaseCalls.length, 0);
+      }
+    }
+  });
+
+  it("retains only this invocation's unknown-commit admission for its single first send", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const recovered = m053EmailHarness(authorization);
+      recovered.client.admissionHandler = (input) =>
+        recovered.client.emailAdmissionCalls.length === 1
+          ? { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.admitEmail,
+              message: "Supabase RPC transport failed" }
+          : m053Admission(input, authorization, { idempotent: true });
+      const result = await recovered.worker.runOnce(new AbortController().signal);
+      assert.equal(result.summary.emailAcceptedCount, 1);
+      assert.equal(recovered.client.emailAdmissionCalls.length, 2);
+      assert.equal(recovered.client.emailAdmissionCalls[0], recovered.client.emailAdmissionCalls[1]);
+      assert.equal(recovered.capability.providerCalls.length, 1);
+      assertUniversalEmailInvariants(recovered.client, recovered.capability);
+
+      const restarted = m053EmailHarness(authorization);
+      restarted.client.admissionHandler = (input) =>
+        m053Admission(input, authorization, { idempotent: true });
+      const replay = await restarted.worker.runOnce(new AbortController().signal);
+      assert.equal(replay.kind, "fatal");
+      assert.equal(replay.kind === "fatal" && replay.errorCode, "worker_email_admission_restart_unproven");
+      assert.equal(restarted.capability.providerCalls.length, 0);
+      assert.equal(restarted.client.releaseCalls.length, 0);
+    }
+  });
+
+  it("keeps denied decisions separate from outcomes and never manufactures payment rejection for a human", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const codes = ["lease_expired", "idempotency_window_expired", "payload_drift", "issuance_ineligible"];
+      if (authorization.fulfillment_authorization_kind === "APPROVED_PAYMENT") codes.push("payment_ineligible");
+      for (const decision_code of codes) {
+        const harness = m053EmailHarness(authorization);
+        harness.client.admissionHandler = (input) =>
+          m053Admission(input, authorization, { status: "DENIED_NO_SEND", decision_code });
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.summary.deferredCount, 1);
+        assert.equal(harness.capability.providerCalls.length, 0);
+        assert.equal(harness.client.emailReceiptCalls.length, 0);
+        assert.equal(harness.client.releaseCalls.length, 0);
+      }
+    }
+  });
+
+  it("records the original admitted receipt after send without rereading current authority", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      for (const pending of [false, true]) {
+        const harness = m053EmailHarness(authorization, "9007199254740993");
+        harness.capability.providerHandler = () => {
+          harness.capability.loadHandler = async () => ({ kind: "terminal_error", errorCode: "order_invalid" });
+          return { kind: "accepted", providerMessageId: EMAIL_PROVIDER_MESSAGE_A };
+        };
+        harness.client.receiptHandler = (input) =>
+          harness.client.emailReceiptCalls.length === 1
+            ? { kind: "transport_error", rpc: ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
+                message: "Supabase RPC transport failed" }
+            : admittedReceiptSuccess(input, { pending, settlementNull: true, idempotent: true });
+        const result = await harness.worker.runOnce(new AbortController().signal);
+        assert.equal(result.summary.emailAcceptedCount, pending ? 0 : 1);
+        assert.equal(result.summary.emailUnsettledCount, pending ? 1 : 0);
+        assert.equal(harness.client.emailReceiptCalls.length, 2);
+        assert.equal(harness.client.emailReceiptCalls[0], harness.client.emailReceiptCalls[1]);
+        assert.equal(harness.client.emailReceiptCalls[1]?.reconcileLeaseEpoch, "9007199254740993");
+        assert.equal(harness.capability.loadCalls.length, 1);
+        assert.equal(harness.capability.providerCalls.length, 1);
+        assert.equal(harness.client.emailAdmissionCalls.length, 1);
+        assert.equal(harness.client.releaseCalls.length, 0);
+      }
+    }
+  });
+});
+
+describe("M053 successor AP errors and legacy numeric uncertainty", () => {
+  it("consumes AP Local history errors with exact producer keys and messages", async () => {
+    for (const [code, message] of [
+      ["history_unproven", "Issuance history is unproven"],
+      ["repair_conflict", "Repair conflict"],
+    ] as const) {
+      const client = new RecordingWorkerClient();
+      client.claimHandler = () => batchSuccess([claimedItem(ORDER_A)]);
+      client.reconcileHandler = (input) => parseReconcileFulfillmentResponse({
+        ok: false, order_id: input.orderId, payment_attempt_id: input.paymentAttemptId,
+        public_ref: "ACCESS-TEST", error: { code, message },
+      });
+      const harness = createWorkerHarness(client);
+      const result = await harness.worker.runOnce(new AbortController().signal);
+      assert.equal(result.summary.reconciledCount, 0);
+      assert.equal(result.summary.failedCount, 1);
+      assert.equal(client.reconcileCalls.length, 1);
+      assert.equal(client.authorizedReconcileCalls.length, 0);
+      assert.equal(client.releaseCalls.length, 1);
+      assert.equal(client.releaseCalls[0]?.errorCode, code);
+      assert.equal(client.emailClaimCalls.length, 0);
+      assert.ok(harness.logger.entries.some((entry) => entry.metadata?.errorCode === code));
+    }
+  });
+
+  it("does not call a bootstrap adapter when an existing Local A reports unknown repair history", async () => {
+    const client = new RecordingWorkerClient();
+    client.claimHandler = () => m053Batch(EMAIL_AUTHORIZATION, "issuance");
+    client.authorizedReconcileHandler = () => parseReconcileAuthorizedFulfillmentResponse({
+      ok: false, contract_version: 2, status: "ERROR", context: "AUTHORIZATION",
+      order_id: ORDER_A, authorization_id: EMAIL_AUTHORIZATION_A, retryable: false,
+      error: { code: "history_unproven", message: "Issuance history is unproven" },
+    });
+    const result = await createWorkerHarness(client).worker.runOnce(new AbortController().signal);
+    assert.equal(result.summary.reconciledCount, 0);
+    assert.equal(client.authorizedReconcileCalls.length, 1);
+    assert.equal(client.reconcileCalls.length, 0);
+    assert.equal(client.emailClaimCalls.length, 0);
+    assert.equal(client.releaseCalls[0]?.errorCode, "history_unproven");
+  });
+
+  it("treats an unsafe legacy release epoch as unknown even when the simulated SQL mutation committed", async () => {
+    const client = new RecordingWorkerClient();
+    client.claimHandler = () => m053Batch(EMAIL_AUTHORIZATION, "email", "9007199254740993");
+    let releaseMutationCommitted = false;
+    client.releaseHandler = () => {
+      releaseMutationCommitted = true;
+      return parseFulfillmentLeaseReleaseResponse({
+        ok: true, status: "released", order_id: ORDER_A,
+        epoch: 9007199254740992, retryable: true,
+      });
+    };
+    const harness = createWorkerHarness(client);
+    const result = await harness.worker.runOnce(new AbortController().signal);
+    assert.equal(releaseMutationCommitted, true);
+    assert.equal(result.summary.deferredCount, 0);
+    assert.equal(result.summary.releaseFailedCount, 1);
+    assert.equal(client.releaseCalls.length, 1);
+    assert.equal(client.releaseCalls[0]?.reconcileLeaseEpoch, "9007199254740993");
+    assert.equal(client.emailClaimCalls.length, 0);
+    assert.ok(harness.logger.entries.every((entry) => entry.metadata?.leaseReleased !== true));
+    assert.ok(harness.logger.entries.every((entry) => entry.metadata?.mutationDidNotOccur === undefined));
+  });
+
+  it("compares safe historical release numbers to exact V2 epochs without altering the reply", async () => {
+    const client = new RecordingWorkerClient();
+    client.claimHandler = () => m053Batch(EMAIL_AUTHORIZATION, "email", "7");
+    const raw = { ok: true, status: "released", order_id: ORDER_A, epoch: 7, retryable: true };
+    client.releaseHandler = () => parseFulfillmentLeaseReleaseResponse(raw);
+    const result = await createWorkerHarness(client).worker.runOnce(new AbortController().signal);
+    assert.equal(result.summary.deferredCount, 1);
+    assert.equal(client.releaseCalls[0]?.reconcileLeaseEpoch, "7");
+    assert.equal(raw.epoch, 7);
+    assert.equal(Object.hasOwn(raw, "contract_version"), false);
+  });
+});
+
+describe("M053 R02 issuance review remains a canonical work state", () => {
+  it("passes a deficit-only manual_review item to the same A-centric RPC without a pending rewrite", async () => {
+    for (const authorization of M053_AUTHORIZATIONS) {
+      const initial = m053Batch(authorization, "issuance");
+      if (initial.kind !== "success") assert.fail("expected typed fixture");
+      const raw = { ...initial.response, items: initial.response.items.map((item) => ({
+        ...item, issuance_status: "manual_review", issued_entries: 1,
+      })) };
+      const client = new RecordingWorkerClient();
+      client.claimHandler = () => parseFulfillmentBatchResponse(raw);
+      client.authorizedReconcileHandler = (input) => {
+        assert.equal(raw.items[0]?.issuance_status, "manual_review");
+        return parseReconcileAuthorizedFulfillmentResponse({
+          ok: true, contract_version: 2, status: "issued", order_id: input.orderId,
+          public_ref: "ACCESS-TEST", authorization, expected_entries: 2,
+          existing_entries_before: 1, inserted_entries: 1, total_entries: 2,
+          idempotent: false, delivery_authority: "durable",
+        }, input);
+      };
+      const result = await createWorkerHarness(client).worker.runOnce(new AbortController().signal);
+      assert.equal(result.summary.reconciledCount, 1);
+      assert.equal(raw.items[0]?.issuance_status, "manual_review");
+      assert.equal(client.authorizedReconcileCalls.length, 1);
+      assert.equal(client.authorizedReconcileCalls[0]?.authorizationId, EMAIL_AUTHORIZATION_A);
+      assert.equal(client.reconcileCalls.length, 0);
+      assert.equal(client.releaseCalls.length, 0);
+    }
   });
 });
