@@ -11,8 +11,8 @@ PARENT = HERE.parent
 ROOT = PARENT.parents[3]
 R8 = ROOT / "infra/sql/profiles/events-hosted-r8/manifest.json"
 PREFIX = "351424772cddd652b7012b204d0fd1b960dacb780f2fb5f207968a2d816e53d3"
-LEDGER_VERSION = "20261125000002"
-LEDGER_NAME = "events_populated_pg176_c46_c54_v161"
+LEDGER_VERSION = "20261125000003"
+LEDGER_NAME = "events_populated_pg176_c46_c54_v162"
 
 
 def read(name):

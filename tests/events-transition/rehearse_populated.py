@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from financial_adoption_cases import run as financial_cases
-from historical_ticket_cases import exercise, seed_split_ids
+from historical_ticket_cases import exercise, seed_historical_pair
 from http_cases import verify_http
 from loopback_pg import Cluster
 from mail_hold_cases import run as hold_cases
@@ -26,6 +26,7 @@ def prepare(cluster, build):
     schema_to_045(cluster, True)
     with cluster.connect("ev15_pre", "postgres") as db:
         seed(db, clean=False)
+        seed_historical_pair(db)
         # Model the 21 observed version/name pairs. Statements are intentionally synthetic.
         db.query("DELETE FROM supabase_migrations.schema_migrations")
         for version, name in json.loads(build.read("prior-ledger.json")):
@@ -56,7 +57,6 @@ def verify(cluster, args, evidence):
     name = "ev15_populated_final"
     clone(cluster, name, "ev15_pre")
     with cluster.connect(name,"postgres") as db, cluster.connect(name,"postgres") as peer:
-        seed_split_ids(db)
         old_ledger = ledger_rows(db,build.LEDGER_VERSION)
         before = counts(db)
         peer.query("BEGIN; LOCK TABLE supabase_migrations.schema_migrations IN ACCESS EXCLUSIVE MODE")
@@ -101,13 +101,13 @@ def verify(cluster, args, evidence):
         evidence["late_unexpected_private_grant"]=qualified_failure(db,injected,"55000","Unexpected final historical disposition privileges")
         assert ledger_rows(db,build.LEDGER_VERSION)==old_ledger and db.query(
             "SELECT to_regnamespace('access_transition_history') IS NULL AND to_regclass('public.access_order_fulfillments') IS NULL")==[["t"]]
-        # Both optional provider IDs may be absent. Preserve that absence, recognize the
-        # same signed economic observation and refuse a subsequently introduced identifier.
+        # This release is pinned to the observed pair. Absence of either required member
+        # is a different predecessor; its earlier qualification belongs to the earlier SQL.
         db.query("UPDATE public.payment_attempts SET provider_transaction_id=NULL,"
                  " callback_payload=callback_payload-'ticket_number'-'authorization_number' "
                  "WHERE last_error IS NOT NULL AND manual_review_reason IS NOT NULL AND status='approved'")
-        db.query(sql)
-        evidence["optional_provider_ids_absent"]=financial_cases(db)
+        evidence["missing_pair_refused"]=qualified_failure(
+            db,sql,"55000","Historical recognition cannot prove the original receipt or issuance")
     evidence["catalog_drift"]=check_catalog_drift(cluster,clone,"ev15_pre",sql)
     clone(cluster,"ev15_http_populated",name)
     with cluster.connect("ev15_http_populated","postgres") as db:
@@ -120,11 +120,12 @@ def main():
     for arg in ("pg-bin","postgrest","api-dist","modules","node","output"):
         parser.add_argument("--"+arg,type=Path,required=True)
     parser.add_argument("--historical-replay-only", action="store_true",
-                        help="Rehearse the split transaction/ticket history through the real RPCs and API")
+                        help="Rehearse the pair of historical receipts through the real RPCs and API")
     parser.add_argument("--v16-sql", type=Path, help="Optional immutable v1.6 SQL as a negative control")
+    parser.add_argument("--v161-sql", type=Path, help="Optional immutable v1.6.1 SQL as a negative control")
     args=parser.parse_args()
-    if args.v16_sql and not args.historical_replay_only:
-        parser.error("--v16-sql requires --historical-replay-only")
+    if (args.v16_sql or args.v161_sql) and not args.historical_replay_only:
+        parser.error("Predecessor SQL controls require --historical-replay-only")
     output=args.output.resolve()
     output.mkdir(parents=True,exist_ok=False)
     evidence={"result":"INCOMPLETE","scope":"local populated candidate","external_provider_calls":0}

@@ -115,24 +115,32 @@ def verify_http(cluster,args,evidence,database="ev15_contract", populated=False,
             if historical_replay_only:
                 from financial_adoption_cases import snapshot
                 before = snapshot(db)
-                replay = call("historical_split_receipt","740000001","historical","7000.00","1")
-                wrong_key = dict(replay, name="other_profile_signature", signAs="commercial")
-                assert driver("historical",[wrong_key])[0]["http"] == 401
-                assert not counters, "Invalid signature reached a database RPC"
-                altered = dict(replay, name="signed_but_different_bank_detail", detail="different")
-                assert driver("historical",[altered])[0]["http"] == 500
-                assert counters.get("issue_access_entries_for_paid_order",0) == 0
-                result = driver("historical",[replay])[0]
-                assert (result["http"],result["status"]) == (200,"success")
-                loss["armed"] = True
-                calls_before_loss = counters["process_bound_access_bancard_callback"]
-                recovered = driver("historical",[dict(replay,name="same_receipt_after_lost_ack")])[0]
-                assert (recovered["http"],recovered["status"]) == (200,"success")
-                assert loss["consumed"] and loss["readbacks"] == 1
-                assert counters["process_bound_access_bancard_callback"] == calls_before_loss + 2
-                assert snapshot(db) == before
+                readbacks = {}
+                for own, other, label, detail, other_detail in (
+                    ("740000001","740000010","sent","synthetic","original held detail"),
+                    ("740000010","740000001","held","original held detail","synthetic"),
+                ):
+                    replay = dict(call(label,own,"historical","7000.00","1"),detail=detail)
+                    loss.update(armed=False,consumed=False,readbacks=0)
+                    prior_calls = counters.copy()
+                    swapped = dict(replay, name=label+"_signature_for_other_ref", signRef=other)
+                    assert driver("historical",[swapped])[0]["http"] == 401
+                    assert counters == prior_calls, "Swapped signature reached a database RPC"
+                    altered = dict(replay, name=label+"_other_receipt_detail", detail=other_detail)
+                    assert driver("historical",[altered])[0]["http"] == 500
+                    assert counters.get("issue_access_entries_for_paid_order",0) == prior_calls.get("issue_access_entries_for_paid_order",0)
+                    ok = driver("historical",[replay])[0]
+                    assert (ok["http"],ok["status"]) == (200,"success")
+                    loss["armed"] = True
+                    before_loss = counters["process_bound_access_bancard_callback"]
+                    recovered = driver("historical",[dict(replay,name=label+"_after_lost_ack")])[0]
+                    assert (recovered["http"],recovered["status"]) == (200,"success")
+                    assert loss["consumed"] and loss["readbacks"] == 1
+                    assert counters["process_bound_access_bancard_callback"] == before_loss + 2
+                    readbacks[label] = loss["readbacks"]
+                    assert snapshot(db) == before
                 evidence["historical_http"] = {"postgrest": version, "cases":seen, "rpc_counts":counters,
-                    "lost_ack_readbacks":loss["readbacks"], "business_tables_unchanged":15, "external_calls":0}
+                    "lost_ack_readbacks":readbacks, "business_tables_unchanged":15, "external_calls":0}
                 return
             before=business_cut(db)
             bad=driver("commercial",[

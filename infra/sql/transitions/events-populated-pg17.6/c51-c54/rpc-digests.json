@@ -2,12 +2,12 @@
   {
     "signature": "public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)",
     "before": "86262d171bd49038c14d5d621d5c59be4cf5b8fb6c3bf5ef9d53f0cf20d8e82d",
-    "after": "a55111c6beae43084515aff4f7ea27459a2b087ffaf77fc1d102ea1a4590df5b"
+    "after": "bae908aea45e6ade2e319f3b791915c5814efbb627d05650cd3bfca8d1afd505"
   },
   {
     "signature": "public.read_access_bancard_callback_state(text,jsonb)",
     "before": "08b236204031d0e0643d49c05f387a3f52091397a258b4491b7d3b7d11ea0125",
-    "after": "d80530e9729616bfc059806053b7115aa8fdcd1b2e2985417f3321fcd3a2fadc"
+    "after": "fdc51be4d72a2f37d14ffafec3dedd1ee41217ff3c53fecda53a871e9e5ed50b"
   },
   {
     "signature": "public.reconcile_access_order_fulfillment(uuid,uuid,uuid,bigint)",

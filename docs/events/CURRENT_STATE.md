@@ -2,6 +2,12 @@
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
 
+## Pareja histórica de Local · v1.6.2
+
+`REPORTED` **Corte de Tairet-DB del 25/11, 19:57–20:00 de Asunción.** La revisión privada identificó exactamente una coincidencia: el ticket del recibo diagnosticado está en el ID y el callback de la otra orden pagada y usada, con correo `not_sent`. Comercio, importe, moneda y código de autorización coinciden. Las referencias difieren y cada callback se correlaciona con su propio sujeto. El corte tenía 21 filas de ledger. El expediente no atribuye una causa al ticket compartido.
+
+`VERIFIED_RUNTIME` **Laboratorio local.** El SQL exacto v1.6.1 rechazó la pareja sintética. La variante v1.6.2 la adoptó. El handler reconoció cada recibo firmado y recuperó el acuse perdido con una relectura por orden. Firmas o intentos intercambiados y terceros con el mismo identificador se rechazaron. El conflicto de un pago ordinario siguió su decisión de revisión. La retención continuó activa, sin nuevas entradas ni envíos, y las 15 tablas conservaron sus huellas. La operación productiva se registra por separado desde su inicio efectivo. [Artefacto y condiciones](../../infra/sql/transitions/events-populated-pg17.6/README.md)
+
 ## Replay histórico de Local · candidata v1.6.1
 
 `VERIFIED_RUNTIME` **Laboratorio local, PostgreSQL 17.6 y PostgREST 13.0.7.** Con dos identificadores sintéticos distintos se reprodujo el rechazo de instalación de v1.6. La nueva transición conserva el identificador del intento, el ticket del callback original, ambos diagnósticos y los hechos de pago, reserva, emisión, uso y entrega. El handler autenticó el replay original, obtuvo HTTP 200 y recuperó su acuse con una sola relectura ante la pérdida de respuesta. Las 15 tablas de negocio conservaron sus huellas. El ticket sustituido por el identificador del intento y el mensaje firmado con otro detalle se rechazaron.

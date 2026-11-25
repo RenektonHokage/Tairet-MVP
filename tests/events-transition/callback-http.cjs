@@ -33,7 +33,7 @@ async function main() {
         payload = item.checkout;
       } else {
         const key = item.signAs === "historical" ? "fixture-verifier-legacy" : "fixture-verifier-commercial";
-        const token = createHash("md5").update(key + item.ref + "confirm" + item.amount + "PYG").digest("hex");
+        const token = createHash("md5").update(key + (item.signRef ?? item.ref) + "confirm" + item.amount + "PYG").digest("hex");
         payload = { operation: { shop_process_id: item.ref, amount: item.amount, currency: "PYG",
           token, response: "S", response_code: "00", response_details: item.detail ?? "synthetic",
           response_description: "synthetic", authorization_number: "LAB-A-" + item.suffix, ticket_number: "LAB-T-" + item.suffix } };

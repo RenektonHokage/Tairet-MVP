@@ -48,35 +48,53 @@ $closed$;
 
 CREATE FUNCTION access_transition_history.compatible_observation(subject uuid,attempt uuid,cb jsonb) RETURNS boolean
 LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $compatible$
- SELECT EXISTS(
-   SELECT FROM access_transition_history.terminal_receipts h
-   JOIN public.access_orders o ON o.id=h.order_id JOIN public.payment_attempts p ON p.id=h.payment_attempt_id AND p.order_id=o.id
-   WHERE h.order_id=subject AND h.payment_attempt_id=attempt AND h.facts_sha256=access_transition_history.fact_hash(subject)
-     AND o.status='paid' AND p.status='approved' AND o.source_type='local'
-     AND p.last_error IS NOT NULL AND p.manual_review_reason IS NOT NULL AND p.provider_response_code='00'
-     AND jsonb_typeof(cb)='object' AND cb->>'shop_process_id'=p.provider_attempt_ref
-     AND cb->>'amount'=p.provider_amount_text AND cb->>'currency'=p.currency
-     AND cb->>'response'='S' AND cb->>'response_code'='00'
+ WITH dispositions AS (
+   SELECT 'sent' AS kind, r.order_id, r.payment_attempt_id, r.authorization_id, r.facts_sha256
+   FROM access_transition_history.terminal_receipts r
+   UNION ALL
+   SELECT 'held', h.order_id, f.approved_payment_attempt_id, h.authorization_id, h.facts_sha256
+   FROM access_transition_history.email_holds h
+   JOIN public.access_order_fulfillments f ON f.order_id=h.order_id AND f.authorization_id=h.authorization_id
+     AND f.email_generation=h.generation AND f.email_status='pending'
+   WHERE h.released_at IS NULL
+ ), witnessed AS MATERIALIZED (
+   SELECT d.kind, o.id AS order_id, p.id AS attempt_id, p.provider_attempt_ref AS ref,
+          p.callback_payload AS receipt, p.provider_amount_text AS amount, p.currency,
+          p.request_payload#>>'{payload,public_key}' AS merchant,
+          nullif(btrim(p.provider_transaction_id),'') AS stored_id,
+          nullif(btrim(p.callback_payload->>'ticket_number'),'') AS ticket
+   FROM dispositions d
+   JOIN public.access_orders o ON o.id=d.order_id AND o.fulfillment_authorization_id=d.authorization_id
+   JOIN public.access_order_fulfillment_authorizations auth
+     ON auth.authorization_id=d.authorization_id AND auth.order_id=o.id AND auth.payment_attempt_id=d.payment_attempt_id
+   JOIN public.payment_attempts p ON p.id=d.payment_attempt_id AND p.order_id=o.id
+   WHERE d.facts_sha256=access_transition_history.fact_hash(o.id)
+     AND o.source_type='local' AND o.status='paid' AND p.status='approved' AND p.provider_response_code='00'
      AND p.callback_payload->>'response'='S' AND p.callback_payload->>'response_code'='00'
      AND p.callback_payload->>'shop_process_id'=p.provider_attempt_ref
      AND p.callback_payload->>'amount'=p.provider_amount_text AND p.callback_payload->>'currency'=p.currency
-     AND (p.provider_transaction_id IS NULL OR p.provider_transaction_id=p.callback_payload->>'ticket_number'
-       OR (
-         -- Only the bank fields of the original receipt identify a replay of a split-ID history.
-         -- received_at is stamped by our API for each arrival; the full stored row is still pinned by fact_hash.
-         nullif(btrim(p.provider_transaction_id),'') <> nullif(btrim(p.callback_payload->>'ticket_number'),'')
-         AND (cb - 'received_at') = (p.callback_payload - 'received_at')
-         AND NOT EXISTS (
-           SELECT FROM public.payment_attempts other
-           WHERE other.id<>p.id AND other.provider='bancard' AND other.provider_operation='single_buy'
-             AND btrim(p.callback_payload->>'ticket_number') IN
-                 (btrim(other.provider_transaction_id), btrim(other.callback_payload->>'ticket_number'))
-         )
-       ))
      AND public.access_bancard_dispatch_matches(o.id,p.id,p.provider_attempt_ref,'staging',
            encode(sha256(convert_to(p.request_payload#>>'{payload,public_key}','UTF8')),'hex'))
-     AND cb->>'ticket_number' IS NOT DISTINCT FROM p.callback_payload->>'ticket_number'
-     AND cb->>'authorization_number' IS NOT DISTINCT FROM p.callback_payload->>'authorization_number'
+ )
+ SELECT EXISTS (
+   SELECT FROM witnessed sent CROSS JOIN witnessed held
+   CROSS JOIN LATERAL (VALUES (sent.order_id,sent.attempt_id,sent.receipt),
+                              (held.order_id,held.attempt_id,held.receipt)) own(order_id,attempt_id,receipt)
+   WHERE sent.kind='sent' AND held.kind='held'
+     AND sent.order_id<>held.order_id AND sent.attempt_id<>held.attempt_id AND sent.ref<>held.ref
+     AND (sent.merchant,sent.amount,sent.currency)=(held.merchant,held.amount,held.currency)
+     AND nullif(sent.receipt->>'authorization_number','')=held.receipt->>'authorization_number'
+     AND sent.stored_id<>sent.ticket AND sent.ticket=held.stored_id AND held.stored_id=held.ticket
+     AND NOT EXISTS (
+       SELECT FROM public.payment_attempts other
+       WHERE other.id NOT IN (sent.attempt_id,held.attempt_id)
+         AND other.provider='bancard' AND other.provider_operation='single_buy'
+         AND (btrim(other.provider_transaction_id) IN (sent.stored_id,sent.ticket)
+           OR btrim(other.callback_payload->>'ticket_number') IN (sent.stored_id,sent.ticket))
+     )
+     -- The handler stamps each arrival. Every bank field belongs to this exact order and attempt.
+     AND (own.order_id,own.attempt_id)=(subject,attempt)
+     AND jsonb_typeof(cb)='object' AND (cb-'received_at')=(own.receipt-'received_at')
  );
 $compatible$;
 
@@ -116,7 +134,7 @@ BEGIN
     (SELECT count(*) FROM access_transition_history.email_holds)<>1 OR
     EXISTS(SELECT FROM pg_temp.events_adoption_cut c JOIN public.payment_attempts p ON p.id=c.payment_attempt_id WHERE
      access_transition_history.issued_receipt(c.order_id,p.id) IS NULL OR
-     (c.disposition='financial_receipt' AND NOT access_transition_history.compatible_observation(c.order_id,p.id,p.callback_payload))) THEN
+     NOT access_transition_history.compatible_observation(c.order_id,p.id,p.callback_payload)) THEN
     RAISE EXCEPTION USING ERRCODE='55000',MESSAGE='Historical recognition cannot prove the original receipt or issuance';
  END IF;
 END;$prove$;

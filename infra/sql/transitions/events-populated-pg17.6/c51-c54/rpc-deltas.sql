@@ -1,12 +1,15 @@
 -- confirm_bancard_access_payment
-SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)',$anchor$  -- Only the legacy late-callback tuple may leave manual_review automatically.$anchor$,$guard$  if exists(select from access_transition_history.terminal_receipts where order_id=v_order.id) then
+SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)',$anchor$  -- Only the legacy late-callback tuple may leave manual_review automatically.$anchor$,$guard$  if exists(select from access_transition_history.terminal_receipts where order_id=v_order.id)
+     or exists(select from access_transition_history.email_holds where order_id=v_order.id) then
     if v_attempt.status is distinct from 'approved'
        or v_order.status is distinct from 'paid' or v_reservation_count=0
        or v_reservation_consumed_count is distinct from v_reservation_count
-       or row(p_shop_process_id,p_amount,p_currency,p_response,p_response_code,p_ticket_number,p_authorization_number)
+       or row(p_shop_process_id,p_amount,p_currency,p_response,p_response_code,p_ticket_number,p_authorization_number,
+              p_response_details,p_response_description)
        is distinct from row(p_callback_payload->>'shop_process_id',p_callback_payload->>'amount',
          p_callback_payload->>'currency',p_callback_payload->>'response',p_callback_payload->>'response_code',
-         p_callback_payload->>'ticket_number',p_callback_payload->>'authorization_number')
+         p_callback_payload->>'ticket_number',p_callback_payload->>'authorization_number',
+         p_callback_payload->>'response_details',p_callback_payload->>'response_description')
        or not access_transition_history.compatible_observation(v_order.id,v_attempt.id,p_callback_payload) then
       raise exception using errcode='55000',message='Incompatible observation for historical paid receipt';
     end if;
@@ -14,9 +17,7 @@ SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,tex
     -- Only the proven replay can reach the existing, read-only paid terminal return below.
     -- Clear only the transient comparison result; neither diagnostic in the attempt is written.
     if v_error_code = 'provider_transaction_mismatch'
-       and nullif(btrim(v_attempt.provider_transaction_id),'') <> v_ticket_number
-       and row(p_response_details,p_response_description) is not distinct from
-           row(p_callback_payload->>'response_details',p_callback_payload->>'response_description') then
+       and v_ticket_number=btrim(v_attempt.callback_payload->>'ticket_number') then
       v_error_code := null;
     end if;
     if v_error_code is not null then
@@ -26,7 +27,8 @@ SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,tex
 $guard$);
 
 -- read_access_bancard_callback_state
-SELECT pg_temp.events_extend_rpc('public.read_access_bancard_callback_state(text,jsonb)',$anchor$ if v_p.callback_payload is not distinct from p_frozen_callback then$anchor$,$guard$ if exists(select from access_transition_history.terminal_receipts where order_id=v_o.id) then
+SELECT pg_temp.events_extend_rpc('public.read_access_bancard_callback_state(text,jsonb)',$anchor$ if v_p.callback_payload is not distinct from p_frozen_callback then$anchor$,$guard$ if exists(select from access_transition_history.terminal_receipts where order_id=v_o.id)
+    or exists(select from access_transition_history.email_holds where order_id=v_o.id) then
   if access_transition_history.compatible_observation(v_o.id,v_p.id,p_frozen_callback) then
    return v_result||jsonb_build_object('status','MATCHING_CURRENT_TERMINAL_STATE');end if;
   return v_result;
