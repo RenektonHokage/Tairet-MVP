@@ -1,6 +1,6 @@
 -- confirm_bancard_access_payment
 SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)',$anchor$  -- Only the legacy late-callback tuple may leave manual_review automatically.$anchor$,$guard$  if exists(select from access_transition_history.terminal_receipts where order_id=v_order.id) then
-    if v_error_code is not null or v_attempt.status is distinct from 'approved'
+    if v_attempt.status is distinct from 'approved'
        or v_order.status is distinct from 'paid' or v_reservation_count=0
        or v_reservation_consumed_count is distinct from v_reservation_count
        or row(p_shop_process_id,p_amount,p_currency,p_response,p_response_code,p_ticket_number,p_authorization_number)
@@ -10,7 +10,18 @@ SELECT pg_temp.events_extend_rpc('public.confirm_bancard_access_payment(text,tex
        or not access_transition_history.compatible_observation(v_order.id,v_attempt.id,p_callback_payload) then
       raise exception using errcode='55000',message='Incompatible observation for historical paid receipt';
     end if;
-    -- The qualified historical subject returns the existing C53 terminal receipt below.
+    -- The original bank ticket and the separately stored transaction ID are both frozen.
+    -- Only the proven replay can reach the existing, read-only paid terminal return below.
+    -- Clear only the transient comparison result; neither diagnostic in the attempt is written.
+    if v_error_code = 'provider_transaction_mismatch'
+       and nullif(btrim(v_attempt.provider_transaction_id),'') <> v_ticket_number
+       and row(p_response_details,p_response_description) is not distinct from
+           row(p_callback_payload->>'response_details',p_callback_payload->>'response_description') then
+      v_error_code := null;
+    end if;
+    if v_error_code is not null then
+      raise exception using errcode='55000',message='Incompatible observation for historical paid receipt';
+    end if;
   end if;
 $guard$);
 

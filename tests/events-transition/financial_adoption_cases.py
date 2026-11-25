@@ -35,7 +35,7 @@ def expect(db, label, sql):
 SUBJECT = """
 CREATE TEMP TABLE financial_adoption_subject ON COMMIT DROP AS
 SELECT o.id AS oid, p.id AS pid, o.fulfillment_authorization_id AS aid, o.public_ref,
-       p.callback_payload AS callback, p.provider_attempt_ref AS ref,
+       p.callback_payload AS callback, p.provider_attempt_ref AS ref, p.provider_transaction_id AS stored_id,
        encode(sha256(convert_to(p.request_payload#>>'{payload,public_key}', 'UTF8')), 'hex') AS merchant,
        (SELECT q.id FROM public.payment_attempts q WHERE q.order_id<>o.id AND q.status='approved'
         ORDER BY q.id LIMIT 1) AS other_pid,
@@ -64,7 +64,6 @@ WHERE a.payment_attempt_id=p.id AND f.approved_payment_attempt_id=p.id
   AND s.callback @> '{"response":"S","response_code":"00"}'
   AND s.callback->>'shop_process_id'=s.ref AND s.callback->>'amount'=p.provider_amount_text
   AND p.provider_amount_text=o.amount_gs::text||'.00' AND s.callback->>'currency'=o.currency
-  AND (p.provider_transaction_id IS NULL OR s.callback->>'ticket_number'=p.provider_transaction_id)
   AND s.merchant IS NOT NULL
   AND s.other_pid IS NOT NULL
   AND (SELECT count(*) FROM public.payment_attempts WHERE order_id=s.oid AND status='approved')=1
@@ -188,7 +187,7 @@ def verify_issuance_drift(db):
         db.query("RELEASE SAVEPOINT financial_drift")
 
 
-def run(db):
+def run(db, *, split_ids=False):
     """Exercise canonical and profile-bound RPCs. Revert the complete test transaction."""
     expect(db, "private PG17.6 rehearsal required", """
         SELECT current_setting('server_version_num')='170006'
@@ -201,6 +200,9 @@ def run(db):
         expect(db, "exactly one paid Local with both diagnostics",
                "SELECT count(*)=1 FROM pg_temp.financial_adoption_subject")
         expect(db, "historical payment, authorization, issuance, use and delivery", QUALIFIED)
+        identifier_check = ("nullif(btrim(stored_id),'') <> nullif(btrim(callback->>'ticket_number'),'')"
+                            if split_ids else "stored_id IS NULL OR stored_id=callback->>'ticket_number'")
+        expect(db, "fixture identifier class", "SELECT " + identifier_check + " FROM pg_temp.financial_adoption_subject")
         before = snapshot(db)
         expect(db, "no authority for new financial or fulfillment actions", """
             SELECT count(*)=5 AND bool_and((gate->'eligible') IS NOT DISTINCT FROM 'false'::jsonb)
@@ -262,7 +264,14 @@ def run(db):
             FROM pg_temp.financial_adoption_subject s
             CROSS JOIN LATERAL public.issue_access_entries_for_paid_order(s.oid,s.other_pid) r
         """)
-        for key, changed_value in MISMATCHES.items():
+        conflicts = list(MISMATCHES.items())
+        if split_ids:
+            # The stored transaction ID cannot substitute for the bank ticket. Optional
+            # descriptions in an otherwise valid replay must also belong to this receipt.
+            conflicts.extend([("ticket_number", "s.stored_id"),
+                              ("response_details", "'changed detail'::text"),
+                              ("response_description", "'changed description'::text")])
+        for key, changed_value in conflicts:
             for path in ("confirm", "bound_confirm", "readback", "bound_readback"):
                 if path.endswith("readback"):
                     rejected = ("r @> '{\"ok\":true,\"status\":\"UNPROVEN\"}' "
@@ -326,8 +335,9 @@ def run(db):
             raise AssertionError("Financial acceptance changed original business rows")
         return {
             "qualified_terminal_orders": 1, "approved_replays": 2, "matching_terminal_readbacks": 2,
-            "rejected_incompatible_callbacks_and_readbacks": 4 * len(MISMATCHES),
-            "rejected_direct_argument_disagreements": 2 * len(MISMATCHES) + 1,
+            "rejected_incompatible_callbacks_and_readbacks": 4 * len(conflicts),
+            "rejected_direct_argument_disagreements": 2 * len(conflicts) + 1,
+            "distinct_historical_identifiers": split_ids,
             "drifted_histories_exercised": drift_exercised, "drift_prevented_by_database": 1 - drift_exercised,
             "ineligible_new_action_phases": 5, "historical_leases": 0,
             "protected_source_tables": len(SOURCES), "before_sha256": before, "after_sha256": after,

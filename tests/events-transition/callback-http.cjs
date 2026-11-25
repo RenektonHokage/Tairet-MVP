@@ -35,7 +35,7 @@ async function main() {
         const key = item.signAs === "historical" ? "fixture-verifier-legacy" : "fixture-verifier-commercial";
         const token = createHash("md5").update(key + item.ref + "confirm" + item.amount + "PYG").digest("hex");
         payload = { operation: { shop_process_id: item.ref, amount: item.amount, currency: "PYG",
-          token, response: "S", response_code: "00", response_details: "synthetic",
+          token, response: "S", response_code: "00", response_details: item.detail ?? "synthetic",
           response_description: "synthetic", authorization_number: "LAB-A-" + item.suffix, ticket_number: "LAB-T-" + item.suffix } };
       }
       const response = await fetch(origin + endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });

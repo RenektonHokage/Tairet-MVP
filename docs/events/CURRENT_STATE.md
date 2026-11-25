@@ -1,6 +1,30 @@
-# Events · Estado al 24/11/2026
+# Events · Estado al 25/11/2026
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+
+## Replay histórico de Local · candidata v1.6.1
+
+`VERIFIED_RUNTIME` **Laboratorio local, PostgreSQL 17.6 y PostgREST 13.0.7.** Con dos identificadores sintéticos distintos se reprodujo el rechazo de instalación de v1.6. La nueva transición conserva el identificador del intento, el ticket del callback original, ambos diagnósticos y los hechos de pago, reserva, emisión, uso y entrega. El handler autenticó el replay original, obtuvo HTTP 200 y recuperó su acuse con una sola relectura ante la pérdida de respuesta. Las 15 tablas de negocio conservaron sus huellas. El ticket sustituido por el identificador del intento y el mensaje firmado con otro detalle se rechazaron.
+
+`VERIFIED_REPOSITORY` **Alcance.** La excepción se limita al recibo histórico privado de la orden Local pagada, usada y enviada. La comparación omite únicamente la hora local de llegada. El ticket de otro intento impide el reconocimiento. La decisión permanece en `confirm_bancard_access_payment`. El cuerpo del ledger y su versión `20261125000002` pertenecen a esta candidata local. La última lectura de Producción sigue siendo la de R2. Una publicación requerirá cotejar nuevamente el corte y acreditar la ausencia de colisión del ticket. [Transición y condiciones](../../infra/sql/transitions/events-populated-pg17.6/README.md)
+
+## Publicación técnica v1.6 · R2 del 25/11/2026
+
+**Intervención detenida en la lectura previa al corte.** La ventana comenzó a las 18:50:10 de Asunción (21:50:10 UTC) y se cerró a las 19:23:11 (22:23:11 UTC). El commit local aceptado sigue siendo `bf2963da513c7c8656a1848f9297d8c1768f70fb`. GitHub conserva `main` en `0df4ab745dfafe3b101613e1d75947717210757a`. Las 21 filas anteriores del ledger siguen presentes. La fila `20261125000001` sigue ausente.
+
+`VERIFIED_RUNTIME` **Tairet-DB, dos lecturas sin escritura.** La única orden Local pagada, usada y con correo enviado que conserva ambos diagnósticos tiene los dos identificadores presentes. El valor de `payment_attempts.provider_transaction_id` difiere de `callback_payload.ticket_number`, incluso al quitar espacios de los extremos. S/00, orden, referencia, importe, moneda y despacho conservan su correlación. El SQL aprobado exige que el identificador almacenado sea nulo o igual al ticket original. Su comprobación de adopción aplica ese predicado a la misma observación persistida. La instalación quedó sin ejecutar. La siguiente decisión corresponde únicamente al reconocimiento y la relectura idempotente de esa clase, preservando ambos valores y los dos diagnósticos.
+
+`VERIFIED_RUNTIME` **Receptor y conservación.** En la réplica pública de Railway se cotejaron en memoria ambas claves del proceso que escuchaba en 8080 contra la configuración actual comprobada por el propietario. La API apuntaba a Tairet-DB y a Bancard Staging. El objeto vacío obtuvo el HTTP 400 previsto antes de la decisión financiera. El Portal conservó su último destino registrado en R5. El patch ajeno continuó staged. La retención administrativa, la barrera temporal de compras y el worker durable quedaron sin instalar. Las dos webs conservan sus revisiones anteriores. El ingreso comercial sigue sin habilitar y R5 permanece cerrado.
+
+La orden afectada es distinta de `260621000000001` y `260621000000002`. Se conserva la incertidumbre retroactiva aceptada, la evidencia de aprobación histórica S/00 y el HTTP 500 de la segunda referencia. El estado bancario actual y la causa de ese 500 siguen sin determinarse. La cámara en PC conserva su aceptación y Android su limitación específica. Expediente local `EV_EVENTS_PUBLICACION_CONTROLADA_20261125T215010Z_v1.6_R2_c3d60c8807`.
+
+## Publicación técnica v1.6 · corte del 25/11/2026
+
+**Detenida antes de la primera mutación productiva.** La ventana comenzó a las 13:58:33 de Asunción (16:58:33 UTC). La candidata local `bf2963da513c7c8656a1848f9297d8c1768f70fb` conserva su aceptación. En Tairet-DB coincidieron las 50 agrupaciones de catálogo, las cuatro funciones y las 21 identidades del ledger. Se observaron diez emisiones, nueve correos marcados enviados, una entrada usada con correo pendiente y dos reservas vencidas.
+
+`REPORTED` El propietario observó en el Portal Staging el dominio de R5 con la ruta `/payments/bancard/confirm`. `VERIFIED_RUNTIME` El cotejo local de la identidad pública de ese mismo perfil coincidió con el comercio único de los doce despachos históricos. La API histórica reside en `tairetapi-production.up.railway.app`. Con el callback registrado en R5 y el sandbox cerrado, falta una vía acreditada para recibir las notificaciones en el destino productivo. La siguiente decisión se limita a verificar el receptor histórico y autorizar la corrección del callback de ese perfil Staging.
+
+Al cierre, GitHub continuaba en `0df4ab7`, la API en `ddf8cfc8` y los dos frontends en las revisiones previas. La fila v1.6 del ledger seguía ausente. La retención administrativa y el worker durable continúan pendientes de instalación en Producción. El cierre de nuevas compras en el servidor productivo quedó sin acreditar. El propietario y administrador de Tairet asumió el seguimiento económico de los primeros 30 días cuando exista un traspaso satisfactorio. Expediente local `EV_EVENTS_PUBLICACION_CONTROLADA_20261125T165833Z_v1.6_R1_adecd7d310`.
 
 ## Transición poblada v1.6 · decisión de publicación pendiente
 

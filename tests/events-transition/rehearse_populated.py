@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from financial_adoption_cases import run as financial_cases
+from historical_ticket_cases import exercise, seed_split_ids
 from http_cases import verify_http
 from loopback_pg import Cluster
 from mail_hold_cases import run as hold_cases
@@ -37,6 +38,15 @@ def ledger_rows(db, exclude):
                     " FROM supabase_migrations.schema_migrations l WHERE version<>'"+exclude+"'" )[0]
 
 
+def verify_historical_replay(cluster, args, evidence):
+    build = renderer()
+    sql = build.render()
+    assert sql == build.render()
+    evidence["render_sha256"] = sha256(sql).hexdigest()
+    prepare(cluster, build)
+    exercise(cluster, args, evidence, build, sql)
+
+
 def verify(cluster, args, evidence):
     build = renderer()
     sql = build.render()
@@ -46,6 +56,7 @@ def verify(cluster, args, evidence):
     name = "ev15_populated_final"
     clone(cluster, name, "ev15_pre")
     with cluster.connect(name,"postgres") as db, cluster.connect(name,"postgres") as peer:
+        seed_split_ids(db)
         old_ledger = ledger_rows(db,build.LEDGER_VERSION)
         before = counts(db)
         peer.query("BEGIN; LOCK TABLE supabase_migrations.schema_migrations IN ACCESS EXCLUSIVE MODE")
@@ -69,7 +80,7 @@ def verify(cluster, args, evidence):
         evidence["historical_counts_unchanged"]=before
         evidence["rerun"]=qualified_failure(db,sql,"55000","Unexpected populated ledger")
         assert ledger_rows(db,build.LEDGER_VERSION)==old_ledger
-        evidence["financial"]=financial_cases(db)
+        evidence["financial"]=financial_cases(db, split_ids=True)
         evidence["hold"]=hold_cases(db,peer=peer)
         evidence["acl"]=check_shared_acl(db)
         assert db.query("SELECT (SELECT count(*) FROM access_transition_history.email_holds WHERE released_at IS NULL), "
@@ -108,17 +119,25 @@ def main():
     parser = ArgumentParser(description=__doc__)
     for arg in ("pg-bin","postgrest","api-dist","modules","node","output"):
         parser.add_argument("--"+arg,type=Path,required=True)
+    parser.add_argument("--historical-replay-only", action="store_true",
+                        help="Rehearse the split transaction/ticket history through the real RPCs and API")
+    parser.add_argument("--v16-sql", type=Path, help="Optional immutable v1.6 SQL as a negative control")
     args=parser.parse_args()
+    if args.v16_sql and not args.historical_replay_only:
+        parser.error("--v16-sql requires --historical-replay-only")
     output=args.output.resolve()
     output.mkdir(parents=True,exist_ok=False)
     evidence={"result":"INCOMPLETE","scope":"local populated candidate","external_provider_calls":0}
     try:
         with TemporaryDirectory(prefix="populated-",dir=output) as temp:
             with Cluster(Path(temp)/"hosted",args.pg_bin,"supabase_admin") as cluster:
-                verify(cluster,args,evidence)
+                if args.historical_replay_only:
+                    verify_historical_replay(cluster,args,evidence)
+                else:
+                    verify(cluster,args,evidence)
             assert not cluster.started
             evidence["loopback_postgres_stopped"]=True
-        evidence["result"]="PASS_POPULATED_C46_C54_LOCAL"
+        evidence["result"]="PASS_HISTORICAL_REPLAY_LOCAL" if args.historical_replay_only else "PASS_POPULATED_C46_C54_LOCAL"
     finally:
         (output/"results.json").write_text(json.dumps(evidence,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
     print(evidence["result"])

@@ -60,7 +60,19 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $compatible$
      AND p.callback_payload->>'response'='S' AND p.callback_payload->>'response_code'='00'
      AND p.callback_payload->>'shop_process_id'=p.provider_attempt_ref
      AND p.callback_payload->>'amount'=p.provider_amount_text AND p.callback_payload->>'currency'=p.currency
-     AND (p.provider_transaction_id IS NULL OR p.provider_transaction_id=p.callback_payload->>'ticket_number')
+     AND (p.provider_transaction_id IS NULL OR p.provider_transaction_id=p.callback_payload->>'ticket_number'
+       OR (
+         -- Only the bank fields of the original receipt identify a replay of a split-ID history.
+         -- received_at is stamped by our API for each arrival; the full stored row is still pinned by fact_hash.
+         nullif(btrim(p.provider_transaction_id),'') <> nullif(btrim(p.callback_payload->>'ticket_number'),'')
+         AND (cb - 'received_at') = (p.callback_payload - 'received_at')
+         AND NOT EXISTS (
+           SELECT FROM public.payment_attempts other
+           WHERE other.id<>p.id AND other.provider='bancard' AND other.provider_operation='single_buy'
+             AND btrim(p.callback_payload->>'ticket_number') IN
+                 (btrim(other.provider_transaction_id), btrim(other.callback_payload->>'ticket_number'))
+         )
+       ))
      AND public.access_bancard_dispatch_matches(o.id,p.id,p.provider_attempt_ref,'staging',
            encode(sha256(convert_to(p.request_payload#>>'{payload,public_key}','UTF8')),'hex'))
      AND cb->>'ticket_number' IS NOT DISTINCT FROM p.callback_payload->>'ticket_number'

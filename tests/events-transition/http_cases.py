@@ -30,7 +30,7 @@ def business_cut(db):
                        f"to_jsonb(t)::text COLLATE \"C\")::text,'[]'),'UTF8')),'hex') FROM public.{n} t")[0] for n in names}
 
 
-def verify_http(cluster,args,evidence,database="ev15_contract", populated=False):
+def verify_http(cluster,args,evidence,database="ev15_contract", populated=False, *, historical_replay_only=False):
     executable = args.postgrest.resolve()
     inherited = {k:v for k,v in os.environ.items() if k.upper() in {"SYSTEMROOT","WINDIR","PATH","TEMP","TMP","COMSPEC","PATHEXT","LANG"}}
     inherited["PATH"] = str(cluster.bin) + os.pathsep + inherited.get("PATH", "")
@@ -112,6 +112,28 @@ def verify_http(cluster,args,evidence,database="ev15_contract", populated=False)
         def call(n,ref,sign,amount,suffix):
             return {"name":n,"ref":ref,"signAs":sign,"amount":amount,"suffix":suffix}
         with cluster.connect(database) as db:
+            if historical_replay_only:
+                from financial_adoption_cases import snapshot
+                before = snapshot(db)
+                replay = call("historical_split_receipt","740000001","historical","7000.00","1")
+                wrong_key = dict(replay, name="other_profile_signature", signAs="commercial")
+                assert driver("historical",[wrong_key])[0]["http"] == 401
+                assert not counters, "Invalid signature reached a database RPC"
+                altered = dict(replay, name="signed_but_different_bank_detail", detail="different")
+                assert driver("historical",[altered])[0]["http"] == 500
+                assert counters.get("issue_access_entries_for_paid_order",0) == 0
+                result = driver("historical",[replay])[0]
+                assert (result["http"],result["status"]) == (200,"success")
+                loss["armed"] = True
+                calls_before_loss = counters["process_bound_access_bancard_callback"]
+                recovered = driver("historical",[dict(replay,name="same_receipt_after_lost_ack")])[0]
+                assert (recovered["http"],recovered["status"]) == (200,"success")
+                assert loss["consumed"] and loss["readbacks"] == 1
+                assert counters["process_bound_access_bancard_callback"] == calls_before_loss + 2
+                assert snapshot(db) == before
+                evidence["historical_http"] = {"postgrest": version, "cases":seen, "rpc_counts":counters,
+                    "lost_ack_readbacks":loss["readbacks"], "business_tables_unchanged":15, "external_calls":0}
+                return
             before=business_cut(db)
             bad=driver("commercial",[
                 call("signature_of_other_ingress","740000002","historical","7000.00","2"),

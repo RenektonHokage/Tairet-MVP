@@ -2,7 +2,7 @@
   {
     "signature": "public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)",
     "before": "86262d171bd49038c14d5d621d5c59be4cf5b8fb6c3bf5ef9d53f0cf20d8e82d",
-    "after": "c65ae8783fa3166d6ef4d629fafc50cb2d7a1f18fc7abb75347e23e80be117fc"
+    "after": "a55111c6beae43084515aff4f7ea27459a2b087ffaf77fc1d102ea1a4590df5b"
   },
   {
     "signature": "public.read_access_bancard_callback_state(text,jsonb)",
