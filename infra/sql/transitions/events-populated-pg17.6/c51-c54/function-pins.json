@@ -1,0 +1,20 @@
+[
+  [
+    "public.confirm_bancard_access_payment(text,text,text,text,text,text,text,text,text,jsonb)",
+    "464665bb59c91291d7b9f298e625ff64deae5cbc23d2648680d3ac87b108c647",
+    "889e54373044d97aa64d77538381bb96ff69f042f91d5cea691c41801d46b837",
+    "280b2ec65175b47bc9c7609653aa75420fafe5745478dd479c3dd63d89e76850"
+  ],
+  [
+    "public.create_access_paid_checkout(text,uuid,uuid,date,jsonb,jsonb,text,text,integer)",
+    "e2c1f91de0b36922efa774ca720c14190fbf5d26e5f2b9ce27c1ef88567bf08f",
+    "39fe960c70d4f6dff79aa4910f913762831745191f4c6634e77a987b327123ad",
+    "7c6f9efe890d393615a49d27f21347691d7df9183e3ed4d9142ea4db61890eea"
+  ],
+  [
+    "public.next_bancard_shop_process_id()",
+    "d0b875495e09cf2abdcb280c7897f095d096ebe6e6ccb03faa65ef6ecfb07a93",
+    "b343a4422d1077ed4adbb618e969789945c962498b78bcd63ff2614aeb439f4e",
+    "de0d521c270760a360a2ea71b39a4455d1036513eb7ade99c26e7be50cabbcb9"
+  ]
+]

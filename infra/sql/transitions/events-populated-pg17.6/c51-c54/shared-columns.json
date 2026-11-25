@@ -1,0 +1,69 @@
+{
+  "locals": {
+    "select": [
+      "id",
+      "name",
+      "slug",
+      "type",
+      "address",
+      "location",
+      "city",
+      "latitude",
+      "longitude",
+      "hours",
+      "opening_hours",
+      "additional_info",
+      "phone",
+      "whatsapp",
+      "ticket_price",
+      "gallery",
+      "attributes",
+      "min_age",
+      "is_published",
+      "is_club_catalog_hidden"
+    ],
+    "update": [
+      "name",
+      "address",
+      "location",
+      "city",
+      "latitude",
+      "longitude",
+      "hours",
+      "opening_hours",
+      "additional_info",
+      "phone",
+      "whatsapp",
+      "gallery",
+      "attributes",
+      "min_age",
+      "updated_at"
+    ]
+  },
+  "events": {
+    "select": [
+      "id",
+      "slug",
+      "title",
+      "status",
+      "starts_at",
+      "timezone",
+      "location_name",
+      "address",
+      "organizer_name",
+      "description",
+      "cover_image_url",
+      "ends_at",
+      "checkin_valid_from",
+      "checkin_valid_to"
+    ]
+  },
+  "event_panel_users": {
+    "select": [
+      "event_id",
+      "auth_user_id",
+      "role",
+      "display_name"
+    ]
+  }
+}

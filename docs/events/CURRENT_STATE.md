@@ -2,6 +2,14 @@
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
 
+## Transición poblada v1.6 · decisión de publicación pendiente
+
+`VERIFIED_RUNTIME` **Laboratorio local con PostgreSQL 17.6 y PostgREST 13.0.7.** La réplica con el conflicto histórico recorrió 046–054 en una sola transacción. Conservó diez emisiones, nueve marcadores de correo enviado y dos pendientes Staging vencidos con sus reservas. Una orden pagada y usada conservó S/00 y ambos diagnósticos. Tras perder deliberadamente su acuse de replay, el handler obtuvo HTTP 200 con una sola relectura y las 15 tablas cotejadas conservaron sus huellas. Una orden distinta, usada y con `not_sent`, conserva el correo pendiente bajo retención administrativa anterior al claim. Otro Local elegible alcanzó su admisión en el laboratorio.
+
+`VERIFIED_REPOSITORY` **Candidata de publicación.** El SQL completo tiene SHA-256 `87bbb48bafbe09bbf62d3b9902c3bc6852c6f59b8621e345eb34f7b7c44fc601`. El ledger reservado es `20261125000001 / events_populated_pg176_c46_c54_v16`. La matriz de las tres tablas compartidas conserva 53 derechos nominales por columna. Se probaron propietario, servicio, anónimo y autenticado, rechazo de deriva y rollback. El despacho histórico y el futuro comercio tienen perfiles de ingreso explícitos. La autoridad financiera continúa en `confirm_bancard_access_payment`.
+
+`UNKNOWN` **Destino al encendido.** La última lectura de Tairet-DB es v1.4/v1.5. Antes de publicar falta cotejar de nuevo preimágenes y agregado, drenar emisores salientes, acreditar recepción durante los locks, configurar los dos perfiles y designar al único emisor durable. La decisión de apertura comercial sigue pendiente. R5 conserva el cierre. La webcam física en PC tiene aceptación local. Android permanece sin validar. [Propuesta y secuencia](../../infra/sql/transitions/events-populated-pg17.6/README.md) · [Ensayo reproducible](../../tests/events-transition/rehearse_populated.py)
+
 ## Producto, código y aceptación local
 
 `VERIFIED_REPOSITORY`. Events tiene entidad y membresía propias. La decisión R6C2 sitúa en Access la autoridad transaccional de órdenes, pago, emisión y validación. R2C2 conserva el roadmap. Las banderas iniciales de Stage B del índice P0-01 y el plan Ibiza describen cortes anteriores. Los documentos de decisión están en `docs/events/00_EVENTS_CANONICAL_INDEX.md` y `docs/events/EVENTS_CANONICAL_DATA_PLANE_DECISION_R6.md` del commit de Events.

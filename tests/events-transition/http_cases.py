@@ -30,7 +30,7 @@ def business_cut(db):
                        f"to_jsonb(t)::text COLLATE \"C\")::text,'[]'),'UTF8')),'hex') FROM public.{n} t")[0] for n in names}
 
 
-def verify_http(cluster,args,evidence,database="ev15_contract"):
+def verify_http(cluster,args,evidence,database="ev15_contract", populated=False):
     executable = args.postgrest.resolve()
     inherited = {k:v for k,v in os.environ.items() if k.upper() in {"SYSTEMROOT","WINDIR","PATH","TEMP","TMP","COMSPEC","PATHEXT","LANG"}}
     inherited["PATH"] = str(cluster.bin) + os.pathsep + inherited.get("PATH", "")
@@ -137,9 +137,16 @@ def verify_http(cluster,args,evidence,database="ev15_contract"):
             assert before==business_cut(db)
             held=driver("historical",[{"name":"historical_new_checkout_closed","checkout":existing}])[0]
             assert held["http"]==503 and not held["exposesCheckout"]
-            old=driver("historical",[call("approved_legacy_replay","740000002","historical","7000.00","2")])[0]
+            old_ref, suffix = ("740000001","1") if populated else ("740000002","2")
+            if populated:
+                loss["armed"] = True
+            old=driver("historical",[call("approved_legacy_replay",old_ref,"historical","7000.00",suffix)])[0]
             assert old["http"]==200,old
             after=business_cut(db)
+            if populated:
+                assert before == after and loss["consumed"] and loss["readbacks"] == 1
+                evidence["historical_ack_loss"] = {"original_diagnostics": 2, "http": old["http"],
+                    "bound_readbacks": 1, "business_rows_unchanged": True}
             for table in ("access_entries","access_stock_reservations","access_order_fulfillment_authorizations","access_email_delivery_attempts","access_email_delivery_admissions"):
                 assert before[table]==after[table],table
             late=driver("historical",[call("late_expired_legacy_dispatch","740000011","historical","7000.00","11")])[0]
@@ -172,7 +179,7 @@ def verify_http(cluster,args,evidence,database="ev15_contract"):
                                       "WHERE f.reconcile_lease_token='"+first+"' GROUP BY 1 ORDER BY 1")
             db.query("ROLLBACK")
             evidence["worker_scope_control"]={"classes_claimed_by_first_lease":eligible,"second_lease_rows":0,
-                "same_token_scope_preserved":True,"automatic_historical_hold_available":False,"provider_calls":0,"rolled_back":True}
+                "same_token_scope_preserved":True,"automatic_historical_hold_available":populated,"provider_calls":0,"rolled_back":True}
             evidence["http_profiles"]={"transport":version,"router":"POST /payments/bancard/confirm","results":seen,
                 "legacy_negative_business_hashes_equal":True,"approved_replay_entries_stock_A_mail_unchanged":True,
                 "late_legacy_canonical":outcome,"event_payment_entries_stock_email_attempts":facts,
