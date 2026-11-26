@@ -1,6 +1,22 @@
-# Events · Estado al 25/11/2026
+# Events · Estado al 26/11/2026
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+
+## Publicación técnica v1.6.3 · 26/11/2026
+
+`VERIFIED_RUNTIME` El producto de Events se publicó con el commit `2acd3ca26dca4b1d0884cfc10f62373d60efcd85` y el árbol `5150f4f613a9202dadb0deca9069f505719ce98d`. La API compartida quedó fuera de servicio durante el mantenimiento autorizado. Railway confirmó cero réplicas antiguas en ejecución y Tairet-DB registró cero transacciones Access en curso antes de instalar. El SQL se despachó una vez. Una segunda conexión leyó **22 filas de ledger**, incluidas las 21 anteriores con su contenido original. La única alta fue `20261125000004 / events_populated_pg176_c46_c54_v163`, con SHA256 de cuerpo `5c8261ff404ba62fd84db922ed84b0551fa83c18bd7882cab799c9f54f125a3d`. El archivo completo tiene SHA256 `bd6d6c7021a900ffb48122820d0fbb4513ea0881ff768a90fb680d2bf1cc66bc`.
+
+`VERIFIED_RUNTIME` La API de Railway `bb044f70-af64-40c7-9744-ebc237bc0950` sirve la versión compatible en `historical_staging`. Conservó el par histórico, Tairet-DB y el rechazo de nuevas compras. En la comprobación del adaptador se detectó que un emit archivado de v1.5 carecía de la correlación entre la referencia escalar y el callback congelado que sí consta en la fuente aprobada. La compilación estricta de esa fuente reprodujo exactamente los bytes desplegados, SHA256 `40eb11b6208ff260fd2a09a34f889eed9ca020b0c766ac017c504033f37c1a9b`. Las tres pruebas afectadas y la comprobación de referencias coincidentes y contradictorias pasaron con transporte inerte.
+
+`REPORTED` El propietario guardó en TAIRET (2) **Staging** la URL `https://tairetapi-production.up.railway.app/payments/bancard/confirm` y la releyó tras recargar el Portal. El hito anterior del callback auténtico en R5 conserva su evidencia. La publicación técnica no generó compras, consultas bancarias ni reentregas. La incertidumbre retroactiva aceptada sobre las dos referencias de junio continúa acotada a esas operaciones.
+
+`VERIFIED_RUNTIME` Las proyecciones originales de Access y de los intentos coincidieron con el corte. Se conservaron 12 órdenes, 12 intentos, diez entradas, nueve marcadores de correo enviado y dos pagos pendientes. El recibo diagnosticado y la retención activa de la usada con `not_sent` coincidieron con sus huellas. Se verificaron los siete cuerpos de las RPC, las 53 concesiones de columna y la estructura de `public.locals`. `confirm_bancard_access_payment` sigue siendo la autoridad financiera.
+
+El único worker durable de **Local y Events** es `access-fulfillment-worker`, deployment `4cbfa4b3-b93e-467a-ad6e-cf564f26a148`. Se comprobó primero su arranque deshabilitado y en dry-run. En servicio usa una réplica, 0,25 vCPU y 0,5 GB como máximos y un sondeo en reposo cada 60 segundos. La API conserva el correo general de Bares y tiene deshabilitado el envío directo legacy de Access. Se observaron lotes vacíos después de un aviso transitorio de timeout de claim. En el corte de estabilización había cero admisiones e intentos de entrega y seguía retenida la única obligación histórica pendiente.
+
+B2C sirve el build `dpl_J8CK1qcAxfEwtVZ8U87Xwm7TLQFY` en los dominios habituales. El panel sirve `dpl_BytZ8QKBQ6NzTWME8gYqiod3veiU`. Se verificaron las URLs compiladas de API y Supabase, CORS, la ruta canónica de entradas, las páginas públicas y el archivo Halloween. El catálogo público de Events devolvió una lista vacía. El destino tenía una edición en borrador, una membresía owner y cuatro staff. Las rutas privadas rechazaron solicitudes sin autenticación. No se usó la identidad de un operador real durante el corte.
+
+**Custodia y apertura.** El propietario controla el acumulado del único worker con asistencia de Codex. Los primeros 30 días se cuentan desde el cierre satisfactorio, con freno USD 12 y máximo USD 15, sin renovación automática. El inicio y vencimiento con sus horas UTC y de Asunción quedan ligados al recibo `55_CIERRE_CONTINUIDAD_v1.6.3.json` del expediente `EV_PUBLICACION_v1.6.3_9d228cd515`. El presupuesto de publicación mantiene freno USD 3 y máximo USD 5. Para abrir el primer evento falta una autorización concreta de la edición, fechas y ventanas, aforo, operadores e ingreso comercial, con credenciales y tarifas comerciales verificadas y continuidad del receptor histórico. R5 continúa cerrado. La cámara física en PC está acreditada y Android conserva su estado pendiente.
 
 ## Transición poblada · candidata local v1.6.3
 
@@ -10,7 +26,9 @@ M052 y M053 comparan en entrada y salida las 25 columnas de `public.locals` con 
 
 La restauración Windows local cubrió los esquemas de aplicación y autenticación del corte. Para dos funciones del programador y sus ACL se reutilizó la restauración Linux previa con `pg_cron` 1.6.4 y se cotejó el DDL de M1. El clúster temporal quedó detenido y retirado. Evidencia en `EV_EVENTS_LOCALS_POBLADA_v1.6.3_b9181217`.
 
-**Próxima decisión.** Publicación técnica de esos bytes bajo el mantenimiento autorizado, con revalidación del corte, respaldo y recuperación disponibles, API antigua drenada y detenida antes del SQL y API compatible verificada antes del cambio de URL de TAIRET (2) Staging. Se conservan los presupuestos acumulados y los últimos 60 minutos de estabilización. Esta fase fue local. R5 y el ingreso comercial siguen cerrados. Continúan vigentes los hitos aceptados y la limitación específica de Android.
+El commit local revisado es `2acd3ca26dca4b1d0884cfc10f62373d60efcd85`, con árbol `5150f4f613a9202dadb0deca9069f505719ce98d`. PR02 verificó cuatro vinculaciones antes y después del commit.
+
+**Decisión pendiente en el hito local.** Publicación técnica de esos bytes bajo el mantenimiento autorizado, con revalidación del corte, respaldo y recuperación disponibles, API antigua drenada y detenida antes del SQL y API compatible verificada antes del cambio de URL de TAIRET (2) Staging. Se conservan los presupuestos acumulados y los últimos 60 minutos de estabilización. Esta fase fue local. R5 y el ingreso comercial siguen cerrados. Continúan vigentes los hitos aceptados y la limitación específica de Android.
 
 ## Publicación técnica de v1.6.2 · mantenimiento del 25/11
 
