@@ -1,0 +1,34 @@
+{
+  "columnOrder": [
+    "id", "name", "slug", "description", "address", "phone", "whatsapp", "email",
+    "ticket_price", "created_at", "updated_at", "type", "panel_handle", "location",
+    "hours", "additional_info", "gallery", "attributes", "min_age", "city",
+    "latitude", "longitude", "opening_hours"
+  ],
+  "columnOverrides": {
+    "type": {"default": "'bar'::text"},
+    "panel_handle": {"notNull": true},
+    "hours": {"notNull": false},
+    "additional_info": {"notNull": false},
+    "gallery": {"notNull": false},
+    "attributes": {"notNull": false}
+  },
+  "additionalColumns": [
+    {"schema":"public","table":"locals","name":"is_published","position":24,"type":"boolean","notNull":true,"default":"false","identity":"","collation":null,"generated":"","acl":null},
+    {"schema":"public","table":"locals","name":"is_club_catalog_hidden","position":25,"type":"boolean","notNull":true,"default":"false","identity":"","collation":null,"generated":"","acl":null}
+  ],
+  "additionalIndex": {
+    "schema": "public",
+    "table": "locals",
+    "name": "locals_panel_handle_unique",
+    "definition": "CREATE UNIQUE INDEX locals_panel_handle_unique ON public.locals USING btree (panel_handle) WHERE (panel_handle IS NOT NULL)",
+    "predicate": "(panel_handle IS NOT NULL)",
+    "unique": true,
+    "primary": false,
+    "valid": true,
+    "ready": true,
+    "immediate": true,
+    "nullsNotDistinct": false,
+    "replicaIdentity": false
+  }
+}

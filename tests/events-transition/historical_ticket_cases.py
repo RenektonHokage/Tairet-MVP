@@ -155,16 +155,19 @@ def check_both(db):
             "active_hold_and_facts_unchanged":True}
 
 
+def check_prior_artifacts(db, args, evidence):
+    for path, label, expected in ((args.v16_sql, "v16", V16_SHA), (args.v161_sql, "v161", V161_SHA)):
+        if path:
+            previous = path.read_bytes()
+            assert sha256(previous).hexdigest() == expected
+            evidence[label + "_negative_control"] = refused_adoption(db, previous)
+
+
 def exercise(cluster,args,evidence,build,sql):
     name="ev15_pair_receipts"
     clone(cluster,name,"ev15_pre")
     with cluster.connect(name,"postgres") as db:
         original, census, index = original_hash(db), counts(db), unique_index(db)
-        for path, label, expected in ((args.v16_sql,"v16",V16_SHA),(args.v161_sql,"v161",V161_SHA)):
-            if path:
-                previous=path.read_bytes()
-                assert sha256(previous).hexdigest()==expected
-                evidence[label+"_negative_control"]=refused_adoption(db,previous)
         import time
         started=time.monotonic()
         db.query(sql)

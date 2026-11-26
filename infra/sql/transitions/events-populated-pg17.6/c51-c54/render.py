@@ -11,8 +11,8 @@ PARENT = HERE.parent
 ROOT = PARENT.parents[3]
 R8 = ROOT / "infra/sql/profiles/events-hosted-r8/manifest.json"
 PREFIX = "351424772cddd652b7012b204d0fd1b960dacb780f2fb5f207968a2d816e53d3"
-LEDGER_VERSION = "20261125000003"
-LEDGER_NAME = "events_populated_pg176_c46_c54_v162"
+LEDGER_VERSION = "20261125000004"
+LEDGER_NAME = "events_populated_pg176_c46_c54_v163"
 
 
 def read(name):
@@ -118,8 +118,28 @@ def projection_support():
                    "__OWN_FUNCTIONS__",",".join(map(literal,sorted(names))))
 
 
+def populated_locals_reference(text, stage):
+    """Adapt only the pinned expected literal. The observed catalogue is read as before."""
+    delimiter = f"$m{stage:03}_frozen_predecessor$"
+    before, frozen, after = text.split(delimiter)
+    catalog = json.loads(frozen)
+    profile = json.loads(read("locals-reference.json"))
+    columns = {row["name"]: row for row in catalog["columns"]
+               if (row["schema"], row["table"]) == ("public", "locals")}
+    order = profile["columnOrder"]
+    if len(order) != len(columns) or set(order) != columns.keys():
+        raise ValueError("Unexpected public.locals columns in the pinned reference")
+    for position, name in enumerate(order, start=1):
+        columns[name]["position"] = position
+    for name, properties in profile["columnOverrides"].items():
+        columns[name].update(properties)
+    catalog["columns"].extend(profile["additionalColumns"])
+    catalog["indexes"].append(profile["additionalIndex"])
+    return delimiter.join((before, "\n" + json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", after))
+
+
 def catalog_stage(stage):
-    text=inner(source(stage))
+    text=populated_locals_reference(inner(source(stage)), stage)
     if stage==53:
         text=checked(text,"current_setting('server_version_num')::integer<>170011","current_setting('server_version_num')::integer<>170006")
         text=checked(text,"requires PostgreSQL 17.11","requires qualified PostgreSQL 17.6")
@@ -155,7 +175,9 @@ def outside_capture():
     original = checked(raw[start:stop], "access_m052_catalog()", "events_outside_catalog()")
     return original + """
 CREATE TEMP TABLE events_outside_before ON COMMIT DROP AS
-  SELECT pg_temp.events_catalog_partition(pg_temp.events_outside_catalog(),true) AS catalogue;
+  WITH original AS MATERIALIZED (SELECT pg_temp.events_outside_catalog() AS value)
+  SELECT pg_temp.events_catalog_partition(value,true) AS catalogue,
+         pg_temp.events_locals_structure(value) AS locals_structure FROM original;
 """
 
 
@@ -185,7 +207,13 @@ DO $preserve_outside$ BEGIN
  PERFORM pg_temp.events_assert_acl(true);
 END;$preserve_outside$;""",
         inner((PARENT/"callback-profiles.sql").read_text(encoding="utf-8")),canonical_contract(),
-        (PARENT/"preserve.sql").read_text(encoding="utf-8")])
+        (PARENT/"preserve.sql").read_text(encoding="utf-8"), """
+DO $preserve_locals$ BEGIN
+ IF pg_temp.events_locals_structure(pg_temp.events_outside_catalog()) IS DISTINCT FROM
+    (SELECT locals_structure FROM pg_temp.events_outside_before) THEN
+   RAISE EXCEPTION USING ERRCODE='55000',MESSAGE='Populated public.locals structure changed before ledger seal';
+ END IF;
+END;$preserve_locals$;"""])
     payload = core.encode("utf-8")
     identity = digest(payload)
     encoded = base64.b64encode(payload).decode("ascii")

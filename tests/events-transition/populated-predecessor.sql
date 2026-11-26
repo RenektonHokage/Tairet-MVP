@@ -9,7 +9,8 @@ DECLARE
 BEGIN
   IF current_setting('cluster_name') <> 'events_transition_046bb7c519' OR current_database() NOT LIKE 'ev15_%'
     OR EXISTS(SELECT 1 FROM public.access_orders) THEN RAISE EXCEPTION 'Synthetic empty predecessor required'; END IF;
-  INSERT INTO public.locals(id,name,slug,type) VALUES(place,'Synthetic test venue','transition-fixture','club');
+  INSERT INTO public.locals(id,name,slug,type,panel_handle)
+    VALUES(place,'Synthetic test venue','transition-fixture','club','synthetic-transition-panel');
   INSERT INTO public.access_ticket_types(id,source_type,local_id,name,price_gs,payment_kind,entries_per_unit)
     VALUES(ticket,'local',place,'Synthetic Local pass',7000,'paid',1);
   INSERT INTO public.access_stock_limits(access_ticket_type_id,source_type,local_id,access_date,stock_mode,capacity)

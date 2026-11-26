@@ -46,7 +46,7 @@ def clone(cluster, name, source_db):
     with cluster.connect("postgres") as admin:
         admin.query(f"CREATE DATABASE {name} TEMPLATE {source_db} OWNER postgres")
 
-def schema_to_045(cluster, hosted):
+def schema_to_045(cluster, hosted, *, populated_locals=False):
     with cluster.connect("postgres") as admin:
         if hosted:
             admin.query("CREATE ROLE postgres LOGIN CREATEDB CREATEROLE INHERIT REPLICATION BYPASSRLS PASSWORD '"
@@ -74,6 +74,8 @@ def schema_to_045(cluster, hosted):
     steps = profile["installationSteps"][:48]
     assert steps[-1]["logicalPath"].endswith("045_access_core_paid_checkin_operational_window.sql")
     with cluster.connect("ev15_pre","postgres") as db:
+        if populated_locals:
+            db.query((TESTS / "populated-locals.sql").read_bytes())
         for step in steps:
             # Empty rehearsal DB only: use committed historical originals, not the R8 fresh-install overlay.
             path = step["logicalPath"] or step["physicalPath"]

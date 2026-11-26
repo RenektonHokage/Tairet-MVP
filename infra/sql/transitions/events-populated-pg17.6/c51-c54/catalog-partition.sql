@@ -52,7 +52,8 @@ BEGIN
         WHEN 'tables' THEN material:=obj=ANY(own_tables||shared_tables);
         WHEN 'columns' THEN
           material:=rel=ANY(own_tables||shared_tables);
-          extra:=rel='locals' AND obj IN ('is_published','is_club_catalog_hidden');
+          -- Both visibility columns have a nominal populated reference and retain the external preservation check.
+          extra:=external_part AND rel='locals' AND obj IN ('is_published','is_club_catalog_hidden');
         WHEN 'constraints' THEN
           material:=rel=ANY(own_tables||shared_tables) OR coalesce(item->>'referencedTable'=ANY(own_tables),false);
           extra:=rel='locals' AND obj='locals_catalog_hidden_only_for_clubs';
@@ -79,3 +80,11 @@ BEGIN
   END LOOP;
   RETURN result;
 END;$project$;
+
+-- Capture the complete descriptors, including column ACLs, after the shared permissions cut.
+CREATE FUNCTION pg_temp.events_locals_structure(catalog jsonb) RETURNS jsonb
+LANGUAGE sql IMMUTABLE SET search_path=pg_catalog AS $locals$
+  SELECT jsonb_build_object(
+    'columns', jsonb_path_query_array(catalog, '$.columns[*] ? (@.schema == "public" && @.table == "locals")'),
+    'indexes', jsonb_path_query_array(catalog, '$.indexes[*] ? (@.schema == "public" && @.table == "locals")'));
+$locals$;

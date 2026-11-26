@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from financial_adoption_cases import run as financial_cases
-from historical_ticket_cases import exercise, seed_historical_pair
+from historical_ticket_cases import exercise, check_prior_artifacts, seed_historical_pair
 from http_cases import verify_http
 from loopback_pg import Cluster
 from mail_hold_cases import run as hold_cases
@@ -22,8 +22,8 @@ def renderer():
     return module
 
 
-def prepare(cluster, build):
-    schema_to_045(cluster, True)
+def prepare(cluster, build, *, populated_locals=True):
+    schema_to_045(cluster, True, populated_locals=populated_locals)
     with cluster.connect("ev15_pre", "postgres") as db:
         seed(db, clean=False)
         seed_historical_pair(db)
@@ -44,6 +44,13 @@ def verify_historical_replay(cluster, args, evidence):
     sql = build.render()
     assert sql == build.render()
     evidence["render_sha256"] = sha256(sql).hexdigest()
+    if args.v16_sql or args.v161_sql:
+        # Those optional controls must reach their historical financial gate on their original catalogue.
+        with TemporaryDirectory(prefix="prior-controls-", dir=args.output) as temp:
+            with Cluster(Path(temp)/"reference", args.pg_bin, "supabase_admin") as prior:
+                prepare(prior, build, populated_locals=False)
+                with prior.connect("ev15_pre", "postgres") as db:
+                    check_prior_artifacts(db, args, evidence)
     prepare(cluster, build)
     exercise(cluster, args, evidence, build, sql)
 
