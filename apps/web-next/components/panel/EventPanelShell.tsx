@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 
+import { ApiError } from "@/lib/api";
+import { eventPanelLoginHref } from "@/lib/panelLogin";
 import {
   getEventPanelMe,
   type EventPanelMeResponse,
@@ -108,6 +111,8 @@ function EventPanelContextSummary({
 }
 
 export function EventPanelShell({ eventId, children }: EventPanelShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const normalizedEventId = eventId.trim();
   const [context, setContext] = React.useState<EventPanelMeResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -120,13 +125,16 @@ export function EventPanelShell({ eventId, children }: EventPanelShellProps) {
     try {
       const response = await getEventPanelMe(normalizedEventId);
       setContext(response);
-    } catch {
+    } catch (err) {
       setContext(null);
       setError(true);
+      if (err instanceof ApiError && err.status === 401) {
+        router.replace(eventPanelLoginHref(pathname));
+      }
     } finally {
       setLoading(false);
     }
-  }, [normalizedEventId]);
+  }, [normalizedEventId, pathname, router]);
 
   React.useEffect(() => {
     void loadContext();

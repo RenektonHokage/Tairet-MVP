@@ -378,7 +378,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
 
   return (
     <section className={cn("space-y-5", className)}>
-      <PageHeader title="Actividad" subtitle="Historial operativo del evento." />
+      <PageHeader title="Actividad" subtitle="Pagos, emisión y entrega registrados en Access. Los usos de entradas se consultan en Entradas; este historial no enumera intentos de escaneo." />
 
       <div className="rounded-lg border border-neutral-200 bg-white p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:max-w-3xl">
@@ -450,7 +450,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
       {isInitialEmpty ? (
         <EmptyState
           title="Todavía no hay actividad registrada para este evento."
-          description="Cuando se emitan entradas, se envíen QR o se validen accesos, aparecerán acá."
+          description="Acá se muestran los hechos canónicos de pagos, emisión y entrega. El historial anterior se conserva por separado."
         />
       ) : null}
 

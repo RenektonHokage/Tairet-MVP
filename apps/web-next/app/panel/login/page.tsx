@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase";
+import { apiGetWithAuth } from "@/lib/api";
+import { getEventPanelMe } from "@/lib/eventPanel";
+import { resolvePanelLoginDestination } from "@/lib/panelLogin";
 
 type PanelTheme = "dark" | "light";
 
@@ -181,7 +184,12 @@ export default function LoginPage() {
       }
 
       if (data.session) {
-        router.push("/panel");
+        const requested = new URLSearchParams(window.location.search).get("next");
+        const destination = await resolvePanelLoginDestination(requested, {
+          verifyEventAccess: getEventPanelMe,
+          readDefaultDestination: () => apiGetWithAuth("/panel/login-destination"),
+        });
+        router.push(destination);
         router.refresh();
       }
     } catch (err) {

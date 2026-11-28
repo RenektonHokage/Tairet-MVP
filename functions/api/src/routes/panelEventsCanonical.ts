@@ -7,6 +7,8 @@ import { eventPanelAuth } from "../middlewares/eventPanelAuth";
 import { supabase } from "../services/supabase";
 import { generateAccessEntryQrPng } from "../services/accessQr";
 import { eventsV1EntryProjectionSchema } from "../schemas/eventsV1Contracts";
+import { eventsCanonicalActivityQuerySchema } from "../schemas/eventsCanonicalActivity";
+import { readCanonicalEventActivity } from "../services/eventsCanonicalActivityRead";
 
 // Canonical read-only subtree. Legacy transactions and mutation routes are not used.
 export const panelEventsCanonicalRouter = Router({ mergeParams: true });
@@ -14,6 +16,13 @@ panelEventsCanonicalRouter.use(eventPanelAuth);
 panelEventsCanonicalRouter.use((_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   next();
+});
+panelEventsCanonicalRouter.get("/activity", async (req, res) => {
+  const query = eventsCanonicalActivityQuerySchema.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ error: "invalid_activity_query" });
+  const result = await readCanonicalEventActivity(supabase, req.eventPanelUser!.eventId, query.data);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  return res.json(result.page);
 });
 panelEventsCanonicalRouter.get("/entries", async (req, res) => {
   if (req.query.mode === "list") {

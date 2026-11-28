@@ -7,6 +7,7 @@ import { calendarRouter } from "./calendar";
 import { panelCatalogRouter } from "./panelCatalog";
 import { panelAccessRouter } from "./panelAccess";
 import { panelLocalRouter } from "./panelLocal";
+import { createPanelLoginDestinationHandler } from "./panelLogin";
 import { updateReservationStatusSchema } from "../schemas/reservations";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
@@ -679,6 +680,8 @@ async function buildReservationsClientsExportPayload(
 }
 
 export const panelRouter = Router();
+
+panelRouter.get("/login-destination", createPanelLoginDestinationHandler(supabase));
 
 // GET /panel/me
 // Endpoint para obtener información del usuario del panel autenticado
