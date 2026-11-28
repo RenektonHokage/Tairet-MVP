@@ -9,7 +9,7 @@ export function requireEventRole(allowedRoles: EventRole[]): RequestHandler {
   return (req, res, next) => {
     const requestId = getRequestId(req);
     const method = req.method;
-    const path = req.originalUrl || req.path;
+    const path = (req.originalUrl || req.path).split("?", 1)[0];
     const logRoleEvent = (
       level: "warn" | "error",
       message: string,

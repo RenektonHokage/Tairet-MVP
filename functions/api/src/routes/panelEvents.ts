@@ -2418,7 +2418,7 @@ panelEventsRouter.patch(
   }
 );
 
-panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2511,7 +2511,7 @@ panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, 
   }
 });
 
-panelEventsRouter.get("/:eventId/activity", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/activity", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2684,7 +2684,7 @@ panelEventsRouter.get("/:eventId/entries/:entryId/qr", eventPanelAuth, requireEv
   }
 });
 
-panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2838,7 +2838,7 @@ panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["ow
   }
 });
 
-panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId) return;
@@ -2957,7 +2957,7 @@ panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["ow
   }
 });
 
-panelEventsRouter.get("/:eventId/ticket-types", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/ticket-types", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId) return;

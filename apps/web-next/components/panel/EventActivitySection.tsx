@@ -3,8 +3,6 @@
 import * as React from "react";
 
 import {
-  EVENT_ACTIVITY_ACTIONS,
-  EVENT_ACTIVITY_SOURCES,
   getEventActivity,
   getEventActivityActionLabel,
   getEventActivityBadgeVariant,
@@ -14,6 +12,7 @@ import {
   getEventActivitySourceLabel,
   type EventActivityAction,
   type EventActivityItem,
+  type EventActivityResponse,
   type EventActivitySource,
 } from "@/lib/eventActivity";
 import { Badge, EmptyState, PageHeader, cn, panelUi } from "./ui";
@@ -295,6 +294,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
   const [items, setItems] = React.useState<EventActivityItem[]>([]);
   const [page, setPage] = React.useState(1);
   const [totalPages, setTotalPages] = React.useState(0);
+  const [filters, setFilters] = React.useState<EventActivityResponse["filters"]>({ actions: [], sources: [] });
   const [actionFilter, setActionFilter] =
     React.useState<ActivityFilterValue<EventActivityAction>>("all");
   const [sourceFilter, setSourceFilter] =
@@ -334,6 +334,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
           isAppend ? mergeUniqueItems(currentItems, response.items) : response.items
         );
         setPage(response.pagination.page);
+        setFilters(response.filters);
         setTotalPages(response.pagination.total_pages);
       } catch {
         if (requestId === requestIdRef.current) {
@@ -396,7 +397,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
               )}
             >
               <option value="all">Todas</option>
-              {EVENT_ACTIVITY_ACTIONS.map((action) => (
+              {filters.actions.map((action) => (
                 <option key={action} value={action}>
                   {getEventActivityActionLabel(action)}
                 </option>
@@ -418,7 +419,7 @@ export function EventActivitySection({ eventId, className }: EventActivitySectio
               )}
             >
               <option value="all">Todas</option>
-              {EVENT_ACTIVITY_SOURCES.map((source) => (
+              {filters.sources.map((source) => (
                 <option key={source} value={source}>
                   {getEventActivitySourceLabel(source)}
                 </option>

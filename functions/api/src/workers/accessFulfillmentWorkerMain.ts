@@ -1,3 +1,4 @@
+import { createEventResendReader } from "../services/accessEventResendMessage";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
@@ -257,9 +258,9 @@ export async function runAccessFulfillmentWorkerMain(
       const supabaseClient = await (
         dependencies.loadSupabaseClient ?? loadDefaultSupabaseClient
       )();
-      client = (dependencies.createRpcClient ?? createAccessFulfillmentClient)(
-        supabaseClient,
-      );
+      client = dependencies.createRpcClient
+        ? dependencies.createRpcClient(supabaseClient)
+        : createAccessFulfillmentClient(supabaseClient, { includeEventResends: true });
       const emailRuntime = await (
         dependencies.loadEmailRuntime ?? loadDefaultEmailRuntime
       )();
@@ -273,7 +274,7 @@ export async function runAccessFulfillmentWorkerMain(
         apiKey,
         timeoutMs: config.emailProviderTimeoutMs,
       });
-      emailCapability = Object.freeze({ load, build, provider });
+      emailCapability = Object.freeze({ load, loadResend: createEventResendReader(supabaseClient), build, provider });
     } else {
       client = await (dependencies.loadClient ?? loadDefaultClient)();
     }

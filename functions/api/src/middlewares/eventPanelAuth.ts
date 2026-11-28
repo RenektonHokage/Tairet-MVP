@@ -39,7 +39,7 @@ export async function eventPanelAuth(
 ) {
   const requestId = getRequestId(req);
   const method = req.method;
-  const path = req.originalUrl || req.path;
+  const path = (req.originalUrl || req.path).split("?", 1)[0];
   const logAuthEvent = (
     level: "info" | "warn" | "error",
     message: string,
@@ -96,7 +96,6 @@ export async function eventPanelAuth(
         statusCode: 401,
         authStage: "supabase_auth",
         rejectionReason: "invalid_or_expired_token",
-        authError: authError?.message,
       });
       return res.status(401).json({ error: "Invalid or expired token" });
     }
@@ -112,7 +111,6 @@ export async function eventPanelAuth(
         statusCode: 500,
         authStage: "event_lookup",
         eventId,
-        error: eventError.message,
       });
       return res.status(500).json({ error: "Failed to verify event access" });
     }
@@ -139,8 +137,6 @@ export async function eventPanelAuth(
         statusCode: 500,
         authStage: "event_membership_lookup",
         eventId,
-        authUserId: user.id,
-        error: membershipError.message,
       });
       return res.status(500).json({ error: "Failed to verify event access" });
     }
@@ -150,7 +146,6 @@ export async function eventPanelAuth(
         statusCode: 403,
         authStage: "event_membership_lookup",
         eventId,
-        authUserId: user.id,
         rejectionReason: "event_membership_not_found",
       });
       return res.status(403).json({ error: "User not authorized for event access" });
@@ -172,18 +167,15 @@ export async function eventPanelAuth(
 
     logAuthEvent("info", "Event panel authentication successful", {
       authStage: "success",
-      authUserId: user.id,
       eventId,
       role: membership.role,
     });
 
     next();
-  } catch (error) {
+  } catch {
     logAuthEvent("error", "Error in eventPanelAuth middleware", {
       statusCode: 500,
       authStage: "unexpected_error",
-      errorName: error instanceof Error ? error.name : "UnknownError",
-      errorMessage: error instanceof Error ? error.message : String(error),
     });
     return res.status(500).json({ error: "Internal server error" });
   }

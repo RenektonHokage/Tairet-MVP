@@ -27,9 +27,11 @@ export const EVENTS_CANONICAL_ACTIVITY_ACTIONS = [
   "MANUAL_RETURN_CONFIRMED",
   "RECONCILIATION_OPENED",
   "RECONCILIATION_RESOLVED",
+  "EMAIL_RESEND_REQUESTED",
 ] as const;
 
-export const EVENTS_CANONICAL_ACTIVITY_SOURCES = ["M052", "M053_U1", "M053_CORE"] as const;
+export const EVENTS_CANONICAL_ACTIVITY_SOURCES = ["M052", "M053_U1", "M053_CORE", "EVENTS_PANEL_RESEND"] as const;
+export const STAFF_ACTIVITY_ACTIONS = ["SYSTEM_ISSUANCE_COMPLETED", "SYSTEM_REPAIR_COMPLETED"] as const;
 
 const positiveInt = (maximum: number, fallback: number) => z.preprocess(
   value => value === undefined ? fallback :

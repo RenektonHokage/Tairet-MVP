@@ -1,8 +1,12 @@
 "use client";
 
-import { getEventEntries, type CanonicalEventEntryItem as EventEntryListItem } from "@/lib/eventsCanonicalCheckin";
+import { searchEventEntriesForCheckin, type CanonicalEventEntryItem as EventEntryListItem } from "@/lib/eventsCanonicalCheckin";
 
-import { FormEvent, useCallback, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  entrySearchError, entrySearchLabels, getOperationalCheckinCount,
+  type EntrySearchKind,
+} from "@/lib/eventsPanelOperationalEntries";
 
 import {
   checkInEventEntryByToken,
@@ -218,7 +222,8 @@ function ManualEntrySummary({ item }: ManualEntrySummaryProps) {
 
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <ResultField label="Asistente" value={attendeeName || "Sin nombre"} />
+      <ResultField label="Nombre registrado en la entrada" value={attendeeName || "Sin nombre"} />
+      <ResultField label="Entrada seleccionada" value={item.entry.id} />
       <ResultField label="Ticket" value={item.entry.ticket_name} />
       <ResultField label="Estado" value={getEventEntryStatusLabel(item.entry.status)} />
       <ResultField
@@ -254,7 +259,7 @@ function ManualEntryResultCard({
             <h3 className="text-sm font-semibold text-neutral-950">
               {attendeeName || "Sin nombre"}
             </h3>
-            <p className="mt-1 text-xs text-neutral-500">{item.publicRef}</p>
+            <p className="mt-1 break-all text-xs text-neutral-500">{item.publicRef} · {item.unitIndex ? `Acceso ${item.unitIndex} · ` : ""}{item.entry.id}</p>
           </div>
           <div className="text-sm text-neutral-700">
             <span className="font-medium text-neutral-950">{item.entry.ticket_name}</span>
@@ -350,7 +355,10 @@ function ManualConfirmCard({
   );
 }
 
-export function EventCheckinSection({ eventId, className }: EventCheckinSectionProps) {
+export function EventCheckinSection(props: EventCheckinSectionProps) {
+  return <EditionCheckin key={props.eventId} {...props} />;
+}
+function EditionCheckin({ eventId, className }: EventCheckinSectionProps) {
   const [inputValue, setInputValue] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -359,6 +367,9 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
     response: EventCheckinResponse;
   } | null>(null);
   const [manualQuery, setManualQuery] = useState("");
+  const [manualKind, setManualKind] = useState<EntrySearchKind>("public_ref");
+  const [manualCursor, setManualCursor] = useState<string | null>(null);
+  const [usedCount, setUsedCount] = useState<string | null>(null);
   const [manualSearchLoading, setManualSearchLoading] = useState(false);
   const [manualSearchError, setManualSearchError] = useState<string | null>(null);
   const [manualResults, setManualResults] = useState<EventEntryListItem[]>([]);
@@ -368,6 +379,15 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
   const [manualNotice, setManualNotice] = useState<string | null>(null);
   const [scannerProcessing, setScannerProcessing] = useState(false);
   const normalizedEventId = useMemo(() => eventId.trim(), [eventId]);
+  const lastUsedAt = result?.response.entry?.used_at;
+  const lastUsedId = result?.response.entry?.id;
+  useEffect(() => {
+    let active = true;
+    getOperationalCheckinCount(normalizedEventId).then(value => {
+      if (active) setUsedCount(value);
+    }).catch(() => { if (active) setUsedCount(null); });
+    return () => { active = false; };
+  }, [normalizedEventId, lastUsedId, lastUsedAt]);
   const isManualSubmitting = manualSubmittingEntryId !== null;
   const canSubmit =
     inputValue.trim().length > 0 && !isSubmitting && !isManualSubmitting && !scannerProcessing;
@@ -414,9 +434,8 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
     }
   }
 
-  async function handleManualSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (scannerProcessing) {
+  async function handleManualSearch(cursor?: string) {
+    if (manualRequestBusy) {
       return;
     }
 
@@ -426,36 +445,27 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
     setManualNotice(null);
     setConfirmEntry(null);
 
-    if (!normalizedQuery) {
+    const problem = entrySearchError(manualKind, normalizedQuery);
+    if (problem) {
       setManualResults([]);
       setManualHasSearched(false);
-      setManualSearchError("Ingresá la referencia de compra para buscar una entrada.");
-      return;
-    }
-
-    if (!/^acc_[0-9a-f]{32}$/.test(normalizedQuery)) {
-      setManualResults([]);
-      setManualHasSearched(false);
-      setManualSearchError("Ingresá una referencia de compra válida (acc_…).");
+      setManualCursor(null);
+      setManualSearchError(problem);
       return;
     }
 
     setManualSearchLoading(true);
     try {
-      const response = await getEventEntries({
-        eventId: normalizedEventId,
-        q: normalizedQuery,
+      const { items: rows, nextCursor } = await searchEventEntriesForCheckin({
+        eventId: normalizedEventId, kind: manualKind, value: normalizedQuery, cursor,
       });
-
-      setManualResults(response.items);
+      setManualResults(previous => cursor ? [...previous, ...rows.filter(r => !previous.some(p => p.entry.id === r.entry.id))] : rows);
+      setManualCursor(nextCursor);
       setManualHasSearched(true);
-      setManualNotice(
-        response.items.length === 0
-          ? null
-          : `${response.items.length} resultado${response.items.length === 1 ? "" : "s"}.`
-      );
+      if (rows.length) setManualNotice("Elegí la entrada exacta para validarla.");
     } catch {
       setManualResults([]);
+      setManualCursor(null);
       setManualHasSearched(false);
       setManualSearchError("No se pudieron buscar entradas.");
     } finally {
@@ -513,6 +523,9 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         title="Check-in"
         subtitle="Validá entradas del evento por QR, token o URL."
       />
+      <p aria-live="polite" className={panelUi.mutedText}>
+        Primeros ingresos registrados: {usedCount ?? "Sin lectura disponible"}
+      </p>
 
       <EventCheckinScanner
         disabled={scannerDisabled}
@@ -583,15 +596,23 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
         <CardHeader>
           <CardTitle>Fallback manual</CardTitle>
           <CardDescription>
-            Buscá las entradas por referencia de compra y validá una entrada solo después
-            de confirmar.
+            Buscá por referencia, nombre o documento. Seleccioná la entrada exacta antes de confirmar su uso.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <form className="space-y-4" onSubmit={handleManualSearch}>
+          <form className="space-y-4" onSubmit={event => { event.preventDefault(); void handleManualSearch(); }}>
+            <label className={panelUi.labelText}>Buscar por
+              <select disabled={manualRequestBusy} value={manualKind} onChange={e => {
+                setManualKind(e.target.value as EntrySearchKind); setManualQuery(""); setManualResults([]);
+                setManualCursor(null); setManualHasSearched(false); setManualSearchError(null);
+                setManualNotice(null); setConfirmEntry(null);
+              }}>
+                {Object.entries(entrySearchLabels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+              </select>
+            </label>
             <div className="space-y-2">
               <label className={panelUi.labelText} htmlFor="event-checkin-manual-search">
-                Buscar entrada
+                {entrySearchLabels[manualKind]}
               </label>
               <input
                 autoComplete="off"
@@ -606,10 +627,10 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
                   setManualSearchError(null);
                   setManualNotice(null);
                   setManualResults([]);
+                  setManualCursor(null);
                   setManualHasSearched(false);
                   setConfirmEntry(null);
                 }}
-                placeholder="Referencia de compra acc_…"
                 type="text"
                 value={manualQuery}
               />
@@ -641,7 +662,7 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
           !manualSearchError ? (
             <EmptyState
               className="py-6"
-              description="Verificá la referencia de compra y el evento seleccionado."
+              description="Verificá la búsqueda y el evento seleccionado."
               title="No se encontraron entradas."
             />
           ) : null}
@@ -659,6 +680,8 @@ export function EventCheckinSection({ eventId, className }: EventCheckinSectionP
               ))}
             </div>
           ) : null}
+          {manualCursor && <button type="button" disabled={manualRequestBusy}
+            onClick={() => void handleManualSearch(manualCursor)}>Cargar más entradas</button>}
 
           {confirmEntry ? (
             <ManualConfirmCard

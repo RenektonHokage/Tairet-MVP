@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   EVENTS_CANONICAL_ACTIVITY_ACTIONS,
   EVENTS_CANONICAL_ACTIVITY_SOURCES,
+  STAFF_ACTIVITY_ACTIONS,
   type EventsCanonicalActivityAction,
   type EventsCanonicalActivityQuery,
 } from "../schemas/eventsCanonicalActivity";
@@ -13,7 +14,7 @@ const rowSchema = z.object({
   id: z.string().uuid(),
   event_id: z.string().uuid(),
   order_id: z.string().uuid(),
-  entity_type: z.enum(["ORDER", "FULFILLMENT_AUTHORIZATION", "DELIVERY_ATTEMPT", "DELIVERY_ADMISSION", "REFUND_CASE", "RECONCILIATION_CASE"]),
+  entity_type: z.enum(["ORDER", "FULFILLMENT_AUTHORIZATION", "DELIVERY_ATTEMPT", "DELIVERY_ADMISSION", "REFUND_CASE", "RECONCILIATION_CASE", "EMAIL_RESEND"]),
   action: z.enum(EVENTS_CANONICAL_ACTIVITY_ACTIONS),
   source: z.enum(EVENTS_CANONICAL_ACTIVITY_SOURCES),
   actor_kind: z.enum(["EVENT_OWNER", "SYSTEM_PAYMENT", "SYSTEM_FULFILLMENT", "SYSTEM_DELIVERY"]),
@@ -47,6 +48,7 @@ const descriptions: Record<EventsCanonicalActivityAction, string> = {
   MANUAL_RETURN_CONFIRMED: "Se conserva una confirmación administrativa de devolución externa.",
   RECONCILIATION_OPENED: "Se abrió un caso de revisión.",
   RECONCILIATION_RESOLVED: "Se resolvió un caso de revisión.",
+  EMAIL_RESEND_REQUESTED: "El Owner solicitó el reenvío de las entradas elegibles.",
 };
 
 const actorLabels = {
@@ -68,9 +70,11 @@ export interface CanonicalActivityPage {
     metadata: Record<string, never>;
   }>;
   pagination: { page: number; page_size: number; total: number; total_pages: number };
+  filters: { actions: readonly EventsCanonicalActivityAction[]; sources: readonly (typeof EVENTS_CANONICAL_ACTIVITY_SOURCES)[number][] };
 }
 
 type ReadResult = { ok: true; page: CanonicalActivityPage } |
+  { ok: false; status: 403; error: "activity_filter_forbidden" } |
   { ok: false; status: 503; error: "activity_unavailable" | "activity_invalid_snapshot" };
 
 // Uses the existing service_role SELECT grant. No SQL, RPC or writer is added.
@@ -80,13 +84,20 @@ export async function readCanonicalEventActivity(
   client: ReadClient,
   eventId: string,
   query: EventsCanonicalActivityQuery,
+  role: "owner" | "staff",
 ): Promise<ReadResult> {
   const unavailable = (): ReadResult => ({ ok: false, status: 503, error: "activity_unavailable" });
   const invalid = (): ReadResult => ({ ok: false, status: 503, error: "activity_invalid_snapshot" });
+  const isStaffAction = (action: EventsCanonicalActivityAction) => STAFF_ACTIVITY_ACTIONS.some(allowed => allowed === action);
+  if (role !== "owner" && (role !== "staff" || (query.action && !isStaffAction(query.action)) ||
+    (query.source && query.source !== "M053_CORE"))) {
+    return { ok: false, status: 403, error: "activity_filter_forbidden" };
+  }
   try {
     let request = client.from("access_activity_events")
       .select("id,event_id,order_id,entity_type,action,source,actor_kind,actor_id,created_at", { count: "exact" })
       .eq("event_id", eventId);
+    if (role === "staff") request = request.in("action", [...STAFF_ACTIVITY_ACTIONS]).eq("source", "M053_CORE");
     if (query.action) request = request.eq("action", query.action);
     if (query.source) request = request.eq("source", query.source);
     const offset = (query.page - 1) * query.page_size;
@@ -99,12 +110,20 @@ export async function readCanonicalEventActivity(
     const rows = parsed.data;
     if (new Set(rows.map(row => row.id)).size !== rows.length || rows.some(row =>
       row.event_id.toLowerCase() !== eventId.toLowerCase() ||
+      (role === "staff" && (!isStaffAction(row.action) || row.source !== "M053_CORE" || row.actor_kind !== "SYSTEM_FULFILLMENT")) ||
+      ((row.source === "EVENTS_PANEL_RESEND" || row.action === "EMAIL_RESEND_REQUESTED" || row.entity_type === "EMAIL_RESEND") &&
+        !(row.source === "EVENTS_PANEL_RESEND" && row.action === "EMAIL_RESEND_REQUESTED" &&
+          row.entity_type === "EMAIL_RESEND" && row.actor_kind === "EVENT_OWNER")) ||
       (query.action !== undefined && row.action !== query.action) ||
       (query.source !== undefined && row.source !== query.source) ||
       (row.actor_kind === "EVENT_OWNER") !== (row.actor_id !== null)
     )) return invalid();
 
     return { ok: true, page: {
+      filters: {
+        actions: role === "staff" ? STAFF_ACTIVITY_ACTIONS : EVENTS_CANONICAL_ACTIVITY_ACTIONS,
+        sources: role === "staff" ? ["M053_CORE"] : EVENTS_CANONICAL_ACTIVITY_SOURCES,
+      },
       items: rows.map(row => ({
         id: row.id,
         created_at: row.created_at,

@@ -7,17 +7,19 @@ import {
   type CanonicalEntryStatus,
   type CanonicalEventEntry,
   getCanonicalEventEntryQrBlob,
-  listCanonicalEventEntries,
 } from "@/lib/eventsCanonicalEntries";
+import {
+  entrySearchError, entrySearchLabels, searchOperationalEventEntries,
+  type EntrySearchKind, type OperationalEventEntry,
+} from "@/lib/eventsPanelOperationalEntries";
 import { Badge, EmptyState, PageHeader, cn, panelUi } from "./ui";
 
 const PAGE_SIZE = 25;
-const PUBLIC_REF = /^acc_[0-9a-f]{32}$/;
 type StatusFilter = "all" | CanonicalEntryStatus;
 type CheckinStatusFilter = "all" | CanonicalEntryCheckinStatus;
 interface EventEntriesSectionProps { eventId: string; className?: string }
 
-function mergeUniqueItems(current: CanonicalEventEntry[], next: CanonicalEventEntry[]) {
+function mergeUniqueItems(current: OperationalEventEntry[], next: OperationalEventEntry[]) {
   const seen = new Set(current.map(item => item.entryId));
   return [...current, ...next.filter(item => {
     if (seen.has(item.entryId)) return false;
@@ -53,26 +55,15 @@ function EntryStatusBadges({ item }: { item: CanonicalEventEntry }) {
 function EntryActions({ item, onViewQr }: {
   item: CanonicalEventEntry; onViewQr: (item: CanonicalEventEntry) => void;
 }) {
-  return <div className="space-y-2">
-    <div className="flex flex-wrap gap-2">
-      <button
-        className={cn("rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-950 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60", panelUi.focusRing)}
-        disabled={item.issueStatus !== "issued"}
-        onClick={() => onViewQr(item)}
-        type="button"
-      >Ver QR</button>
-      <button
-        className="rounded-lg bg-neutral-950 px-3 py-2 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
-        disabled
-        title="El reenvío de correo no está habilitado."
-        type="button"
-      >Reenviar email</button>
-    </div>
-    <p className="text-xs text-neutral-500">El reenvío de correo no está habilitado.</p>
-  </div>;
+  return <button
+    className={cn("rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-950 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60", panelUi.focusRing)}
+    disabled={item.issueStatus !== "issued"}
+    onClick={() => onViewQr(item)}
+    type="button"
+  >Ver QR</button>;
 }
 interface EntriesListProps {
-  items: CanonicalEventEntry[];
+  items: OperationalEventEntry[];
   onViewQr: (item: CanonicalEventEntry) => void;
 }
 function EntriesDesktopTable({ items, onViewQr }: EntriesListProps) {
@@ -80,7 +71,7 @@ function EntriesDesktopTable({ items, onViewQr }: EntriesListProps) {
     <table className="min-w-full divide-y divide-neutral-200 text-sm">
       <thead className="bg-neutral-50 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
         <tr>
-          <th className="px-4 py-3">Asistente</th>
+          <th className="px-4 py-3">Nombre registrado en la entrada</th>
           <th className="px-4 py-3">Ticket</th>
           <th className="px-4 py-3">Estado</th>
           <th className="px-4 py-3">Referencia</th>
@@ -90,7 +81,7 @@ function EntriesDesktopTable({ items, onViewQr }: EntriesListProps) {
       </thead>
       <tbody className="divide-y divide-neutral-100">
         {items.map(item => <tr className="align-top" key={item.entryId} data-entry-id={item.entryId}>
-          <td className="px-4 py-4 font-medium text-neutral-950">{item.holderDisplayName}</td>
+          <td className="px-4 py-4 font-medium text-neutral-950">{item.holderDisplayName} · Acceso {item.unitIndex}</td>
           <td className="px-4 py-4 font-medium text-neutral-950">{item.ticketLabel}</td>
           <td className="px-4 py-4"><EntryStatusBadges item={item} /></td>
           <td className="max-w-[180px] break-all px-4 py-4 font-mono text-xs text-neutral-600">{item.orderPublicRef}</td>
@@ -114,7 +105,7 @@ function EntriesMobileCards({ items, onViewQr }: EntriesListProps) {
       </div>
       <div className="mt-4 space-y-2 text-sm">
         <div><span className="text-neutral-500">Ticket: </span><span className="font-medium text-neutral-950">{item.ticketLabel}</span></div>
-        <div className="break-all font-mono text-xs text-neutral-600">{item.orderPublicRef}</div>
+          <div className="break-all font-mono text-xs text-neutral-600">{item.orderPublicRef} · Acceso {item.unitIndex}</div>
         {item.checkedInAt ? <div className="text-neutral-600">Ingreso: {formatDateTime(item.checkedInAt)}</div> : null}
       </div>
       <div className="mt-4 border-t border-neutral-100 pt-4"><EntryActions item={item} onViewQr={onViewQr} /></div>
@@ -165,11 +156,15 @@ function EntryQrModal({ item, objectUrl, isLoading, error, onClose, onRetry }: {
   </div>;
 }
 
-export function EventEntriesSection({ eventId, className }: EventEntriesSectionProps) {
-  const [items, setItems] = useState<CanonicalEventEntry[]>([]);
+export function EventEntriesSection(props: EventEntriesSectionProps) {
+  return <EditionEntries key={props.eventId} {...props} eventId={props.eventId.toLowerCase()} />;
+}
+function EditionEntries({ eventId, className }: EventEntriesSectionProps) {
+  const [items, setItems] = useState<OperationalEventEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [referenceDraft, setReferenceDraft] = useState("");
-  const [publicRef, setPublicRef] = useState<string | undefined>();
+  const [searchDraft, setSearchDraft] = useState("");
+  const [searchKind, setSearchKind] = useState<EntrySearchKind>("public_ref");
+  const [search, setSearch] = useState<{ kind: EntrySearchKind; value: string } | undefined>();
   const [referenceError, setReferenceError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [checkinStatusFilter, setCheckinStatusFilter] = useState<CheckinStatusFilter>("all");
@@ -192,8 +187,8 @@ export function EventEntriesSection({ eventId, className }: EventEntriesSectionP
     } else setIsLoadingMore(true);
     setError(null);
     try {
-      const response = await listCanonicalEventEntries({
-        eventId, limit: PAGE_SIZE, sort, cursor, publicRef,
+      const response = await searchOperationalEventEntries({
+        eventId, limit: PAGE_SIZE, sort, cursor, search,
         status: statusFilter === "all" ? undefined : statusFilter,
         checkinStatus: checkinStatusFilter === "all" ? undefined : checkinStatusFilter,
       });
@@ -207,7 +202,7 @@ export function EventEntriesSection({ eventId, className }: EventEntriesSectionP
         setIsLoadingInitial(false); setIsLoadingMore(false);
       }
     }
-  }, [eventId, sort, publicRef, statusFilter, checkinStatusFilter]);
+  }, [eventId, sort, search, statusFilter, checkinStatusFilter]);
 
   useEffect(() => {
     void loadEntries(undefined, "replace");
@@ -247,38 +242,45 @@ export function EventEntriesSection({ eventId, className }: EventEntriesSectionP
 
   const visibleItems = items.filter(item => item.eventId === eventId);
   const filters = [
-    publicRef ? "Referencia " + publicRef : null,
+    search ? entrySearchLabels[search.kind] : null,
     statusFilter === "all" ? null : statusFilter === "issued" ? "Emitida" : "Anulada",
     checkinStatusFilter === "all" ? null : checkinStatusFilter === "used" ? "Usada" : "No usada",
   ].filter(Boolean);
   const summary = isLoadingInitial ? "Cargando entradas..." : error ? "Lectura no disponible" :
     String(visibleItems.length) + (visibleItems.length === 1 ? " entrada cargada" : " entradas cargadas");
 
-  function applyReference(event: FormEvent<HTMLFormElement>) {
+  function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = referenceDraft.trim();
-    if (value && !PUBLIC_REF.test(value)) {
-      setReferenceError("Ingresá la referencia completa: acc_ seguida de 32 caracteres hexadecimales.");
+    const value = searchDraft.trim();
+    const problem = value ? entrySearchError(searchKind, value) : null;
+    if (problem) {
+      setReferenceError(problem);
       return;
     }
     setReferenceError(null);
-    const next = value || undefined;
-    if (next === publicRef) void loadEntries(undefined, "replace");
-    else setPublicRef(next);
+    if (value === search?.value && search.kind === searchKind) void loadEntries(undefined, "replace");
+    else setSearch(value ? { kind: searchKind, value } : undefined);
   }
 
   return <section className={cn("space-y-6", className)}>
     <PageHeader title="Entradas emitidas" subtitle="Consultá las entradas emitidas para este evento." />
     <div className={cn(panelUi.card, "space-y-4 p-4")}>
       <div className="grid gap-3 lg:grid-cols-[minmax(240px,1fr)_160px_160px_180px]">
-        <form className="space-y-2" onSubmit={applyReference}>
+        <form className="space-y-2" onSubmit={applySearch}>
+          <label className="block space-y-2">Buscar por
+            <select value={searchKind} onChange={event => {
+              setSearchKind(event.target.value as EntrySearchKind); setSearchDraft(""); setReferenceError(null); setSearch(undefined);
+            }}>
+              {Object.entries(entrySearchLabels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+            </select>
+          </label>
           <label className="block space-y-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">Referencia de compra</span>
+            <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">{entrySearchLabels[searchKind]}</span>
             <input
               className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-950 outline-none transition focus:border-neutral-900"
-              onChange={event => setReferenceDraft(event.target.value)}
-              placeholder="Referencia exacta acc_..."
-              value={referenceDraft}
+              onChange={event => setSearchDraft(event.target.value)}
+              autoComplete="off"
+              value={searchDraft}
               aria-invalid={!!referenceError}
               aria-describedby={referenceError ? "entry-reference-error" : undefined}
             />
@@ -286,7 +288,7 @@ export function EventEntriesSection({ eventId, className }: EventEntriesSectionP
           <div className="flex gap-2">
             <button className={cn("rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-950", panelUi.focusRing)} type="submit">Buscar</button>
             <button className={cn("rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-950", panelUi.focusRing)} type="button"
-              onClick={() => { setReferenceDraft(""); setReferenceError(null); setPublicRef(undefined); }}>Limpiar</button>
+              onClick={() => { setSearchDraft(""); setReferenceError(null); setSearch(undefined); }}>Limpiar</button>
           </div>
           {referenceError ? <p id="entry-reference-error" className="text-xs text-rose-700" role="alert">{referenceError}</p> : null}
         </form>
@@ -325,7 +327,7 @@ export function EventEntriesSection({ eventId, className }: EventEntriesSectionP
     </div> : null}
     {!isLoadingInitial && !error && visibleItems.length === 0 ? <EmptyState
       title={filters.length ? "No hay entradas que coincidan" : "Todavía no hay entradas emitidas"}
-      description={filters.length ? "Probá otra referencia o cambiá los filtros." : "Cuando se emitan entradas para este evento, aparecerán acá."}
+      description={filters.length ? "Probá otra búsqueda o cambiá los filtros." : "Cuando se emitan entradas para este evento, aparecerán acá."}
     /> : null}
     {!isLoadingInitial && !error && visibleItems.length > 0 ? <>
       <EntriesDesktopTable items={visibleItems} onViewQr={loadQrForItem} />

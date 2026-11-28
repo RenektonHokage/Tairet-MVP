@@ -2,13 +2,21 @@
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
 
+## Panel funcional V2 · candidato local del 27/11/2026
+
+`VERIFIED_REPOSITORY` Se recuperó el parche original de login y Actividad sobre el padre `519a186948c1b7b07847b32d19cffa6ff7575b44`. Se cotejaron las 17 rutas, modos y SHA-256 del manifiesto. El árbol es `11255452e84d037925832a8e6a95f6940b8ad521`, idéntico al de la entrega que reporta el commit `afaf50e866318f39dfa5286bbd3db80c24db4880`. El ZIP no contenía el objeto de commit. En esta PC se conserva el contenido en `1eaad6411fdb02539c43118e9ccb83ec0c0e9bef`. Ésa es la base comprobable del delta V2.
+
+`VERIFIED_RUNTIME` **Laboratorio sintético PostgreSQL 17.6 y PostgREST 13.0.7.** Resumen y Ventas comparten la población y los subtotales de ítems con Excel. La búsqueda operativa usa el comprador y el snapshot de cada entrada, y check-in conserva la selección explícita y el primer uso único. Staff ve su proyección de puerta y Actividad operativa. Owner puede exportar el conjunto completo y solicitar un reenvío de los accesos emitidos y todavía sin usar. El worker conserva la primera entrega de Local y de Events, su retención histórica y una sola autoridad de envío. Las comprobaciones utilizaron el proveedor en memoria. [Contrato, límites, anulación y secuencia de publicación](OPERACION_COMERCIAL.md#panel-funcional-v2).
+
+La versión publicada sigue siendo v1.6.3. Bancard Pago Ocasional sigue siendo la única modalidad comercial prevista. El propietario ya envió su consulta a Bancard. R5 y el ingreso comercial siguen cerrados. La webcam en PC conserva su aceptación y Android sigue pendiente. La publicación de este delta y el diseño visual por el propietario son trabajos posteriores.
+
 ## Decisión comercial y preparación local · 27/11/2026
 
 `REPORTED` El propietario aceptó formalmente el informe funcional y el cierre técnico de v1.6.3. Las ventas de entradas usarán **exclusivamente Bancard Pago Ocasional**. Se descartan transferencias externas y el modelo comercial anterior de Ibiza; no se eliminan sus registros ni las capacidades compartidas de Access.
 
-El propietario realizará la UI/UX completa del panel. Cortesías, búsquedas ampliadas, reenvíos, resúmenes, métricas y nuevas acciones de gestión se evaluarán después de su propuesta. Este lote no autoriza implementarlas.
+El primer lote de preparación reservó estas funciones para después del diseño. El mandato V2 posterior autorizó los lectores, la búsqueda, las exportaciones y el reenvío locales. Cortesías y diseño visual siguen a cargo de una decisión posterior.
 
-**Alcance local autorizado:** corregir el destino del login y conectar Actividad con la lectura canónica de Access; definir el procedimiento administrativo de alta, configuración y publicación; priorizar la preparación de la certificación bancaria. No autoriza push, despliegues, SQL productivo, nuevas compras, consultas bancarias, reversas, envíos ni gasto adicional. R5 y el ingreso comercial conservan su cierre; receptor histórico y único worker Local/Events se preservan.
+**Alcance del primer lote local.** Corregir el destino del login y conectar Actividad con la lectura canónica de Access; definir el procedimiento administrativo de alta, configuración y publicación; priorizar la preparación de la certificación bancaria. No autoriza push, despliegues, SQL productivo, nuevas compras, consultas bancarias, reversas, envíos ni gasto adicional. R5 y el ingreso comercial conservan su cierre; receptor histórico y único worker Local/Events se preservan.
 
 La [guía de operación comercial](OPERACION_COMERCIAL.md) detalla la lectura del Portal, los pasos pendientes de certificación, la ficha de alta y la secuencia administrativa. El perfil `historical_staging` del producto rechaza compras nuevas: la futura certificación debe definir su recorrido antes de solicitar pruebas del proveedor. La captura pendiente de Claves/Cliente de prueba no se reemplaza con suposiciones ni con nuevas transacciones.
 

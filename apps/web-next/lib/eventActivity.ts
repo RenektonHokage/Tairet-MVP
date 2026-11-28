@@ -26,6 +26,7 @@ export const EVENT_ACTIVITY_ACTIONS = [
   "MANUAL_RETURN_CONFIRMED",
   "RECONCILIATION_OPENED",
   "RECONCILIATION_RESOLVED",
+  "EMAIL_RESEND_REQUESTED",
 ] as const;
 
 export type EventActivityAction = (typeof EVENT_ACTIVITY_ACTIONS)[number];
@@ -34,6 +35,7 @@ export const EVENT_ACTIVITY_SOURCES = [
   "M052",
   "M053_U1",
   "M053_CORE",
+  "EVENTS_PANEL_RESEND",
 ] as const;
 
 export type EventActivitySource = (typeof EVENT_ACTIVITY_SOURCES)[number];
@@ -45,6 +47,7 @@ export const EVENT_ACTIVITY_ENTITY_TYPES = [
   "DELIVERY_ADMISSION",
   "REFUND_CASE",
   "RECONCILIATION_CASE",
+  "EMAIL_RESEND",
 ] as const;
 
 export type EventActivityEntityType = (typeof EVENT_ACTIVITY_ENTITY_TYPES)[number];
@@ -114,6 +117,7 @@ export interface EventActivityPagination {
 export interface EventActivityResponse {
   items: EventActivityItem[];
   pagination: EventActivityPagination;
+  filters: { actions: EventActivityAction[]; sources: EventActivitySource[] };
 }
 
 export interface GetEventActivityInput {
@@ -151,12 +155,14 @@ export const EVENT_ACTIVITY_ACTION_LABELS: Record<EventActivityAction, string> =
   MANUAL_RETURN_CONFIRMED: "Devolución externa confirmada (histórico)",
   RECONCILIATION_OPENED: "Revisión abierta",
   RECONCILIATION_RESOLVED: "Revisión resuelta",
+  EMAIL_RESEND_REQUESTED: "Reenvío solicitado",
 };
 
 export const EVENT_ACTIVITY_SOURCE_LABELS: Record<EventActivitySource, string> = {
   M052: "Gestión administrativa",
   M053_U1: "Pago",
   M053_CORE: "Emisión y entrega",
+  EVENTS_PANEL_RESEND: "Panel de Events",
 };
 
 export const EVENT_ACTIVITY_ENTITY_TYPE_LABELS: Record<EventActivityEntityType, string> = {
@@ -166,6 +172,7 @@ export const EVENT_ACTIVITY_ENTITY_TYPE_LABELS: Record<EventActivityEntityType, 
   DELIVERY_ADMISSION: "Autorización de envío",
   REFUND_CASE: "Devolución",
   RECONCILIATION_CASE: "Revisión",
+  EMAIL_RESEND: "Solicitud de reenvío",
 };
 
 export const EVENT_ACTIVITY_CATEGORY_LABELS: Record<EventActivityCategory, string> = {
@@ -202,6 +209,7 @@ const EVENT_ACTIVITY_ACTION_CATEGORIES: Record<EventActivityAction, EventActivit
   MANUAL_RETURN_CONFIRMED: "revision",
   RECONCILIATION_OPENED: "revision",
   RECONCILIATION_RESOLVED: "revision",
+  EMAIL_RESEND_REQUESTED: "email",
 };
 
 const EVENT_ACTIVITY_CATEGORY_BADGE_VARIANTS: Record<
