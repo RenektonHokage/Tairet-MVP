@@ -11,7 +11,7 @@ import {
   validateOpeningHoursV1,
 } from "../services/openingHours";
 import { logger } from "../utils/logger";
-import { NOT_HIDDEN_FROM_CATALOG, PUBLIC_LOCAL_FILTER } from "../services/localPublication";
+import { allowsCommercialTools, NOT_HIDDEN_FROM_CATALOG, PUBLIC_LOCAL_FILTER } from "../services/localPublication";
 
 export const publicRouter = Router();
 
@@ -97,7 +97,7 @@ publicRouter.get("/locals", async (req, res) => {
     // Query base
     let query = supabase
       .from("locals")
-      .select("id, slug, name, type, location, city, latitude, longitude, gallery, attributes, min_age, opening_hours, is_published")
+      .select("id, slug, name, type, location, city, latitude, longitude, gallery, attributes, min_age, opening_hours, is_published, commercial_mode")
       .or(PUBLIC_LOCAL_FILTER)
       .match(NOT_HIDDEN_FROM_CATALOG)
       .order("name", { ascending: true })
@@ -140,6 +140,7 @@ publicRouter.get("/locals", async (req, res) => {
       return {
         id: local.id,
         slug: local.slug,
+        commercial_mode: local.commercial_mode,
         name: local.name,
         type: local.type,
         ...(local.type === "bar" ? { is_published: local.is_published === true } : {}),
@@ -190,7 +191,7 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
     // Buscar local por slug
     const { data: local, error } = await supabase
       .from("locals")
-      .select("id, slug, name, address, location, city, latitude, longitude, hours, opening_hours, additional_info, phone, whatsapp, ticket_price, type, gallery, attributes, min_age, is_published")
+      .select("id, slug, name, address, location, city, latitude, longitude, hours, opening_hours, additional_info, phone, whatsapp, ticket_price, type, gallery, attributes, min_age, is_published, commercial_mode, description")
       .eq("slug", validSlug)
       .or(PUBLIC_LOCAL_FILTER)
       .match(NOT_HIDDEN_FROM_CATALOG)
@@ -257,7 +258,9 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
     return res.status(200).json({
       id: local.id,
       slug: local.slug,
+      commercial_mode: local.commercial_mode,
       name: local.name,
+      ...(local.commercial_mode != null ? { description: local.description || null } : {}),
       address: local.address || null,
       location: local.location || null,
       city: local.city || null,
@@ -324,7 +327,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
     // Buscar local por slug y verificar que sea club
     const { data: local, error: localError } = await supabase
       .from("locals")
-      .select("id, type")
+      .select("id, type, commercial_mode")
       .eq("slug", validSlug)
       .match(NOT_HIDDEN_FROM_CATALOG)
       .single();
@@ -344,6 +347,9 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
     }
 
     // Verificar que sea club
+    if (!allowsCommercialTools(local.commercial_mode)) {
+      return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Catálogo no disponible." });
+    }
     if (local.type !== "club") {
       return res.status(400).json({
         error: "NOT_A_CLUB",
@@ -421,6 +427,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
  * No reemplaza el catálogo legacy de /catalog.
  */
 publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const { slug } = req.params;
 
@@ -436,7 +443,7 @@ publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
 
     const { data: local, error: localError } = await supabase
       .from("locals")
-      .select("id, type")
+      .select("id, type, commercial_mode")
       .eq("slug", validSlug)
       .single();
 
@@ -458,6 +465,9 @@ publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
       });
     }
 
+    if (!allowsCommercialTools(local.commercial_mode)) {
+      return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Catálogo no disponible." });
+    }
     if (local.type !== "club") {
       return res.status(400).json({
         error: "NOT_A_CLUB",

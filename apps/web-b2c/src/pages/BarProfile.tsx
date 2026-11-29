@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Navigate } from "react-router-dom";
+import LocalWhatsAppContact from "@/components/shared/LocalWhatsAppContact";
 import Navbar from "@/components/layout/Navbar";
 import BackButton from "@/components/shared/BackButton";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
@@ -14,7 +15,7 @@ import BarPromotions from "@/components/bar-profile/BarPromotions";
 import BarReviews from "@/components/bar-profile/BarReviews";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import LazyMapSection from "@/components/shared/LazyMapSection";
-import { buildDetailHoursLines, getDetailTodayScheduleLabelApiFirst, getLocalBySlug, type LocalInfo } from "@/lib/locals";
+import { allowsCommercialTools, buildDetailHoursLines, getDetailTodayScheduleLabelApiFirst, getLocalBySlug, type LocalInfo } from "@/lib/locals";
 import { getHero, getBarGalleryImages, getBarCategory } from "@/lib/gallery";
 
 const categoryToKind = { Comida: "food", Interior: "interior", Carta: "menu", Tragos: "drinks" } as const;
@@ -61,6 +62,9 @@ function BarProfileContent({ slug }: { slug?: string }) {
   if (failed) return <div className="min-h-screen bg-background"><Navbar /><main className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => setAttempt(value => value + 1)}>Reintentar</Button></main></div>;
   if (!local) return <Navigate to="/404" replace />;
 
+  const informational = local.commercial_mode === "informational";
+  const commercial = allowsCommercialTools(local.commercial_mode);
+  const affiliated = local.commercial_mode === "affiliated" || local.commercial_mode === "affiliated_active";
   const localId = local.id;
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
@@ -82,9 +86,11 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <header className="space-y-3">
           <h1 className="text-2xl sm:text-3xl font-bold">{venueDisplayName}</h1>
           <div className="flex flex-wrap gap-2">
+            {affiliated && <Badge variant="secondary">Local adherido</Badge>}
             {(local.attributes ?? []).map(attribute => <Badge key={attribute} variant="secondary">{attribute}</Badge>)}
             {local.min_age != null && <Badge variant="secondary">+{local.min_age}</Badge>}
           </div>
+          {local.commercial_mode && local.description && <p>{local.description}</p>}
         </header>
 
         {/* Galería configurada desde B2B; cover se reserva para el listado. */}
@@ -152,10 +158,11 @@ function BarProfileContent({ slug }: { slug?: string }) {
         </section>
 
         {/* Reservation Section */}
-        {localId && <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} />}
+        {!commercial && <LocalWhatsAppContact number={local.whatsapp} />}
+        {commercial && localId && <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} />}
 
         {/* Promociones vigentes de la API */}
-        {localId && (
+        {localId && (!informational || apiPromotions.length > 0) && (
           <BarPromotions
             promotions={apiPromotions}
             localId={localId}
@@ -173,13 +180,14 @@ function BarProfileContent({ slug }: { slug?: string }) {
           longitude={local.longitude}
           hours={buildDetailHoursLines(local.opening_hours, local.hours)}
           todayScheduleLabel={getDetailTodayScheduleLabelApiFirst(local)}
+          hideMissingPhone={informational}
           phone={local.phone || ""}
           venueType="bar"
           additionalInfo={local.additional_info}
         />
 
         {/* Reviews */}
-        <BarReviews venueId={localId} />
+        {!informational && <BarReviews venueId={localId} />}
       </div>
 
       {/* Mobile Gallery Menu Dialog */}

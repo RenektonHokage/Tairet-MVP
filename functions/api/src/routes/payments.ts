@@ -1,3 +1,4 @@
+import { allowsCommercialTools } from "../services/localPublication";
 import { Router, type RequestHandler } from "express";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
@@ -205,7 +206,16 @@ paymentsRouter.post("/access/bancard/single-buy", async (req, res, next) => {
       });
     }
 
-    const result = await createAccessBancardSingleBuy(parsedBody.data);
+    const input = parsedBody.data;
+    if (input.source_type === "local") {
+      const { data: local, error } = await supabase.from("locals")
+        .select("commercial_mode").eq("id", input.local_id!).maybeSingle();
+      if (error) return res.status(503).json({ ok: false, error: { code: "temporarily_unavailable", message: "Local lookup unavailable" } });
+      if (!local || !allowsCommercialTools(local.commercial_mode)) {
+        return res.status(403).json({ ok: false, error: { code: "local_unavailable", message: "Checkout unavailable for this local" } });
+      }
+    }
+    const result = await createAccessBancardSingleBuy(input);
     return res.status(result.status).json(result.body);
   } catch (error) {
     next(error);

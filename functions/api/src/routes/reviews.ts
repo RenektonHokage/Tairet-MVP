@@ -3,7 +3,7 @@ import { Router, type Request } from "express";
 import { z, ZodError } from "zod";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
-import { PUBLIC_LOCAL_FILTER } from "../services/localPublication";
+import { PUBLIC_LOCAL_FILTER, REVIEWABLE_LOCAL_FILTER } from "../services/localPublication";
 
 export const reviewsRouter = Router();
 
@@ -75,7 +75,8 @@ function startOfUtcDay(date: Date) {
 async function getStats(filters: { venueId?: string; venueType?: "bar" | "club" }) {
   let query = supabase.from("reviews")
     .select("rating, locals:venue_id!inner(type, is_published)")
-    .or(PUBLIC_LOCAL_FILTER, { referencedTable: "locals" });
+    .or(PUBLIC_LOCAL_FILTER, { referencedTable: "locals" })
+    .or(REVIEWABLE_LOCAL_FILTER, { referencedTable: "locals" });
 
   if (filters.venueId) {
     query = query.eq("venue_id", filters.venueId);
@@ -117,12 +118,20 @@ reviewsRouter.get("/", async (req, res) => {
     const parsed = listReviewsQuerySchema.parse(req.query);
     const { venue_id, venue_type, limit, offset } = parsed;
 
+    if (venue_id) {
+      const { data, error } = await supabase.from("locals").select("commercial_mode")
+        .eq("id", venue_id).maybeSingle();
+      if (error) throw error;
+      if (!data || data.commercial_mode === "informational") return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Reseñas no disponibles." });
+    }
+
     let query = supabase
       .from("reviews")
       .select(
         "id, venue_id, venue_type, display_name, rating, title, comment, created_at, locals:venue_id!inner(name, slug, type, is_published)"
       )
       .or(PUBLIC_LOCAL_FILTER, { referencedTable: "locals" })
+      .or(REVIEWABLE_LOCAL_FILTER, { referencedTable: "locals" })
       .order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -167,6 +176,7 @@ reviewsRouter.post("/", async (req, res) => {
       .eq("id", parsed.venue_id)
       .eq("type", parsed.venue_type)
       .or(PUBLIC_LOCAL_FILTER)
+      .or(REVIEWABLE_LOCAL_FILTER)
       .maybeSingle();
     if (venueError) {
       return res.status(500).json({ error: "INTERNAL_ERROR", message: "No se pudo consultar el local." });

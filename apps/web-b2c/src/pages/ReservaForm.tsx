@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { createReservation } from '@/lib/api';
-import { getLocalBySlug, type LocalInfo } from '@/lib/locals';
+import ProfileSkeleton from '@/components/shared/ProfileSkeleton';
+import { allowsCommercialTools, getLocalBySlug, type LocalInfo } from '@/lib/locals';
 import { arrivalIsoInAsuncion, barArrivalWithinHours, barReservationSlots, civilDateKey, hasBarArrivalDate, hasReservationSchedule, isPastReservationDate } from '@/lib/barReservationTime';
 import { Calendar as CalendarIcon, Users, Clock, User, Mail, Phone, FileText } from 'lucide-react';
 import { format } from 'date-fns';
@@ -36,20 +37,31 @@ const reservationSchema = z.object({
   comments: z.string().max(200).optional(),
 });
 
-const ReservaForm = () => {
-  const navigate = useNavigate();
-  const { barId } = useParams();
-  const [loading, setLoading] = useState(false);
-  const [local, setLocal] = useState<LocalInfo | null>(null);
-  const [now, setNow] = useState(() => new Date());
+function ReservationRoute({ slug }: { slug: string }) {
+  const [local, setLocal] = useState<LocalInfo | null | undefined>(undefined);
   useEffect(() => {
     let active = true;
-    setLocal(null);
-    getLocalBySlug(barId ?? "").then(result => {
-      if (active) setLocal(result?.type === "bar" && result.is_published === true ? result : null);
+    getLocalBySlug(slug).then(result => {
+      if (active) setLocal(result);
     }).catch(() => { if (active) setLocal(null); });
     return () => { active = false; };
-  }, [barId]);
+  }, [slug]);
+
+  if (local === undefined) return <div><Navbar /><ProfileSkeleton /></div>;
+  if (!local || local.type !== "bar" || !local.is_published) return <Navigate to="/404" replace />;
+  if (!allowsCommercialTools(local.commercial_mode)) return <Navigate to={`/bar/${local.slug}`} replace />;
+  return <ReservationForm local={local} />;
+}
+
+function ReservaForm() {
+  const { barId = "" } = useParams();
+  return <ReservationRoute key={barId} slug={barId} />;
+}
+
+const ReservationForm = ({ local }: { local: LocalInfo }) => {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);

@@ -16,6 +16,8 @@ const prefix = `tairet-b01-${Date.now()}`;
 const pg = `${prefix}-pg`;
 const rest = `${prefix}-rest`;
 const network = `${prefix}-net`;
+const testInformational = process.argv.includes("--informational");
+let mutations = 0;
 const results: { name: string; result: string }[] = [];
 const servers: Server[] = [];
 function docker(...args: string[]) { return execFileSync("docker", args, { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim(); }
@@ -47,7 +49,7 @@ async function main() {
   const unsigned = `${header}.${payload}`;
   const serviceToken = `${unsigned}.${createHmac("sha256", secret).update(unsigned).digest("base64url")}`;
   docker("network", "create", network);
-  docker("run", "--rm", "-d", "--name", pg, "--network", network, "-e", "POSTGRES_DB=b01", "-e", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:17-bookworm");
+  docker("run", "--rm", "-d", "--name", pg, "--network", network, ...(testInformational ? ["-p", "127.0.0.1::5432"] : []), "-e", "POSTGRES_DB=b01", "-e", "POSTGRES_HOST_AUTH_METHOD=trust", "postgres:17-bookworm");
   for (let attempt = 0; ; attempt++) {
     try { docker("exec", pg, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "b01"); break; }
     catch (error) { if (attempt >= 30) throw error; await new Promise(done => setTimeout(done, 500)); }
@@ -58,6 +60,11 @@ async function main() {
   sql(readFileSync(resolve(root, "infra/sql/migrations/021_harden_locals_data_api.sql"), "utf8"));
   sql(readFileSync(resolve(root, "infra/sql/migrations/050_add_bar_publication.sql"), "utf8"));
   sql(readFileSync(resolve(root, "infra/sql/migrations/052_add_club_catalog_visibility.sql"), "utf8"));
+  sql(readFileSync(resolve(root, "infra/sql/migrations/060_local_commercial_mode.sql"), "utf8"));
+  if (testInformational) {
+    sql(schema.slice(schema.indexOf("-- Tabla: orders"), schema.indexOf("-- Tabla: events_public")));
+    sql("GRANT ALL ON orders, reservations, payment_events TO service_role;");
+  }
   await check("Migration keeps existing demos unpublished and defaults new bars to false", () => {
     assert.equal(sql("select count(*) from locals where is_published"), "0");
     sql("insert into locals(name,slug,type) values ('Nuevo default','b01-default','bar')");
@@ -86,6 +93,7 @@ async function main() {
         return res.end(JSON.stringify(number ? { id: `30000000-0000-4000-8000-00000000000${number}`, aud: "authenticated", role: "authenticated" } : { message: "Synthetic invalid token" }));
       }
       if (!req.url?.startsWith("/rest/v1/")) { res.writeHead(404); return res.end(); }
+      if (!["GET","HEAD"].includes(req.method ?? "")) mutations++;
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       const headers = { ...req.headers }; delete headers.host; delete headers.connection; delete headers["content-length"];
@@ -105,6 +113,20 @@ async function main() {
   app.use("/public", publicRouter); app.use("/panel/local", panelLocalRouter); app.use("/reviews", reviewsRouter);
   // Tracking is acknowledged locally; no operational mutations run in this harness.
   app.post("/events/:event", (_req,res) => res.json({ ok: true }));
+  if (testInformational) {
+    process.env.EMAIL_ENABLED = "false";
+    process.env.BANCARD_CALLBACK_PROFILE = "historical_staging";
+    delete process.env.RESEND_API_KEY;
+    const fixtureImages = ["bar-scene", "tragos-fresh-promo", "after-office", "nightclub-hero", "boliche-club"];
+    for (const image of fixtureImages) {
+      app.get("/fixture-media/" + image + ".jpg", (_req, res) =>
+        res.sendFile(resolve(root, "apps/web-b2c/src/assets", image + ".jpg")));
+    }
+    app.use("/orders", (await import("../../src/routes/orders")).ordersRouter);
+    app.use("/reservations", (await import("../../src/routes/reservations")).reservationsRouter);
+    app.use("/payments", (await import("../../src/routes/payments")).paymentsRouter);
+    app.use("/panel", (await import("../../src/routes/panel")).panelRouter);
+  }
   const api = await listen(createServer(app));
   async function call(path: string, body?: unknown, auth?: string) {
     const response = await fetch(api + path, { method: body === undefined ? "GET" : "PATCH", headers: { "Content-Type": "application/json", ...(auth ? { Authorization: `Bearer ${auth}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -182,6 +204,11 @@ async function main() {
     }
   });
   publish(emptyId,true,false);
+  if (testInformational) {
+    const { runInformational } = await import("./informational");
+    await runInformational({ api, out, root, sql, check, mutations: () => mutations,
+      pgPort: docker("port", pg, "5432/tcp").split(":").pop()! });
+  }
   writeFileSync(resolve(out,"integration-results.json"),JSON.stringify({ results, limits:"PostgreSQL + PostgREST + real Express routes. Auth provider simulated; no production or full Supabase stack." },null,2));
   writeFileSync(resolve(out,"local-runtime.json"),JSON.stringify({ api, pgContainer:pg, postgrestContainer:rest, network, auth:"synthetic provider; real panel middleware", postgrestImage:restImage },null,2));
   if (process.argv.includes("--serve")) {

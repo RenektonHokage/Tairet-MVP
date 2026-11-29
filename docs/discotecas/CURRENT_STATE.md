@@ -2,6 +2,12 @@
 
 **Free Pass V1 pasó su ensayo controlado en producción el 20/11.** El club sintético se retiró del catálogo y el panel conservó la orden usada y su historial. Las entradas pagadas de Discotecas tienen un cierre distinto, con Bancard Staging.
 
+## Locales informativos V1 · candidato local
+
+`VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)
+
+`VERIFIED_RUNTIME` local, 29/11/2026. Una discoteca con slug propio apareció en el catálogo y la búsqueda. Al ocultarla, su perfil devolvió 404. Las admisiones de orden legacy, Free Pass y checkout pagado rechazaron el local informativo antes de cualquier escritura o RPC. La API denegó el panel con membresías Owner y Staff sintéticas.
+
 ## Free Pass · Producto, código y Git
 
 `VERIFIED_REPOSITORY`. `c55bcc24532da1e11db2ebe3acfab56f3685a088` validó el total gratuito contra el catálogo, hizo atómico el consumo por QR o vía manual y mostró la credencial en el checkout. El perfil admite un club existente fuera de los mocks. En `orders`, una orden `free_pass` de total cero queda `paid` y su primer consumo persiste `used_at`. [Emisión](../../functions/api/src/routes/orders.ts) · [Check-in](../../functions/api/src/routes/panel.ts) · [Confirmación B2C](../../apps/web-b2c/src/components/shared/CheckoutBase.tsx)

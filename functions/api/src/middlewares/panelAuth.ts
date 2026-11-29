@@ -1,3 +1,4 @@
+import { COMMERCIAL_LOCAL_FILTER } from "../services/localPublication";
 import { Request, Response, NextFunction } from "express";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
@@ -133,7 +134,8 @@ export async function panelAuth(
     const panelUserStartedAt = Date.now();
     const { data: panelUser, error: dbError } = await supabase
       .from("panel_users")
-      .select("id, auth_user_id, email, local_id, role")
+      .select("id, auth_user_id, email, local_id, role, locals!inner(id)")
+      .or(COMMERCIAL_LOCAL_FILTER, { referencedTable: "locals" })
       .eq("auth_user_id", user.id)
       .single();
     panelUserMs = Date.now() - panelUserStartedAt;

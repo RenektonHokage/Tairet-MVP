@@ -5,7 +5,6 @@
 
 import { API_URL } from "@/constants";
 import type { ApiPromotion } from "./types";
-import { slugify } from "./slug";
 import { formatHoursDisplay } from "./hours";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
 
@@ -26,7 +25,16 @@ export interface LocalGalleryItem {
   order: number;
 }
 
+export type CommercialMode = "informational" | "affiliated" | "affiliated_active" | null;
+
+export function allowsCommercialTools(mode: CommercialMode | undefined): boolean {
+  // Older API responses describe the original, unclassified population.
+  return mode == null || mode === "affiliated_active";
+}
+
 export interface LocalInfo {
+  commercial_mode?: CommercialMode;
+  description?: string | null;
   is_published?: boolean;
   id: string; // UUID
   slug: string;
@@ -55,6 +63,7 @@ export interface LocalInfo {
 
 // Tipo para listado de locales (resumido, con cover)
 export interface LocalListItem {
+  commercial_mode?: CommercialMode;
   is_published?: boolean;
   id: string;
   slug: string;
@@ -621,11 +630,6 @@ export function buildTodayScheduleBySlug(locals: LocalListItem[]): Map<string, s
 
     if (local.slug) {
       scheduleMap.set(local.slug, scheduleLabel);
-    }
-
-    const normalizedSlug = slugify(local.name);
-    if (normalizedSlug) {
-      scheduleMap.set(normalizedSlug, scheduleLabel);
     }
   });
 

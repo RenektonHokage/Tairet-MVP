@@ -10,10 +10,9 @@ import { useEffect, useMemo, useState } from "react";
 import { usePublicBars } from "@/hooks/usePublicBars";
 import { images } from "@/lib/images";
 import { getPublicClubSelection } from "@/lib/venueSelectors";
-import type { Club } from "@/lib/types";
+import type { PublicClub } from "@/lib/venueSelectors";
 import { applySearchFilters, parseSearchParams, patchSearchParams } from "@/lib/search";
 import VenueCard from "@/components/shared/VenueCard";
-import { slugify } from "@/lib/slug";
 import { prefetchImages } from "@/lib/imagePrefetch";
 import {
   buildTodayScheduleBySlug,
@@ -26,12 +25,7 @@ function buildCoverMap(locals: LocalListItem[]) {
   locals.forEach((local) => {
     if (!local.cover_url) return;
 
-    const normalizedSlug = slugify(local.name);
-    if (normalizedSlug) {
-      coverMap.set(normalizedSlug, local.cover_url);
-    }
-
-    if (local.slug && local.slug !== normalizedSlug) {
+    if (local.slug) {
       coverMap.set(local.slug, local.cover_url);
     }
   });
@@ -44,7 +38,7 @@ const Explorar = () => {
   const [todaySchedulesBySlug, setTodaySchedulesBySlug] = useState<Map<string, string>>(new Map());
   const { bars: publicBars } = usePublicBars();
   const [clubCoverBySlug, setClubCoverBySlug] = useState<Map<string, string>>(new Map());
-  const [listedClubs, setListedClubs] = useState<Club[] | null>(null);
+  const [listedClubs, setListedClubs] = useState<PublicClub[] | null>(null);
   const searchState = useMemo(() => parseSearchParams(searchParams), [searchParams]);
   const typeFilter = searchState.type === "all" ? undefined : searchState.type;
   const bars = useMemo(
@@ -154,7 +148,7 @@ const Explorar = () => {
 
     if (showClubs) {
       candidateImages.push(
-        ...clubs.map((club) => clubCoverBySlug.get(slugify(club.name)) || club.customImage)
+        ...clubs.map((club) => clubCoverBySlug.get(club.slug) || club.customImage)
       );
     }
 
@@ -253,11 +247,11 @@ const Explorar = () => {
                           key={`club-${club.id}`}
                           id={club.id}
                           name={club.name}
-                          schedule={todaySchedulesBySlug.get(slugify(club.name)) ?? "Horario no disponible"}
+                          schedule={todaySchedulesBySlug.get(club.slug) ?? "Horario no disponible"}
                           rating={club.rating}
                           genres={club.genres}
-                          image={clubCoverBySlug.get(slugify(club.name)) || club.customImage}
-                          href={`/club/${slugify(club.name)}`}
+                          image={clubCoverBySlug.get(club.slug) || club.customImage}
+                          href={`/club/${club.slug}`}
                           type="club"
                           imagePriority={index < 6}
                         />

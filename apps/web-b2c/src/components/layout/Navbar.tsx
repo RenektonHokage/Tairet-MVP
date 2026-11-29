@@ -25,9 +25,8 @@ import {
   type NavbarSearchSuggestion,
 } from "@/lib/navbarSearch";
 import type { LocalListItem } from "@/lib/locals";
-import type { Club } from "@/lib/types";
+import type { PublicClub } from "@/lib/venueSelectors";
 import { getPublicClubSelection } from "@/lib/venueSelectors";
-import { slugify } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 
 const SEARCH_DESTINATIONS = new Set(["/explorar", "/discotecas", "/bares"]);
@@ -37,20 +36,8 @@ function applyLocalLookupValues(
   coverBySlug: Map<string, string>,
   locationBySlug: Map<string, string>
 ) {
-  const normalizedSlug = slugify(local.name);
-  const keys = [normalizedSlug, local.slug].filter(
-    (value, index, values): value is string => Boolean(value) && values.indexOf(value) === index
-  );
-
-  keys.forEach((key) => {
-    if (local.cover_url) {
-      coverBySlug.set(key, local.cover_url);
-    }
-
-    if (local.location) {
-      locationBySlug.set(key, local.location);
-    }
-  });
+  if (local.cover_url) coverBySlug.set(local.slug, local.cover_url);
+  if (local.location) locationBySlug.set(local.slug, local.location);
 }
 
 interface NavbarSearchFormProps {
@@ -332,7 +319,7 @@ function NavbarSearchForm({
 
 const Navbar = () => {
   const { bars } = usePublicBars();
-  const [clubs, setClubs] = useState<Club[]>([]);
+  const [clubs, setClubs] = useState<PublicClub[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [coverBySlug, setCoverBySlug] = useState<Map<string, string>>(new Map());
   const [locationBySlug, setLocationBySlug] = useState<Map<string, string>>(new Map());

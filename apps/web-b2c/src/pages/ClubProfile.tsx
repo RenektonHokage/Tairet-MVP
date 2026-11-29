@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import LocalWhatsAppContact from "@/components/shared/LocalWhatsAppContact";
 import Navbar from "@/components/layout/Navbar";
 import BackButton from "@/components/shared/BackButton";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
@@ -15,6 +16,7 @@ import ReviewsSection from "@/components/shared/ReviewsSection";
 import LazyMapSection from "@/components/shared/LazyMapSection";
 import TouchSlideGallery from "@/components/TouchSlideGallery";
 import {
+  allowsCommercialTools,
   buildDetailHoursLines,
   getDetailTodayScheduleLabelApiFirst,
   getClubAccessCatalog,
@@ -51,6 +53,10 @@ const ClubProfile = () => {
         return;
       }
 
+      if (!allowsCommercialTools(local.commercial_mode)) {
+        setProfile({ local, catalog: null, accessCatalog: null });
+        return;
+      }
       const [catalog, accessCatalog] = await Promise.all([
         getClubCatalog(clubId).catch(() => null),
         getClubAccessCatalog(clubId).catch(() => null),
@@ -64,6 +70,10 @@ const ClubProfile = () => {
   }, [clubId, navigate]);
 
   const current = profile && profile.local.slug === clubId ? profile : null;
+  useEffect(() => {
+    const local = current?.local;
+    if (local?.commercial_mode) document.title = local.name + " | Tairet";
+  }, [current]);
   useProfileViewOnce(current?.local.id);
   if (!current) {
     return (
@@ -75,12 +85,16 @@ const ClubProfile = () => {
   }
 
   const { local, catalog, accessCatalog } = current;
+  const informational = local.commercial_mode === "informational";
+  const commercial = allowsCommercialTools(local.commercial_mode);
+  const affiliated = local.commercial_mode === "affiliated" || local.commercial_mode === "affiliated_active";
   const localId = local.id;
-  const venueDisplayName = getDemoBrandDisplayName(local.slug, local.name, "club");
+  const venueDisplayName = local.commercial_mode ? local.name : getDemoBrandDisplayName(local.slug, local.name, "club");
   const localTodayScheduleLabel = getDetailTodayScheduleLabelApiFirst(local);
   const localAdditionalInfo = local.additional_info ?? [];
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const tags = [...new Set([
+    ...(affiliated ? ["Local adherido"] : []),
     ...(local.min_age != null ? [`+${local.min_age}`] : []),
     ...(local.attributes ?? []),
   ])];
@@ -255,8 +269,11 @@ const ClubProfile = () => {
           )}
         </section>
 
+        {local.commercial_mode && local.description && <p>{local.description}</p>}
+        {!commercial && <LocalWhatsAppContact number={local.whatsapp} />}
+
         {/* Tickets and Table Reservations - DB-first ONLY (sin mocks) */}
-        {localId && hasLoadedPurchaseCatalogs && (purchaseTickets.length > 0 || purchaseTables.length > 0) && (
+        {commercial && localId && hasLoadedPurchaseCatalogs && (purchaseTickets.length > 0 || purchaseTables.length > 0) && (
           <PurchaseSelector 
             tickets={purchaseTickets}
             tables={purchaseTables}
@@ -271,7 +288,7 @@ const ClubProfile = () => {
         )}
         
         {/* Mensaje cuando el catálogo no está disponible */}
-        {localId && !hasLoadedPurchaseCatalogs && (
+        {commercial && localId && !hasLoadedPurchaseCatalogs && (
           <section className="w-full py-8 text-center">
             <div className="bg-muted/50 rounded-lg p-6">
               <p className="text-muted-foreground">
@@ -285,10 +302,11 @@ const ClubProfile = () => {
         )}
 
         {/* Promociones vigentes del local */}
-        {localId && (
+        {localId && (!informational || apiPromotions.length > 0) && (
           <ClubPromotions 
             promotions={apiPromotions}
             localId={localId} 
+            informational={informational}
             localSlug={local.slug}
           />
         )}
@@ -305,12 +323,13 @@ const ClubProfile = () => {
           longitude={local.longitude}
           hours={buildDetailHoursLines(local.opening_hours, local.hours ?? [])}
           todayScheduleLabel={localTodayScheduleLabel}
+          hideMissingPhone={informational}
           phone={local.phone || ""}
           additionalInfo={localAdditionalInfo}
         />
 
         {/* Reviews */}
-        <ReviewsSection venueId={localId} venueType="club" highlights={[]} />
+        {!informational && <ReviewsSection venueId={localId} venueType="club" highlights={[]} />}
       </div>
     </div>;
 };

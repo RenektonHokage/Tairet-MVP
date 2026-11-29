@@ -11,10 +11,9 @@ import { MobileFiltersBar } from "@/components/shared/MobileFiltersBar";
 import { FilterBottomSheet } from "@/components/shared/FilterBottomSheet";
 import VenueCard from "@/components/shared/VenueCard";
 import VenueCardSkeleton from "@/components/shared/VenueCardSkeleton";
-import { slugify } from "@/lib/slug";
 import { buildTodayScheduleBySlug } from "@/lib/locals";
 import { getPublicClubSelection } from "@/lib/venueSelectors";
-import type { Club } from "@/lib/types";
+import type { PublicClub } from "@/lib/venueSelectors";
 import { prefetchImages } from "@/lib/imagePrefetch";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -73,7 +72,7 @@ export default function AllClubs() {
   const [isZonesSheetOpen, setIsZonesSheetOpen] = useState(false);
   const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
   const [isLoadingClubs, setIsLoadingClubs] = useState(true);
-  const [mvpClubs, setMvpClubs] = useState<Club[]>([]);
+  const [mvpClubs, setMvpClubs] = useState<PublicClub[]>([]);
   
   // DB data for enriching mocks (covers, location, city, attributes, minAge)
   const [dbCovers, setDbCovers] = useState<Map<string, string>>(new Map());
@@ -145,14 +144,14 @@ export default function AllClubs() {
       applySearchFilters(mvpClubs, { ...searchState, type: "club" }, {
         getName: (club) => club.name,
         getLocation: (club) => {
-          const slug = slugify(club.name);
+          const slug = club.slug;
           const dbLocation = dbLocations.get(slug);
           const dbCity = dbCities.get(slug);
           return [dbLocation, dbCity].filter(Boolean).join(" ");
         },
-        getTags: (club) => dbGenres.get(slugify(club.name)) || club.genres,
-        getZone: (club) => getZoneFromLocation(dbLocations.get(slugify(club.name))),
-        getRating: (club) => Number.parseFloat(club.rating),
+        getTags: (club) => dbGenres.get(club.slug) || club.genres,
+        getZone: (club) => getZoneFromLocation(dbLocations.get(club.slug)),
+        getRating: (club) => Number(club.rating ?? 0),
       }),
     [dbCities, dbGenres, dbLocations, mvpClubs, searchState],
   );
@@ -161,7 +160,7 @@ export default function AllClubs() {
   useEffect(() => {
     const topImages = displayedClubs
       .map((club) => {
-        const clubSlug = slugify(club.name);
+        const clubSlug = club.slug;
         return dbCovers.get(clubSlug) || club.customImage;
       });
 
@@ -361,7 +360,7 @@ export default function AllClubs() {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
               {displayedClubs.map((club, index) => {
-                const clubSlug = slugify(club.name);
+                const clubSlug = club.slug;
                 // DB-first: usar cover, location, city, genres, minAge de DB si existen, fallback a mock
                 const coverUrl = dbCovers.get(clubSlug) || club.customImage;
                 const dbLocation = dbLocations.get(clubSlug);

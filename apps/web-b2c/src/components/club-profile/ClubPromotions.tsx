@@ -17,6 +17,7 @@ interface Promotion {
 interface ClubPromotionsProps {
   promotions: Promotion[];
   localId: string;
+  informational?: boolean;
   localSlug?: string; // Slug del local para mapeo de promos (ej: "morgan", "celavie", "dlirio")
 }
 
@@ -53,7 +54,7 @@ const PromoCard: React.FC<{ promo: Promotion; onClick: () => void }> = ({
   );
 };
 
-const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, localSlug }) => {
+const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, localSlug, informational }) => {
   // Desktop: use carousel if more than 3 promos to prevent layout wrap
   const shouldCarouselDesktop = promotions.length > 3;
 
@@ -71,7 +72,7 @@ const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, lo
     }
     
     // Obtener UUID real de la promo (mapeo de localSlug:título a UUID de DB)
-    const realPromoId = getRealPromoId({ localSlug, localId, title: promo.title, fallbackId: promo.id });
+    const realPromoId = informational ? promo.id : getRealPromoId({ localSlug, localId, title: promo.title, fallbackId: promo.id });
     
     if (import.meta.env.DEV) {
       console.log("[ClubPromotions] handleOpenPromo: resolved promoId", { original: promo.id, resolved: realPromoId });
@@ -101,10 +102,10 @@ const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, lo
     <section className="space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">Promos del local</h2>
-        <Badge variant="secondary" className="flex items-center gap-1">
+        {!informational && <Badge variant="secondary" className="flex items-center gap-1">
           <Clock className="w-3 h-3" />
           Actualizadas hoy
-        </Badge>
+        </Badge>}
       </div>
 
       {/* Mobile: Always carousel with fixed-width slides */}

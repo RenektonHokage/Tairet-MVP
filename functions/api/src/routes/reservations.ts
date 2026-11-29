@@ -1,3 +1,4 @@
+import { allowsCommercialTools } from "../services/localPublication";
 import { Router, type RequestHandler } from "express";
 import { createReservationSchema } from "../schemas/reservations";
 import { supabase } from "../services/supabase";
@@ -124,7 +125,7 @@ export const createReservationHandler = (dependencies: {
 
     const { data: localData, error: localError } = await supabase
       .from("locals")
-      .select("id, name, type, is_published, opening_hours")
+      .select("id, name, type, is_published, opening_hours, commercial_mode")
       .eq("id", validated.local_id)
       .maybeSingle();
 
@@ -136,7 +137,7 @@ export const createReservationHandler = (dependencies: {
       return res.status(500).json({ error: "Error validando disponibilidad del local" });
     }
 
-    if (!localData || localData.type !== "bar" || localData.is_published !== true) {
+    if (!localData || localData.type !== "bar" || localData.is_published !== true || !allowsCommercialTools(localData.commercial_mode)) {
       return res.status(404).json({
         error: "Local no encontrado",
         code: "LOCAL_NOT_FOUND",

@@ -2,6 +2,12 @@
 
 **Bares V1 está publicado. B-01, B-02 y B-03 pasaron un ensayo externo privado con una reserva y tres correos. El primer piloto con un establecimiento real sigue pendiente.**
 
+## Locales informativos V1 · candidato local
+
+`VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)
+
+`VERIFIED_RUNTIME` local, 29/11/2026. El bar publicado conservó su ficha, WhatsApp y promoción vigente. La API rechazó la reserva y la reseña. La URL directa de reserva volvió al perfil en escritorio y móvil. La simulación de adhesión conservó la URL, el contenido y las promociones.
+
 ## Producto, código y Git
 
 `VERIFIED_REPOSITORY`. `4c40aa34498d8aee3ef7b9282bddb9cb0f98772a` integró los tres bloques, presentes en `main` al corte `b5a23f4`. El alta es asistida por TAIRET. El bar conserva su perfil, fotos, horarios, promociones y métricas y decide si acepta cada solicitud. La gestión cotidiana se hace desde el panel.

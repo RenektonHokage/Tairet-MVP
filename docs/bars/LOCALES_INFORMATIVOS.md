@@ -1,0 +1,68 @@
+# Locales informativos V1 · Operación de TAIRET
+
+La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_published` y las discotecas se muestran con `is_club_catalog_hidden = false`. Los enlaces públicos son `/#/bar/<slug>` y `/#/club/<slug>`. La promoción pertenece al mismo UUID mediante `promos.local_id`.
+
+| `commercial_mode` | Efecto |
+| --- | --- |
+| SQL `NULL` | Establecimiento preexistente sin clasificación. Conserva las capacidades anteriores y el criterio editorial MVP de Discotecas. |
+| `informational` | Ficha editorial con contacto directo y promociones vigentes. La API deniega reseñas, operaciones comerciales y panel. |
+| `affiliated` | Adhesión acreditada. La ficha muestra «Local adherido». La admisión comercial y el panel siguen cerrados. |
+| `affiliated_active` | TAIRET autorizó las herramientas por separado. Cada recorrido vuelve a exigir sus permisos, productos, horarios, stock y demás condiciones aplicables. |
+
+La migración [060](../../infra/sql/migrations/060_local_commercial_mode.sql) agrega una sola columna nullable. La reserva 056 corresponde al Free Pass individual, y 057–059 a Events Panel V2. El responsable de instalación debe verificar nombre, revisión, bytes y ledger además del número.
+
+## Cargar una ficha
+
+Usar la [plantilla JSON](../../infra/sql/admin/informational_local.example.json) y el [ejecutor](../../functions/api/scripts/informationalLocal.ts) con Node, las dependencias del workspace y `psql` en PATH o en `PSQL_BIN`. Los comandos parten de la raíz del repositorio. La conexión se selecciona con el servicio libpq o las variables PostgreSQL del entorno administrativo autorizado.
+
+1. Copiar la plantilla. Asignar un UUID nuevo al local y otro a cada promoción nueva. Conservarlos en las actualizaciones. Usar `bar` o `club`. Ingresar los atributos y la zona admitidos por el editor, y sólo datos confirmados. En `whatsapp` consignar el número comercial internacional, con código de país. Dejar `null` si no está confirmado, aunque exista un teléfono.
+2. En `gallery`, usar la URL pública del medio existente y su clave de objeto en `path`. El formato conserva `id`, `kind` y `order`. Admite referencias a la distribución pública R2. `cover` alimenta la tarjeta y `hero` el perfil. Las categorías del bar son `food`, `menu`, `drinks` e `interior`. La discoteca admite `carousel`. Las referencias en loopback pertenecen a las pruebas. La herramienta consume referencias y la carga del medio corresponde al circuito editorial ya utilizado.
+3. Ejecutar la validación de formato y después el ensayo transaccional de alta. Este último comprueba el UUID, el slug, las coincidencias de nombre y la pertenencia de las promociones. Revisar los datos devueltos antes de confirmar.
+
+```sh
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts validate <ruta-absoluta-ficha.json>
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts create <ruta-absoluta-ficha.json> --dry-run
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts create <ruta-absoluta-ficha.json>
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absoluta-ficha.json>
+```
+
+4. El alta exige `visibility: "hidden"`. Para corregir datos o promociones del mismo UUID y slug, usar `update`. Las claves editoriales omitidas conservan sus valores. Un array enviado reemplaza ese campo completo. Las promociones se actualizan por UUID, se conservan las omitidas y una promoción se retira enviando `is_active: false`. Una promoción puede tener vencimiento, inicio, ambos o ninguno según las condiciones reales. Una colisión de promoción con otro local revierte toda la transacción.
+5. Cambiar `visibility` a `published` y usar la operación `visibility` para publicar. El resultado muestra la fila persistida y sus promociones. Comprobar el listado por tipo y el detalle público. Para retirar la ficha, repetir `visibility` con `hidden`. El comando `update` conserva el estado de publicación. Tanto `update` como `visibility` admiten `--dry-run`.
+
+```sh
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts update <ruta-absoluta-ficha.json>
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts visibility <ruta-absoluta-ficha.json>
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absoluta-ficha.json>
+```
+
+## Adhesión posterior
+
+El cambio administrativo de `informational` a `affiliated` se hace sobre el mismo registro. Tras acreditar el contrato, el administrador puede ejecutar este cambio condicional en una transacción y revisar que devuelva exactamente una fila antes de confirmarla.
+
+```sql
+UPDATE public.locals
+SET commercial_mode = 'affiliated', updated_at = now()
+WHERE id = :'local_id'::uuid AND slug = :'slug' AND commercial_mode = 'informational'
+RETURNING id, slug, type, commercial_mode;
+```
+
+La habilitación posterior a `affiliated_active` requiere autorización expresa de TAIRET y revisión de las membresías y configuración comercial del local. Mantener la adhesión en espera cuando falte una autorización o configuración. Las rutas históricas de órdenes pertenecen al contrato anterior, incluido el recorrido legacy sin productos enviado a `POST /orders`. Revisarlo antes de habilitar la operación de una ficha convertida. El ejecutor editorial sólo opera sobre fichas informativas.
+
+## Publicación posterior de la funcionalidad
+
+En una ventana autorizada, comprobar la base de integración y el ledger del destino, las columnas editoriales y las restricciones de la migración 021. Ensayar la 060 en una copia compatible. Aplicar la migración y desplegar la API con las protecciones de admisión antes de B2C. Probar un establecimiento histórico de control y los recorridos informativos con fixtures. Recién entonces cargar fichas reales ocultas, verificar su contenido y publicar cada una por separado.
+
+Si hay que retirar la funcionalidad después de cargar fichas, ocultarlas y conservar los controles de admisión mientras existan en la base. Un binario anterior de la API acepta órdenes legacy por UUID. Las pantallas públicas que ya están abiertas consultan la modalidad al cargar el perfil.
+
+## Repetir las pruebas locales
+
+El ensayo utiliza datos sintéticos, PostgreSQL, PostgREST y los handlers reales de Express. El proveedor de identidad se simula. La prueba del navegador recorre el catálogo, abre ambos perfiles y comprueba la URL directa de reserva en escritorio y móvil.
+
+Con imágenes locales de PostgreSQL 17 y PostgREST disponibles para el harness B-01, definir `PSQL_BIN` si `psql` está fuera de PATH. Usar un directorio absoluto de evidencias nuevo. Para la prueba visual se necesita el módulo instalado de Playwright Core y un ejecutable de Chromium o Chrome.
+
+```sh
+pnpm -C functions/api exec tsx tests/bar-publication/integration.ts <evidencias> --informational --serve
+node apps/web-b2c/tests/informational.browser.mjs <evidencias> <playwright-core/index.mjs> <chromium>
+```
+
+El primer comando conserva el laboratorio mientras se ejecuta el segundo en otra terminal. Al terminar, interrumpir el primer comando para cerrar los servicios de prueba.
