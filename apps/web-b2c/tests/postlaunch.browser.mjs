@@ -313,7 +313,10 @@ try {
       await surface.focus();
       await surface.press("ArrowRight");
       await page.waitForFunction(previous => document.querySelector(".dis-map-plane")?.style.transform !== previous, before);
-      await button(page, "Acercar mapa").click();
+      if (mobile) {
+        assert.equal(await button(page, "Acercar mapa").count(), 0);
+        await surface.press("=");
+      } else await button(page, "Acercar mapa").click();
       await button(page, "Restablecer mapa").click();
       await button(page, "Ampliar mapa").click();
       await page.getByRole("dialog", { name: "Mapa ampliado" }).waitFor();

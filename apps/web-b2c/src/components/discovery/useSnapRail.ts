@@ -99,9 +99,20 @@ export function useSnapRail(count: number, autoplay = false) {
       "keydown",
       (e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        if (stops.length > 1) {
+        const direction = e.key === "ArrowRight" ? 1 : -1;
+        const links = Array.from(el!.children);
+        const focused = links.findIndex(link => link === document.activeElement);
+        if (focused >= 0 && links.length > 1) {
+          const next = (focused + direction + links.length) % links.length;
+          const link = links[next];
+          if (link instanceof HTMLAnchorElement) {
+            e.preventDefault();
+            link.focus({ preventScroll: true });
+            go(Math.min(next, stops.length - 1));
+          }
+        } else if (stops.length > 1) {
           e.preventDefault();
-          go(e.key === "ArrowRight" ? 1 : -1, true);
+          go(direction, true);
         }
       },
       options,
@@ -177,6 +188,5 @@ export function useSnapRail(count: number, autoplay = false) {
     active,
     overflow,
     go: (index: number) => navigate.current(index),
-    step: (delta: number) => navigate.current(delta, true),
   };
 }

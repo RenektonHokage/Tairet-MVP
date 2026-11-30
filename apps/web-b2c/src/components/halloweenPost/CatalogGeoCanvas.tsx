@@ -79,8 +79,8 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=fals
  return <div className="hp-geo-wrap" data-map-ready={mapReady} data-map-error={external&&available&&error}>
   <div ref={container} className="hp-geo-canvas" aria-label={label}/>
   <div className="hp-geo-controls" aria-label="Controles del mapa">
-   <button type="button" aria-label="Acercar mapa" disabled={!mapReady} onClick={()=>stepZoom(1)}><Plus size={18}/></button>
-   <button type="button" aria-label="Alejar mapa" disabled={!mapReady} onClick={()=>stepZoom(-1)}><Minus size={18}/></button>
+   <button className="hp-zoom-step" type="button" aria-label="Acercar mapa" disabled={!mapReady} onClick={()=>stepZoom(1)}><Plus size={18}/></button>
+   <button className="hp-zoom-step" type="button" aria-label="Alejar mapa" disabled={!mapReady} onClick={()=>stepZoom(-1)}><Minus size={18}/></button>
    <button type="button" aria-label="Restablecer mapa" disabled={!mapReady} onClick={reset}><RotateCcw size={17}/></button>
   </div>
   {!external&&<button className="hp-geo-status" type="button" onClick={openPreferences}>Preferencias de contenido externo</button>}

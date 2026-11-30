@@ -1,14 +1,6 @@
 import { useRef, useState } from "react";
-import {
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  X,
-} from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import cityPhoto from "../../assets/prelaunch/asuncion-noche.webp";
 import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
 import {
@@ -21,41 +13,22 @@ import {
 } from "@/lib/publicDiscovery";
 import { VenueCard, VenuePhoto, CatalogStatus } from "./VenueCard";
 import { PublicLayout } from "../prelaunch/PublicLayout";
+import { cityCover } from "../prelaunch/coverPhotos";
 
 import MapView from "./VenueMap";
 import { useSnapRail } from "./useSnapRail";
 import { useVenueEntrance } from "./useVenueEntrance";
 function CityPromos({ venues }: { venues: Venue[] }) {
-  const [paused, setPaused] = useState(false);
   const promos = venues.flatMap((venue) =>
     (venue.promotions ?? []).map((promo) => ({ promo, venue })),
   );
-  const { rail, overflow, step } = useSnapRail(promos.length, !paused);
+  const { rail } = useSnapRail(promos.length, true);
   useVenueEntrance(rail, promos.map(({ promo }) => promo.id).join(","), true);
   if (!promos.length) return null;
   return (
     <section className="dis-promos">
       <header className="dis-section-head">
         <h2>Promociones</h2>
-        {overflow && (
-          <div className="dis-promo-buttons">
-            <button aria-label="Promoción anterior" onClick={() => step(-1)}>
-              <ChevronLeft size={17} />
-            </button>
-            <button
-              className="dis-rotation"
-              aria-label={
-                paused ? "Reanudar promociones" : "Pausar promociones"
-              }
-              onClick={() => setPaused((value) => !value)}
-            >
-              {paused ? <Play size={15} /> : <Pause size={15} />}
-            </button>
-            <button aria-label="Promoción siguiente" onClick={() => step(1)}>
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        )}
       </header>
       <div
         className="dis-promo-track"
@@ -128,7 +101,11 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
           {!mapOnly && (
             <>
               <section className="dis-city-hero">
-                <img src={cityPhoto} alt="Asunción de noche" decoding="async" />
+                <picture>
+                  <source type="image/avif" media={cityCover.media} srcSet={cityCover.compact} />
+                  <source type="image/avif" srcSet={cityCover.wide} />
+                  <img src={cityCover.original} alt="Asunción de noche" decoding="async" {...{ fetchpriority: "high" }} />
+                </picture>
                 <div>
                   <h1>
                     Asunción

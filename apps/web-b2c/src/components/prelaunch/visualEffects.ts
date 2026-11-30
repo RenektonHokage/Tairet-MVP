@@ -25,7 +25,12 @@ function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
       const index = candidate;
       candidate = (candidate + 1) % images.length;
       const next = images[index];
-      if (!next.hasAttribute("src") && next.dataset.src) next.src = next.dataset.src;
+      if (!next.hasAttribute("src") && next.dataset.src) {
+        next.closest("picture")?.querySelectorAll<HTMLSourceElement>("source[data-srcset]").forEach(source => {
+          source.srcset = source.dataset.srcset!;
+        });
+        next.src = next.dataset.src;
+      }
       try {
         await next.decode();
       } catch {

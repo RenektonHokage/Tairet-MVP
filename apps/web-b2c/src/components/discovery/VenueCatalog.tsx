@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,7 +10,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Link, Navigate, parsePath, useLocation, useSearchParams } from "react-router-dom";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import {
   categoryName,
@@ -145,6 +145,11 @@ function CatalogHero({
   );
 }
 
+function latestCatalogParams(pathname: string) {
+  const current = parsePath(window.location.hash.slice(1));
+  return current.pathname === pathname ? new URLSearchParams(current.search) : null;
+}
+
 export default function VenueCatalog({
   kind,
   cityOnly = false,
@@ -155,6 +160,17 @@ export default function VenueCatalog({
   const query = usePublishedVenues();
   const [params, setParams] = useSearchParams(),
     state = parseSearchParams(params);
+  const searchField = useRef<HTMLInputElement>(null);
+  const { key: navigationKey, pathname } = useLocation();
+  const urlQuery = params.get("q") ?? "";
+  useLayoutEffect(() => {
+    const field = searchField.current;
+    // An older router render can commit between keystrokes. Only restore a URL
+    // from Back, a filter reset or a new link when it is still the browser's URL.
+    if (!field || field.value === urlQuery) return;
+    const current = latestCatalogParams(pathname);
+    if (current && (current.get("q") ?? "") === urlQuery) field.value = urlQuery;
+  }, [navigationKey, pathname, urlQuery]);
   const sheet = useRef<HTMLDialogElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const type =
@@ -212,7 +228,11 @@ export default function VenueCatalog({
         ? "local"
         : "locales");
   function patch(entries: Record<string, string>) {
-    const next = new URLSearchParams(params);
+    const next = latestCatalogParams(pathname);
+    if (!next) return;
+    if (entries.q !== undefined && searchField.current && searchField.current.value !== entries.q) {
+      searchField.current.value = entries.q;
+    }
     for (const [key, value] of Object.entries(entries)) {
       if (value) next.set(key, value);
       else next.delete(key);
@@ -390,7 +410,8 @@ export default function VenueCatalog({
                   "Buscar" +
                   (kind ? " " + categoryName[kind].toLowerCase() : " locales")
                 }
-                value={params.get("q") ?? ""}
+                ref={searchField}
+                defaultValue={urlQuery}
                 onChange={(e) => patch({ q: e.target.value })}
               />
             </label>

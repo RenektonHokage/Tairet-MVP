@@ -302,11 +302,6 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-promos h2 {
   font-size: 40px;
 }
-.prelaunch .dis-promo-buttons {
-  display: flex;
-  gap: 8px;
-}
-.prelaunch .dis-promo-buttons button,
 .prelaunch .dis-dialog-x {
   display: grid;
   place-items: center;

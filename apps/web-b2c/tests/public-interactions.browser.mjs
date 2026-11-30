@@ -388,6 +388,20 @@ try {
           await page.locator(".flow-mobile-editorial").waitFor();
           assert.equal(await page.locator(".flow-title").isVisible(), false);
           await shot(page, "inicio-movil-" + theme);
+          const gateway = page.locator("a.gateway-in");
+          assert.equal(await gateway.getByRole("link").count(), 0);
+          for (const part of [".photo", "h2", ".gateway-link"]) {
+            await gateway.locator(part).tap();
+            await page.waitForURL(/#\/asuncion$/);
+            await page.locator(".dis-city-hero").waitFor();
+            await page.goBack();
+            await gateway.waitFor();
+          }
+          await gateway.focus();
+          await gateway.press("Enter");
+          await page.waitForURL(/#\/asuncion$/);
+          await page.goBack();
+          await gateway.waitFor();
           await page
             .getByRole("button", { name: "Encontrá tu próximo plan" })
             .click();
@@ -406,7 +420,7 @@ try {
       },
     );
   await check(
-    "Carrusel real de establecimientos y promociones con rotación, pausa y reducción de movimiento",
+    "Carruseles de establecimientos y promociones, gestos, foco y movimiento reducido",
     async () => {
       const { context, page } = await open(true);
       try {
@@ -481,51 +495,28 @@ try {
           { timeout: 11500 },
         );
         await wait(520);
-        await page.getByRole("button", { name: "Pausar promociones" }).click();
-        const paused = await promos.evaluate((e) => e.scrollLeft);
+        assert.equal(await page.locator(".dis-promos header button").count(), 0);
+        const links = promos.getByRole("link");
+        await links.first().focus();
+        await settled();
+        const paused = await promos.evaluate(el => el.scrollLeft);
         await wait(7200);
-        assert.ok(
-          Math.abs((await promos.evaluate((e) => e.scrollLeft)) - paused) < 2,
-        );
-        const expected = await promos.evaluate((el) => {
-          const cards = Array.from(el.children);
-          const first = cards[0].getBoundingClientRect().left;
-          const stops = cards.map((card) =>
-            Math.min(
-              el.scrollWidth - el.clientWidth,
-              card.getBoundingClientRect().left - first,
-            ),
-          );
-          const current = stops.reduce(
-            (best, pos, i) =>
-              Math.abs(pos - el.scrollLeft) <
-              Math.abs(stops[best] - el.scrollLeft)
-                ? i
-                : best,
-            0,
-          );
-          return stops[(current + 2) % stops.length];
-        });
-        await page
-          .getByRole("button", { name: "Promoción siguiente" })
-          .dblclick({ delay: 20 });
+        assert.ok(Math.abs(await promos.evaluate(el => el.scrollLeft) - paused) < 2);
+        await links.first().press("ArrowRight");
+        assert.ok(await links.nth(1).evaluate(el => el === document.activeElement));
         await page.waitForFunction(
-          (left) =>
-            Math.abs(
-              document.querySelector(".dis-promo-track").scrollLeft - left,
-            ) < 2,
-          expected,
-        );
-        await page.waitForFunction(
-          (x) =>
-            Math.abs(
-              document.querySelector(".dis-promo-track").scrollLeft - x,
-            ) > 40,
+          x => Math.abs(document.querySelector(".dis-promo-track").scrollLeft - x) > 40,
           paused,
         );
-        await page
-          .getByRole("button", { name: "Reanudar promociones" })
-          .click();
+        await settled();
+        const moved = await promos.evaluate(el => el.scrollLeft);
+        const box = await promos.boundingBox();
+        await swipe(cdp, box.x + 40, box.x + box.width - 40, box.y + 40);
+        await page.waitForFunction(
+          x => document.querySelector(".dis-promo-track").scrollLeft < x - 40,
+          moved,
+        );
+        await page.evaluate(() => document.activeElement?.blur());
         await page.emulateMedia({ reducedMotion: "reduce" });
         await wait(420);
         const reduced = await promos.evaluate((e) => e.scrollLeft);
@@ -611,7 +602,13 @@ try {
           await wait(400);
           assert.ok(Math.abs((await matrix(page)).scale - base.scale) < 0.005);
           const before = await matrix(page);
-          await page.getByRole("button", { name: "Acercar mapa" }).click();
+          if (mobile) {
+            assert.equal(await map.getByRole("button", { name: /^(Acercar|Alejar) mapa$/ }).count(), 0);
+            await map.press("=");
+          } else {
+            await map.getByRole("button", { name: "Acercar mapa" }).click();
+            assert.ok(await map.getByRole("button", { name: "Alejar mapa" }).isVisible());
+          }
           await wait(400);
           const after = await matrix(page);
           assert.ok(

@@ -1,18 +1,36 @@
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
-import clubScene from "../../assets/prelaunch/scene-discoteca.webp";
 import barScene from "../../assets/prelaunch/scene-bar.webp";
 import eventScene from "../../assets/prelaunch/scene-evento.webp";
 import cityPhoto from "../../assets/prelaunch/asuncion-portada.webp";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
 import events from "../../assets/prelaunch/eventos.webp";
+import { homeCover } from "./coverPhotos";
+import barWide from "../../assets/prelaunch/responsive/scene-bar.avif";
+import barPortrait from "../../assets/prelaunch/responsive/scene-bar-movil.avif";
+import eventWide from "../../assets/prelaunch/responsive/scene-evento.avif";
+import eventPortrait from "../../assets/prelaunch/responsive/scene-evento-movil.avif";
+import gatewayWide from "../../assets/prelaunch/responsive/asuncion-portada.avif";
+import gatewayCompact from "../../assets/prelaunch/responsive/asuncion-portada-movil.avif";
+import barsSmall from "../../assets/prelaunch/responsive/bares-720.avif";
+import barsLarge from "../../assets/prelaunch/responsive/bares.avif";
+import clubsSmall from "../../assets/prelaunch/responsive/discotecas-720.avif";
+import clubsLarge from "../../assets/prelaunch/responsive/discotecas.avif";
+import eventsSmall from "../../assets/prelaunch/responsive/eventos-720.avif";
+import eventsLarge from "../../assets/prelaunch/responsive/eventos.avif";
+
+const scenes = [
+  { src: homeCover.original, wide: homeCover.wide, compact: homeCover.compact, alt: "Discoteca con DJ y público" },
+  { src: barScene, wide: barWide, compact: barPortrait, alt: "Bar elegante" },
+  { src: eventScene, wide: eventWide, compact: eventPortrait, alt: "Evento con música en vivo" },
+];
 
 const categories = [
-  { name: "Bares", to: "/asuncion/bares", image: bars, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
-  { name: "Discotecas", to: "/asuncion/discotecas", image: clubs, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
-  { name: "Eventos", to: "/eventos", image: events, alt: "Escenario iluminado al aire libre", caption: "Fechas y planes especiales." },
+  { name: "Bares", to: "/asuncion/bares", image: bars, small: barsSmall, large: barsLarge, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
+  { name: "Discotecas", to: "/asuncion/discotecas", image: clubs, small: clubsSmall, large: clubsLarge, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
+  { name: "Eventos", to: "/eventos", image: events, small: eventsSmall, large: eventsLarge, alt: "Escenario iluminado al aire libre", caption: "Fechas y planes especiales." },
 ];
 
 export function HomeView() {
@@ -20,9 +38,18 @@ export function HomeView() {
   return (<div data-page="home">
 <section className="cinema-hero">
 <div className="cinema-scenes" aria-hidden="true">
-<img alt="Discoteca con DJ y público" className="active" data-photo="a05" data-scene-img="0" loading="eager" decoding="async" src={clubScene} />
-<img alt="Bar elegante" data-scene-img="1" data-src={barScene} />
-<img alt="Evento con música en vivo" data-scene-img="2" data-src={eventScene} />
+{scenes.map((scene, index) => {
+  const first = index === 0;
+  return (
+    <picture key={scene.src}>
+      <source type="image/avif" media={homeCover.media} srcSet={first ? scene.compact : undefined} data-srcset={first ? undefined : scene.compact} />
+      <source type="image/avif" srcSet={first ? scene.wide : undefined} data-srcset={first ? undefined : scene.wide} />
+      <img alt={scene.alt} className={first ? "active" : undefined} data-photo={first ? "a05" : undefined}
+        data-scene-img={index} decoding="async" {...{ fetchpriority: first ? "high" : "auto" }}
+        src={first ? scene.src : undefined} data-src={first ? undefined : scene.src} />
+    </picture>
+  );
+})}
 </div>
 <div className="cinema-copy">
 <h1>
@@ -114,9 +141,13 @@ export function HomeView() {
 </div>
 </section>
 <section className="gateway cinema-gateway">
-<div className="shell gateway-in">
+<Link to="/asuncion" className="shell gateway-in" aria-label="Explorá Asunción">
 <figure className="photo">
-<img alt="Asunción de noche" className="" data-photo="a01" loading="lazy" src={cityPhoto} />
+<picture>
+  <source type="image/avif" media="(max-width: 560px)" srcSet={gatewayCompact} />
+  <source type="image/avif" srcSet={gatewayWide} />
+  <img alt="Asunción de noche" data-photo="a01" loading="lazy" decoding="async" src={cityPhoto} />
+</picture>
 </figure>
 <div className="gateway-copy">
 <span className="small-label">
@@ -130,16 +161,16 @@ export function HomeView() {
 </p>
 <p className="gateway-description-compact">Conocé lo que se viene para tu próxima noche.</p>
 <div className="actions">
-<Link className="button gateway-link" to="/asuncion">
+<span className="button gateway-link" aria-hidden="true">
 {"Explorá Asunción"}
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M5 12h14m-5-5 5 5-5 5">
 </path>
 </svg>
+</span>
+</div>
+</div>
 </Link>
-</div>
-</div>
-</div>
 </section>
 <section className="cinema-flow">
 <div className="shell">
@@ -197,7 +228,11 @@ export function HomeView() {
 <div className="night-doors">
 {categories.map(category => (
   <Link className="night-door" to={category.to} key={category.to}>
-    <img src={category.image} alt={category.alt} loading="lazy" />
+    <picture>
+      <source type="image/avif" srcSet={category.small + " 720w, " + category.large + " 1080w"}
+        sizes="(max-width: 760px) min(78vw, 320px), min(33vw, 510px)" />
+      <img src={category.image} alt={category.alt} loading="lazy" decoding="async" />
+    </picture>
     <div><strong>{category.name}</strong><span>{category.caption}</span></div>
   </Link>
 ))}

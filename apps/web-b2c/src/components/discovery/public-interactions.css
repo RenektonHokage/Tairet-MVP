@@ -1,3 +1,7 @@
+.prelaunch :is(.cinema-scenes, .cinema-gateway .photo, .night-door, .dis-city-hero) > picture {
+  display: contents;
+}
+
 /* Only the content enters. The persistent dock and header retain their geometry. */
 @media (prefers-reduced-motion: no-preference) {
   .prelaunch[data-postlaunch] main > div {
@@ -25,8 +29,7 @@
   }
   .prelaunch .dis-pills button,
   .prelaunch .dis-map-zoom button,
-  .prelaunch .dis-map-tools button,
-  .prelaunch .dis-promo-buttons button {
+  .prelaunch .dis-map-tools button {
     transition:
       color 130ms,
       background-color 130ms,
@@ -274,15 +277,6 @@
   .prelaunch .dis-promos h2 {
     font-size: 31px;
   }
-  .prelaunch .dis-promo-buttons {
-    gap: 2px;
-  }
-  .prelaunch .dis-promo-buttons button {
-    width: 36px;
-    height: 36px;
-    background: transparent;
-    border: 0;
-  }
   .prelaunch .dis-venue-skeletons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -349,7 +343,7 @@
   .prelaunch .dis-map-only .dis-external-map .hp-geo-canvas {
     height: 100%;
   }
-  .prelaunch .dis-map-only :is(.dis-map-tools, .dis-map-zoom) button {
+  .prelaunch .dis-map-only .dis-map-tools button {
     width: 42px;
     height: 42px;
   }
@@ -392,8 +386,9 @@
     font-size: 23px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .prelaunch .dis-rotation {
+@media (max-width: 860px), (hover: none) and (pointer: coarse) {
+  .prelaunch .dis-map-zoom,
+  .prelaunch .dis-external-map .hp-zoom-step {
     display: none;
   }
 }
