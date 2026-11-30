@@ -37,7 +37,7 @@ function axisLabel(value: bigint, money: boolean) {
   return numberText((hundredths / 100n).toString()) + (fraction ? "," + fraction : "") + (million ? " M" : " mil");
 }
 
-export function SalesChart({summary, trend=false}: {summary:OrganizerSummary; trend?:boolean}) {
+export function SalesChart({summary, fromDay, toDay, trend=false}: {summary:OrganizerSummary; fromDay?:string; toDay?:string; trend?:boolean}) {
   const [money,setMoney] = useState(false), [running,setRunning] = useState(false), [hover,setHover] = useState<string|null>(null);
   const plot = useRef<HTMLDivElement>(null);
   const [width,setWidth] = useState(650);
@@ -55,11 +55,15 @@ export function SalesChart({summary, trend=false}: {summary:OrganizerSummary; tr
   const chart = useMemo(() => {
     const observed = summary.daily.map(row => row.date);
     let days = observed;
-    if (observed.length > 1) {
-      const min = Date.parse(observed[0]+"T00:00:00Z"), max = Date.parse(observed[observed.length-1]+"T00:00:00Z");
-      if ((max-min) / 86400000 <= 366) {
-        days = Array.from({length:Math.round((max-min)/86400000)+1}, (_,i) => new Date(min + i*86400000).toISOString().slice(0,10));
+    if (observed.length) {
+      const utc = (day:string) => Date.parse(day+"T00:00:00Z");
+      let first = utc(fromDay ?? observed[0]), last = utc(toDay ?? observed[observed.length-1]);
+      if (last-first > 366*86400000) {
+        // For a long selection retain the original bounded treatment of observed dates.
+        first=utc(observed[0]); last=utc(observed[observed.length-1]);
       }
+      const interval=(last-first)/86400000;
+      if (interval>=0 && interval<=366) days=Array.from({length:interval+1},(_,i)=>new Date(first+i*86400000).toISOString().slice(0,10));
     }
     const buckets = new Map<string,Map<string,bigint>>(), labels = new Map<string,string>();
     if (trend) {
@@ -68,6 +72,12 @@ export function SalesChart({summary, trend=false}: {summary:OrganizerSummary; tr
         labels.set(key, row.name);
         if (!buckets.has(key)) buckets.set(key, new Map());
         buckets.get(key)!.set(row.date, BigInt(money ? row.grossGs : row.units));
+      }
+      // An eligible product can have zero recognized sales throughout this selection.
+      // Keep observed snapshots and alternately named batches grouped by their actual product code.
+      for (const offer of summary.availability) {
+        const key=offer.productCode;
+        if (key && !buckets.has(key)) { buckets.set(key,new Map()); labels.set(key,offer.name); }
       }
     } else {
       const key = money ? "Ingresos" : "Compras";
@@ -88,7 +98,7 @@ export function SalesChart({summary, trend=false}: {summary:OrganizerSummary; tr
     let maximum = 0n;
     for (const line of series) for (const value of line.values) if (value > maximum) maximum = value;
     return {days, series, maximum};
-  }, [summary,trend,money,running]);
+  }, [summary,fromDay,toDay,trend,money,running]);
 
   const {days, series, maximum} = chart;
   const picked = Math.max(0, hover && days.includes(hover) ? days.indexOf(hover) : days.length-1);

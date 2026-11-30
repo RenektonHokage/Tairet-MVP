@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import styles from "./organizerCommerce.module.css";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {Check,Clock,History,Info,Ticket,XCircle} from "lucide-react";
 import {EventsDialog} from "./EventsDialog";
@@ -92,7 +93,7 @@ export function SaleDialog({eventId,sessionKey,orderId,filters,resend,onClose,on
         {pending&&<button className="t-btn" onClick={refresh}>Releer estado</button>}<button className="t-btn" onClick={()=>onMode(false)}>Volver</button></div>
     </>}
   </EventsDialog>;
-  return <EventsDialog title={"Compra "+o.publicRef} onClose={onClose} wide>
+  return <EventsDialog title={"Compra "+o.publicRef} onClose={onClose} wide className={styles.saleDetail}>
     <div className="ev-detailtop"><div><small>Importe reconocido</small><h3>{gs(o.orderTotalGs)}</h3></div><span>{paidWhen}</span></div>
     <dl className="t-dl">{[["Estado del pago","Reconocido"],["Comprador",o.buyer.firstName+" "+o.buyer.lastName],["Cédula",o.buyer.document],
       ["Correo original",o.buyer.email],["Teléfono",o.buyer.phone]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||"Sin registro"}</dd></div>)}</dl>

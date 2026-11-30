@@ -27,3 +27,11 @@
   background: transparent;
   cursor: pointer;
 }
+
+.saleDetail > header > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.saleDetail > header > button {
+  flex-shrink: 0;
+}

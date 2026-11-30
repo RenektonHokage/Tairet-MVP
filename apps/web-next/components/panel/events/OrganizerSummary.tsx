@@ -82,8 +82,8 @@ function SummaryBody({eventId,sessionKey,publicUrl}:{eventId:string;sessionKey:s
       <Kpi title="Compras confirmadas" value={numberText(display.metrics.paidOrders)} note="Una compra por referencia" Icon={ShoppingBag} tone="blue" series={display.daily.map(v=>v.orders)}/>
       <Kpi title="Accesos vendidos" value={numberText(display.metrics.soldAccesses)} note={numberText(display.metrics.soldUnits)+" unidades comerciales"} Icon={Ticket} tone="purple" series={display.daily.map(v=>v.accesses)}/>
       <Kpi title="Primeros ingresos" value={numberText(attendance.used)} note={attendance.percent===null?"Sin entradas vigentes":percentage(attendance.percent)+" de "+numberText(attendance.live)+" entradas vigentes"} Icon={ScanLine} tone="attendance-kpi" share={attendance.percent}/>
-    </div><div className="ev-grid2"><SalesChart summary={display}/><CommercialDistribution data={display.distribution}/></div>
-    <SalesChart summary={display} trend/>
+    </div><div className="ev-grid2"><SalesChart summary={display} fromDay={fromDay} toDay={toDay}/><CommercialDistribution data={display.distribution}/></div>
+    <SalesChart summary={display} fromDay={fromDay} toDay={toDay} trend/>
     <div className="ev-sec-title"><h2>Productos y tandas</h2><span/><small>Consulta comercial</small></div>
     <section className="t-card"><div className="t-blockhead"><div><h2>Disponibilidad comercial</h2><p>Totales de la edición y disponibilidad actual. Los cupos comprometidos se descuentan de la venta.</p></div>
       <span className="ev-readonly"><Eye size={14}/> Solo lectura</span></div>
