@@ -15,15 +15,43 @@ function dayAtZone(zone:string, cutoff:string) {
   return get("year")+"-"+get("month")+"-"+get("day");
 }
 function shift(day:string,days:number){const dt=new Date(day+"T12:00:00Z");dt.setUTCDate(dt.getUTCDate()+days);return dt.toISOString().slice(0,10);}
-function Kpi({title,value,note,Icon,tone,series,share}:{title:string;value:string;note:string;Icon:typeof Wallet;tone:string;series?:string[];share?:string|null}) {
-  const data=series?.slice(-14).map(v=>BigInt(v))??[];const max=data.reduce((a,b)=>b>a?b:a,1n);
-  const interval=title+" por fecha de pago";
-  return <div className={"ev-kpi "+tone}><div><span><Icon size={16}/></span>{title}</div><strong>{value}</strong><small>{note}</small>
-    {share!=null&&<span className="kpi-attendance-track" aria-hidden="true"><i style={{width:share+"%"}}/></span>}
-    {data.length>0&&<svg viewBox="0 0 112 24" className="ev-kpi-series" role="img" aria-label={interval+": "+data.join(", ")}><title>{interval}</title>{data.map((v,i)=>{
-      const h=v?Math.max(2,scalePart(v,max)*.22):1;const width=112/data.length;
-      return <rect key={i} x={i*width} y={24-h} width={width-4} height={h} rx="1.5" opacity={v ? .55+i/(data.length*2.5) : .24}/>;
-    })}</svg>}</div>;
+type DailyMetric = "grossGs" | "orders" | "accesses";
+type DailySeries = { rows: Summary["daily"]; metric: DailyMetric };
+
+function MiniSeries({ series, title }: { series: DailySeries; title: string }) {
+  const points = series.rows.slice(-14);
+  if (!points.length) return null;
+
+  const describe = (row: Summary["daily"][number]) =>
+    calendarLabel(row.date) + " · " + (series.metric === "grossGs" ? gs(row[series.metric]) : numberText(row[series.metric]));
+  const caption = title + " por fecha de pago: " + points.map(describe).join("; ");
+  const values = points.map(row => BigInt(row[series.metric]));
+  const max = values.reduce((largest, value) => value > largest ? value : largest, 0n);
+  const step = Math.min(9, 64 / points.length);
+  return <svg className={"ev-kpi-series " + styles.miniSeries} viewBox="0 0 68 18" role="img" aria-label={caption}>
+    <title>{caption}</title>
+    {points.length === 1 && <text x="51" y="14" textAnchor="end" aria-hidden="true">{calendarLabel(points[0].date)}</text>}
+    {points.map((row, i) => {
+      const x = 66 - (points.length - i) * step;
+      const barWidth = step * 0.72;
+      if (values[i] === 0n) return <line key={row.date} x1={x} x2={x + barWidth} y1="16.5" y2="16.5" stroke="currentColor"><title>{describe(row)}</title></line>;
+      const height = Math.max(1, 15 * scalePart(values[i], max) / 100);
+      return <rect key={row.date} x={x} y={17 - height} width={barWidth} height={height} rx="0.9"><title>{describe(row)}</title></rect>;
+    })}
+  </svg>;
+}
+
+function Kpi({title,value,note,Icon,tone,series,share}:{title:string;value:string;note:string;Icon:typeof Wallet;tone:string;series?:DailySeries;share?:string|null}) {
+  const groups = value.split(".");
+  return <div className={["ev-kpi", tone, styles.kpi].join(" ")}>
+    <div className={styles.kpiHead}><span><Icon size={16} aria-hidden="true"/></span><b>{title}</b></div>
+    <strong className={styles.kpiValue} data-long={value.length > 12 || undefined} style={{"--characters": value.length} as CSSProperties}>
+      {groups.map((group, i) => <span key={i}>{group}{i < groups.length - 1 && <>.<wbr/></>}</span>)}
+    </strong>
+    <small className={styles.kpiNote}>{note}</small>
+    {series && <MiniSeries series={series} title={title}/>}
+    {share != null && <span className="kpi-attendance-track" aria-hidden="true"><i style={{width:share+"%"}}/></span>}
+  </div>;
 }
 function SummaryBody({eventId,sessionKey,publicUrl}:{eventId:string;sessionKey:string;publicUrl:string|null}) {
   const [period,setPeriod]=useState("edition"),[from,setFrom]=useState(""),[to,setTo]=useState("");
@@ -44,6 +72,8 @@ function SummaryBody({eventId,sessionKey,publicUrl}:{eventId:string;sessionKey:s
   const statusLabel:Record<string,string>={draft:"Borrador",published:"Publicada",paused:"Pausada",finished:"Finalizada"};
   const year=eventDate(info.startsAt,info.timezone,{year:"numeric"});
   const attendance=display?.attendance;
+  const attendanceLabel = attendance?.percent == null ? "—" : Math.round(Number(attendance.percent)) + "%";
+  const liveEntries = attendance ? numberText(attendance.live) + (attendance.live === "1" ? " entrada vigente" : " entradas vigentes") : "";
   const asOf=new Date((display??initial).asOf).getTime(),starts=new Date(info.startsAt).getTime(),ends=info.endsAt?new Date(info.endsAt).getTime():null;
   const temporalLabel=info.status!=="published"?statusLabel[info.status]??info.status
     :asOf<starts?"Próxima":ends!==null&&asOf<=ends?"En curso":ends!==null?"Finalizada":"Publicada";
@@ -68,20 +98,23 @@ function SummaryBody({eventId,sessionKey,publicUrl}:{eventId:string;sessionKey:s
         {publicUrl&&info.status==="published"?<a className="t-btn" href={publicUrl} target="_blank" rel="noopener noreferrer">Ficha pública <ArrowUpRight size={15}/></a>:
           <button type="button" className={styles.heroUnavailable} disabled aria-label="Ficha pública no disponible en este entorno" title="Ficha pública no disponible en este entorno">Ficha no disponible <ArrowUpRight size={15}/></button>}</div>
     </div><div className="ev-stub" aria-hidden="true"><div/><small>{eventDate(info.startsAt,info.timezone,{day:"2-digit",month:"2-digit",year:"2-digit"})}</small></div></section>
-    <div className="ev-sec-title"><h2>Indicadores de la edición</h2><span/></div>
+    <div className={styles.indicators}>
+    <div className={"ev-sec-title "+styles.indicatorsHeading}><h2>Indicadores de la edición</h2><span aria-hidden="true"/>
+      <small className={styles.interval} aria-label={"Intervalo de ventas: "+dates}><CalendarDays size={14} aria-hidden="true"/>{dates}</small>
+    </div>
     <div className={"summary-controls "+styles.periodFilters}><label>Período de ventas<select value={period} aria-label="Período de ventas" onChange={e=>setPeriod(e.target.value)}>
       <option value="edition">Toda la edición</option><option value="recent">Últimos 3 días</option><option value="today">{eventDate(initial.asOf,info.timezone,{day:"numeric",month:"long"})}</option><option value="custom">Personalizado</option></select></label>
     {period==="custom"&&<><label>Desde<input type="date" aria-label="Desde" value={from} max={to||undefined} onChange={e=>setFrom(e.target.value)}/></label>
       <label>Hasta<input type="date" aria-label="Hasta" value={to} min={from||undefined} onChange={e=>setTo(e.target.value)}/></label></>}
     <ProductFilters inline availability={offerOptions(initial)} product={product} batch={batch} onProduct={v=>{setProduct(v);setBatch("");}} onBatch={setBatch}/>
     {(period!=="edition"||product||batch)&&<button type="button" className="t-btn plain" onClick={()=>{setPeriod("edition");setFrom("");setTo("");setProduct("");setBatch("");}}>Limpiar</button>}
-    <span className="summary-period"><CalendarDays size={14}/>{dates}</span></div>
+    </div></div>
     {!valid?<Notice>Revisá el intervalo de fechas.</Notice>:!display||!attendance?<Notice retry={scoped.error?scoped.retry:undefined}>{scoped.error??"Cargando indicadores…"}</Notice>:<>
-    <div className="ev-kpis">
-      <Kpi title="Ingresos reconocidos" value={gs(display.metrics.grossGs)} note="Ingresos brutos en guaraníes" Icon={Wallet} tone="revenue" series={display.daily.map(v=>v.grossGs)}/>
-      <Kpi title="Compras confirmadas" value={numberText(display.metrics.paidOrders)} note="Una compra por referencia" Icon={ShoppingBag} tone="blue" series={display.daily.map(v=>v.orders)}/>
-      <Kpi title="Accesos vendidos" value={numberText(display.metrics.soldAccesses)} note={numberText(display.metrics.soldUnits)+" unidades comerciales"} Icon={Ticket} tone="purple" series={display.daily.map(v=>v.accesses)}/>
-      <Kpi title="Primeros ingresos" value={numberText(attendance.used)} note={attendance.percent===null?"Sin entradas vigentes":percentage(attendance.percent)+" de "+numberText(attendance.live)+" entradas vigentes"} Icon={ScanLine} tone="attendance-kpi" share={attendance.percent}/>
+    <div className={"ev-kpis "+styles.cards}>
+      <Kpi title="Ingresos reconocidos" value={gs(display.metrics.grossGs)} note="Ingresos brutos en guaraníes" Icon={Wallet} tone="revenue" series={{rows:display.daily,metric:"grossGs"}}/>
+      <Kpi title="Compras confirmadas" value={numberText(display.metrics.paidOrders)} note="Una compra por referencia" Icon={ShoppingBag} tone="blue" series={{rows:display.daily,metric:"orders"}}/>
+      <Kpi title="Accesos vendidos" value={numberText(display.metrics.soldAccesses)} note={numberText(display.metrics.soldUnits)+(display.metrics.soldUnits==="1"?" unidad comercial":" unidades comerciales")} Icon={Ticket} tone="purple" series={{rows:display.daily,metric:"accesses"}}/>
+      <Kpi title="Primeros ingresos" value={numberText(attendance.used)} note={attendance.percent===null?"Sin entradas vigentes":attendanceLabel+" de "+liveEntries} Icon={ScanLine} tone="attendance-kpi" share={attendance.percent}/>
     </div><div className="ev-grid2"><SalesChart summary={display} fromDay={fromDay} toDay={toDay}/><CommercialDistribution data={display.distribution}/></div>
     <SalesChart summary={display} fromDay={fromDay} toDay={toDay} trend/>
     <div className="ev-sec-title"><h2>Productos y tandas</h2><span/><small>Consulta comercial</small></div>
@@ -103,8 +136,9 @@ function SummaryBody({eventId,sessionKey,publicUrl}:{eventId:string;sessionKey:s
       {(limited.length>0||unlimited)&&<p className="t-note">{limited.length>0?"Tandas limitadas · "+numberText(sold.toString())+" de "+numberText(capacity.toString())+" unidades vendidas"+(capacity?" ("+Math.round(scalePart(sold,capacity))+"%)":"")+". ":""}{unlimited?"La oferta seleccionada incluye stock ilimitado.":""}</p>}
     </section>
     <section className="t-card attendance-summary"><div className="t-blockhead"><h2>Estado de las entradas</h2><Link className="t-btn plain" href={root+"/entries"}>Ver entradas <ArrowRight size={15}/></Link></div>
-      <div className="attendance-breakdown"><div className="attendance-share"><div className="ev-attendance-ring" aria-hidden="true" style={{"--used-arc":(attendance.percent??"0")+"%"} as CSSProperties}><div><strong>{attendance.percent===null?"—":percentage(attendance.percent)}</strong></div></div>
-        <div><b>Asistencia</b><small>{numberText(attendance.used)} de {numberText(attendance.live)} entradas vigentes</small><small>Edición completa · Anuladas {numberText(attendance.voided)}</small></div></div>
+      <div className="attendance-breakdown"><div className="attendance-share"><div className={"ev-attendance-ring "+styles.ring} role="img" aria-label={"Asistencia: "+percentage(attendance.percent)}
+          style={{"--used-arc":(attendance.percent??"0")+"%"} as CSSProperties}><strong>{attendanceLabel}</strong></div>
+        <div><b>Asistencia</b><small>{numberText(attendance.used)} de {liveEntries}</small></div></div>
         <dl className="attendance-counts">{[["Emitidas",attendance.issued,"issued"],["Pendientes",(BigInt(attendance.live)-BigInt(attendance.used)).toString(),"pending"],["Usadas",attendance.used,"used"]].map(([title,count,tone])=><div key={title}><dt><i className={tone} aria-hidden="true"/>{title}</dt><dd>{numberText(count)}</dd></div>)}</dl>
       </div></section></>}
   </>;

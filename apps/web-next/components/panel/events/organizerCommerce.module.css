@@ -1,11 +1,178 @@
-/* The real catalog can have longer type and batch labels than the reference fixture.
-   Bound the closed native select; its options and accessible names remain complete. */
-.periodFilters label { min-width: 0; }
-.periodFilters select { text-overflow: ellipsis; }
-@media (min-width: 701px) {
-  .periodFilters select[aria-label="Producto"] { width: 156px; }
-  .periodFilters select[aria-label="Tanda"] { width: 135px; }
+/* These controls and metric cards belong only to the Events summary. */
+.indicators .indicatorsHeading {
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
 }
+.indicators .indicatorsHeading h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.indicatorsHeading .interval {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.indicators .periodFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 18px;
+  margin: 0 0 14px;
+}
+.indicators .periodFilters label {
+  min-width: 0;
+  gap: 7px;
+  font-weight: 550;
+}
+.indicators .periodFilters :is(select, input) {
+  min-height: 36px;
+  min-inline-size: 0;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.periodFilters select {
+  text-overflow: ellipsis;
+}
+@media (min-width: 701px) {
+  .periodFilters select[aria-label="Período de ventas"] { width: 9.25rem; }
+  .periodFilters select[aria-label="Producto"] { width: 10.25rem; }
+  .periodFilters select[aria-label="Tanda"] { width: 9rem; }
+}
+
+.cards .kpi {
+  container-type: inline-size;
+  grid-template-rows: auto auto 1fr 18px;
+  align-content: start;
+  row-gap: 5px;
+  padding: 14px 15px 12px;
+}
+.cards .kpi .kpiHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  line-height: 1.25;
+}
+.cards .kpiHead b {
+  font-weight: 650;
+}
+.cards .kpi .kpiHead > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+.cards .kpi .kpiValue {
+  min-width: 0;
+  margin: 6px 0 0;
+  font-size: clamp(26px, 2.2vw, 36px);
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.cards .kpi .kpiValue[data-long] {
+  font-size: clamp(18px, calc(165cqi / var(--characters)), 30px);
+}
+.kpiValue > span { white-space: nowrap; }
+.cards .kpi .kpiNote {
+  line-height: 1.4;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.cards .kpi .miniSeries {
+  display: block;
+  width: 68px;
+  height: 18px;
+  max-width: 100%;
+  align-self: center;
+  justify-self: end;
+  margin: 0;
+  color: var(--metric-color);
+  fill: currentColor;
+  opacity: 0.83;
+}
+.cards .miniSeries text {
+  fill: var(--mut);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.cards .kpi :global(.kpi-attendance-track) {
+  align-self: center;
+  margin: 0;
+}
+
+.ring:global(.ev-attendance-ring) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  flex-shrink: 0;
+}
+.ring::before {
+  content: "";
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  background: var(--card);
+}
+:global(.events-workspace .attendance-summary) .ring:global(.ev-attendance-ring) strong {
+  position: relative;
+  line-height: 1;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .indicators .periodFilters {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px 10px;
+  }
+  .indicators .periodFilters label {
+    display: grid;
+    align-items: start;
+    gap: 3px;
+  }
+  .indicators .periodFilters label:first-child { grid-column: 1 / -1; }
+  .indicators .periodFilters :is(select,input) { width: 100%; min-height: 40px; }
+  .indicators .periodFilters > button { justify-self: start; }
+  .cards .kpi { row-gap: 4px; padding: 12px; }
+  .cards .kpi .kpiHead { min-height: 30px; gap: 6px; }
+  .cards .kpi .kpiHead > span { width: 25px; height: 25px; }
+  .cards .kpi .kpiValue { font-size: clamp(22px, 5.7vw, 29px); }
+}
+@media (max-width: 620px) {
+  :global(.events-workspace .attendance-summary) .ring:global(.ev-attendance-ring) strong { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  .indicators .periodFilters { grid-template-columns: minmax(0, 1fr); }
+  .indicators .periodFilters label {
+    grid-template-columns: 5.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+}
+@media (hover:hover) {
+  .indicators .periodFilters :is(select,input,button):hover { border-color: color-mix(in srgb, var(--mut) 62%, var(--line)); }
+  .cards .kpi:hover { border-color: color-mix(in srgb, var(--metric-color) 36%, var(--line)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .indicators .periodFilters :is(select,input,button),
+  .cards .kpi { transition: border-color 140ms ease, background-color 140ms ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicators .periodFilters :is(select,input,button),
+  .cards .kpi { transition-property: none; }
+}
+
 .heroUnavailable:disabled {
   color: #492f25;
   cursor: not-allowed;
