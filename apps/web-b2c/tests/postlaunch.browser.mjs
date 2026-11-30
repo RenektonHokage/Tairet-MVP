@@ -173,6 +173,7 @@ try {
           : button(page, "Ampliar foto principal");
         await openGallery.click();
         await page.getByRole("dialog").last().waitFor();
+        if (mobile) assert.ok(await page.evaluate(() => !document.elementFromPoint(innerWidth/2, innerHeight-24)?.closest(".dock")));
         await snap(page, prefix + "-galeria");
         await page.keyboard.press("Escape");
         await contact.scrollIntoViewIfNeeded();
@@ -212,6 +213,7 @@ try {
     );
     await check(device + " · buscador, filtros, orden y recarga", async () => {
       await go(page, "/inicio");
+      await page.locator('[data-app-page="/inicio"]').waitFor({state:"attached"});
       const search = page.getByRole("searchbox", {
         name: "Buscar por zona, local o música",
       });
@@ -222,6 +224,7 @@ try {
       await profile(page, club);
       await page.locator(".dis-profile-back").click();
       await at(page, "/inicio");
+      await page.locator('[data-app-page="/inicio"]').waitFor({state:"attached"});
       await search.fill("Lumbre prueba");
       await search.press("Enter");
       await listCount(page, 1);
@@ -305,11 +308,11 @@ try {
       const surface = page.getByRole("region", {
         name: "Mapa de ubicaciones confirmadas",
       });
-      const plane = surface.locator(".dis-basemap");
-      const before = await plane.evaluate((el) => el.style.left);
+      const plane = surface.locator(".dis-map-plane");
+      const before = await plane.evaluate((el) => el.style.transform);
       await surface.focus();
       await surface.press("ArrowRight");
-      assert.notEqual(await plane.evaluate((el) => el.style.left), before);
+      await page.waitForFunction(previous => document.querySelector(".dis-map-plane")?.style.transform !== previous, before);
       await button(page, "Acercar mapa").click();
       await button(page, "Restablecer mapa").click();
       await button(page, "Ampliar mapa").click();
@@ -434,8 +437,22 @@ try {
   });
   await check("Publicación real de cero, una y ocho fichas", async () => {
     const { page, context } = await makeContext(1440, 900);
+    let releaseNotFound;
+    const notFoundChunk = new Promise(resolve => { releaseNotFound = resolve; });
     try {
+      await go(page, routeFor(active));
+      await button(page, "Seleccionar").first().waitFor();
+      await page.route(url => /\/(?:assets\/NotFound-[^/]+\.js|src\/pages\/NotFound\.tsx)$/.test(url.pathname), async route => {
+        await notFoundChunk;
+        await route.continue();
+      });
       database("cero");
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page.waitForURL(url => url.hash === "#/404");
+      await button(page, "Seleccionar").first().waitFor({state:"hidden"});
+      assert.equal(await page.locator("[data-purchase-summary]").count(), 0);
+      releaseNotFound();
+      await page.getByRole("heading", { name: "404", exact: true }).waitFor();
       await go(page, "/asuncion");
       await page
         .getByText("Todavía no hay locales publicados en Asunción.")
@@ -462,7 +479,9 @@ try {
       await page.locator(".dis-tonight .dis-card").waitFor();
       assert.equal(await page.locator(".dis-tonight .dis-card").count(), 1);
       assert.equal(await page.locator(".dis-promo").count(), 1);
+      assert.equal(await page.locator(".dis-rail-dots, .dis-rotation").count(), 0);
     } finally {
+      releaseNotFound();
       database("restaurar");
       await context.close();
     }

@@ -10,6 +10,14 @@
 - El mapa parte de las coordenadas del registro. El raster local reproduce los 48 mosaicos de la referencia de Asunción en Web Mercator, nivel 14, columnas 5567–5574 y filas 9379–9384. Incluye atribución a OpenFreeMap, OpenMapTiles y OpenStreetMap. Un punto fuera de la cobertura conserva sus coordenadas y su enlace de indicaciones. Con Mapbox configurado, el visitante puede elegir el mapa externo con su consentimiento. El laboratorio utiliza el plano local. Las preferencias existentes gobiernan mapas externos y estadísticas opcionales.
 - Las ocho fotografías generales, la marca y las fuentes Inter y Barlow Condensed proceden del HTML aprobado. Las fotos de establecimientos siempre provienen de sus registros. Las utilizadas por el laboratorio pertenecen a su paquete de pruebas.
 
+## Interacción pública
+
+La carga inicial lenta muestra la marca TAIRET. Las navegaciones conservan la pantalla anterior mientras llega el módulo siguiente. Una línea discreta indica una espera prolongada. Los listados y los productos autorizados usan estados de carga parciales. La revalidación de una ficha abierta conserva su galería mientras se consulta y retira la ficha si el servidor informa su baja.
+
+En móvil, Inicio, Asunción, Mapa, Eventos e Información comparten una única barra. El footer de escritorio y sus grupos desplegables en Información móvil siguen la organización del sitio público. Las tarjetas de Asunción se recorren con puntos o deslizando. Las promociones vigentes rotan cada siete segundos si el carrusel está visible y tiene contenido para desplazar. La rotación respeta la pausa manual y la preferencia de movimiento reducido.
+
+El mapa local admite rueda centrada en el cursor, arrastre, pinza, teclado y botones. La ruta Mapa aprovecha el alto disponible entre el encabezado y la barra inferior. La ampliación conserva la escala elegida. Las ubicaciones y la atribución cartográfica proceden de las mismas fuentes de la ficha.
+
 ## Incorporar los primeros establecimientos reales
 
 1. Preparar una ficha por local con la plantilla V1. Asignar UUID y slug estables, indicar `visibility: "hidden"`, cargar sólo medios y datos comerciales confirmados. Para Bares, asignar categorías a las fotos. Para Discotecas, usar portada, hero y carrusel. Verificar que las coordenadas y el WhatsApp pertenecen al establecimiento.
@@ -45,3 +53,9 @@ node apps/web-b2c/tests/postlaunch.browser.mjs http://127.0.0.1:43872 <directori
 ```
 
 La suite verifica las dos resoluciones, reproduce una interrupción de transporte, alterna la visibilidad de las diez fichas sintéticas del laboratorio con su ejecutor y restituye las ocho publicaciones iniciales. Recorre el formulario de reserva y el inicio del checkout local. La prueba termina antes del envío de cualquier solicitud comercial.
+
+Para repetir las pruebas de interacción contra la vista local compilada, usar el mismo módulo de Playwright y ejecutable de Chromium. El ensayo incluye carga inicial lenta, rotación y pausa, gestos táctiles, rueda, navegación persistente y footer en ambos formatos.
+
+```sh
+node apps/web-b2c/tests/public-interactions.browser.mjs http://127.0.0.1:43872 <evidencias> <playwright-core/index.mjs> <chromium>
+```

@@ -6,7 +6,7 @@ import type { Map, Marker } from "mapbox-gl";
 import type { VerifiedVenuePin } from "./verifiedVenuePins";
 
 export interface MapPoint { id:string; title:string; pin:Pick<VerifiedVenuePin, "venue" | "latitude" | "longitude"> }
-export function CatalogGeoCanvas({points,selectedId,onSelect,label="Mapa interactivo de fiestas en Asunción"}:{points:readonly MapPoint[];selectedId?:string;onSelect:(id:string)=>void;label?:string}) {
+export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=false,label="Mapa interactivo de fiestas en Asunción"}:{points:readonly MapPoint[];selectedId?:string;onSelect:(id:string)=>void;label?:string;directGestures?:boolean}) {
  const {external,openPreferences}=useMediaPreferences();
  const available=Boolean(import.meta.env.VITE_MAPBOX_TOKEN);
  const container=useRef<HTMLDivElement>(null),map=useRef<Map|null>(null);
@@ -41,7 +41,8 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,label="Mapa interac
    const gl=module.default,first=currentPoints.current[0];if(!first)return;
    instance=new gl.Map({container:container.current,accessToken:import.meta.env.VITE_MAPBOX_TOKEN,
     style:`mapbox://styles/mapbox/${theme}-v11`,center:[first.pin.longitude,first.pin.latitude],zoom:13.5,
-    cooperativeGestures:!matchMedia("(pointer:coarse)").matches,attributionControl:true,collectResourceTiming:false});
+    cooperativeGestures:!directGestures && !matchMedia("(pointer:coarse)").matches,attributionControl:true,collectResourceTiming:false});
+   if (directGestures) instance.scrollZoom.setWheelZoomRate(1/600);
    map.current=instance;
    instance.on("load",()=>{if(!disposed){setReady(true);setError(false);reset();}});
    instance.on("error",()=>{if(!disposed)setError(true);});
@@ -62,18 +63,24 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,label="Mapa interac
    });
   }).catch(()=>{if(!disposed)setError(true);});
   return()=>{disposed=true;resize?.disconnect();markers.current.forEach(m=>m.marker.remove());markers.current=[];instance?.remove();map.current=null;};
- },[visible,external,available,theme,pointKey]);
+ },[visible,external,available,theme,pointKey,directGestures]);
  useEffect(()=>{
   markers.current.forEach(item=>item.button.setAttribute("aria-pressed",String(item.id===selectedId)));
  const point=currentPoints.current.find(p=>p.id===selectedId);
   if(ready&&point)map.current?.easeTo({center:[point.pin.longitude,point.pin.latitude],duration:matchMedia("(prefers-reduced-motion:reduce)").matches?0:350});
  },[selectedId,ready,pointKey]);
+ const stepZoom = (direction: number) => {
+   const mapView=map.current;
+   if(!mapView)return;
+   const smooth=directGestures && !matchMedia("(prefers-reduced-motion:reduce)").matches;
+   mapView.zoomTo(mapView.getZoom() + direction * (directGestures ? .28 : 1), {duration:smooth ? 160 : 0});
+ };
  const mapReady=external&&available&&ready;
  return <div className="hp-geo-wrap" data-map-ready={mapReady} data-map-error={external&&available&&error}>
   <div ref={container} className="hp-geo-canvas" aria-label={label}/>
   <div className="hp-geo-controls" aria-label="Controles del mapa">
-   <button type="button" aria-label="Acercar mapa" disabled={!mapReady} onClick={()=>map.current?.zoomIn({duration:0})}><Plus size={18}/></button>
-   <button type="button" aria-label="Alejar mapa" disabled={!mapReady} onClick={()=>map.current?.zoomOut({duration:0})}><Minus size={18}/></button>
+   <button type="button" aria-label="Acercar mapa" disabled={!mapReady} onClick={()=>stepZoom(1)}><Plus size={18}/></button>
+   <button type="button" aria-label="Alejar mapa" disabled={!mapReady} onClick={()=>stepZoom(-1)}><Minus size={18}/></button>
    <button type="button" aria-label="Restablecer mapa" disabled={!mapReady} onClick={reset}><RotateCcw size={17}/></button>
   </div>
   {!external&&<button className="hp-geo-status" type="button" onClick={openPreferences}>Preferencias de contenido externo</button>}

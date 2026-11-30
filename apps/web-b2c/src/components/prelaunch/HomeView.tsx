@@ -128,9 +128,9 @@ export function HomeView() {
 <p className="gateway-description-full">
 {"Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche."}
 </p>
-<p className="gateway-description-compact">Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche.</p>
+<p className="gateway-description-compact">Conocé lo que se viene para tu próxima noche.</p>
 <div className="actions">
-<Link className="button" to="/asuncion">
+<Link className="button gateway-link" to="/asuncion">
 {"Explorá Asunción"}
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M5 12h14m-5-5 5 5-5 5">
@@ -149,7 +149,7 @@ export function HomeView() {
   <p>Conocé las propuestas de TAIRET y preparate para encontrar tu próximo plan.</p>
   <button className="flow-mobile-link" type="button" onClick={() => {
     doors.current?.focus({ preventScroll: true });
-    doors.current?.scrollIntoView({ behavior: "instant" });
+    doors.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
   }}>Encontrá tu próximo plan <ArrowDown className="icon" aria-hidden="true" /></button>
 </div>
 <h2 className="flow-title">

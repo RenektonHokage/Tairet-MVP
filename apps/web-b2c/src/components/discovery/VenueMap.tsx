@@ -1,4 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -21,6 +28,7 @@ import {
   type Venue,
 } from "@/lib/publicDiscovery";
 import { VenuePhoto } from "./VenueCard";
+import { useMapCamera, type SavedCamera } from "./useMapCamera";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 
 import { useMediaPreferences } from "../prelaunch/consent";
@@ -43,7 +51,6 @@ export type MapVenue = Pick<
   | "longitude"
 > & { cover_url?: string | null; attributes?: string[] };
 type Point = { x: number; y: number; venue: MapVenue };
-type Camera = { x: number; y: number; scale: number };
 
 // Pixel space of the reference's contiguous 8 × 6 Web Mercator tiles at z14.
 const tileSize = 256,
@@ -66,24 +73,6 @@ function locate(venue: MapVenue): Point[] {
     },
   ];
 }
-function fit(points: Point[], w: number, h: number): Camera {
-  if (!points.length) return { x: width / 2, y: height / 2, scale: 1 };
-  const xs = points.map((p) => p.x),
-    ys = points.map((p) => p.y);
-  const left = Math.min(...xs),
-    right = Math.max(...xs),
-    top = Math.min(...ys),
-    bottom = Math.max(...ys);
-  return {
-    x: (left + right) / 2,
-    y: (top + bottom) / 2,
-    scale: Math.min(
-      1.8,
-      (w * 0.68) / Math.max(100, right - left),
-      (h * 0.55) / Math.max(80, bottom - top),
-    ),
-  };
-}
 function MapCanvas({
   points,
   compact,
@@ -91,8 +80,12 @@ function MapCanvas({
   expanded,
   selectedSlug,
   onSelect,
+  group,
+  memory,
 }: {
   points: Point[];
+  group: string;
+  memory: MutableRefObject<SavedCamera>;
   compact: boolean;
   expand: () => void;
   expanded: boolean;
@@ -100,43 +93,26 @@ function MapCanvas({
   onSelect: (slug: string) => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; camera: Camera } | null>(null);
-  const [size, setSize] = useState({ w: 640, h: 420 }),
-    [override, setOverride] = useState<Camera | null>(null);
+  const plane = useRef<HTMLDivElement>(null);
+  const xs = points.map((point) => point.x),
+    ys = points.map((point) => point.y);
+  const camera = useMapCamera(
+    surface,
+    plane,
+    {
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: Math.min(...ys),
+      bottom: Math.max(...ys),
+    },
+    group,
+    memory,
+  );
   const location = useLocation(),
     current = points.find((p) => p.venue.slug === selectedSlug) ?? points[0];
-  useEffect(() => {
-    const el = surface.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const fitted = fit(points, size.w, size.h),
-    camera = override ?? fitted;
-  const px = (coord: number, center: number, extent: number) =>
-    extent / 2 + (coord - center) * camera.scale;
-  function changeZoom(factor: number) {
-    setOverride({
-      ...camera,
-      scale: Math.min(
-        Math.max(4, fitted.scale),
-        Math.max(fitted.scale / 3, camera.scale * factor),
-      ),
-    });
-  }
-  function pan(dx: number, dy: number) {
-    setOverride({
-      ...camera,
-      x: camera.x + dx / camera.scale,
-      y: camera.y + dy / camera.scale,
-    });
-  }
   function choose(point: Point, center = false) {
     if (!compact) onSelect(point.venue.slug);
-    if (center) setOverride({ ...camera, x: point.x, y: point.y });
+    if (center) camera.current.center({ x: point.x, y: point.y });
   }
   const outside =
     current &&
@@ -148,85 +124,55 @@ function MapCanvas({
       tabIndex={0}
       role="region"
       aria-label="Mapa de ubicaciones confirmadas"
-      onKeyDown={(e) => {
-        if (e.target !== e.currentTarget) return;
-        if (e.key === "+" || e.key === "=") changeZoom(1.4);
-        else if (e.key === "-") changeZoom(1 / 1.4);
-        else if (e.key === "Home") setOverride(null);
-        else if (e.key === "ArrowLeft") pan(-80, 0);
-        else if (e.key === "ArrowRight") pan(80, 0);
-        else if (e.key === "ArrowUp") pan(0, -80);
-        else if (e.key === "ArrowDown") pan(0, 80);
-        else return;
-        e.preventDefault();
-      }}
-      onPointerDown={(e) => {
-        if (
-          e.button !== 0 ||
-          (e.target as Element).closest("button,a,.dis-map-preview")
-        )
-          return;
-        drag.current = { x: e.clientX, y: e.clientY, camera };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        const start = drag.current;
-        if (start)
-          setOverride({
-            ...start.camera,
-            x: start.camera.x - (e.clientX - start.x) / start.camera.scale,
-            y: start.camera.y - (e.clientY - start.y) / start.camera.scale,
-          });
-      }}
-      onPointerUp={() => {
-        drag.current = null;
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-      }}
     >
-      <img
-        className="dis-basemap"
-        src={basemap}
-        alt=""
-        draggable={false}
-        loading="lazy"
-        style={{
-          left: px(0, camera.x, size.w),
-          top: px(0, camera.y, size.h),
-          width: width * camera.scale,
-          height: height * camera.scale,
-        }}
-      />
-      {points.map((p) => (
-        <button
-          className={"dis-pin " + p.venue.type}
-          key={p.venue.id}
-          aria-label={"Seleccionar " + p.venue.name}
-          aria-pressed={p.venue.id === current?.venue.id}
-          onClick={() => choose(p)}
-          style={{
-            left: px(p.x, camera.x, size.w),
-            top: px(p.y, camera.y, size.h),
-          }}
-        >
-          {p.venue.type === "bar" ? (
-            <Martini size={17} />
-          ) : (
-            <Music2 size={17} />
-          )}
-        </button>
-      ))}
+      <div ref={plane} className="dis-map-plane" style={{ width, height }}>
+        <img
+          className="dis-basemap"
+          src={basemap}
+          alt=""
+          draggable={false}
+          loading={compact ? "lazy" : "eager"}
+        />
+        {points.map((p) => (
+          <span
+            key={p.venue.id}
+            className="dis-pin-anchor"
+            style={{ left: p.x, top: p.y }}
+          >
+            <button
+              className={"dis-pin " + p.venue.type}
+              aria-label={"Seleccionar " + p.venue.name}
+              aria-pressed={p.venue.id === current?.venue.id}
+              onClick={() => choose(p)}
+            >
+              {p.venue.type === "bar" ? (
+                <Martini size={17} />
+              ) : (
+                <Music2 size={17} />
+              )}
+            </button>
+          </span>
+        ))}
+      </div>
       <div className="dis-map-zoom">
-        <button aria-label="Acercar mapa" onClick={() => changeZoom(1.45)}>
+        <button
+          aria-label="Acercar mapa"
+          onClick={() => camera.current.zoom(1.2)}
+        >
           <Plus size={17} />
         </button>
-        <button aria-label="Alejar mapa" onClick={() => changeZoom(1 / 1.45)}>
+        <button
+          aria-label="Alejar mapa"
+          onClick={() => camera.current.zoom(1 / 1.2)}
+        >
           <Minus size={17} />
         </button>
       </div>
       <div className="dis-map-tools">
-        <button aria-label="Restablecer mapa" onClick={() => setOverride(null)}>
+        <button
+          aria-label="Restablecer mapa"
+          onClick={() => camera.current.reset()}
+        >
           <RotateCcw size={17} />
         </button>
         <button
@@ -337,6 +283,7 @@ export default function VenueMap({
   const kind: Kind | "" =
     !compact && (requested === "bar" || requested === "club") ? requested : "";
   const [expanded, setExpanded] = useState(false);
+  const memory = useRef<SavedCamera>(null);
   function changeMap(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -366,6 +313,7 @@ export default function VenueMap({
       <div className="dis-external-map">
         <Suspense fallback={<p role="status">Cargando mapa…</p>}>
           <ExternalMap
+            directGestures
             label="Mapa de establecimientos publicados"
             selectedId={selected?.id}
             onSelect={setExternalId}
@@ -392,6 +340,8 @@ export default function VenueMap({
     ) : points.length ? (
       <MapCanvas
         key={key}
+        group={key}
+        memory={memory}
         points={points}
         compact={compact}
         selectedSlug={compact ? null : params.get("pin")}

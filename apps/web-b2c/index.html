@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,10 +30,29 @@
       content="Descubrí bares, discotecas y eventos en Paraguay. Reservá mesas, conseguí entradas y hacé check-in con QR en Asunción, San Ber y CDE."
     />
     <meta name="twitter:image" content="https://www.tairet.com.py/tairet-mark.png" />
+    <style>
+      #app-startup { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; pointer-events: none; background: #0b0d0f; }
+      #app-startup img { width: 139px; max-width: 45vw; height: auto; mix-blend-mode: screen; filter: contrast(1.35); animation: startup-appear 160ms ease 180ms both, startup-breathe 1700ms ease-in-out 340ms infinite alternate; }
+      html[data-boot-light] #app-startup { background: #fff; }
+      html[data-boot-light] #app-startup img { filter: invert(1) contrast(1.35); mix-blend-mode: multiply; }
+      #root:has([data-app-page]) + #app-startup { display: none; }
+      @keyframes startup-appear { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes startup-breathe { from { transform: scale(1); } to { transform: scale(1.025); } }
+      @media (prefers-reduced-motion: reduce) { #app-startup img { animation: startup-appear 1ms step-end 180ms both; } }
+    </style>
+    <script>
+      try {
+        const theme = localStorage.getItem("tairet-theme");
+        if (theme === "light" || (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.setAttribute("data-boot-light", "");
+      } catch {}
+    </script>
   </head>
 
   <body>
     <div id="root"></div>
+    <div id="app-startup" role="status" aria-label="Cargando TAIRET">
+      <img src="/src/assets/postlaunch/tairet-wordmark.png" width="139" height="57" alt="" />
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

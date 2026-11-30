@@ -34,14 +34,11 @@ function BarProfileContent({ slug }: { slug?: string }) {
 
   useEffect(() => {
     let active = true;
-    setLocal(null);
-    setIsLoading(true);
-    setFailed(false);
-    setSelectedImage(null);
-    setSelectedCategory(null);
-    setShowGalleryMenu(false);
     getLocalBySlug(slug ?? "").then(result => {
-      if (active) setLocal(result?.type === "bar" && result.is_published === true ? result : null);
+      if (active) {
+        setFailed(false);
+        setLocal(result?.type === "bar" && result.is_published === true ? result : null);
+      }
     }).catch(() => {
       if (active) setFailed(true);
     }).finally(() => {

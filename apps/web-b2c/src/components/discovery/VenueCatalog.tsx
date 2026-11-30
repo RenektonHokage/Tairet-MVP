@@ -39,7 +39,15 @@ const subtitles = {
   club: "Música y pistas para tu próxima salida.",
 };
 
-function CatalogHero({ kind, venues }: { kind: Kind; venues: Venue[] }) {
+function CatalogHero({
+  kind,
+  venues,
+  pending,
+}: {
+  kind: Kind;
+  venues: Venue[];
+  pending: boolean;
+}) {
   const feature =
     venues.find((v) => v.cover_url && v.is_open_now) ??
     venues.find((v) => v.cover_url) ??
@@ -77,7 +85,9 @@ function CatalogHero({ kind, venues }: { kind: Kind; venues: Venue[] }) {
     <>
       <div
         className={
-          "dis-catalog-hero " + kind + (!feature ? " dis-category-only" : "")
+          "dis-catalog-hero " +
+          kind +
+          (!feature && !pending ? " dis-category-only" : "")
         }
       >
         <div className="dis-hero-copy">
@@ -86,23 +96,34 @@ function CatalogHero({ kind, venues }: { kind: Kind; venues: Venue[] }) {
           {kind === "club" && featureDetails}
         </div>
         <div className="dis-feature-photo">
-          <VenuePhoto
-            src={
-              feature
-                ? feature.cover_url
-                : kind === "bar"
-                  ? barScene
-                  : clubScene
-            }
-            alt={feature?.name ?? ""}
-            priority
-          />
+          {pending ? (
+            <div aria-hidden="true" className="dis-hero-skeleton" />
+          ) : (
+            <VenuePhoto
+              src={
+                feature
+                  ? feature.cover_url
+                  : kind === "bar"
+                    ? barScene
+                    : clubScene
+              }
+              alt={feature?.name ?? ""}
+              priority
+            />
+          )}
         </div>
         {kind === "bar" && featureDetails}
       </div>
       <div className="dis-mobile-intro">
         <h1>{headlines[kind]}</h1>
         <p>{subtitles[kind]}</p>
+        {pending && (
+          <div className="dis-shortlist-skeleton" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
         {venues.length > 0 && (
           <>
             <h2>Para explorar</h2>
@@ -333,7 +354,11 @@ export default function VenueCatalog({
         </nav>
         {kind ? (
           <div className="dis-wide">
-            <CatalogHero kind={kind} venues={venues} />
+            <CatalogHero
+              kind={kind}
+              venues={venues}
+              pending={query.isPending}
+            />
           </div>
         ) : (
           <header className="dis-inner dis-search-intro">
@@ -470,7 +495,7 @@ export default function VenueCatalog({
           <div className="dis-count">
             <span role="status">
               {query.isPending
-                ? "Cargando…"
+                ? "\u00a0"
                 : query.isError
                   ? ""
                   : count + (cityOnly ? " en Asunción" : "")}

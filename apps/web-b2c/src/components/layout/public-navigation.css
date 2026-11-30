@@ -1,0 +1,111 @@
+.tairet-dock {
+  display: none;
+}
+@media (max-width: 860px) {
+  #root:has([data-mobile-navigation]) > .tairet-dock {
+    --dock-ink: #f5f4ef;
+    --dock-muted: #a6abb0;
+    position: fixed;
+    inset: auto 0 0;
+    /* Radix portals mount in body at 50. Keep the dock below their overlay. */
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding: 0 8px env(safe-area-inset-bottom, 0px);
+    background: #0b0d0f;
+    border-top: 1px solid #2b3034;
+    font:
+      400 10px/1 Inter,
+      "Segoe UI",
+      sans-serif;
+  }
+  html.light #root:has([data-mobile-navigation]) > .tairet-dock {
+    --dock-ink: #141619;
+    --dock-muted: #59616a;
+    background: #fff;
+    border-color: #dfe3e5;
+  }
+  .tairet-dock a {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--dock-muted);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+    transition: color 140ms ease;
+  }
+  .tairet-dock .icon {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+  }
+  .tairet-dock a[aria-current="page"] {
+    font-weight: 700;
+    color: var(--dock-ink);
+  }
+  .tairet-dock a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 26px;
+    height: 2px;
+    border-radius: 0 0 3px 3px;
+    background: currentColor;
+  }
+  .tairet-dock a[aria-current="page"] .icon {
+    stroke-width: 2.1;
+  }
+  .tairet-dock a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+  #root:has(.dis-profile .fixed.inset-0.z-50) > .tairet-dock {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tairet-dock a {
+    transition: none;
+  }
+}
+
+.tairet-route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 45;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fafafa;
+}
+html.light .tairet-route-progress {
+  color: #22252b;
+}
+.tairet-route-progress span {
+  display: block;
+  height: 100%;
+  width: 34%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tairet-route-progress span {
+    animation: tairet-route-progress 1150ms ease-in-out infinite;
+  }
+  @keyframes tairet-route-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}

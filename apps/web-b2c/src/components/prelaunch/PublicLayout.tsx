@@ -2,12 +2,13 @@ import { useEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } fr
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
-import { ConsentBanner, ConsentDialog, PublicDock, PublicFooter, PublicHeader } from "./PublicChrome";
+import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
 import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
 import "./prelaunch.css";
 import "./global-typography.css";
 import "../discovery/discovery.css";
+import "../discovery/public-interactions.css";
 
 export function PublicLayout({ page, title, children }: { page: string; title: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -17,15 +18,17 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
   const location = useLocation();
   const navigate = useNavigate();
   const theme = resolvedTheme === "light" ? "light" : "dark";
+  const footerOnly = page === "footer";
   const isGuide = page === "halloween";
-  const discovery = ["home","asuncion","mapa","catalogo","perfil"].includes(page);
+  const discovery = ["home","asuncion","mapa","catalogo","perfil","eventos"].includes(page);
 
   useEffect(() => {
+    if (footerOnly) return;
     const previous = document.title;
     const pageTitle = title + " — TAIRET";
     document.title = pageTitle;
     return () => { if (document.title === pageTitle) document.title = previous; };
-  }, [title]);
+  }, [title, footerOnly]);
 
   useEffect(() => {
     const el = root.current;
@@ -50,11 +53,6 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
         ? (compactSearch.matches ? "Buscar fiesta…" : "Buscar fiesta, música o zona…")
         : (compactSearch.matches ? "Buscar…" : "Buscar por zona, local o música…");
     };
-    const currentNav = page === "catalogo" || page === "perfil" ? "asuncion" : isGuide ? "halloween" : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
-    for (const link of el.querySelectorAll<HTMLElement>("[data-nav]")) {
-      if (link.dataset.nav === currentNav) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
     const stopEffects = setupVisualEffects(el, page);
     applyWidth();
     applyScroll();
@@ -75,7 +73,7 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
       compactSearch.removeEventListener("change", applyWidth);
       window.removeEventListener("scroll", applyScroll);
     };
-  }, [page, location.key, isGuide]);
+  }, [page, isGuide]);
 
   useEffect(() => {
     const el = root.current;
@@ -149,13 +147,13 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
   }
 
   return <MediaPreferences.Provider value={{ external: consent?.external === true, openPreferences }}>
-    <div ref={root} lang="es" className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
+    <div ref={root} lang="es" data-mobile-navigation={footerOnly ? undefined : ""} data-footer-only={footerOnly || undefined} className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
       data-postlaunch={!isGuide || undefined} data-tf-page={!discovery && !["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
-      <a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
+      {!footerOnly && <><a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
       <PublicHeader guide={isGuide} />
-      <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main>
-      {page !== "perfil" && <PublicFooter guide={isGuide} />}<PublicDock guide={isGuide} />
-      {!consent && <ConsentBanner />}
+      <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main></>}
+      <PublicFooter guide={isGuide} />
+      {!footerOnly && !consent && <ConsentBanner />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}
     </div>

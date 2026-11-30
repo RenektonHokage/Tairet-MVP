@@ -1,5 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import cityPhoto from "../../assets/prelaunch/asuncion-noche.webp";
 import barPhoto from "../../assets/prelaunch/bares.webp";
@@ -15,73 +22,50 @@ import {
 import { VenueCard, VenuePhoto, CatalogStatus } from "./VenueCard";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 
-const MapView = lazy(() => import("./VenueMap"));
+import MapView from "./VenueMap";
+import { useSnapRail } from "./useSnapRail";
 function CityPromos({ venues }: { venues: Venue[] }) {
-  const track = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
   const promos = venues.flatMap((venue) =>
     (venue.promotions ?? []).map((promo) => ({ promo, venue })),
   );
-  useEffect(() => {
-    const rail = track.current;
-    if (!rail || promos.length < 2) return;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let visible = false;
-    const observe = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    observe.observe(rail);
-    const timer = window.setInterval(() => {
-      if (
-        !visible ||
-        document.hidden ||
-        motion.matches ||
-        rail.matches(":hover, :focus-within") ||
-        rail.scrollWidth <= rail.clientWidth
-      )
-        return;
-      const step =
-        rail.firstElementChild?.getBoundingClientRect().width ??
-        rail.clientWidth;
-      rail.scrollTo({
-        left:
-          rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2
-            ? 0
-            : rail.scrollLeft + step + 14,
-        behavior: "smooth",
-      });
-    }, 6500);
-    return () => {
-      observe.disconnect();
-      window.clearInterval(timer);
-    };
-  }, [promos.length]);
+  const { rail, overflow, step } = useSnapRail(promos.length, !paused);
   if (!promos.length) return null;
   return (
     <section className="dis-promos">
       <header className="dis-section-head">
         <h2>Promociones</h2>
-        {promos.length > 1 && (
+        {overflow && (
           <div className="dis-promo-buttons">
             <button
               aria-label="Promoción anterior"
-              onClick={() =>
-                track.current?.scrollBy({ left: -340, behavior: "smooth" })
-              }
+              onClick={() => step(-1)}
             >
               <ChevronLeft size={17} />
             </button>
             <button
-              aria-label="Promoción siguiente"
-              onClick={() =>
-                track.current?.scrollBy({ left: 340, behavior: "smooth" })
+              className="dis-rotation"
+              aria-label={
+                paused ? "Reanudar promociones" : "Pausar promociones"
               }
+              onClick={() => setPaused((value) => !value)}
+            >
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+            </button>
+            <button
+              aria-label="Promoción siguiente"
+              onClick={() => step(1)}
             >
               <ChevronRight size={17} />
             </button>
           </div>
         )}
       </header>
-      <div className="dis-promo-track" ref={track}>
+      <div
+        className="dis-promo-track"
+        ref={rail}
+        aria-label="Promociones vigentes"
+      >
         {promos.map(({ venue, promo }) => (
           <Link
             className="dis-promo"
@@ -132,6 +116,7 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
     ...mixed,
     ...recommendations.filter((v) => !mixed.includes(v)),
   ].slice(0, 4);
+  const cards = useSnapRail(mapOnly ? 0 : featured.length);
   return (
     <PublicLayout
       page={mapOnly ? "mapa" : "asuncion"}
@@ -167,13 +152,41 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
                   </button>
                 </header>
                 {featured.length ? (
-                  <div className="dis-tonight-grid">
-                    {featured.map((v) => (
-                      <VenueCard venue={v} city key={v.id} />
-                    ))}
-                  </div>
+                  <>
+                    <div
+                      className="dis-tonight-grid"
+                      ref={cards.rail}
+                      id="city-featured-cards"
+                    >
+                      {featured.map((v) => (
+                        <VenueCard venue={v} city key={v.id} />
+                      ))}
+                    </div>
+                    {featured.length > 1 && cards.overflow && (
+                      <div
+                        className="dis-rail-dots"
+                        role="group"
+                        aria-label="Establecimientos destacados"
+                      >
+                        {featured.map((venue, i) => (
+                          <button
+                            key={venue.id}
+                            aria-controls="city-featured-cards"
+                            aria-label={`Mostrar ${venue.name}, ${i + 1} de ${featured.length}`}
+                            aria-current={
+                              cards.active === i ? "true" : undefined
+                            }
+                            onClick={() => cards.go(i)}
+                          >
+                            <span />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <CatalogStatus
+                    city
                     loading={query.isPending}
                     error={query.isError}
                     retry={() => void query.refetch()}
@@ -230,9 +243,7 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
           {mapOnly && query.isError ? (
             <CatalogStatus error retry={() => void query.refetch()} />
           ) : (
-            <Suspense fallback={<p role="status">Cargando mapa…</p>}>
-              <MapView venues={venues} loading={query.isPending} />
-            </Suspense>
+            <MapView venues={venues} loading={query.isPending} />
           )}
         </div>
       </div>

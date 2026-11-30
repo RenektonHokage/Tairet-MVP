@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ProfileSkeleton() {
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
+    <div role="status" aria-label="Cargando perfil" className="dis-profile-skeleton mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
       <div className="space-y-3">
         <Skeleton className="h-5 w-36" />
         <Skeleton className="h-[320px] w-full rounded-2xl sm:h-[420px] lg:h-[520px]" />

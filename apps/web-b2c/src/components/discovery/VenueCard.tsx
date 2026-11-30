@@ -89,24 +89,36 @@ export function VenueCard({
 
 export function CatalogStatus({
   loading,
+  city = false,
   error,
   retry,
   empty,
 }: {
   loading?: boolean;
+  city?: boolean;
   error?: boolean;
   retry?: () => void;
   empty?: string;
 }) {
+  if (loading)
+    return (
+      <div
+        className={"dis-venue-skeletons" + (city ? " dis-city-skeletons" : "")}
+        role="status"
+      >
+        <span className="sr-only">Cargando locales…</span>
+        {Array.from({ length: city ? 4 : 3 }, (_, i) => (
+          <div className="dis-card-skeleton" key={i} aria-hidden="true">
+            <i />
+            <b />
+            <em />
+          </div>
+        ))}
+      </div>
+    );
   return (
     <div className="dis-status" role={error ? "alert" : "status"}>
-      <p>
-        {error
-          ? "No pudimos cargar los locales."
-          : loading
-            ? "Cargando locales…"
-            : empty}
-      </p>
+      <p>{error ? "No pudimos cargar los locales." : empty}</p>
       {error && (
         <button type="button" onClick={retry}>
           Reintentar

@@ -6,7 +6,8 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch[data-postlaunch][data-theme][data-concept]:is(
     [data-route="catalogo"],
     [data-route="perfil"],
-    [data-route="mapa"]
+    [data-route="mapa"],
+    [data-route="eventos"]
   ) {
   padding-top: 0;
 }
@@ -57,17 +58,7 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch[data-postlaunch] .capability a:hover {
   text-decoration: underline;
 }
-.prelaunch[data-postlaunch][data-route="home"] .flow-mobile-editorial,
-.prelaunch[data-postlaunch][data-route="home"] .gateway-description-compact {
-  display: none;
-}
-.prelaunch[data-postlaunch][data-route="home"] .gateway-description-full,
-.prelaunch[data-postlaunch][data-route="home"] .flow-title {
-  display: block;
-}
-.prelaunch[data-postlaunch][data-route="home"] .cinema-flow .flow {
-  display: grid;
-}
+
 .prelaunch[data-postlaunch] .night-door {
   display: block;
 }
@@ -918,13 +909,17 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-map-surface {
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
 }
 .prelaunch .dis-map-surface:active {
   cursor: grabbing;
 }
+.prelaunch .dis-map-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; transform:scale(var(--pin-inverse,1)); transform-origin:0 0; }
+.prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
 .prelaunch .dis-map-surface .dis-basemap {
+  inset: 0; width: 100%; height: 100%;
   position: absolute;
   max-width: none;
   pointer-events: none;

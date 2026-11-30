@@ -96,7 +96,7 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 <Link to="/asuncion">
 {"Asunción"}
 </Link>
-<Link to={guide?"/halloween":"/eventos"}>
+<Link to="/eventos">
 {"Eventos"}
 </Link>
 <Link to="/mapa">
@@ -168,56 +168,6 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 </div>
 </div>
 </footer>);}
-
-export function PublicDock({guide=false}:{guide?:boolean}){return (<nav aria-label="Navegación inferior" className="dock">
-<Link data-nav="home" to="/">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z">
-</path>
-</svg>
-<span>
-{"Inicio"}
-</span>
-</Link>
-<Link data-nav="asuncion" to="/asuncion">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M3 21h18M5 21V8h7v13M12 21V3h7v18M8 11h1M8 15h1M15 7h1M15 11h1M15 15h1">
-</path>
-</svg>
-<span>
-{"Asunción"}
-</span>
-</Link>
-<Link data-nav="mapa" to="/mapa">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16">
-</path>
-</svg>
-<span>
-{"Mapa"}
-</span>
-</Link>
-<Link data-nav="halloween" to={guide?"/halloween":"/eventos"}>
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Zm12 3v2m0 4v2">
-</path>
-</svg>
-<span>
-{"Eventos"}
-</span>
-</Link>
-<Link data-nav="informacion" to="/informacion">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<circle cx="12" cy="12" r="9">
-</circle>
-<path d="M12 11v6m0-10v1">
-</path>
-</svg>
-<span>
-{"Información"}
-</span>
-</Link>
-</nav>);}
 
 export function ConsentBanner() {
   return <section id="r4-cookie-banner" className="r4-cookie-banner" aria-labelledby="cookie-banner-title">

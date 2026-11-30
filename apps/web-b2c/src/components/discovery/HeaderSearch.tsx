@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -21,7 +21,7 @@ export function HeaderSearch() {
   const matches = (catalog.data ?? [])
     .filter((v) => matchesQuery(v, typed))
     .slice(0, 6);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFocused(false);
     setInput("");
   }, [location.pathname, location.search]);
