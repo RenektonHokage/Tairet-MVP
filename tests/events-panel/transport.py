@@ -32,7 +32,8 @@ def exercise(args):
             prepare(cluster,build)
             with cluster.connect("ev15_pre","postgres") as db:
                 db.query(sql)
-                for file in MIGRATIONS.values():
+                for file in [*MIGRATIONS.values(), "061_events_organizer_commercial.sql",
+                             "062_events_organizer_entries.sql", "063_events_organizer_activity.sql"]:
                     db.query((ROOT/"infra/sql/migrations"/file).read_bytes())
                 event=new_event(db)
                 foreign=new_event(db)

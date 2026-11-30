@@ -11,11 +11,36 @@ const EVENT_PATH = `/panel/events/${EVENT_ID}/entries`;
 
 describe("panel login destination", () => {
   it("preserves each Events section through the login link", () => {
-    for (const section of ["entries", "checkin", "activity"]) {
+    for (const section of ["summary", "sales", "entries", "checkin", "activity"]) {
       const pathname = `/panel/events/${EVENT_ID}/${section}`;
       const href = eventPanelLoginHref(pathname);
       const requested = new URL(href, "https://panel.example").searchParams.get("next");
       assert.equal(readEventPanelDestination(requested)?.path, pathname);
+    }
+  });
+
+  it("preserves only a scoped order deep link and sends Staff to the door", async () => {
+    const detail = "/panel/events/" + EVENT_ID + "/sales?order=" + EVENT_ID + "&resend=1";
+    assert.equal(readEventPanelDestination(detail)?.path,detail);
+    assert.equal(readEventPanelDestination(detail+"&token=anything"), null);
+    for (const role of ["owner","staff"]) {
+      const actual = await resolvePanelLoginDestination(detail, {
+        async verifyEventAccess() { return {membership:{role}}; }, async readDefaultDestination() { throw new Error("unexpected"); },
+      });
+      assert.equal(actual, role === "owner" ? detail : "/panel/events/"+EVENT_ID+"/checkin");
+    }
+  });
+
+  it("returns to the same scoped individual entry after login", async () => {
+    const order = "acc_" + "1".repeat(32);
+    const path = EVENT_PATH + "?order=" + order + "&entry=" + EVENT_ID;
+    const next = new URL(eventPanelLoginHref(path), "https://panel.example").searchParams.get("next");
+    assert.equal(await resolvePanelLoginDestination(next, {
+      async verifyEventAccess() { return { membership: { role: "staff" } }; },
+      async readDefaultDestination() { throw new Error("unexpected fallback"); },
+    }), path);
+    for (const rejected of [path + "&other=x", path + "&token=private", EVENT_PATH + "?order=" + order + "&entry=invalid", EVENT_PATH + "?entry=" + EVENT_ID]) {
+      assert.equal(readEventPanelDestination(rejected), null);
     }
   });
 

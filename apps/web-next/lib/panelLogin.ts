@@ -1,15 +1,23 @@
 const EVENT_DESTINATION_PATTERN =
-  /^\/panel\/events\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/(entries|checkin|activity)\/?$/;
+  /^\/panel\/events\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/(summary|sales|entries|checkin|activity)\/?$/;
 
 export function readEventPanelDestination(
   value: unknown
 ): { eventId: string; path: string } | null {
   if (typeof value !== "string") return null;
-  const match = EVENT_DESTINATION_PATTERN.exec(value);
-  if (!match || match[0].length !== value.length) return null;
+  const [pathname, query, extra] = value.split("?");
+  const match = EVENT_DESTINATION_PATTERN.exec(pathname);
+  if (!match || match[0].length !== pathname.length || extra !== undefined) return null;
+  let suffix = "";
+  if (query !== undefined) {
+    const allowed = match[2] === "entries" ? /^order=acc_[a-f0-9]{32}(?:&entry=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})?$/ :
+      match[2] === "sales" ? /^order=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:&resend=1)?$/i : null;
+    if (!allowed || allowed.exec(query)?.[0] !== query) return null;
+    suffix = "?" + query;
+  }
 
   const eventId = match[1].toLowerCase();
-  return { eventId, path: `/panel/events/${eventId}/${match[2]}` };
+  return { eventId, path: `/panel/events/${eventId}/${match[2]}${suffix}` };
 }
 
 export function eventPanelLoginHref(pathname: string): string {
@@ -31,7 +39,12 @@ export async function resolvePanelLoginDestination(
 ): Promise<string> {
   const preferred = readEventPanelDestination(requested);
   if (preferred) {
-    await dependencies.verifyEventAccess(preferred.eventId);
+    const membership = await dependencies.verifyEventAccess(preferred.eventId);
+    if (/\/(summary|sales)(?:\?|$)/.test(preferred.path)) {
+      const role = (membership as {membership?: {role?: string}} | null)?.membership?.role;
+      if (role === "staff") return "/panel/events/" + preferred.eventId + "/checkin";
+      if (role !== "owner") throw new Error("No se pudo verificar el rol comercial del evento.");
+    }
     return preferred.path;
   }
 

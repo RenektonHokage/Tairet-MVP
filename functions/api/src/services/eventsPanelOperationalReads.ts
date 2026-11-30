@@ -5,16 +5,16 @@ import type { EventPanelUser } from "../middlewares/eventPanelAuth";
 import {
   checkinCountSchema, entryPositionSchema, ownerOperationalEntrySchema, staffOperationalEntrySchema,
   type OperationalEntryFilters, type OperationalEntrySearch, type OwnerOperationalEntry,
-  type StaffOperationalEntry,
+  type StaffOperationalEntry, type PageTotals, pageTotalsSchema, ownerEntryDetailSchema, staffEntryDetailSchema,
 } from "../schemas/eventsPanelOperationalReads";
 
 type Client = Pick<SupabaseClient, "rpc">;
 type User = Pick<EventPanelUser, "eventId" | "authUserId" | "role">;
 type Row = OwnerOperationalEntry | StaffOperationalEntry;
 type Position = z.infer<typeof entryPositionSchema>;
-type Failure = { ok: false; status: 400 | 403 | 413 | 503; error: string };
+type Failure = { ok: false; status: 400 | 403 | 404 | 413 | 503; error: string };
 type Result<T> = { ok: true; data: T } | Failure;
-const rpc = "read_events_panel_operational_entries";
+const rpc = "read_events_organizer_entries";
 const invalid = (): Failure => ({ ok: false, status: 503, error: "entries_invalid_snapshot" });
 const unavailable = (): Failure => ({ ok: false, status: 503, error: "entries_unavailable" });
 const forbidden = (): Failure => ({ ok: false, status: 403, error: "entry_read_forbidden" });
@@ -38,14 +38,14 @@ function parseCursor(encoded: string, hash: string): Position | null {
   }
 }
 
-async function read(client: Client, user: User, mode: "page" | "export" | "count",
-  filters: OperationalEntryFilters | Record<string, never>, after: Position | null, limit: number,
+async function read(client: Client, user: User, mode: "page" | "export" | "count" | "detail" | "code",
+  filters: OperationalEntryFilters | Record<string, never>, after: Position | null, limit: number, entryId?: string,
 ): Promise<Result<unknown>> {
   try {
     const { data, error } = await client.rpc(rpc, {
       p_event_id: user.eventId, p_actor_auth_user_id: user.authUserId, p_expected_role: user.role,
       p_mode: mode, p_filters: filters, p_after_created_at: after?.createdAt ?? null,
-      p_after_id: after?.id ?? null, p_limit: limit,
+      p_after_id: after?.id ?? null, p_limit: limit, p_entry_id: entryId ?? null,
     });
     if (!error) return { ok: true, data };
     if (error.code === "42501") return forbidden();
@@ -60,7 +60,7 @@ async function read(client: Client, user: User, mode: "page" | "export" | "count
 }
 
 function parsePage<T extends Row>(input: unknown, schema: z.ZodType<T>, eventId: string, limit: number) {
-  const parsed = z.object({ items: z.array(schema).max(limit), nextPosition: entryPositionSchema.nullable() })
+  const parsed = pageTotalsSchema.extend({ items: z.array(schema).max(limit), nextPosition: entryPositionSchema.nullable() })
     .strict().safeParse(input);
   if (!parsed.success) return null;
   const { items, nextPosition } = parsed.data;
@@ -70,11 +70,12 @@ function parsePage<T extends Row>(input: unknown, schema: z.ZodType<T>, eventId:
       (item.checkInStatus === "used") !== (item.firstUseMethod !== null)) ||
       new Set(items.map(item => item.entryId)).size !== items.length ||
       (nextPosition && (items.length !== limit || items[items.length - 1]?.entryId !== nextPosition.id))) return null;
-  return { items, nextPosition };
+  const { total, editionCounts, filterCounts, options } = parsed.data;
+  return { items, nextPosition, total, editionCounts, filterCounts, options };
 }
 
 export async function searchOperationalEntries(client: Client, user: User, query: OperationalEntrySearch):
-  Promise<Result<{ items: Row[]; nextCursor: string | null }>> {
+  Promise<Result<PageTotals & { items: Row[]; nextCursor: string | null }>> {
   const { cursor, limit, ...filters } = query;
   const hash = fingerprint(user, filters);
   const after = cursor ? parseCursor(cursor, hash) : null;
@@ -87,7 +88,8 @@ export async function searchOperationalEntries(client: Client, user: User, query
   if (!page) return invalid();
   const nextCursor = page.nextPosition ?
     Buffer.from(JSON.stringify([1, hash, page.nextPosition])).toString("base64url") : null;
-  return { ok: true, data: { items: page.items, nextCursor } };
+  const { nextPosition: _position, ...values } = page;
+  return { ok: true, data: { ...values, nextCursor } };
 }
 
 export async function exportOperationalEntries(client: Client, user: User, filters: OperationalEntryFilters):
@@ -106,4 +108,23 @@ export async function countOperationalCheckins(client: Client, user: User):
   if (!result.ok) return result;
   const parsed = checkinCountSchema.safeParse(result.data);
   return parsed.success ? { ok: true, data: parsed.data } : invalid();
+}
+
+export async function readOrganizerEntryDetail(client: Client, user: User, entryId: string) {
+  const result = await read(client,user,"detail",{},null,1,entryId);
+  if (!result.ok) return result;
+  if (result.data === null) return { ok:false, status:404, error:"entry_not_found" } as const;
+  const parsed = (user.role === "owner" ? ownerEntryDetailSchema : staffEntryDetailSchema).safeParse(result.data);
+  if (!parsed.success || parsed.data.entry.entryId.toLowerCase() !== entryId.toLowerCase() ||
+    parsed.data.entry.eventId.toLowerCase() !== user.eventId.toLowerCase() ||
+    BigInt(parsed.data.position)<1n || BigInt(parsed.data.position)>BigInt(parsed.data.issuedInOrder)) return invalid();
+  return { ok:true, data:parsed.data } as const;
+}
+
+export async function readOrganizerEntryCode(client: Client, user: User, entryId: string) {
+  const result = await read(client,user,"code",{},null,1,entryId);
+  if (!result.ok) return result;
+  if (result.data === null) return { ok:false, status:404, error:"entry_not_found" } as const;
+  const parsed = z.object({code:z.string().uuid()}).strict().safeParse(result.data);
+  return parsed.success ? { ok:true, data:parsed.data } as const : invalid();
 }

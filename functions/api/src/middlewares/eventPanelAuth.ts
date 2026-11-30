@@ -17,6 +17,14 @@ export interface EventPanelEvent {
   slug: string;
   title: string;
   status: string;
+  startsAt: string;
+  endsAt: string | null;
+  timezone: string;
+  locationName: string | null;
+  organizerName: string | null;
+  address: string | null;
+  checkinValidFrom: string | null;
+  checkinValidTo: string | null;
 }
 
 declare global {
@@ -102,7 +110,7 @@ export async function eventPanelAuth(
 
     const { data: event, error: eventError } = await supabase
       .from("events")
-      .select("id, slug, title, status")
+      .select("id,slug,title,status,starts_at,ends_at,timezone,location_name,organizer_name,address,checkin_valid_from,checkin_valid_to")
       .eq("id", eventId)
       .maybeSingle();
 
@@ -156,6 +164,14 @@ export async function eventPanelAuth(
       slug: event.slug,
       title: event.title,
       status: event.status,
+      startsAt: event.starts_at,
+      endsAt: event.ends_at,
+      timezone: event.timezone,
+      locationName: event.location_name,
+      organizerName: event.organizer_name,
+      address: event.address,
+      checkinValidFrom: event.checkin_valid_from,
+      checkinValidTo: event.checkin_valid_to,
     };
 
     req.eventPanelUser = {

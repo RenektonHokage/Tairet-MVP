@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { EventPanelUser } from "../middlewares/eventPanelAuth";
-import { type CommercialCursor, type CommercialFilters, commercialSummarySchema, orderDetailSchema, salesExportSchema, salesPageSchema } from "../schemas/eventsPanelCommerce";
+import { type CommercialCursor, type CommercialFilters, commercialSummarySchema, orderDetailSchema, salesExportSchema, salesPageSchema, organizerResendSchema, type OrganizerResend } from "../schemas/eventsPanelCommerce";
 
 type Reader = Pick<SupabaseClient, "rpc">;
 type Result<T> = { ok: true; data: T } | { ok: false; status: 400 | 403 | 413 | 503; error: string };
@@ -12,7 +12,7 @@ async function read<T>(
 ): Promise<Result<T>> {
   if (actor.role !== "owner") return { ok: false, status: 403, error: "commercial_owner_required" };
   try {
-    const result = await client.rpc("read_events_panel_commercial", {
+    const result = await client.rpc("read_events_organizer_commercial", {
       p_event_id: actor.eventId, p_actor_id: actor.authUserId, p_view: view, p_filters: filters,
       p_limit: options.limit ?? 25, p_cursor: options.cursor ?? null, p_order_id: options.orderId ?? null,
     });
@@ -47,4 +47,22 @@ export async function readSale(c: Reader, actor: EventPanelUser, filters: Commer
 }
 export function readSalesExport(c: Reader, actor: EventPanelUser, filters: CommercialFilters) {
   return read(c, actor, "export", filters, salesExportSchema);
+}
+
+export async function readOrganizerResend(
+  c: Reader, actor: EventPanelUser, orderId: string, requestId?: string,
+): Promise<Result<OrganizerResend | null>> {
+  if (actor.role !== "owner") return { ok: false, status: 403, error: "commercial_owner_required" };
+  try {
+    const {data,error}=await c.rpc("read_event_organizer_resend",{
+      p_event_id:actor.eventId,p_actor_id:actor.authUserId,p_order_id:orderId,p_request_id:requestId ?? null,
+    });
+    if(error) return error.code === "42501" ? {ok:false,status:403,error:"commercial_owner_required"} : {ok:false,status:503,error:"resend_status_unavailable"};
+    if(data===null) return {ok:true,data:null};
+    const parsed=organizerResendSchema.safeParse(data);
+    if(!parsed.success || parsed.data.orderId.toLowerCase()!==orderId.toLowerCase()
+      || (parsed.data.decision && parsed.data.decision.requestId.toLowerCase()!==requestId?.toLowerCase()))
+      return {ok:false,status:503,error:"invalid_resend_snapshot"};
+    return {ok:true,data:parsed.data};
+  } catch { return {ok:false,status:503,error:"resend_status_unavailable"}; }
 }

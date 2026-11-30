@@ -8,7 +8,11 @@ const reference = z.string().regex(/^acc_[0-9a-f]{32}$/);
 const searchText = (min: number, max: number) =>
   z.string().trim().min(min).max(max).regex(/^[^\u0000-\u001f\u007f]+$/u);
 const filters = z.object({
+  q: searchText(1, 254).optional(),
   name: searchText(2, 120).optional(),
+  last_name: searchText(2, 120).optional(),
+  email: searchText(3, 254).optional(),
+  phone: searchText(1, 64).regex(/^[+()0-9.\s-]+$/).optional(),
   document: searchText(1, 80).optional(),
   public_ref: reference.optional(),
   status: z.enum(["issued", "voided"]).optional(),
@@ -34,13 +38,13 @@ export type OperationalEntryFilters = z.infer<typeof operationalEntryFiltersSche
 export type OperationalEntrySearch = z.infer<typeof operationalEntrySearchSchema>;
 
 const registeredName = z.object({ name: z.string(), lastName: z.string() }).strict();
-const fullIdentity = registeredName.extend({ document: z.string() }).strict();
+const fullIdentity = registeredName.extend({ document: z.string(), email: z.string(), phone: z.string() }).strict();
 const row = z.object({
   eventId: z.string().uuid(), entryId: z.string().uuid(), orderPublicRef: reference,
   unitIndex: z.number().int().positive(), ticketLabel: z.string(), holderDisplayName: z.string(),
   issueStatus: z.enum(["issued", "voided"]), checkInStatus: z.enum(["used", "unused"]),
   checkedInAt: instant.nullable(), firstUseMethod: z.enum(["qr", "manual"]).nullable(),
-  accessDate: date, productCode: code, batchCode: code,
+  accessDate: date, productCode: code.nullable(), batchCode: code.nullable(), ticketTypeId: z.string().uuid(), issuedAt: instant,
 }).strict();
 export const ownerOperationalEntrySchema = row.extend({ registered: fullIdentity, buyer: fullIdentity }).strict();
 export const staffOperationalEntrySchema = row.extend({
@@ -51,4 +55,15 @@ export type OwnerOperationalEntry = z.infer<typeof ownerOperationalEntrySchema>;
 export type StaffOperationalEntry = z.infer<typeof staffOperationalEntrySchema>;
 
 export const entryPositionSchema = z.object({ createdAt: instant.max(64), id: z.string().uuid() }).strict();
-export const checkinCountSchema = z.object({ usedCount: z.string().regex(/^(0|[1-9][0-9]*)$/) }).strict();
+const decimal = z.string().regex(/^(0|[1-9][0-9]*)$/);
+export const checkinCountSchema = z.object({ usedCount: decimal, liveCount: decimal, pendingCount: decimal }).strict();
+export const filterCountsSchema = z.object({ live: decimal, pending: decimal, used: decimal, voided: decimal }).strict();
+export const pageTotalsSchema = z.object({
+  total: decimal, filterCounts: filterCountsSchema, editionCounts: filterCountsSchema.extend({ issued: decimal }).strict(),
+  options: z.array(z.object({ ticketTypeId: z.string().uuid(), label: z.string(), productCode:code.nullable(), batchCode:code.nullable() }).strict()),
+});
+export type PageTotals = z.infer<typeof pageTotalsSchema>;
+export const saleForEntrySchema = z.object({ orderId: z.string().uuid(), orderItemId: z.string().uuid(), unitPriceGs: decimal, entriesPerUnit: decimal }).strict();
+export const entryDetailBase = z.object({ position: decimal, issuedInOrder: decimal, operatorName: z.string().nullable(), voidedAt: instant.nullable() });
+export const ownerEntryDetailSchema = entryDetailBase.extend({ entry: ownerOperationalEntrySchema, sale: saleForEntrySchema.nullable() }).strict();
+export const staffEntryDetailSchema = entryDetailBase.extend({ entry: staffOperationalEntrySchema, sale: z.null() }).strict();

@@ -109,6 +109,34 @@ El UUID conserva el veredicto original para el mismo actor, evento y orden, incl
 4. Publicar la API que incluye el login, la Actividad y las rutas canónicas, comprobar las lecturas y los límites efectivos de roles, y después publicar el panel. El diseño definitivo sigue a cargo del propietario. Cualquier apertura comercial, ensayo bancario o gasto necesita su propio alcance.
 5. En un cierre o reversión, contener nuevas solicitudes, conservar intentos, decisiones, retenciones y recibos, y resolver el trabajo iniciado con un único worker compatible. El respaldo consistente debe incluir las tablas privadas `access_event_resend.decisions` y `access_event_resend.requests`, sus definiciones y permisos, las admisiones e intentos canónicos y la actividad relacionada. No restaurar globalmente la base ni liberar una obligación ambigua. El período y los topes de continuidad del worker siguen siendo los del 26/11/2026 al 26/12/2026 a las 13:25:50 de Asunción, con freno USD 12 y máximo USD 15.
 
+## Panel definitivo del organizador
+
+El HTML aprobado define la composición y los temas del panel Events. La sesión y los datos provienen de Auth, `event_panel_users`, la API y las fuentes canónicas. Owner inicia en Resumen y accede a las cinco secciones. Staff inicia en Check-in y dispone de Entradas, Check-in y Actividad. El login compartido conserva el destino Local y el requisito de enlace para membresías múltiples.
+
+| Vista o acción | Fuente y frontera |
+| --- | --- |
+| Resumen, ventas y Excel | El lector 061 deriva la cohorte reconocida de Access antes de contar, paginar, abrir un UUID o exportar. El período usa `paidAt` en la zona de la edición. Las series por producto y el bruto atribuible usan los ítems históricos; la compra completa conserva su total. Oferta y asistencia se leen a escala de la edición. La oferta actual muestra precio, multiplicador, reservas y stock del catálogo vigente. |
+| Entradas y puerta | El lector 062 usa la orden y los datos congelados del acceso para los seis criterios. Ambos roles buscan por JSON en el cuerpo. Sólo Owner recibe los contactos autorizados y Excel. El código se pide por separado, con la misma guarda de lectura que el PNG y sin caché. Ver una ficha, copiar o buscar conserva el uso; la validación llama a la autoridad canónica con selección explícita. |
+| Entrega y reenvío | Owner consulta la obligación, el destinatario original, las entradas elegibles y el resultado durable. Un acuse incierto conserva su UUID para recuperar la decisión. La 059 sigue siendo el único comando y el worker sigue siendo el único emisor. La aceptación por el proveedor acredita sólo esa etapa. |
+| Actividad | El lector 063 combina compras reconocidas, acciones de emisión/entrega de M053, solicitudes de 059 y primer uso de `access_entries`. Staff recibe únicamente emisión y puerta. Actor, referencia y método acompañan el hecho cuando hay respaldo. El nombre actual de membresía se identifica como tal. El duplicado conserva el primer registro. |
+| Ficha pública | Usa el origen B2C autorizado y el slug de la edición publicada en `/#/evento/{slug}`. Cuando falta la ficha habilitada, el panel indica su indisponibilidad. |
+
+### Instalación posterior sujeta a autorización
+
+Sobre un destino verificado con el contrato v1.6.3 y la población compatible, se mantiene el orden V2 057 → 058 → 059, con sus bytes aceptados. Las tres sucesoras propuestas tienen identidad independiente. Sus hashes cubren cada archivo completo, incluida la transacción.
+
+| Orden e identidad propuesta para el ledger | SHA-256 |
+| --- | --- |
+| `20261130000061 / events_organizer_commercial` | `db220c2d2bb870fb8230f298f2742468c05a445f4efd03550e6b8bd364984983` |
+| `20261130000062 / events_organizer_entries` | `17a5fa175af769ccd7c0267ad9a14ace7c8cdc9293f573d609626208e70b634b` |
+| `20261130000063 / events_organizer_activity` | `2c6f846c781601f189b2e158e5cba0a5a176b81293f7b0696c6728f7783f8dc1` |
+
+Antes de publicar, cotejar versiones, nombres y cuerpos con el ledger efectivo, tomar el respaldo y controlar promociones automáticas. Instalar cada cuerpo exacto en el orden anterior y recargar el catálogo PostgREST. Verificar permisos del rol de servicio, membresía y denegación de accesos comerciales de Staff. Mantener un único worker compatible con 059, el hold histórico y el correo legacy de Access deshabilitado. Publicar la API y después el panel que la consume. Si falla el panel, retirar la versión de interfaz afectada y conservar obligaciones, decisiones y acuses. El comando y las escrituras de Access conservan sus autoridades V2. Los archivos del laboratorio son exclusivos de la revisión local.
+
+El inventario local reservó `056_individual_club_free_pass.sql`, commit `af16899b4ef0ee9971ad1d8af736fe7f397f4a44`, SHA-256 `eca72944e407476b86d544eeb791e7882effea8f02edf7a1b81d613daffaf461`; y `060_local_commercial_mode.sql`, commit `ffeb9b24c8c12318e8fd02b3f5c40fc9d46247c3`, SHA-256 `3819475a1aad3ef6d1da1155f421c854209c47445661d05e7c186f677255b280`. Se cotejaron sus objetos y quedaron fuera de la instalación y pruebas conjuntas.
+
+El laboratorio puede reiniciarse con las dos sesiones, las fixtures y los builds preparados. El proveedor es local e inerte. La continuidad del worker publicado conserva el vencimiento del 26/12/2026 a las 13:25:50 de Asunción y los límites de USD 12/15. El lote no midió facturación viva. [Procedimiento, búsquedas y parada](../../tests/events-panel-final/lab/README.md)
+
 ## Fuentes de implementación
 
 - [Catálogo público](../../functions/api/src/services/eventsCatalog.ts).

@@ -23,6 +23,8 @@ export function describeEventQrRequestError(error: unknown): string {
 }
 
 export type EventCheckinResponse = LegacyPresentation & {
+  ok: true;
+  status: NonNullable<LegacyPresentation["status"]>;
   holderDisplayName?: string;
   firstUseMethod: "qr" | "manual" | null;
 };
@@ -78,11 +80,7 @@ export async function getEventEntries(input:{eventId:string;q:string}):Promise<{
 export async function searchEventEntriesForCheckin(input: {
   eventId: string; kind: EntrySearchKind; value: string; cursor?: string;
 }): Promise<{ items: CanonicalEventEntryItem[]; nextCursor: string | null }> {
-  if (input.kind === "public_ref") {
-    if (input.cursor) throw new Error("invalid_public_ref_cursor");
-    const page = await getEventEntries({ eventId: input.eventId, q: input.value });
-    return { items: page.items, nextCursor: null };
-  }
+  // Reference and personal criteria use the same event-scoped body and keyset pagination.
   const page = await searchOperationalEventEntries({
     eventId: input.eventId, search: { kind: input.kind, value: input.value }, limit: 25, cursor: input.cursor,
   });

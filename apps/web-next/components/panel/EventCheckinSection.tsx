@@ -1,706 +1,164 @@
 "use client";
 
-import { searchEventEntriesForCheckin, type CanonicalEventEntryItem as EventEntryListItem } from "@/lib/eventsCanonicalCheckin";
-
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import {
-  entrySearchError, entrySearchLabels, getOperationalCheckinCount,
-  type EntrySearchKind,
-} from "@/lib/eventsPanelOperationalEntries";
-
-import {
-  checkInEventEntryByToken,
-  checkInEventEntryManually,
-  getEventCheckinStatusLabel,
-  getEventCheckinStatusVariant,
-  parseEventCheckinToken,
-  type EventCheckinResponse,
-} from "@/lib/eventsCanonicalCheckin";
-import {
-  getEventEntryCheckinStatusBadgeVariant,
-  getEventEntryCheckinStatusLabel,
-  getEventEntryStatusBadgeVariant,
-  getEventEntryStatusLabel,
-} from "@/lib/eventEntries";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Camera, Check, CheckCircle2, ChevronRight, Clock, FileImage, History, Info, ScanLine, Search, Ticket, TicketCheck, TriangleAlert, XCircle } from "lucide-react";
+import { checkInEventEntryByToken, checkInEventEntryManually, describeEventQrRequestError, parseEventCheckinToken, type EventCheckinResponse } from "@/lib/eventsCanonicalCheckin";
+import { ENTRY_SEARCH_PLACEHOLDER, getOperationalGateCounts, operationalError, searchOperationalEventEntries, type GateCounts, type OperationalEventEntry } from "@/lib/eventsPanelOperationalEntries";
 import { EventCheckinScanner } from "./EventCheckinScanner";
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  PageHeader,
-  cn,
-  panelUi,
-} from "./ui";
+import { useEventsWorkspace } from "./events/EventsWorkspace";
+import { EventsDialog } from "./events/EventsDialog";
+import { EntryCodeDialog, EntryFactsheet, EntryStatus, formatGateTime } from "./events/EntryFactsheet";
 
-interface EventCheckinSectionProps {
-  eventId: string;
-  className?: string;
+type Method="camera"|"image"|"code"|"search";
+const methods=[
+  ["camera","Cámara",Camera],["image","Imagen",FileImage],["code","Código manual",Ticket],["search","Buscar entradas",Search],
+] as const;
+type GateResult={title:string;message:string;tone:"good"|"wait"|"bad";entryId?:string;holder?:string;ticket?:string;time?:string|null;method?:string|null};
+
+function fromResponse(r:EventCheckinResponse):GateResult {
+  const statuses:Record<EventCheckinResponse["status"],[string,string,GateResult["tone"]]>={
+    valid:["Ingreso confirmado","Se registró el primer ingreso de esta entrada.","good"],
+    already_used:["Entrada ya utilizada","La entrada conserva su primer registro de ingreso.","wait"],
+    invalid:["Entrada inválida","El código no corresponde a una entrada válida de la edición.","bad"],
+    outside_window:["Fuera del horario de ingreso","La ventana de acceso de esta entrada está cerrada.","wait"],
+    voided:["Entrada anulada","La entrada figura en el historial de anulaciones.","bad"],
+    not_valid_status:["Entrada no habilitada","El estado actual de esta entrada impide el ingreso.","wait"],
+    event_not_operable:["Evento no habilitado","La edición no permite el check-in en este momento.","wait"],
+  };
+  const [title,message,tone]=statuses[r.status];
+  return {title,message,tone,entryId:r.entry?.id,holder:r.holderDisplayName,ticket:r.entry?.ticket_name??undefined,time:r.entry?.used_at,method:r.firstUseMethod};
 }
 
-
-
-type ResultTone = "success" | "warn" | "danger" | "neutral";
-
-function formatDateTime(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return new Intl.DateTimeFormat("es-PY", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatAttendeeName(result: EventCheckinResponse): string | null {
-  return result.holderDisplayName ?? null;
-}
-
-function normalizeDisplayValue(value: string | null | undefined): string | null {
-  const normalizedValue = value?.trim() ?? "";
-  return normalizedValue || null;
-}
-
-function getResultTone(result: EventCheckinResponse): ResultTone {
-  if (!result.ok || !result.status) {
-    return "danger";
-  }
-
-  return getEventCheckinStatusVariant(result.status);
-}
-
-function getResultDescription(status: EventCheckinResponse["status"]): string {
-  switch (status) {
-    case "valid":
-      return "La entrada quedó marcada como usada.";
-    case "already_used":
-      return "Esta entrada ya fue utilizada anteriormente.";
-    case "invalid":
-      return "No se encontró una entrada válida para este QR.";
-    case "outside_window":
-      return "Esta entrada pertenece al evento, pero no puede validarse en este momento.";
-    case "voided":
-      return "Esta entrada fue anulada y no puede validarse.";
-    case "not_valid_status":
-      return "La entrada no está en un estado válido para check-in.";
-    case "event_not_operable":
-      return "El evento no está habilitado para validar entradas.";
-    default:
-      return "No pudimos confirmar el resultado. Reintentá el mismo QR.";
-  }
-}
-
-function getToneClasses(tone: ResultTone): string {
-  switch (tone) {
-    case "success":
-      return "border-green-200 bg-green-50";
-    case "warn":
-      return "border-amber-200 bg-amber-50";
-    case "danger":
-      return "border-rose-200 bg-rose-50";
-    default:
-      return "border-neutral-200 bg-neutral-50";
-  }
-}
-
-function getToneTitleClass(tone: ResultTone): string {
-  switch (tone) {
-    case "success":
-      return "text-green-800";
-    case "warn":
-      return "text-amber-900";
-    case "danger":
-      return "text-rose-800";
-    default:
-      return "text-neutral-900";
-  }
-}
-
-function ResultField({ label, value }: { label: string; value: string | null }) {
-  if (!value) {
-    return null;
-  }
-
-  return (
-    <div>
-      <dt className={panelUi.labelText}>{label}</dt>
-      <dd className="mt-1 text-sm font-medium text-neutral-950">{value}</dd>
-    </div>
-  );
-}
-
-function formatEntryAttendeeName(item: EventEntryListItem): string {
-  return item.holderDisplayName;
-}
-
-function isEntryUsable(item: EventEntryListItem): boolean {
-  return item.entry.status === "issued" && item.entry.checkin_status === "unused";
-}
-
-function getEntryUnavailableReason(item: EventEntryListItem): string | null {
-  if (item.entry.status === "voided") {
-    return "Esta entrada está anulada.";
-  }
-
-  if (item.entry.checkin_status === "used") {
-    return "Esta entrada ya fue utilizada.";
-  }
-
-  if (item.entry.status !== "issued") {
-    return "Esta entrada no está en un estado válido para check-in.";
-  }
-
-  return null;
-}
-
-function EventCheckinResultCard({ result }: { result: EventCheckinResponse }) {
-  const status = result.status;
-  const tone = getResultTone(result);
-  const title = status ? getEventCheckinStatusLabel(status) : "No se pudo validar la entrada";
-  const attendeeName = formatAttendeeName(result);
-  const ticketName = normalizeDisplayValue(result.entry?.ticket_name);
-  const checkinStatus = normalizeDisplayValue(result.entry?.checkin_status);
-  const usedAt = formatDateTime(result.entry?.used_at);
-  const eventTitle = normalizeDisplayValue(result.event?.title);
-  const eventStatus = normalizeDisplayValue(result.event?.status);
-
-  return (
-    <Card className={cn("border", getToneClasses(tone))}>
-      <CardHeader>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <CardTitle className={getToneTitleClass(tone)}>{title}</CardTitle>
-            <CardDescription>{getResultDescription(status)}</CardDescription>
-          </div>
-          {status ? (
-            <Badge variant={getEventCheckinStatusVariant(status)}>
-              {getEventCheckinStatusLabel(status)}
-            </Badge>
-          ) : null}
-        </div>
-      </CardHeader>
-      <CardContent>
-        {result.entry || result.attendee || result.event ? (
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <ResultField label="Ticket" value={ticketName} />
-            <ResultField label="Asistente" value={attendeeName} />
-            <ResultField label="Estado check-in" value={checkinStatus} />
-            <ResultField label="Usada en" value={usedAt} />
-            <ResultField label="Método del primer uso" value={result.firstUseMethod} />
-            <ResultField label="Evento" value={eventTitle} />
-            <ResultField label="Estado evento" value={eventStatus} />
-          </dl>
-        ) : (
-          <p className="text-sm text-neutral-700">
-            No hay datos de entrada asociados para mostrar.
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-interface ManualEntrySummaryProps {
-  item: EventEntryListItem;
-}
-
-function ManualEntrySummary({ item }: ManualEntrySummaryProps) {
-  const attendeeName = formatEntryAttendeeName(item);
-  const usedAt = formatDateTime(item.entry.used_at);
-
-  return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <ResultField label="Nombre registrado en la entrada" value={attendeeName || "Sin nombre"} />
-      <ResultField label="Entrada seleccionada" value={item.entry.id} />
-      <ResultField label="Ticket" value={item.entry.ticket_name} />
-      <ResultField label="Estado" value={getEventEntryStatusLabel(item.entry.status)} />
-      <ResultField
-        label="Estado check-in"
-        value={getEventEntryCheckinStatusLabel(item.entry.checkin_status)}
-      />
-      <ResultField label="Usada en" value={usedAt} />
-    </dl>
-  );
-}
-
-interface ManualEntryResultCardProps {
-  item: EventEntryListItem;
-  isBusy: boolean;
-  isSubmitting: boolean;
-  onConfirmRequest: (item: EventEntryListItem) => void;
-}
-
-function ManualEntryResultCard({
-  item,
-  isBusy,
-  isSubmitting,
-  onConfirmRequest,
-}: ManualEntryResultCardProps) {
-  const attendeeName = formatEntryAttendeeName(item);
-  const unavailableReason = getEntryUnavailableReason(item);
-
-  return (
-    <article className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div className="min-w-0 space-y-2">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-950">
-              {attendeeName || "Sin nombre"}
-            </h3>
-            <p className="mt-1 break-all text-xs text-neutral-500">{item.publicRef} · {item.unitIndex ? `Acceso ${item.unitIndex} · ` : ""}{item.entry.id}</p>
-          </div>
-          <div className="text-sm text-neutral-700">
-            <span className="font-medium text-neutral-950">{item.entry.ticket_name}</span>
-            {item.entry.used_at ? (
-              <span className="block text-xs text-neutral-500">
-                Usada: {formatDateTime(item.entry.used_at)}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant={getEventEntryStatusBadgeVariant(item.entry.status)}>
-              {getEventEntryStatusLabel(item.entry.status)}
-            </Badge>
-            <Badge variant={getEventEntryCheckinStatusBadgeVariant(item.entry.checkin_status)}>
-              {getEventEntryCheckinStatusLabel(item.entry.checkin_status)}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-start gap-2 md:items-end">
-          {unavailableReason ? (
-            <p className="max-w-xs text-sm text-neutral-600 md:text-right">
-              {unavailableReason}
-            </p>
-          ) : null}
-          <button
-            className={cn(
-              "inline-flex items-center justify-center rounded-lg bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60",
-              panelUi.focusRing
-            )}
-            disabled={isBusy || !isEntryUsable(item)}
-            onClick={() => onConfirmRequest(item)}
-            type="button"
-          >
-            {isSubmitting ? "Validando..." : "Validar manualmente"}
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-interface ManualConfirmCardProps {
-  item: EventEntryListItem;
-  isSubmitting: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}
-
-function ManualConfirmCard({
-  item,
-  isSubmitting,
-  onCancel,
-  onConfirm,
-}: ManualConfirmCardProps) {
-  return (
-    <Card className="border-amber-200 bg-amber-50">
-      <CardHeader>
-        <CardTitle className="text-amber-950">Confirmar validación manual</CardTitle>
-        <CardDescription>
-          Esta acción marcará la entrada como usada. Verificá que los datos coincidan
-          antes de continuar.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <ManualEntrySummary item={item} />
-        <div className="flex flex-wrap gap-3">
-          <button
-            className={cn(
-              "inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60",
-              panelUi.focusRing
-            )}
-            disabled={isSubmitting}
-            onClick={onCancel}
-            type="button"
-          >
-            Cancelar
-          </button>
-          <button
-            className={cn(
-              "inline-flex items-center justify-center rounded-lg bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60",
-              panelUi.focusRing
-            )}
-            disabled={isSubmitting}
-            onClick={onConfirm}
-            type="button"
-          >
-            {isSubmitting ? "Validando..." : "Confirmar validación"}
-          </button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-export function EventCheckinSection(props: EventCheckinSectionProps) {
-  return <EditionCheckin key={props.eventId} {...props} />;
-}
-function EditionCheckin({ eventId, className }: EventCheckinSectionProps) {
-  const [inputValue, setInputValue] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [result, setResult] = useState<{
-    source: "scanner" | "form";
-    response: EventCheckinResponse;
-  } | null>(null);
-  const [manualQuery, setManualQuery] = useState("");
-  const [manualKind, setManualKind] = useState<EntrySearchKind>("public_ref");
-  const [manualCursor, setManualCursor] = useState<string | null>(null);
-  const [usedCount, setUsedCount] = useState<string | null>(null);
-  const [manualSearchLoading, setManualSearchLoading] = useState(false);
-  const [manualSearchError, setManualSearchError] = useState<string | null>(null);
-  const [manualResults, setManualResults] = useState<EventEntryListItem[]>([]);
-  const [manualHasSearched, setManualHasSearched] = useState(false);
-  const [confirmEntry, setConfirmEntry] = useState<EventEntryListItem | null>(null);
-  const [manualSubmittingEntryId, setManualSubmittingEntryId] = useState<string | null>(null);
-  const [manualNotice, setManualNotice] = useState<string | null>(null);
-  const [scannerProcessing, setScannerProcessing] = useState(false);
-  const normalizedEventId = useMemo(() => eventId.trim(), [eventId]);
-  const lastUsedAt = result?.response.entry?.used_at;
-  const lastUsedId = result?.response.entry?.id;
-  useEffect(() => {
-    let active = true;
-    getOperationalCheckinCount(normalizedEventId).then(value => {
-      if (active) setUsedCount(value);
-    }).catch(() => { if (active) setUsedCount(null); });
-    return () => { active = false; };
-  }, [normalizedEventId, lastUsedId, lastUsedAt]);
-  const isManualSubmitting = manualSubmittingEntryId !== null;
-  const canSubmit =
-    inputValue.trim().length > 0 && !isSubmitting && !isManualSubmitting && !scannerProcessing;
-  const manualRequestBusy =
-    manualSearchLoading || isSubmitting || isManualSubmitting || scannerProcessing;
-  const scannerDisabled = isSubmitting || isManualSubmitting || manualSearchLoading;
-  const clearScanResult = useCallback(() => {
-    setResult(null);
-    setLocalError(null);
-    setManualSearchError(null);
-  }, []);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (scannerProcessing) {
-      return;
-    }
-
-    setLocalError(null);
-
-    const parsedToken = parseEventCheckinToken(inputValue);
-    if (!parsedToken.ok) {
-      setLocalError(
-        parsedToken.error === "empty_input"
-          ? "Pegá el QR, token o URL de validación."
-          : "QR o token inválido."
-      );
-      return;
-    }
-
-    setIsSubmitting(true);
+function GateSearch({disabled,onBegin,onOpen,onCode,onChoose}:{
+  disabled:boolean;onBegin:()=>void;onOpen:(id:string)=>void;onCode:(id:string)=>void;onChoose:(row:OperationalEventEntry)=>void;
+}) {
+  const {eventId,role,event}=useEventsWorkspace();
+  const [draft,setDraft]=useState(""),[submitted,setSubmitted]=useState("");
+  const [rows,setRows]=useState<OperationalEventEntry[]>([]),[cursor,setCursor]=useState<string|null>(null),[total,setTotal]=useState("0");
+  const [error,setError]=useState(""),[loading,setLoading]=useState(false);
+  const serial=useRef(0);
+  useEffect(()=>()=>{serial.current++;},[]);
+  async function load(more:boolean) {
+    const term=(more?submitted:draft).trim();
+    if(disabled || !term)return;
+    onBegin();setError("");
+    const id=++serial.current;
+    if(!more){setRows([]);setCursor(null);setSubmitted(term);}
+    if(term.length>254){setLoading(false);setError("La búsqueda admite hasta 254 caracteres.");return;}
+    setLoading(true);
     try {
-      const response = await checkInEventEntryByToken({
-        eventId: normalizedEventId,
-        token: parsedToken.token,
-      });
-      setResult({ source: "form", response });
-      setInputValue("");
-    } catch {
-      setResult(null);
-      setLocalError("No pudimos confirmar el resultado. Reintentá el mismo QR.");
-    } finally {
-      setIsSubmitting(false);
+      const result=await searchOperationalEventEntries({eventId,expectedRole:role,search:{kind:"q",value:term},limit:8,cursor:more?cursor??undefined:undefined});
+      if(serial.current!==id)return;
+      setRows(old=>more?[...old,...result.items.filter(r=>!old.some(o=>o.entryId===r.entryId))]:result.items);
+      setTotal(result.total);setCursor(result.nextCursor);
+    } catch(err){if(serial.current===id)setError(operationalError(err,"No se pudo completar la búsqueda."));}
+    finally{if(serial.current===id)setLoading(false);}
+  }
+  function edit(value:string){serial.current++;setLoading(false);setDraft(value);setSubmitted("");setRows([]);setCursor(null);setError("");onBegin();}
+  return <div className="gate-search"><form onSubmit={e=>{e.preventDefault();void load(false);}}>
+    <label className="t-field">Buscar entrada<input autoComplete="off" spellCheck={false} type="search" value={draft} onChange={e=>edit(e.target.value)} placeholder={ENTRY_SEARCH_PLACEHOLDER}/></label>
+    <button type="submit" className="t-btn primary" disabled={disabled||loading||!draft.trim()}><Search size={16}/>Buscar</button>
+    </form>
+    {error&&<p className="t-notice" role="alert">{error}</p>}
+    {loading&&<p role="status" className="gate-help">Buscando entradas…</p>}
+    {submitted&&!error&&!loading&&<p className="gate-count" role="status">{BigInt(total).toLocaleString("es-PY")} resultados. Seleccioná la entrada que corresponde.</p>}
+    {!error&&submitted&&!loading&&!rows.length&&<p className="gate-help">Revisá el dato o buscá con otra referencia.</p>}
+    <div className="gate-matches">{rows.map(row=><article key={row.entryId} className="gate-match">
+      <header><div><b>{row.holderDisplayName}</b><div className="gate-ref">{row.ticketLabel} · #{row.entryId.slice(0,8)}</div></div><EntryStatus entry={row}/></header>
+      <dl><div><dt>Cédula registrada</dt><dd>{"document" in row.registered?row.registered.document:row.registered.documentSuffix?"•••• "+row.registered.documentSuffix:"Sin terminación visible"}</dd></div>
+        <div><dt>Tanda</dt><dd>{row.batchCode??"Sin registrar"}</dd></div><div><dt>Fecha de acceso</dt><dd>{row.accessDate}</dd></div>
+        <div><dt>Acceso dentro del ítem</dt><dd>{row.unitIndex}</dd></div>
+        <div><dt>Referencia de compra</dt><dd>{row.orderPublicRef}</dd></div>
+        {row.checkedInAt && <div><dt>Primer ingreso</dt><dd>{formatGateTime(row.checkedInAt,event.timezone)}</dd></div>}</dl>
+      <footer><button type="button" className="t-btn" disabled={disabled} onClick={()=>onOpen(row.entryId)}>Ver ficha</button>
+        {row.issueStatus==="issued"&&<button type="button" className="t-btn" disabled={disabled} onClick={()=>onCode(row.entryId)}>Consultar código</button>}
+        {row.issueStatus==="issued"&&row.checkInStatus==="unused"&&<button type="button" className="t-btn primary" disabled={disabled} onClick={()=>onChoose(row)}>Validar ingreso</button>}</footer>
+    </article>)}</div>
+    {cursor && <button type="button" className="t-btn" disabled={loading||disabled} onClick={()=>void load(true)}>Ver más resultados<ChevronRight size={16}/></button>}
+  </div>;
+}
+
+export function EventCheckinSection({eventId}:{eventId:string;className?:string}) {
+  const {sessionKey}=useEventsWorkspace();
+  return <Gate key={sessionKey+"|"+eventId}/>;
+}
+function Gate() {
+  const {eventId,event}=useEventsWorkspace();
+  const [method,setMethod]=useState<Method>("camera"),[code,setCode]=useState(""),[result,setResult]=useState<GateResult|null>(null);
+  const [counts,setCounts]=useState<GateCounts|null>(null),[countError,setCountError]=useState(""),[refresh,setRefresh]=useState(0);
+  const [loading,setLoading]=useState(false),[sheet,setSheet]=useState<string|null>(null),[showCode,setShowCode]=useState<string|null>(null);
+  const [selected,setSelected]=useState<OperationalEventEntry|null>(null);
+  const active=useRef(true),busy=useRef(false),feedback=useRef<HTMLDivElement>(null);
+  const [searchVersion,setSearchVersion]=useState(0);
+  useEffect(()=>{active.current=true;return ()=>{active.current=false;};},[]);
+  useEffect(()=>{
+    let current=true;
+    void getOperationalGateCounts(eventId).then(v=>{if(current){setCounts(v);setCountError("");}})
+      .catch(e=>{if(current){setCounts(null);setCountError(operationalError(e,"No se pudieron leer los contadores de puerta."));}});
+    return ()=>{current=false;};
+  },[eventId,refresh]);
+  useEffect(()=>{
+    if(result && window.matchMedia("(max-width: 760px)").matches){
+      feedback.current?.focus({preventScroll:true});
+      feedback.current?.scrollIntoView({block:"nearest",behavior:"auto"});
+    }
+  },[result]);
+  const clearResult=useCallback(()=>setResult(null),[]);
+  const fault=useCallback((title:string,message:string)=>{setResult({title,message,tone:"bad"});},[]);
+  async function validate(call:()=>Promise<EventCheckinResponse>,knownEntry?:string) {
+    if(busy.current)return;
+    busy.current=true;setLoading(true);clearResult();
+    try {const response=await call();if(active.current)setResult(fromResponse(response));}
+    catch(err){if(active.current){
+      const message=describeEventQrRequestError(err),certain=message.startsWith("El servidor rechazó");
+      setResult({title:certain?"Solicitud rechazada":"Resultado sin confirmar",message,tone:certain?"bad":"wait",entryId:knownEntry});
+    }}finally{
+      busy.current=false;
+      if(active.current){setLoading(false);setRefresh(v=>v+1);setSearchVersion(v=>v+1);}
     }
   }
-
-  async function handleManualSearch(cursor?: string) {
-    if (manualRequestBusy) {
-      return;
-    }
-
-    const normalizedQuery = manualQuery.trim();
-
-    setManualSearchError(null);
-    setManualNotice(null);
-    setConfirmEntry(null);
-
-    const problem = entrySearchError(manualKind, normalizedQuery);
-    if (problem) {
-      setManualResults([]);
-      setManualHasSearched(false);
-      setManualCursor(null);
-      setManualSearchError(problem);
-      return;
-    }
-
-    setManualSearchLoading(true);
-    try {
-      const { items: rows, nextCursor } = await searchEventEntriesForCheckin({
-        eventId: normalizedEventId, kind: manualKind, value: normalizedQuery, cursor,
-      });
-      setManualResults(previous => cursor ? [...previous, ...rows.filter(r => !previous.some(p => p.entry.id === r.entry.id))] : rows);
-      setManualCursor(nextCursor);
-      setManualHasSearched(true);
-      if (rows.length) setManualNotice("Elegí la entrada exacta para validarla.");
-    } catch {
-      setManualResults([]);
-      setManualCursor(null);
-      setManualHasSearched(false);
-      setManualSearchError("No se pudieron buscar entradas.");
-    } finally {
-      setManualSearchLoading(false);
-    }
+  async function byCode(raw:string) {
+    const parsed=parseEventCheckinToken(raw);
+    if(!parsed.ok){fault("Código inválido","Ingresá el código individual o el enlace de acceso de la entrada.");return;}
+    await validate(()=>checkInEventEntryByToken({eventId,token:parsed.token}));
   }
-
-  async function handleManualConfirm() {
-    if (!confirmEntry || manualSubmittingEntryId || scannerProcessing) {
-      return;
-    }
-
-    const entryId = confirmEntry.entry.id;
-    setManualSubmittingEntryId(entryId);
-    setManualSearchError(null);
-    setManualNotice(null);
-
-    try {
-      const response = await checkInEventEntryManually({
-        eventId: normalizedEventId,
-        entryId,
-      });
-
-      setResult({ source: "form", response });
-      setConfirmEntry(null);
-
-      if (response.entry?.id) {
-        setManualResults((currentResults) =>
-          currentResults.map((item) =>
-            item.entry.id === response.entry?.id
-              ? {
-                  ...item,
-                  entry: {
-                    ...item.entry,
-                    checkin_status:
-                      response.entry.checkin_status === "used" ? "used" : item.entry.checkin_status,
-                    used_at: response.entry.used_at ?? item.entry.used_at,
-                  },
-                }
-              : item
-          )
-        );
-      }
-    } catch {
-      setResult(null);
-      setManualSearchError("No pudimos confirmar el resultado. Consultá o reintentá la misma entrada.");
-    } finally {
-      setManualSubmittingEntryId(null);
-    }
-  }
-
-  return (
-    <section className={cn("space-y-6", className)}>
-      <PageHeader
-        title="Check-in"
-        subtitle="Validá entradas del evento por QR, token o URL."
-      />
-      <p aria-live="polite" className={panelUi.mutedText}>
-        Primeros ingresos registrados: {usedCount ?? "Sin lectura disponible"}
-      </p>
-
-      <EventCheckinScanner
-        disabled={scannerDisabled}
-        eventId={normalizedEventId}
-        onProcessingChange={setScannerProcessing}
-        onScanStart={clearScanResult}
-        onResult={(response) => setResult({ source: "scanner", response })}
-      >
-        {result?.source === "scanner" && <EventCheckinResultCard result={result.response} />}
-      </EventCheckinScanner>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Validar entrada</CardTitle>
-          <CardDescription>
-            Acepta la URL completa del QR o el token UUID.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div className="space-y-2">
-              <label className={panelUi.labelText} htmlFor="event-checkin-token">
-                QR, token o URL
-              </label>
-              <input
-                autoComplete="off"
-                className={cn(
-                  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 shadow-sm transition placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500",
-                  panelUi.focusRing
-                )}
-                disabled={isSubmitting || isManualSubmitting}
-                id="event-checkin-token"
-                onChange={(event) => {
-                  setInputValue(event.target.value);
-                  if (localError) {
-                    setLocalError(null);
-                  }
-                }}
-                placeholder="Pegá el QR, token o URL de validación"
-                type="text"
-                value={inputValue}
-              />
-              {localError ? (
-                <p className="text-sm font-medium text-rose-700">{localError}</p>
-              ) : (
-                <p className={panelUi.mutedText}>
-                  El token no se muestra ni se conserva después del intento.
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className={cn(
-                  "inline-flex items-center justify-center rounded-lg bg-neutral-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60",
-                  panelUi.focusRing
-                )}
-                disabled={!canSubmit}
-                type="submit"
-              >
-                {isSubmitting ? "Validando..." : "Validar entrada"}
-              </button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Fallback manual</CardTitle>
-          <CardDescription>
-            Buscá por referencia, nombre o documento. Seleccioná la entrada exacta antes de confirmar su uso.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <form className="space-y-4" onSubmit={event => { event.preventDefault(); void handleManualSearch(); }}>
-            <label className={panelUi.labelText}>Buscar por
-              <select disabled={manualRequestBusy} value={manualKind} onChange={e => {
-                setManualKind(e.target.value as EntrySearchKind); setManualQuery(""); setManualResults([]);
-                setManualCursor(null); setManualHasSearched(false); setManualSearchError(null);
-                setManualNotice(null); setConfirmEntry(null);
-              }}>
-                {Object.entries(entrySearchLabels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-              </select>
-            </label>
-            <div className="space-y-2">
-              <label className={panelUi.labelText} htmlFor="event-checkin-manual-search">
-                {entrySearchLabels[manualKind]}
-              </label>
-              <input
-                autoComplete="off"
-                className={cn(
-                  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-950 shadow-sm transition placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500",
-                  panelUi.focusRing
-                )}
-                disabled={manualRequestBusy}
-                id="event-checkin-manual-search"
-                onChange={(event) => {
-                  setManualQuery(event.target.value);
-                  setManualSearchError(null);
-                  setManualNotice(null);
-                  setManualResults([]);
-                  setManualCursor(null);
-                  setManualHasSearched(false);
-                  setConfirmEntry(null);
-                }}
-                type="text"
-                value={manualQuery}
-              />
-              {manualSearchError ? (
-                <p className="text-sm font-medium text-rose-700">{manualSearchError}</p>
-              ) : (
-                <p className={panelUi.mutedText}>
-                  La validación manual requiere confirmar la entrada antes de marcarla como usada.
-                </p>
-              )}
-            </div>
-            <button
-              className={cn(
-                "inline-flex items-center justify-center rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-950 transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60",
-                panelUi.focusRing
-              )}
-              disabled={manualRequestBusy || manualQuery.trim().length === 0}
-              type="submit"
-            >
-              {manualSearchLoading ? "Buscando..." : "Buscar entrada"}
-            </button>
-          </form>
-
-          {manualNotice ? <p className="text-sm text-neutral-600">{manualNotice}</p> : null}
-
-          {!manualSearchLoading &&
-          manualHasSearched &&
-          manualResults.length === 0 &&
-          !manualSearchError ? (
-            <EmptyState
-              className="py-6"
-              description="Verificá la búsqueda y el evento seleccionado."
-              title="No se encontraron entradas."
-            />
-          ) : null}
-
-          {manualResults.length > 0 ? (
-            <div className="space-y-3">
-              {manualResults.map((item) => (
-                <ManualEntryResultCard
-                  item={item}
-                  isBusy={manualRequestBusy}
-                  isSubmitting={manualSubmittingEntryId === item.entry.id}
-                  key={item.entry.id}
-                  onConfirmRequest={setConfirmEntry}
-                />
-              ))}
-            </div>
-          ) : null}
-          {manualCursor && <button type="button" disabled={manualRequestBusy}
-            onClick={() => void handleManualSearch(manualCursor)}>Cargar más entradas</button>}
-
-          {confirmEntry ? (
-            <ManualConfirmCard
-              item={confirmEntry}
-              isSubmitting={manualSubmittingEntryId === confirmEntry.entry.id}
-              onCancel={() => setConfirmEntry(null)}
-              onConfirm={() => void handleManualConfirm()}
-            />
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {result?.source === "form" && <EventCheckinResultCard result={result.response} />}
-      {!result && (
-        <EmptyState
-          description="El resultado de la última validación aparecerá en esta sección."
-          title="Sin validaciones recientes"
-        />
-      )}
-    </section>
-  );
+  function switchMethod(next:Method){if(busy.current)return;setMethod(next);setCode("");setSelected(null);setShowCode(null);clearResult();}
+  function manual(e:FormEvent){e.preventDefault();const value=code;setCode("");void byCode(value);}
+  function confirmSelection(){if(!selected||busy.current)return;const id=selected.entryId;setSelected(null);void validate(()=>checkInEventEntryManually({eventId,entryId:id}),id);}
+  const count=(key:keyof GateCounts)=>counts?BigInt(counts[key]).toLocaleString("es-PY"):"—";
+  return <>
+    <div className="t-heading"><div><h1>Check-in</h1><p>Validá un acceso de {event.title} y consultá el resultado de puerta.</p></div>
+      <span className="door-session"><ScanLine size={14}/>Control de puerta</span></div>
+    <div className="gate-totals gate-stats"><span><CheckCircle2 size={17}/><span><small>Primeros ingresos</small><b>{count("usedCount")}</b></span></span>
+      <span><Clock size={17}/><span><small>Pendientes</small><b>{count("pendingCount")}</b></span></span><span><Ticket size={17}/><span><small>Entradas vigentes</small><b>{count("liveCount")}</b></span></span></div>
+    {countError&&<p role="alert" className="t-notice">{countError} <button type="button" className="t-btn" onClick={()=>setRefresh(n=>n+1)}>Reintentar lectura</button></p>}
+    <div className="gate-grid"><section className="t-card gate-work"><div className="t-blockhead"><h2>Validación de accesos</h2><ScanLine size={18}/></div>
+      <div className="gate-methods gate-methods-four" role="group" aria-label="Método de Check-in">{methods.map(([m,label,Icon])=><button key={m} type="button"
+        aria-pressed={method===m} disabled={loading} onClick={()=>{if(m!==method)switchMethod(m);}}><Icon size={16}/>{label}</button>)}</div>
+      {(method==="camera"||method==="image")&&<EventCheckinScanner key={method} method={method} disabled={loading}
+        onBegin={clearResult} onRead={byCode} onFault={fault}/>}
+      {method==="code"&&<form className="gate-manual" onSubmit={manual}><label className="t-field">Código de ingreso o enlace
+        <input spellCheck={false} autoCapitalize="off" autoComplete="off" value={code} disabled={loading} placeholder="Pegá el código individual o su enlace" onChange={e=>{setCode(e.target.value);clearResult();}}/></label>
+        <button type="submit" className="t-btn primary" disabled={!code.trim()||loading}><Check size={16}/>{loading?"Validando…":"Validar código"}</button></form>}
+      {method==="search"&&<GateSearch key={searchVersion} disabled={loading} onBegin={clearResult} onOpen={setSheet} onCode={setShowCode} onChoose={setSelected}/>}
+    </section><aside className="gate-side"><section className="t-card"><div className="t-blockhead"><h2>Resultado de puerta</h2></div>
+      {result?<div role="status" aria-live="polite" tabIndex={-1} ref={feedback} className={"ev-verdict "+result.tone}>
+        {result.tone==="good"?<CheckCircle2 size={27}/>:result.tone==="bad"?<XCircle size={27}/>:<TriangleAlert size={27}/>}
+        <div><h3>{result.title}</h3><p>{result.message}</p>
+          {result.holder&&<div className="result-ticket"><b>{result.holder}</b><span>{result.ticket} · {result.entryId}</span></div>}
+          {result.time&&<p>Primer ingreso · {formatGateTime(result.time,event.timezone)} · {result.method==="qr"?"QR":"Manual"}</p>}
+          <div className="t-actions">{result.entryId&&<button type="button" className="t-btn" onClick={()=>setSheet(result.entryId!)}><History size={16}/>Consultar esta entrada</button>}
+            <button type="button" className="t-btn" onClick={clearResult}>Cerrar resultado</button></div></div></div>:
+        <div className="ev-waiting" role="status"><TicketCheck size={30}/><h3>{loading?"Validando entrada…":"Esperando una entrada"}</h3>
+          <p>{loading?"Esperando la respuesta del servidor.":"El resultado de la lectura o validación aparecerá aquí."}</p></div>}
+    </section></aside></div>
+    {selected&&<EventsDialog title="Confirmar ingreso manual" onClose={()=>setSelected(null)}
+      footer={<div className="t-actions"><button type="button" className="t-btn" onClick={()=>setSelected(null)}>Volver</button>
+        <button type="button" className="t-btn primary" disabled={loading} onClick={confirmSelection}><Check size={16}/>Confirmar ingreso</button></div>}>
+      <p><strong>{selected.holderDisplayName}</strong></p><p>{selected.ticketLabel} · {selected.batchCode}</p>
+      <p className="gate-confirm-ref">Entrada {selected.entryId}</p><p className="t-notice"><Info size={16}/>Se registrará el uso de esta entrada seleccionada.</p></EventsDialog>}
+    {sheet&&<EntryFactsheet key={sheet} entryId={sheet} onClose={()=>setSheet(null)}/>}
+    {showCode&&<EntryCodeDialog key={showCode} eventId={eventId} entryId={showCode} onClose={()=>setShowCode(null)}
+      onUse={value=>{switchMethod("code");setCode(value);}}/>}
+  </>;
 }

@@ -14,7 +14,7 @@ it("keeps door searches out of URLs and consumes only the explicitly selected pa
   const base = { eventId, orderPublicRef: ref, ticketLabel: "Paquete sintético", holderDisplayName: name,
     issueStatus: "issued", checkInStatus: "unused", checkedInAt: null };
   const reads = ids.map((entryId, index) => ({ ...base, entryId, unitIndex: index + 1,
-    firstUseMethod: null, accessDate: "2026-11-27", registered: holder, buyer: null, productCode: "PACK", batchCode: "A" }));
+    firstUseMethod: null, accessDate: "2026-11-27", registered: holder, buyer: null, productCode: "PACK", batchCode: "A", ticketTypeId:ids[0], issuedAt:"2026-11-27T15:00:00Z" }));
   const calls: { url: string; method: string; body: Record<string, unknown> | null }[] = [];
   process.env.NEXT_PUBLIC_API_URL = "http://127.0.0.1:1";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:1";
@@ -27,13 +27,14 @@ it("keeps door searches out of URLs and consumes only the explicitly selected pa
     calls.push({ url: url.toString(), method, body });
     if (url.pathname.endsWith("/entries/search")) {
       assert.equal(method, "POST"); assert.equal(url.search, "");
-      return Response.json({ items: reads, nextCursor: null });
+      const counters={live:"2", pending:"2", used:"0", voided:"0"};
+      return Response.json({ items: reads, nextCursor: null, total:"2", options:[], filterCounts:counters, editionCounts:{...counters,issued:"2"} });
     }
     if (url.pathname.endsWith("/entries")) {
       assert.equal(url.searchParams.get("public_ref"), ref);
       return Response.json({ items: ids.map(entryId => ({ ...base, entryId })), nextCursor: null });
     }
-    if (url.pathname.endsWith("/checkin/count")) return Response.json({ usedCount: "9007199254740993" });
+    if (url.pathname.endsWith("/checkin/count")) return Response.json({ usedCount: "9007199254740993",liveCount:"9007199254740993",pendingCount:"0" });
     if (url.pathname.endsWith("/checkin/manual")) {
       assert.deepEqual(body, { entryId: ids[1] });
       return Response.json({ entryId: ids[1], firstUseMethod: "manual", result: { outcome: "checked_in",
@@ -50,7 +51,7 @@ it("keeps door searches out of URLs and consumes only the explicitly selected pa
     assert.deepEqual(names.items.map(i => i.entry.id), ids);
     assert.deepEqual(documents.items.map(i => i.unitIndex), [1, 2]);
     const exact = await searchEventEntriesForCheckin({ eventId, kind: "public_ref", value: ref });
-    assert.equal(calls[2].method, "GET"); assert.deepEqual(exact.items.map(i => i.entry.id), ids);
+    assert.equal(calls[2].method, "POST"); assert.equal(calls[2].body?.public_ref,ref); assert.deepEqual(exact.items.map(i => i.entry.id), ids);
     assert.equal(await getOperationalCheckinCount(eventId), "9007199254740993");
     assert(calls.every(c => !c.url.includes(code) && !c.url.includes(encodeURIComponent(name))));
     assert(calls.every(c => !c.url.endsWith("/checkin/manual")));

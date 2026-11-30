@@ -12,11 +12,12 @@ const authUserId = "c1000000-0000-4000-8000-000000000002";
 const entryId = "c1000000-0000-4000-8000-000000000003";
 const owner = { eventId, authUserId, role: "owner" as const };
 const staff = { ...owner, role: "staff" as const };
-const buyer = { name: "Synthetic", lastName: "Buyer", document: "000001" };
+const buyer = { name: "Synthetic", lastName: "Buyer", document: "000001", email:"buyer@example.invalid", phone:"0001" };
 const row = { eventId, entryId, orderPublicRef: "acc_" + "a".repeat(32), unitIndex: 1,
   ticketLabel: "General", holderDisplayName: "Synthetic Recorded", issueStatus: "issued", checkInStatus: "unused",
   checkedInAt: null, firstUseMethod: null, accessDate: "2026-11-27", productCode: "GENERAL", batchCode: "A",
-  registered: { name: "Synthetic", lastName: "Recorded", document: "000002" }, buyer };
+  ticketTypeId: entryId, issuedAt:"2026-11-27T14:12:10Z",
+  registered: { name: "Synthetic", lastName: "Recorded", document: "000002", email:"entry@example.invalid", phone:"0002" }, buyer };
 const instant = "2026-11-27T14:12:10.123456+00:00";
 const next = { createdAt: instant, id: entryId };
 const query = operationalEntrySearchSchema.parse({ document: "000001", limit: 1 });
@@ -25,9 +26,12 @@ const filters = operationalEntryFiltersSchema.parse({ document: "000001" });
 function fake(data: unknown, code?: string) {
   const calls: Array<Record<string, unknown>> = [];
   const client = { rpc: async (name: string, args: Record<string, unknown>) => {
-    assert.equal(name, "read_events_panel_operational_entries");
+    assert.equal(name, "read_events_organizer_entries");
     calls.push(args);
-    return { data, error: code ? { code, message: "Private diagnosis must not escape" } : null };
+    const counters = { live:"1", used:"0", pending:"1", voided:"0" };
+    const output = data && typeof data==="object" && "items" in data
+      ? { ...data, total:"1", editionCounts:{...counters,issued:"1"}, filterCounts:counters, options:[] } : data;
+    return { data:output, error: code ? { code, message: "Private diagnosis must not escape" } : null };
   } } as unknown as Pick<SupabaseClient, "rpc">;
   return { client, calls };
 }
@@ -79,8 +83,8 @@ describe("Bound operational entry reads", () => {
     assert.deepEqual(await exportOperationalEntries(overflow.client, owner, filters),
       { ok: false, status: 413, error: "entries_export_exceeds_10000" });
     assert.equal(overflow.calls[0].p_mode, "export");
-    assert.deepEqual(await countOperationalCheckins(fake({ usedCount: "9557720000012345678" }).client, staff),
-      { ok: true, data: { usedCount: "9557720000012345678" } });
+    assert.deepEqual(await countOperationalCheckins(fake({ usedCount: "9557720000012345678", liveCount:"9557720000012345678", pendingCount:"0" }).client, staff),
+      { ok: true, data: { usedCount: "9557720000012345678", liveCount:"9557720000012345678", pendingCount:"0" } });
   });
   it("excludes search, parse diagnostics and stack from failed Event request logs", async () => {
     const sensitive = "synthetic_private_marker";

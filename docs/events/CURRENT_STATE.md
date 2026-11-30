@@ -1,6 +1,14 @@
-# Events · Estado al 27/11/2026
+# Events · Estado al 30/11/2026
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+
+## Panel definitivo del organizador · integración local del 30/11/2026
+
+`VERIFIED_REPOSITORY` La candidata integra el HTML del propietario (SHA-256 `b1ba9624a0ccd40253760d06e5d34535642300dd5dbe2877d75c2e8bb42fd8fb`) sobre V2 `666d4873f633e79bc0930df9baaeab072cf5fbb1`. Resumen y Ventas consultan sólo compras reconocidas. Entradas y Check-in conservan también derechos operativos como cortesías. La API verifica la membresía en cada edición. Staff puede buscar por nombre, apellido, documento, correo, celular y referencia sin recibir los contactos completos, el detalle comercial o un Excel.
+
+`VERIFIED_RUNTIME` En PostgreSQL 17.6 y PostgREST 13.0.7 locales, la compra mixta de 19.000 PYG atribuyó 14.000 al producto filtrado y conservó cuatro accesos. La reapertura del Excel concordó con la lectura de la pantalla. Una repetición del mismo UUID de reenvío recuperó la decisión existente. Un segundo gesto permitido produjo otra generación. El proveedor de laboratorio es inerte. La misma entrada leída dos veces registró un único uso y una única actividad de puerta, con la hora del primer uso. El login del laboratorio verifica la contraseña sintética y la API resuelve el rol en la base de datos. [Revisión manual con ambas sesiones](../../tests/events-panel-final/lab/README.md) · [Contrato y secuencia pendiente](OPERACION_COMERCIAL.md#panel-definitivo-del-organizador).
+
+El último corte publicado y aceptado sigue siendo v1.6.3. Este lote es local. Conserva la aceptación de la webcam física de PC del 24/11 y la limitación específica de Android. R5 e ingreso comercial siguen cerrados. Los lectores 057–059 de V2 y las sucesoras 061–063 requieren una publicación posterior. La 056 de Free Pass y la 060 de Locales Informativos conservan sus identidades independientes.
 
 ## Panel funcional V2 · candidato local del 27/11/2026
 
@@ -8,7 +16,7 @@
 
 `VERIFIED_RUNTIME` **Laboratorio sintético PostgreSQL 17.6 y PostgREST 13.0.7.** Resumen y Ventas comparten la población y los subtotales de ítems con Excel. La búsqueda operativa usa el comprador y el snapshot de cada entrada, y check-in conserva la selección explícita y el primer uso único. Staff ve su proyección de puerta y Actividad operativa. Owner puede exportar el conjunto completo y solicitar un reenvío de los accesos emitidos y todavía sin usar. El worker conserva la primera entrega de Local y de Events, su retención histórica y una sola autoridad de envío. Las comprobaciones utilizaron el proveedor en memoria. [Contrato, límites, anulación y secuencia de publicación](OPERACION_COMERCIAL.md#panel-funcional-v2).
 
-La versión publicada sigue siendo v1.6.3. Bancard Pago Ocasional sigue siendo la única modalidad comercial prevista. El propietario ya envió su consulta a Bancard. R5 y el ingreso comercial siguen cerrados. La webcam en PC conserva su aceptación y Android sigue pendiente. La publicación de este delta y el diseño visual por el propietario son trabajos posteriores.
+La versión publicada sigue siendo v1.6.3. Bancard Pago Ocasional sigue siendo la única modalidad comercial prevista. El propietario ya envió su consulta a Bancard. R5 y el ingreso comercial siguen cerrados. La webcam en PC conserva su aceptación y Android sigue pendiente. Al corte de V2 quedaban pendientes la integración del diseño del propietario y la publicación. El apartado del 30/11 registra el avance local posterior.
 
 ## Decisión comercial y preparación local · 27/11/2026
 

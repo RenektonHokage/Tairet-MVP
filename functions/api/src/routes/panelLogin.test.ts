@@ -115,7 +115,7 @@ describe("GET /panel/login-destination", () => {
       const fixture = clientFixture({ events: [{ auth_user_id: USER_A, event_id: EVENT_A, role }] });
       assert.deepEqual(await invoke(fixture), {
         statusCode: 200,
-        body: { destination: `/panel/events/${EVENT_A}/entries` },
+        body: { destination: `/panel/events/${EVENT_A}/${role === "owner" ? "summary" : "checkin"}` },
       });
       assert.ok(fixture.calls.every((call) => call.limit === 2));
       assert.deepEqual(fixture.calls[1].filters, [["auth_user_id", USER_A], ["role", ["owner", "staff"]]]);

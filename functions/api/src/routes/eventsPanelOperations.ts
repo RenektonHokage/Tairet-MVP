@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireEventRole } from "../middlewares/requireEventRole";
 import { commercialRequestSchema, commercialPageRequestSchema } from "../schemas/eventsPanelCommerce";
 import { operationalEntryFiltersSchema, operationalEntrySearchSchema } from "../schemas/eventsPanelOperationalReads";
-import { readCommercialSummary, readSale, readSalesExport, readSalesPage } from "../services/eventsPanelCommerceRead";
+import { readCommercialSummary, readSale, readOrganizerResend, readSalesExport, readSalesPage } from "../services/eventsPanelCommerceRead";
 import { countOperationalCheckins, exportOperationalEntries, searchOperationalEntries } from "../services/eventsPanelOperationalReads";
 import { salesWorkbook, entriesWorkbook, WorkbookCellLimitError } from "../services/eventsPanelWorkbook";
 import { supabase } from "../services/supabase";
@@ -82,10 +82,29 @@ eventsPanelOperations.get("/checkin/count", bodyOnly, async (req, res) => {
   return result.ok ? res.json(result.data) : res.status(result.status).json({ error: result.error });
 });
 
+const readResendBody = z.object({ requestId: uuid.optional() }).strict();
+eventsPanelOperations.post("/orders/:orderId/email-resends/status", owner, bodyOnly, async (req,res) => {
+  const id=uuid.safeParse(req.params.orderId), query=readResendBody.safeParse(req.body);
+  if(!id.success || !query.success) return res.status(400).json({error:"invalid_resend_query"});
+  const result=await readOrganizerResend(supabase,req.eventPanelUser!,id.data,query.data.requestId);
+  if(!result.ok) return res.status(result.status).json({error:result.error});
+  return result.data ? res.json(result.data) : res.status(404).json({error:"sale_not_found"});
+});
+eventsPanelOperations.get("/orders/:orderId/email-resends/status", owner, bodyOnly, async (req,res) => {
+  const id=uuid.safeParse(req.params.orderId);
+  if(!id.success) return res.status(400).json({error:"invalid_resend_query"});
+  const result=await readOrganizerResend(supabase,req.eventPanelUser!,id.data);
+  if(!result.ok) return res.status(result.status).json({error:result.error});
+  return result.data ? res.json(result.data) : res.status(404).json({error:"sale_not_found"});
+});
+
 eventsPanelOperations.post("/orders/:orderId/email-resends", owner, bodyOnly, async (req, res) => {
   const id = uuid.safeParse(req.params.orderId), input = resendRequest.safeParse(req.body);
   if (!id.success || !input.success) return res.status(400).json({ error: "invalid_resend_request" });
   const actor = req.eventPanelUser!;
+  const sale = await readSale(supabase, actor, {dateField:"paidAt"}, id.data);
+  if (!sale.ok) return res.status(sale.status).json({error:sale.error});
+  if (!sale.data.order) return res.status(404).json({error:"sale_not_found"});
   try {
     const { data, error } = await supabase.rpc("request_access_event_email_resend", {
       p_event_id: actor.eventId, p_actor_id: actor.authUserId, p_order_id: id.data, p_request_id: input.data.requestId,

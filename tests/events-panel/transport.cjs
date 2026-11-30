@@ -68,13 +68,14 @@ async function run() {
     assert.equal(salePage.orders.length,1);const row=salePage.orders[0];
     assert.equal(row.orderTotalGs,"12000");assert.equal(row.filteredSubtotalGs,"7000");
     assert.equal(row.recognizedGrossGs,"7000");assert.equal(row.items.length,1);
-    assert.equal(row.latestAttemptStatus,"approved");
+    assert.equal(row.paymentClass,"recognized");
+    assert(!Object.hasOwn(row,"latestAttemptStatus"));
     const order=await (await request("/sales/"+s.orderId+"/detail","owner",{filters:saleFilters})).json();
     assert.equal(order.order.orderId,s.orderId);
     await request("/sales/"+randomUUID()+"/detail","owner",{},404);
     const summary=await (await request("/summary","owner",{filters:saleFilters})).json();
     assert.equal(summary.metrics.grossGs,salePage.totals.grossGs);
-    assert.equal(summary.metrics.soldAccesses,"1");assert.equal(summary.batches.length,1);
+    assert.equal(summary.metrics.soldAccesses,"1");assert.equal(summary.distribution.length,1);
     const page1=await (await request("/sales/search","owner",{limit:1})).json();
     assert.equal(page1.orders.length,1);assert(page1.nextCursor);assert.equal(page1.totals.paidOrders,"2");
     const page2=await (await request("/sales/search","owner",{limit:1,cursor:page1.nextCursor})).json();
@@ -114,8 +115,9 @@ async function run() {
     results.explicit_entry_selection_and_single_consumption=true;
 
     const staff=await (await request("/activity","staff")).json();
-    assert.deepEqual(staff.filters,{actions:["SYSTEM_ISSUANCE_COMPLETED","SYSTEM_REPAIR_COMPLETED"],sources:["M053_CORE"]});
-    assert(staff.items.length>0 && staff.items.every(i=>["SYSTEM_ISSUANCE_COMPLETED","SYSTEM_REPAIR_COMPLETED"].includes(i.action)));
+    assert.deepEqual(new Set(staff.filters.categories),new Set(["issuance","gate"]));
+    assert.deepEqual(new Set(staff.filters.sources),new Set(["M053_CORE","ACCESS_ENTRY"]));
+    assert(staff.items.length>0 && staff.items.every(i=>["SYSTEM_ISSUANCE_COMPLETED","SYSTEM_REPAIR_COMPLETED","FIRST_CHECKIN"].includes(i.action)));
     await request("/activity?action=SYSTEM_PAYMENT_APPROVED","staff",undefined,403);
     const owner=await (await request("/activity?action=SYSTEM_PAYMENT_APPROVED","owner")).json();
     assert.equal(owner.pagination.total,2);
@@ -138,4 +140,4 @@ async function run() {
   }
   process.stdout.write("PANEL_RESULT "+JSON.stringify(results)+"\n");
 }
-run().catch(err=>{console.error(err.message);process.exitCode=1;});
+run().catch(err=>{console.error(err.stack);process.exitCode=1;});

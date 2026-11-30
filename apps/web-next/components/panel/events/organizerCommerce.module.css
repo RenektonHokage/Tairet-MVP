@@ -1,0 +1,23 @@
+.heroUnavailable {
+  color: #492f25;
+  font-size: .76rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.periodFilters label { min-width: 0; }
+.periodFilters select { text-overflow: ellipsis; }
+@media (min-width: 701px) {
+  .periodFilters label { display: inline-flex; flex-direction: row; align-items: center; }
+  .periodFilters label > span { white-space: nowrap; }
+  .periodFilters select { width: auto; max-width: min(15rem, 20vw); }
+}
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+  font-size: .73rem;
+  color: var(--mut);
+}
+.chartLegend span {display:inline-flex;align-items:center;gap:.3rem;}
+.chartLegend i {width:1rem;border-top:2px solid currentColor;}

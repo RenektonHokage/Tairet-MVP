@@ -71,7 +71,8 @@ export function createPanelLoginDestinationHandler(client: PanelLoginClient): Re
       }
 
       const eventId = eventMemberships[0].event_id.toLowerCase();
-      res.status(200).json({ destination: `/panel/events/${eventId}/entries` });
+      const section = eventMemberships[0].role === "owner" ? "summary" : "checkin";
+      res.status(200).json({ destination: `/panel/events/${eventId}/${section}` });
     } catch {
       res.status(500).json({ error: "No se pudo determinar el panel autorizado." });
     }

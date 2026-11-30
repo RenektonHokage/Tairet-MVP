@@ -1,4 +1,5 @@
 import { panelEventsCanonicalRouter } from "./panelEventsCanonical";
+import { eventPublicPageUrl } from "../services/eventsPublicPage";
 import { NextFunction, Request, Response, Router } from "express";
 import { eventPanelAuth } from "../middlewares/eventPanelAuth";
 import { requireEventRole } from "../middlewares/requireEventRole";
@@ -2081,12 +2082,12 @@ panelEventsRouter.get("/:eventId/me", eventPanelAuth, requireEventRole(["owner",
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
   return res.status(200).json({
     event: {
-      id: req.eventPanelEvent.id,
-      slug: req.eventPanelEvent.slug,
-      title: req.eventPanelEvent.title,
-      status: req.eventPanelEvent.status,
+      ...req.eventPanelEvent,
+      publicUrl: eventPublicPageUrl(req.eventPanelEvent.slug, req.eventPanelEvent.status,
+        process.env.EVENTS_PUBLIC_B2C_ORIGIN ?? process.env.B2C_BASE_URL),
     },
     membership: {
       role: req.eventPanelUser.role,

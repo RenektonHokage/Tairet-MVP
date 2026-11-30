@@ -14,9 +14,9 @@ test("Excel preserves large PYG, zero-prefixed IDs, and literal formula-like tex
       buyer:{firstName:"=1+1",lastName:"+1+1",document:"000123",email:"fixture@example.invalid",phone:"000"},
       issuanceStatus:"complete",emailStatus:"sent",currency:"PYG",orderTotalGs:big,filteredSubtotalGs:big,
       recognizedGrossGs:big,units:"1",expectedEntries:"2",issuedEntries:"2",usedEntries:"0",voidedEntries:"0",
-      latestAttemptStatus:"approved",refundStatuses:[],items:[{orderItemId:id,ticketTypeId:id,name:"@SUM(1)",productCode:"A",batchCode:"B",
-        quantity:"1",unitPriceGs:big,entriesPerUnit:"2",subtotalGs:big,expectedEntries:"2"}],
-    }],totals:{paidOrders:"1",grossGs:big,filteredItemSubtotalGs:big,soldUnits:"1",soldAccesses:"2",approvedReviewOrders:"0"},
+      latestDeliveryStatus:"accepted",latestDeliveryOrigin:"first",items:[{orderItemId:id,ticketTypeId:id,name:"@SUM(1)",productCode:"A",batchCode:"B",
+        quantity:"1",unitPriceGs:big,entriesPerUnit:"2",subtotalGs:big,expectedEntries:"2",matchesFilter:true}],
+    }],totals:{paidOrders:"1",grossGs:big,filteredItemSubtotalGs:big,soldUnits:"1",soldAccesses:"2"},
   });
   const book = XLSX.read(salesWorkbook(payload),{type:"buffer"});
   const orders=book.Sheets["Órdenes"], items=book.Sheets["Ítems"];
