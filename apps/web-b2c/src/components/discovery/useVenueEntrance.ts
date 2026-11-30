@@ -5,6 +5,7 @@ export function useVenueEntrance(
   ref: RefObject<HTMLDivElement>,
   revision: string,
   rail: boolean,
+  viewport?: RefObject<HTMLDivElement>,
 ) {
   const played = useRef(new WeakSet<Element>());
   useLayoutEffect(() => {
@@ -55,7 +56,7 @@ export function useVenueEntrance(
       waiting.forEach((card) => {
         card.dataset.entrance = "waiting";
       });
-      if (rail && waiting.length) observer.observe(root);
+      if (rail && waiting.length) observer.observe(viewport?.current ?? root);
       else waiting.forEach((card) => observer.observe(card));
     };
     const focus = (event: FocusEvent) => {
@@ -79,5 +80,5 @@ export function useVenueEntrance(
         card.style.removeProperty("--venue-delay");
       }
     };
-  }, [ref, revision, rail]);
+  }, [ref, revision, rail, viewport]);
 }

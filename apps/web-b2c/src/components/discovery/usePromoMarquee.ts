@@ -5,27 +5,25 @@ const RELEASE_DELAY_MS = 450;
 
 export function usePromoMarquee(revision: string) {
   const rail = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const [copies, setCopies] = useState(0);
   const refresh = useRef<() => void>();
   const hasPromos = Boolean(revision);
 
   useLayoutEffect(() => {
     const el = rail.current;
-    if (!el || !hasPromos) {
+    const row = strip.current;
+    if (!el || !row || !hasPromos) {
       setCopies(0);
       return;
     }
     const track = el;
+    const content = row;
     let cards: HTMLAnchorElement[] = [];
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const mouse = matchMedia("(hover: hover) and (pointer: fine)");
-    let cycle = 0,
-      position = 0,
-      speed = 0,
-      frame = 0,
-      last = 0;
+    let cycle = 0;
+    let animation: Animation | undefined;
     let visible = false,
-      hover = mouse.matches && track.matches(":hover"),
       pointerDown = false,
       touching = false,
       settling = false;
@@ -37,21 +35,14 @@ export function usePromoMarquee(revision: string) {
     const passive = { ...options, passive: true };
 
     function stop() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      last = 0;
-      speed = 0;
-    }
-    function advance(time: number) {
-      if (last) {
-        const elapsed = Math.min(time - last, 50);
-        const targetSpeed = hover ? PIXELS_PER_SECOND * 0.5 : PIXELS_PER_SECOND;
-        speed += (targetSpeed - speed) * (1 - Math.exp(-elapsed / 170));
-        position = (position + (elapsed * speed) / 1000) % cycle;
-        track.scrollLeft = position;
-      }
-      last = time;
-      frame = requestAnimationFrame(advance);
+      if (!animation) return;
+      // Transfer the visible position to native scrolling before handing control to the user.
+      const distance =
+        (Number(animation.currentTime) * PIXELS_PER_SECOND) / 1000;
+      const offset = (track.scrollLeft + distance) % cycle;
+      animation.cancel();
+      animation = undefined;
+      track.scrollLeft = offset;
     }
     function sync() {
       if (
@@ -66,15 +57,31 @@ export function usePromoMarquee(revision: string) {
         track.contains(document.activeElement)
       ) {
         stop();
-      } else if (!frame) {
-        position = Math.max(0, track.scrollLeft) % cycle;
-        frame = requestAnimationFrame(advance);
+      } else if (!animation) {
+        const offset = Math.max(0, track.scrollLeft) % cycle;
+        animation = content.animate(
+          [
+            { transform: "translate3d(0,0,0)" },
+            { transform: `translate3d(-${cycle}px,0,0)` },
+          ],
+          {
+            duration: (cycle * 1000) / PIXELS_PER_SECOND,
+            iterations: Infinity,
+            easing: "linear",
+          },
+        );
+        animation.currentTime = (offset * 1000) / PIXELS_PER_SECOND;
+        track.scrollLeft = 0;
       }
     }
     function measure() {
       if (events.signal.aborted) return;
       stop();
-      cards = Array.from(track.querySelectorAll<HTMLAnchorElement>(":scope > a:not([data-promo-copy])"));
+      cards = Array.from(
+        content.querySelectorAll<HTMLAnchorElement>(
+          ":scope > a:not([data-promo-copy])",
+        ),
+      );
       if (cards.length < 2) {
         cycle = 0;
         track.removeAttribute("data-marquee");
@@ -123,23 +130,6 @@ export function usePromoMarquee(revision: string) {
           pointerDown = touching = settling = false;
           window.clearTimeout(idleTimer);
         }
-        hover = mouse.matches && track.matches(":hover");
-        sync();
-      },
-      options,
-    );
-    track.addEventListener(
-      "pointerenter",
-      (event) => {
-        hover = mouse.matches && event.pointerType === "mouse";
-        sync();
-      },
-      options,
-    );
-    track.addEventListener(
-      "pointerleave",
-      () => {
-        hover = false;
         sync();
       },
       options,
@@ -319,5 +309,5 @@ export function usePromoMarquee(revision: string) {
   }, [hasPromos]);
   // Remeasure new promotions without interrupting a drag on the existing rail.
   useLayoutEffect(() => refresh.current?.(), [revision]);
-  return { rail, copies };
+  return { rail, strip, copies };
 }

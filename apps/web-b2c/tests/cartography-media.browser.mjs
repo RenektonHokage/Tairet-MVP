@@ -548,7 +548,7 @@ try {
     },
   );
   await check(
-    "Hero de Inicio cada cinco segundos, imágenes decodificadas y pausa fuera de vista",
+    "Hero de Inicio cada tres segundos, imágenes decodificadas y pausa fuera de vista",
     async () => {
       const { page, ctx } = await open();
       try {
@@ -573,7 +573,7 @@ try {
         });
         await visit(page, "inicio");
         await page.waitForFunction(() => window.qaScenes.length >= 4, null, {
-          timeout: 21500,
+          timeout: 14500,
         });
         const scenes = await page.evaluate(() => window.qaScenes.slice(0, 4));
         assert.deepEqual(
@@ -584,7 +584,7 @@ try {
           .slice(1)
           .map((s, i) => Math.round(s.now - scenes[i].now));
         assert.ok(
-          elapsed.every((ms) => ms >= 4800 && ms < 5600),
+          elapsed.every((ms) => ms >= 2800 && ms < 3600),
           JSON.stringify(elapsed),
         );
         assert.ok(scenes.slice(1).every((s) => s.width > 0));
@@ -600,13 +600,13 @@ try {
           }),
         );
         const count = await page.evaluate(() => window.qaScenes.length);
-        await pause(5300);
+        await pause(3300);
         assert.equal(await page.evaluate(() => window.qaScenes.length), count);
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.evaluate(() =>
           window.scrollTo({ top: 0, behavior: "instant" }),
         );
-        await pause(5300);
+        await pause(3300);
         assert.equal(await page.evaluate(() => window.qaScenes.length), count);
         evidence.heroIntervalosMs = elapsed;
       } finally {

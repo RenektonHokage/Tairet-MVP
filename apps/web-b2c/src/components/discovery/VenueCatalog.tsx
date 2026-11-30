@@ -371,17 +371,13 @@ export default function VenueCatalog({
   return (
     <PublicLayout page="catalogo" title={title}>
       <div className="discovery dis-page">
-        <nav
-          className={"dis-wide dis-back" + (kind ? " dis-catalog-back" : "")}
-        >
-          <Link
-            to="/asuncion"
-            aria-label={kind ? "Volver a Asunción" : undefined}
-          >
-            <ArrowLeft size={kind ? 19 : 16} aria-hidden="true" />
-            {!kind && " Volver a explorar"}
-          </Link>
-        </nav>
+        {!kind && (
+          <nav className="dis-wide dis-back">
+            <Link to="/asuncion">
+              <ArrowLeft size={16} aria-hidden="true" /> Volver a explorar
+            </Link>
+          </nav>
+        )}
         {kind ? (
           <div className="dis-wide">
             <CatalogHero
@@ -575,11 +571,6 @@ export default function VenueCatalog({
               ))}
             </div>
           )}
-          <nav className="dis-more">
-            <Link to="/mapa">
-              Ver mapa de Asunción <ArrowRight size={16} />
-            </Link>
-          </nav>
         </div>
       </div>
     </PublicLayout>

@@ -24,8 +24,8 @@ function CityPromos({ venues }: { venues: Venue[] }) {
     (venue.promotions ?? []).map((promo) => ({ promo, venue })),
   );
   const revision = promos.map(({ promo }) => promo.id).join(",");
-  const { rail, copies } = usePromoMarquee(revision);
-  useVenueEntrance(rail, revision, true);
+  const { rail, strip, copies } = usePromoMarquee(revision);
+  useVenueEntrance(strip, revision, true, rail);
   if (!promos.length) return null;
   const cards =
     promos.length > 1
@@ -45,28 +45,32 @@ function CityPromos({ venues }: { venues: Venue[] }) {
         aria-roledescription="carrusel"
         aria-label="Promociones vigentes"
       >
-        {cards.map(({ venue, promo }, i) => (
-          <Link
-            className="dis-promo"
-            key={i < promos.length ? promo.id : "copy-" + i + "-" + promo.id}
-            data-promo-copy={i >= promos.length ? i % promos.length : undefined}
-            aria-hidden={i >= promos.length || undefined}
-            tabIndex={i >= promos.length ? -1 : undefined}
-            state={{ from: "/asuncion" }}
-            to={venueUrl(venue)}
-          >
-            {promo.image_url && <VenuePhoto src={promo.image_url} alt="" />}
-            <span>
-              <small>Promoción</small>
-              <strong>{promo.title}</strong>
+        <div className="dis-promo-strip" ref={strip}>
+          {cards.map(({ venue, promo }, i) => (
+            <Link
+              className="dis-promo"
+              key={i < promos.length ? promo.id : "copy-" + i + "-" + promo.id}
+              data-promo-copy={
+                i >= promos.length ? i % promos.length : undefined
+              }
+              aria-hidden={i >= promos.length || undefined}
+              tabIndex={i >= promos.length ? -1 : undefined}
+              state={{ from: "/asuncion" }}
+              to={venueUrl(venue)}
+            >
+              {promo.image_url && <VenuePhoto src={promo.image_url} alt="" />}
               <span>
-                {venue.name}
-                {promo.description ? " · " + promo.description : ""}
+                <small>Promoción</small>
+                <strong>{promo.title}</strong>
+                <span>
+                  {venue.name}
+                  {promo.description ? " · " + promo.description : ""}
+                </span>
               </span>
-            </span>
-            <ArrowRight size={16} />
-          </Link>
-        ))}
+              <ArrowRight size={16} />
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

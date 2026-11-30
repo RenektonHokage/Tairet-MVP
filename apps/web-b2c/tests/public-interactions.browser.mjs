@@ -69,6 +69,14 @@ const nextPaint = (p) =>
       new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const promoOffset = (rail) => rail.evaluate(el =>
+  el.getBoundingClientRect().left - el.querySelector("a").getBoundingClientRect().left);
+const waitForPromoOffset = (page, min, max = Number.MAX_SAFE_INTEGER) =>
+  page.waitForFunction(([min, max]) => {
+    const rail = document.querySelector(".dis-promo-track");
+    const x = rail.getBoundingClientRect().left - rail.querySelector("a").getBoundingClientRect().left;
+    return x >= min && x <= max;
+  }, [min, max], { timeout: 2600 });
 const deferred = () => {
   let resolve;
   const promise = new Promise((r) => {
@@ -485,30 +493,25 @@ try {
         await shot(page, "asuncion-carruseles");
         const promos = page.locator(".dis-promo-track");
         await promos.scrollIntoViewIfNeeded();
-        const start = await promos.evaluate((el) => el.scrollLeft);
-        await page.waitForFunction(
-          x => document.querySelector(".dis-promo-track").scrollLeft > x + 12,
-          start,
-          { timeout: 1800 },
-        );
-        const moving = await promos.evaluate(el => el.scrollLeft);
+        const start = await promoOffset(promos);
+        await waitForPromoOffset(page, start + 12);
+        const moving = await promoOffset(promos);
         await wait(650);
-        assert.ok(await promos.evaluate(el => el.scrollLeft) > moving + 6);
+        assert.ok(await promoOffset(promos) > moving + 6);
         assert.ok(await promos.locator("[data-promo-copy]").count() > 0);
         assert.equal(await page.locator(".dis-promos header button").count(), 0);
         const links = promos.getByRole("link");
         await links.first().focus();
         await settled();
-        const paused = await promos.evaluate(el => el.scrollLeft);
+        const paused = await promoOffset(promos);
         await wait(850);
-        assert.ok(Math.abs(await promos.evaluate(el => el.scrollLeft) - paused) < 2);
+        assert.ok(Math.abs(await promoOffset(promos) - paused) < 2);
         await links.first().press("ArrowRight");
         assert.ok(await links.nth(1).evaluate(el => el === document.activeElement));
-        await page.waitForFunction(
-          x => Math.abs(document.querySelector(".dis-promo-track").scrollLeft - x) > 40,
-          paused,
-        );
-        await settled();
+        await page.waitForFunction(() => {
+          const rail = document.querySelector(".dis-promo-track");
+          return Math.abs(document.activeElement.getBoundingClientRect().left - rail.getBoundingClientRect().left) < 2;
+        });
         const moved = await promos.evaluate(el => el.scrollLeft);
         const box = await promos.boundingBox();
         await swipe(cdp, box.x + 40, box.x + box.width - 40, box.y + 40);
@@ -519,11 +522,11 @@ try {
         await page.evaluate(() => document.activeElement?.blur());
         await page.emulateMedia({ reducedMotion: "reduce" });
         await wait(420);
-        const reduced = await promos.evaluate((e) => e.scrollLeft);
+        const reduced = await promoOffset(promos);
         assert.equal(await promos.locator('[data-promo-copy]').count(), 0);
         await wait(850);
         assert.ok(
-          Math.abs((await promos.evaluate((e) => e.scrollLeft)) - reduced) < 2,
+          Math.abs((await promoOffset(promos)) - reduced) < 2,
         );
       } finally {
         await context.close();
@@ -552,23 +555,34 @@ try {
       const rail = page.getByRole("region", { name: "Promociones vigentes" });
       await rail.scrollIntoViewIfNeeded();
       await page.mouse.move(1, 1);
-      const offset = await rail.evaluate(el => el.scrollLeft);
-      await page.waitForFunction(x => document.querySelector(".dis-promo-track").scrollLeft > x + 10, offset, { timeout: 2600 });
-      const cycle = await rail.evaluate(el => el.querySelector("[data-promo-copy]").getBoundingClientRect().left - el.firstElementChild.getBoundingClientRect().left);
+      const offset = await promoOffset(rail);
+      await waitForPromoOffset(page, offset + 10);
+      const cycle = await rail.evaluate(el => el.querySelector("[data-promo-copy]").getBoundingClientRect().left - el.querySelector("a").getBoundingClientRect().left);
       assert.ok(cycle < await rail.evaluate(el => el.clientWidth));
       const bounds = await rail.boundingBox();
       const x = bounds.x + bounds.width * 0.5, y = bounds.y + bounds.height * 0.5;
       await page.mouse.move(x, y);
-      const hoverStart = await rail.evaluate(el => el.scrollLeft);
-      await page.waitForFunction(start => document.querySelector(".dis-promo-track").scrollLeft > start + 6, hoverStart, { timeout: 2000 });
-      const beforeDrag = await rail.evaluate(el => el.scrollLeft);
+      const hoverStart = await promoOffset(rail);
+      await waitForPromoOffset(page, hoverStart + 6);
+      // Slow, integer-pixel scrolling repeats a position across successive display frames.
+      const distances = await rail.evaluate(async el => {
+        const card = el.querySelector("a");
+        const samples = [];
+        for (let i = 0; i < 30; i++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          samples.push(card.getBoundingClientRect().left);
+        }
+        return samples.slice(1).map((x, i) => samples[i] - x);
+      });
+      assert.ok(distances.filter(dx => dx > 0.01).length >= distances.length * 0.8);
+      const beforeDrag = await promoOffset(rail);
       await page.mouse.down();
       await page.mouse.move(x - 160, y, { steps: 12 });
       await page.mouse.up();
       const afterDrag = await rail.evaluate(el => el.scrollLeft);
       assert.ok(Math.abs(afterDrag - beforeDrag - 160) < 6);
       assert.equal(new URL(page.url()).hash, "#/asuncion");
-      await page.waitForFunction(start => document.querySelector(".dis-promo-track").scrollLeft > start + 5, afterDrag, { timeout: 2200 });
+      await waitForPromoOffset(page, afterDrag + 5);
       const originals = rail.getByRole("link");
       assert.equal(await originals.count(), await rail.locator("a:not([data-promo-copy])").count());
       await rail.locator("[data-promo-copy]").first().evaluate(el => el.focus({ preventScroll: true }));
@@ -577,7 +591,7 @@ try {
         el.scrollLeft = size - 12;
         document.activeElement.blur();
       }, cycle);
-      await page.waitForFunction(() => document.querySelector(".dis-promo-track").scrollLeft < 40, undefined, { timeout: 2200 });
+      await waitForPromoOffset(page, 0, 40);
       // A published offer can expire under the pointer during the periodic refresh.
       await page.route("**/api/public/locals?*discovery=1*", async route => {
         const response = await route.fetch();

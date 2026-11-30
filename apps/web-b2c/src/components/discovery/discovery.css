@@ -136,8 +136,6 @@ html:has(.prelaunch[data-postlaunch]) {
     sans-serif;
   color: var(--sub, var(--muted));
 }
-.prelaunch .dis-back.dis-catalog-back { padding-block: 4px; }
-.prelaunch .dis-back.dis-catalog-back a { width: 44px; min-height: 44px; }
 .prelaunch .dis-selection-label { display: block; margin-bottom: 7px; color: var(--sub); font: 600 12px/1.4 Inter,sans-serif; }
 .prelaunch .dis-back a:hover,
 .prelaunch .dis-profile-back:hover {
@@ -159,8 +157,7 @@ html:has(.prelaunch[data-postlaunch]) {
   font-size: 36px;
   line-height: 1;
 }
-.prelaunch .dis-section-head :is(button, a),
-.prelaunch .dis-more a {
+.prelaunch .dis-section-head :is(button, a) {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -306,12 +303,15 @@ html:has(.prelaunch[data-postlaunch]) {
   font-size: 40px;
 }
 .prelaunch .dis-promo-track {
-  display: flex;
   gap: 14px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   padding: 14px 0 4px;
+}
+.prelaunch .dis-promo-strip {
+  display: flex;
+  gap: inherit;
 }
 .prelaunch .dis-promo {
   flex: 0 0 min(430px, 88%);
@@ -568,9 +568,6 @@ html:has(.prelaunch[data-postlaunch]) {
   gap: 38px 32px;
   margin-top: 18px;
   padding: 6px;
-}
-.prelaunch .dis-more {
-  margin-block: 32px;
 }
 .prelaunch .dis-status {
   padding: 36px 12px;

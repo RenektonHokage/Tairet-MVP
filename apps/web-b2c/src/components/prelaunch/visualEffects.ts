@@ -1,4 +1,4 @@
-const HERO_INTERVAL_MS = 5_000;
+const HERO_INTERVAL_MS = 3_000;
 
 function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
   const hero = root.querySelector<HTMLElement>(".cinema-scenes");
