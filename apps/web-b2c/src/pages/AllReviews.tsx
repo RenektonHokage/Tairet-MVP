@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import SearchBar from "@/components/SearchBar";
 import Footer from "@/components/Footer";
+import BottomNavbar from "@/components/layout/BottomNavbar";
 import { useReviews, type Review } from "@/hooks/useReviews";
 
 function ReviewCard({ review }: { review: Review }) {
@@ -116,7 +117,7 @@ export default function AllReviews() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-8 md:pb-10">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-20 md:pb-10">
         <div className="mb-8 flex items-center gap-4">
           <Button
             variant="outline"
@@ -176,6 +177,7 @@ export default function AllReviews() {
       </main>
 
       <Footer />
+      <BottomNavbar />
     </>
   );
 }

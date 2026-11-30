@@ -12,7 +12,8 @@ export function useVenueEntrance(
     if (!root || !revision || !("IntersectionObserver" in window)) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const all = Array.from(root.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement,
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el.getAttribute("aria-hidden") !== "true",
     );
     const fresh = all.filter((card) => !played.current.has(card));
     if (!fresh.length) return;

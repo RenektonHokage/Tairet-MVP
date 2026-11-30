@@ -157,6 +157,19 @@
   min-height: 0;
   padding: 0 !important;
 }
+@media (min-width: 701px) and (max-width: 760px) {
+  .prelaunch[data-route="informacion"] #tairet-footer .tf-footer-group summary {
+    min-height: 44px;
+    cursor: pointer;
+  }
+  .prelaunch[data-route="informacion"] #tairet-footer .tf-footer-group summary::after { display: block; }
+  .prelaunch[data-route="informacion"] #tairet-footer .tf-footer-group[open] summary::after { content: "−"; }
+}
+@media (min-width: 761px) and (max-width: 860px) {
+  .prelaunch[data-footer-only] {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
 .prelaunch .dis-events {
   min-height: max(58vh, 420px);
   padding-block: calc(var(--header) + 28px) 50px;
@@ -186,6 +199,11 @@
 .prelaunch .dis-promo-track {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+/* During automatic movement the native scroller must also accept fractional steps and touch input. */
+.prelaunch .dis-promo-track[data-marquee] {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
 }
 .prelaunch .dis-promo-track::-webkit-scrollbar,
 .prelaunch .dis-tonight-grid::-webkit-scrollbar {

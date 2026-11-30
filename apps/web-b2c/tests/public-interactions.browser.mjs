@@ -487,20 +487,20 @@ try {
         await promos.scrollIntoViewIfNeeded();
         const start = await promos.evaluate((el) => el.scrollLeft);
         await page.waitForFunction(
-          (x) =>
-            Math.abs(
-              document.querySelector(".dis-promo-track").scrollLeft - x,
-            ) > 80,
+          x => document.querySelector(".dis-promo-track").scrollLeft > x + 12,
           start,
-          { timeout: 11500 },
+          { timeout: 1800 },
         );
-        await wait(520);
+        const moving = await promos.evaluate(el => el.scrollLeft);
+        await wait(650);
+        assert.ok(await promos.evaluate(el => el.scrollLeft) > moving + 6);
+        assert.ok(await promos.locator("[data-promo-copy]").count() > 0);
         assert.equal(await page.locator(".dis-promos header button").count(), 0);
         const links = promos.getByRole("link");
         await links.first().focus();
         await settled();
         const paused = await promos.evaluate(el => el.scrollLeft);
-        await wait(7200);
+        await wait(850);
         assert.ok(Math.abs(await promos.evaluate(el => el.scrollLeft) - paused) < 2);
         await links.first().press("ArrowRight");
         assert.ok(await links.nth(1).evaluate(el => el === document.activeElement));
@@ -520,7 +520,8 @@ try {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await wait(420);
         const reduced = await promos.evaluate((e) => e.scrollLeft);
-        await wait(7250);
+        assert.equal(await promos.locator('[data-promo-copy]').count(), 0);
+        await wait(850);
         assert.ok(
           Math.abs((await promos.evaluate((e) => e.scrollLeft)) - reduced) < 2,
         );
@@ -529,6 +530,54 @@ try {
       }
     },
   );
+  await check("Volver en su columna y promociones en bucle cuando todas caben en escritorio", async () => {
+    const { context, page } = await open(false);
+    try {
+      await page.setViewportSize({ width: 1920, height: 944 });
+      await visit(page, "asuncion/categorias");
+      const back = page.getByRole("button", { name: "Volver a Asunción", exact: true });
+      const title = page.locator(".dis-chooser h1");
+      assert.ok(Math.abs((await back.boundingBox()).x - (await title.boundingBox()).x) < 4);
+      await back.click();
+      await page.waitForURL(url => url.hash === "#/asuncion");
+      const rail = page.getByRole("region", { name: "Promociones vigentes" });
+      await rail.scrollIntoViewIfNeeded();
+      await page.mouse.move(1, 1);
+      const offset = await rail.evaluate(el => el.scrollLeft);
+      await page.waitForFunction(x => document.querySelector(".dis-promo-track").scrollLeft > x + 10, offset, { timeout: 2600 });
+      const cycle = await rail.evaluate(el => el.querySelector("[data-promo-copy]").getBoundingClientRect().left - el.firstElementChild.getBoundingClientRect().left);
+      assert.ok(cycle < await rail.evaluate(el => el.clientWidth));
+      const originals = rail.getByRole("link");
+      assert.equal(await originals.count(), await rail.locator("a:not([data-promo-copy])").count());
+      await rail.locator("[data-promo-copy]").first().evaluate(el => el.focus({ preventScroll: true }));
+      assert.ok(await originals.first().evaluate(el => el === document.activeElement));
+      await rail.evaluate((el, size) => {
+        el.scrollLeft = size - 12;
+        document.activeElement.blur();
+      }, cycle);
+      await page.waitForFunction(() => document.querySelector(".dis-promo-track").scrollLeft < 40, undefined, { timeout: 2200 });
+    } finally { await context.close(); }
+  });
+  await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {
+    const { context, page } = await open(false);
+    try {
+      await visit(page, "informacion");
+      const footer = page.locator("#tairet-footer");
+      const group = footer.locator("details").first();
+      for (const width of [760, 761, 800, 860, 861]) {
+        await page.setViewportSize({ width, height: 900 });
+        await footer.waitFor();
+        await page.waitForFunction(w => document.querySelector("#tairet-footer details").open === (w > 760), width);
+        if (width === 760) {
+          const summary = group.locator("summary");
+          assert.ok((await summary.boundingBox()).height >= 44);
+          assert.notEqual(await summary.evaluate(el => getComputedStyle(el, "::after").display), "none");
+          await summary.click();
+          assert.ok(await group.getByRole("link", { name: "Asunción" }).isVisible());
+        }
+      }
+    } finally { await context.close(); }
+  });
   for (const mobile of [false, true])
     await check(
       mobile

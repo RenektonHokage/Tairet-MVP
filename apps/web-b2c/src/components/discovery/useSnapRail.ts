@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 // Native scrolling and snap points drive both swipe and keyboard navigation.
 // Measure actual stops, including the final card when part of the next one peeks in.
-export function useSnapRail(count: number, autoplay = false) {
+export function useSnapRail(count: number) {
   const rail = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0),
     [overflow, setOverflow] = useState(false);
@@ -13,32 +13,10 @@ export function useSnapRail(count: number, autoplay = false) {
     const el = rail.current;
     if (!el || !count) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const hover = matchMedia("(hover: hover) and (pointer: fine)");
     let stops: number[] = [],
       index = 0,
       pending: number | null = null,
-      frame = 0,
-      timer: number | undefined;
-    let visible = false,
-      touching = false,
-      nativeTouch = false,
-      over = false;
-    function schedule() {
-      window.clearTimeout(timer);
-      if (
-        autoplay &&
-        visible &&
-        !document.hidden &&
-        !motion.matches &&
-        !touching &&
-        !nativeTouch &&
-        !over &&
-        !el!.contains(document.activeElement) &&
-        stops.length > 1
-      ) {
-        timer = window.setTimeout(() => go(1, true), 7000);
-      }
-    }
+      frame = 0;
     function sync() {
       frame = 0;
       const left = el!.scrollLeft;
@@ -50,7 +28,6 @@ export function useSnapRail(count: number, autoplay = false) {
       if (pending !== null && Math.abs(stops[pending] - left) <= 1)
         pending = null;
       setActive(index);
-      schedule();
     }
     function measure() {
       const max = el!.scrollWidth - el!.clientWidth;
@@ -72,22 +49,13 @@ export function useSnapRail(count: number, autoplay = false) {
         left: stops[next],
         behavior: motion.matches ? "instant" : "smooth",
       });
-      schedule();
     }
     navigate.current = go;
     const events = new AbortController(),
       options = { signal: events.signal };
     const observer = new ResizeObserver(measure);
-    const visibility = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.intersectionRatio >= 0.3;
-        schedule();
-      },
-      { threshold: [0, 0.3] },
-    );
     measure();
     observer.observe(el);
-    visibility.observe(el);
     el.addEventListener(
       "scroll",
       () => {
@@ -101,7 +69,9 @@ export function useSnapRail(count: number, autoplay = false) {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         const direction = e.key === "ArrowRight" ? 1 : -1;
         const links = Array.from(el!.children);
-        const focused = links.findIndex(link => link === document.activeElement);
+        const focused = links.findIndex(
+          (link) => link === document.activeElement,
+        );
         if (focused >= 0 && links.length > 1) {
           const next = (focused + direction + links.length) % links.length;
           const link = links[next];
@@ -121,8 +91,6 @@ export function useSnapRail(count: number, autoplay = false) {
       "pointerdown",
       () => {
         pending = null;
-        touching = true;
-        schedule();
       },
       options,
     );
@@ -133,56 +101,13 @@ export function useSnapRail(count: number, autoplay = false) {
       },
       { ...options, passive: true },
     );
-    const syncTouch = (e: TouchEvent) => {
-      nativeTouch = e.touches.length > 0;
-      schedule();
-    };
-    for (const type of ["touchstart", "touchend", "touchcancel"] as const)
-      el.addEventListener(type, syncTouch, { ...options, passive: true });
-    const release = () => {
-      if (touching) {
-        touching = false;
-        schedule();
-      }
-    };
-    window.addEventListener("pointerup", release, options);
-    window.addEventListener("pointercancel", release, options);
-    el.addEventListener(
-      "pointerenter",
-      (e) => {
-        over = hover.matches && e.pointerType === "mouse";
-        schedule();
-      },
-      options,
-    );
-    el.addEventListener(
-      "pointerleave",
-      () => {
-        over = false;
-        schedule();
-      },
-      options,
-    );
-    el.addEventListener("focusin", schedule, options);
-    el.addEventListener(
-      "focusout",
-      () =>
-        queueMicrotask(() => {
-          if (!events.signal.aborted) schedule();
-        }),
-      options,
-    );
-    document.addEventListener("visibilitychange", schedule, options);
-    motion.addEventListener("change", schedule, options);
     return () => {
       events.abort();
       observer.disconnect();
-      visibility.disconnect();
       cancelAnimationFrame(frame);
-      window.clearTimeout(timer);
       navigate.current = () => {};
     };
-  }, [count, autoplay]);
+  }, [count]);
   return {
     rail,
     active,

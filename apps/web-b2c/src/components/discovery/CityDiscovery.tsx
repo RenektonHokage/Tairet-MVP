@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
@@ -17,14 +17,22 @@ import { cityCover } from "../prelaunch/coverPhotos";
 
 import MapView from "./VenueMap";
 import { useSnapRail } from "./useSnapRail";
+import { usePromoMarquee } from "./usePromoMarquee";
 import { useVenueEntrance } from "./useVenueEntrance";
 function CityPromos({ venues }: { venues: Venue[] }) {
   const promos = venues.flatMap((venue) =>
     (venue.promotions ?? []).map((promo) => ({ promo, venue })),
   );
-  const { rail } = useSnapRail(promos.length, true);
-  useVenueEntrance(rail, promos.map(({ promo }) => promo.id).join(","), true);
+  const revision = promos.map(({ promo }) => promo.id).join(",");
+  const { rail, copies } = usePromoMarquee(revision);
+  useVenueEntrance(rail, revision, true);
   if (!promos.length) return null;
+  const cards =
+    promos.length > 1
+      ? promos.concat(
+          Array.from({ length: copies }, (_, i) => promos[i % promos.length]),
+        )
+      : promos;
   return (
     <section className="dis-promos">
       <header className="dis-section-head">
@@ -33,12 +41,17 @@ function CityPromos({ venues }: { venues: Venue[] }) {
       <div
         className="dis-promo-track"
         ref={rail}
+        role="region"
+        aria-roledescription="carrusel"
         aria-label="Promociones vigentes"
       >
-        {promos.map(({ venue, promo }) => (
+        {cards.map(({ venue, promo }, i) => (
           <Link
             className="dis-promo"
-            key={promo.id}
+            key={i < promos.length ? promo.id : "copy-" + i + "-" + promo.id}
+            data-promo-copy={i >= promos.length ? i % promos.length : undefined}
+            aria-hidden={i >= promos.length || undefined}
+            tabIndex={i >= promos.length ? -1 : undefined}
             state={{ from: "/asuncion" }}
             to={venueUrl(venue)}
           >
@@ -65,8 +78,17 @@ const cityClock = new Intl.DateTimeFormat("en", {
   hourCycle: "h23",
 });
 
-function CategoryChooser({ venues }: { venues: Venue[] }) {
+function CategoryChooser({
+  venues,
+  loading,
+}: {
+  venues: Venue[];
+  loading: boolean;
+}) {
   const [door, setDoor] = useState<"bar" | "club">("bar");
+  const cover =
+    venues.find((v) => v.type === door && v.cover_url)?.cover_url ||
+    (loading ? undefined : door === "bar" ? barPhoto : clubPhoto);
   const title = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
   const fromCity = useLocation().state?.fromCity === true;
@@ -88,23 +110,18 @@ function CategoryChooser({ venues }: { venues: Venue[] }) {
         }
       }}
     >
-      <img
-        className="dis-chooser-backdrop"
-        alt=""
-        src={
-          venues.find((v) => v.type === door && v.cover_url)?.cover_url ||
-          (door === "bar" ? barPhoto : clubPhoto)
-        }
-      />
-      <button
-        type="button"
-        className="dis-dialog-x"
-        aria-label="Cerrar categorías"
-        onClick={close}
-      >
-        <X size={19} />
-      </button>
+      {cover && <img className="dis-chooser-backdrop" alt="" src={cover} />}
       <div className="dis-chooser-content">
+        <button type="button" className="dis-chooser-back" onClick={close}>
+          <span className="dis-back-desktop">
+            <ArrowLeft size={16} aria-hidden="true" /> Volver
+            <span className="sr-only"> a Asunción</span>
+          </span>
+          <span className="dis-back-mobile">
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span className="sr-only">Cerrar categorías</span>
+          </span>
+        </button>
         <small>Explorar TAIRET</small>
         <h1 id="dis-choice-title" tabIndex={-1} ref={title}>
           ¿Qué te pinta hoy?
@@ -169,7 +186,7 @@ export function CityDiscovery({
   if (categories)
     return (
       <PublicLayout page="asuncion" title="Categorías de Asunción">
-        <CategoryChooser venues={venues} />
+        <CategoryChooser venues={venues} loading={query.isPending} />
       </PublicLayout>
     );
   return (
