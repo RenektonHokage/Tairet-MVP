@@ -1,7 +1,5 @@
-import { allClubs } from "@/lib/data/venues";
 import { normalizeForSearch } from "@/lib/search";
 import { slugify } from "@/lib/slug";
-import { MVP_CLUB_SLUGS } from "@/lib/mvpSlugs";
 import { getLocalsList, type LocalListItem } from "@/lib/locals";
 import type { Club } from "@/lib/types";
 
@@ -48,28 +46,10 @@ export async function getPublicClubSelection(options: VenueSelectorOptions = {})
     if (seen.size === previousCount) throw new Error("La paginación del catálogo no avanzó");
   }
 
-  // Keep the original MVP selection for unclassified venues. Explicitly managed
-  // profiles come from the public API, including after a change of commercial mode.
-  const mvpSlugs: ReadonlySet<string> = new Set(MVP_CLUB_SLUGS);
-  const orderedSlugs = [
-    ...MVP_CLUB_SLUGS,
-    ...Array.from(bySlug.values()).filter(local => local.commercial_mode && !mvpSlugs.has(local.slug)).map(local => local.slug),
-  ];
-  const clubs: PublicClub[] = [];
-  const locals: LocalListItem[] = [];
-  for (const slug of orderedSlugs) {
-    const local = bySlug.get(slug);
-    if (!local) continue;
-    const editorial = local.commercial_mode == null ? allClubs.find(club => slugify(club.name) === slug) : undefined;
-    if (!editorial && !local.commercial_mode) continue;
-    if (local.commercial_mode && options.scope === "zone" && slugify(normalizeForSearch(local.city ?? "")) !== city) continue;
-    clubs.push({
-      id: editorial?.id ?? local.id, slug, name: editorial?.name ?? local.name,
-      genres: editorial?.genres ?? local.attributes, rating: editorial?.rating,
-      customImage: local.cover_url ?? editorial?.customImage ?? "/placeholder.svg",
-      minAge: local.min_age, commercialMode: local.commercial_mode,
-    });
-    locals.push(local);
-  }
+  const locals = [...bySlug.values()].filter(v => options.scope !== "zone" || slugify(normalizeForSearch(v.city ?? "")) === city);
+  const clubs = locals.map(v => ({
+    id: v.id, slug: v.slug, name: v.name, genres: v.attributes,
+    customImage: v.cover_url ?? undefined, minAge: v.min_age, commercialMode: v.commercial_mode,
+  }));
   return { clubs, locals };
 }

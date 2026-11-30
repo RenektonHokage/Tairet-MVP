@@ -1,0 +1,531 @@
+import { useRef } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Clock,
+  Search,
+  SlidersHorizontal,
+  Star,
+  Tag,
+  X,
+} from "lucide-react";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { PublicLayout } from "../prelaunch/PublicLayout";
+import {
+  categoryName,
+  hoursLabel,
+  inAsuncion,
+  matchesQuery,
+  singular,
+  usePublishedVenues,
+  venueLocation,
+  venueUrl,
+  type Kind,
+  type Venue,
+} from "@/lib/publicDiscovery";
+import { normalizeForSearch, parseSearchParams } from "@/lib/search";
+import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
+
+import barScene from "../../assets/prelaunch/bares.webp";
+import clubScene from "../../assets/prelaunch/discotecas.webp";
+
+const headlines = {
+  bar: "Un bar para cada plan.",
+  club: "La noche en modo club.",
+};
+const subtitles = {
+  bar: "Encontrá dónde caer hoy.",
+  club: "Música y pistas para tu próxima salida.",
+};
+
+function CatalogHero({ kind, venues }: { kind: Kind; venues: Venue[] }) {
+  const feature =
+    venues.find((v) => v.cover_url && v.is_open_now) ??
+    venues.find((v) => v.cover_url) ??
+    venues[0];
+  const here = useLocation(),
+    from = here.pathname + here.search;
+  const featureDetails = feature && (
+    <div className="dis-feature">
+      <h2>{feature.name}</h2>
+      {venueLocation(feature) && <p>{venueLocation(feature)}</p>}
+      <div className="dis-facts">
+        {hoursLabel(feature) && (
+          <span>
+            <Clock size={15} />
+            {hoursLabel(feature)}
+          </span>
+        )}
+        {feature.commercial_mode !== "informational" &&
+          feature.average_rating != null && (
+            <span>
+              <Star size={14} />
+              {feature.average_rating.toFixed(1)}
+            </span>
+          )}
+        {feature.attributes.length > 0 && (
+          <span>{feature.attributes.join(" · ")}</span>
+        )}
+      </div>
+      <Link className="dis-primary" to={venueUrl(feature)} state={{ from }}>
+        Ver {singular[kind]} <ArrowRight size={18} />
+      </Link>
+    </div>
+  );
+  return (
+    <>
+      <div
+        className={
+          "dis-catalog-hero " + kind + (!feature ? " dis-category-only" : "")
+        }
+      >
+        <div className="dis-hero-copy">
+          <h1>{headlines[kind]}</h1>
+          <p>{subtitles[kind]}</p>
+          {kind === "club" && featureDetails}
+        </div>
+        <div className="dis-feature-photo">
+          <VenuePhoto
+            src={
+              feature
+                ? feature.cover_url
+                : kind === "bar"
+                  ? barScene
+                  : clubScene
+            }
+            alt={feature?.name ?? ""}
+            priority
+          />
+        </div>
+        {kind === "bar" && featureDetails}
+      </div>
+      <div className="dis-mobile-intro">
+        <h1>{headlines[kind]}</h1>
+        <p>{subtitles[kind]}</p>
+        {venues.length > 0 && (
+          <>
+            <h2>Para explorar</h2>
+            <div className="dis-shortlist">
+              {venues.slice(0, 3).map((v) => (
+                <Link key={v.id} to={venueUrl(v)} state={{ from }}>
+                  <div>
+                    <VenuePhoto src={v.cover_url} alt="" />
+                  </div>
+                  <strong>{v.name}</strong>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default function VenueCatalog({
+  kind,
+  cityOnly = false,
+}: {
+  kind?: Kind;
+  cityOnly?: boolean;
+}) {
+  const query = usePublishedVenues();
+  const [params, setParams] = useSearchParams(),
+    state = parseSearchParams(params);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const type =
+    kind ??
+    (state.type === "bar" || state.type === "club" ? state.type : undefined);
+  const venues = (query.isError ? [] : (query.data ?? [])).filter(
+    (v) =>
+      (!type || v.type === type) &&
+      (!cityOnly || inAsuncion(v)) &&
+      (!state.city ||
+        normalizeForSearch(v.city ?? "") ===
+          normalizeForSearch(state.city).replace(/-/g, " ")),
+  );
+  const tags = [...new Set(venues.flatMap((v) => v.attributes))].sort((a, b) =>
+    a.localeCompare(b, "es"),
+  );
+  const zones = [
+    ...new Set(venues.map((v) => v.location).filter((z): z is string => !!z)),
+  ].sort((a, b) => a.localeCompare(b, "es"));
+  const selected = venues.filter(
+    (v) =>
+      matchesQuery(v, state.q) &&
+      (!state.tags.length ||
+        state.tags.some((t) =>
+          v.attributes.some(
+            (a) => normalizeForSearch(a) === normalizeForSearch(t),
+          ),
+        )) &&
+      (!state.zones.length ||
+        state.zones.some(
+          (z) => normalizeForSearch(z) === normalizeForSearch(v.location ?? ""),
+        )) &&
+      (!state.openToday || v.is_open_today === true) &&
+      (params.get("openNow") !== "1" || v.is_open_now === true) &&
+      (!state.promos || !!v.promotions?.length),
+  );
+  selected.sort(
+    (a, b) =>
+      (state.sort === "rating"
+        ? (b.average_rating ?? 0) - (a.average_rating ?? 0)
+        : 0) ||
+      (state.sort === "za" ? -1 : 1) * a.name.localeCompare(b.name, "es") ||
+      a.id.localeCompare(b.id),
+  );
+  const title = kind ? categoryName[kind] : "Explorar";
+  const count =
+    selected.length +
+    " " +
+    (type
+      ? selected.length === 1
+        ? singular[type]
+        : categoryName[type].toLowerCase()
+      : selected.length === 1
+        ? "local"
+        : "locales");
+  function patch(entries: Record<string, string>) {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(entries)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+  const openValue =
+    params.get("openNow") === "1" ? "now" : state.openToday ? "today" : "";
+  const filters = (
+    <>
+      <label className="dis-select">
+        <span className="sr-only">
+          {kind === "bar"
+            ? "Especialidad"
+            : kind === "club"
+              ? "Género"
+              : "Atributo"}
+        </span>
+        <select
+          aria-label={
+            kind === "bar"
+              ? "Especialidad"
+              : kind === "club"
+                ? "Género"
+                : "Atributo"
+          }
+          value={state.tags[0] ?? ""}
+          onChange={(e) => patch({ tags: e.target.value })}
+        >
+          <option value="">
+            {kind === "bar"
+              ? "Especialidad"
+              : kind === "club"
+                ? "Género"
+                : "Atributo"}
+          </option>
+          {tags.map((t) => (
+            <option key={t}>{t}</option>
+          ))}
+        </select>
+      </label>
+      <label className="dis-select">
+        <span className="sr-only">Zona</span>
+        <select
+          aria-label="Zona"
+          value={state.zones[0] ?? ""}
+          onChange={(e) => patch({ zones: e.target.value })}
+        >
+          <option value="">Zona</option>
+          {zones.map((z) => (
+            <option key={z}>{z}</option>
+          ))}
+        </select>
+      </label>
+      <label className="dis-select">
+        <span className="sr-only">Horario</span>
+        <select
+          aria-label="Horario"
+          value={openValue}
+          onChange={(e) =>
+            patch({
+              openToday: e.target.value === "today" ? "1" : "",
+              openNow: e.target.value === "now" ? "1" : "",
+            })
+          }
+        >
+          <option value="">Horario</option>
+          <option value="now">Abierto ahora</option>
+          <option value="today">Abierto hoy</option>
+        </select>
+        <CalendarDays size={16} />
+      </label>
+      <button
+        type="button"
+        aria-pressed={state.promos}
+        onClick={() => patch({ promos: state.promos ? "" : "1" })}
+      >
+        Promociones <Tag size={16} />
+      </button>
+    </>
+  );
+  const sort = (
+    <label className="dis-select dis-sort">
+      <span className="sr-only">Ordenar</span>
+      <select
+        aria-label="Ordenar"
+        value={["az", "za", "rating"].includes(state.sort) ? state.sort : ""}
+        onChange={(e) => patch({ sort: e.target.value })}
+      >
+        <option value="">Ordenar</option>
+        <option value="az">Nombre A–Z</option>
+        <option value="za">Nombre Z–A</option>
+        {venues.some((v) => v.average_rating != null) && (
+          <option value="rating">Mejor valorados</option>
+        )}
+      </select>
+    </label>
+  );
+  const filtering = !!(
+    state.q ||
+    state.tags.length ||
+    state.zones.length ||
+    openValue ||
+    state.promos ||
+    state.city
+  );
+  if (!kind && state.type === "evento")
+    return <Navigate to="/eventos" replace />;
+  function radioGroup(
+    label: string,
+    field: "zones" | "tags",
+    values: string[],
+    all: string,
+  ) {
+    const chosen = field === "zones" ? state.zones : state.tags;
+    return (
+      <fieldset>
+        <legend>{label}</legend>
+        <div>
+          {["", ...values].map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={field}
+                checked={value ? chosen.includes(value) : chosen.length === 0}
+                onChange={() => patch({ [field]: value })}
+              />
+              {value || all}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+  return (
+    <PublicLayout page="catalogo" title={title}>
+      <div className="discovery dis-page">
+        <nav className="dis-wide dis-back">
+          <Link to="/asuncion">
+            <ArrowLeft size={16} /> Volver a explorar
+          </Link>
+        </nav>
+        {kind ? (
+          <div className="dis-wide">
+            <CatalogHero kind={kind} venues={venues} />
+          </div>
+        ) : (
+          <header className="dis-inner dis-search-intro">
+            <h1>Explorar</h1>
+            <div className="dis-pills">
+              {(["", "bar", "club"] as const).map((k) => (
+                <button
+                  key={k}
+                  aria-pressed={(type ?? "") === k}
+                  onClick={() => patch({ type: k })}
+                >
+                  {k ? categoryName[k] : "Todos"}
+                </button>
+              ))}
+            </div>
+          </header>
+        )}
+        <div className="dis-inner">
+          <div className="dis-toolbar">
+            <label className="dis-search">
+              <Search size={18} />
+              <input
+                aria-label="Buscar en el catálogo"
+                type="search"
+                placeholder={
+                  "Buscar" +
+                  (kind ? " " + categoryName[kind].toLowerCase() : " locales")
+                }
+                value={params.get("q") ?? ""}
+                onChange={(e) => patch({ q: e.target.value })}
+              />
+            </label>
+            <div className="dis-desktop-filters">
+              {filters}
+              {sort}
+            </div>
+            <button
+              className="dis-mobile-filter"
+              onClick={() => sheet.current?.showModal()}
+            >
+              <SlidersHorizontal size={16} />
+              Filtros
+            </button>
+          </div>
+          <dialog
+            ref={sheet}
+            className="dis-dialog dis-filter-sheet"
+            aria-labelledby="dis-filters-title"
+          >
+            <header>
+              <h2 id="dis-filters-title">Filtros</h2>
+              <button
+                autoFocus
+                aria-label="Cerrar filtros"
+                onClick={() => sheet.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </header>
+            <div className="dis-filter-body">
+              {radioGroup("Zona", "zones", zones, "Todas las zonas")}
+              {radioGroup(
+                kind === "bar"
+                  ? "Especialidad"
+                  : kind === "club"
+                    ? "Género"
+                    : "Atributo",
+                "tags",
+                tags,
+                "Todos",
+              )}
+              <fieldset className="dis-switches">
+                <legend>Preferencias</legend>
+                <label>
+                  Abierto hoy
+                  <input
+                    type="checkbox"
+                    checked={state.openToday}
+                    onChange={(e) =>
+                      patch({
+                        openToday: e.target.checked ? "1" : "",
+                        openNow: "",
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Abierto ahora
+                  <input
+                    type="checkbox"
+                    checked={openValue === "now"}
+                    onChange={(e) =>
+                      patch({
+                        openNow: e.target.checked ? "1" : "",
+                        openToday: "",
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Con promociones
+                  <input
+                    type="checkbox"
+                    checked={state.promos}
+                    onChange={(e) =>
+                      patch({ promos: e.target.checked ? "1" : "" })
+                    }
+                  />
+                </label>
+              </fieldset>
+            </div>
+            <footer>
+              <button
+                onClick={() =>
+                  patch({
+                    zones: "",
+                    tags: "",
+                    openNow: "",
+                    openToday: "",
+                    promos: "",
+                  })
+                }
+              >
+                Limpiar
+              </button>
+              <button
+                className="dis-primary"
+                onClick={() => sheet.current?.close()}
+              >
+                Ver {count} <ArrowRight size={16} />
+              </button>
+            </footer>
+          </dialog>
+          <div className="dis-count">
+            <span role="status">
+              {query.isPending
+                ? "Cargando…"
+                : query.isError
+                  ? ""
+                  : count + (cityOnly ? " en Asunción" : "")}
+            </span>
+            <div className="dis-mobile-sort">{sort}</div>
+            {filtering && (
+              <button
+                onClick={() =>
+                  patch({
+                    q: "",
+                    zones: "",
+                    tags: "",
+                    openNow: "",
+                    openToday: "",
+                    promos: "",
+                    city: "",
+                  })
+                }
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
+          <h2 className="dis-list-title">
+            {kind === "bar"
+              ? "Todos los bares"
+              : kind === "club"
+                ? "Todas las discotecas"
+                : "Resultados"}
+          </h2>
+          {query.isPending || query.isError || selected.length === 0 ? (
+            <CatalogStatus
+              loading={query.isPending}
+              error={query.isError}
+              retry={() => void query.refetch()}
+              empty={
+                filtering
+                  ? "No encontramos locales con esos filtros."
+                  : "Todavía no hay locales publicados en este catálogo."
+              }
+            />
+          ) : (
+            <div className="dis-results">
+              {selected.map((v) => (
+                <VenueCard venue={v} key={v.id} />
+              ))}
+            </div>
+          )}
+          <nav className="dis-more">
+            <Link to="/mapa">
+              Ver mapa de Asunción <ArrowRight size={16} />
+            </Link>
+          </nav>
+        </div>
+      </div>
+    </PublicLayout>
+  );
+}

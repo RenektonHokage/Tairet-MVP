@@ -3,7 +3,7 @@ import { Router, type Request } from "express";
 import { z, ZodError } from "zod";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
-import { PUBLIC_LOCAL_FILTER, REVIEWABLE_LOCAL_FILTER } from "../services/localPublication";
+import { NOT_HIDDEN_FROM_CATALOG, PUBLIC_LOCAL_FILTER, REVIEWABLE_LOCAL_FILTER } from "../services/localPublication";
 
 export const reviewsRouter = Router();
 
@@ -75,6 +75,7 @@ function startOfUtcDay(date: Date) {
 async function getStats(filters: { venueId?: string; venueType?: "bar" | "club" }) {
   let query = supabase.from("reviews")
     .select("rating, locals:venue_id!inner(type, is_published)")
+    .eq("locals.is_club_catalog_hidden", false)
     .or(PUBLIC_LOCAL_FILTER, { referencedTable: "locals" })
     .or(REVIEWABLE_LOCAL_FILTER, { referencedTable: "locals" });
 
@@ -120,7 +121,7 @@ reviewsRouter.get("/", async (req, res) => {
 
     if (venue_id) {
       const { data, error } = await supabase.from("locals").select("commercial_mode")
-        .eq("id", venue_id).maybeSingle();
+        .eq("id", venue_id).match(NOT_HIDDEN_FROM_CATALOG).maybeSingle();
       if (error) throw error;
       if (!data || data.commercial_mode === "informational") return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Reseñas no disponibles." });
     }
@@ -130,6 +131,7 @@ reviewsRouter.get("/", async (req, res) => {
       .select(
         "id, venue_id, venue_type, display_name, rating, title, comment, created_at, locals:venue_id!inner(name, slug, type, is_published)"
       )
+      .eq("locals.is_club_catalog_hidden", false)
       .or(PUBLIC_LOCAL_FILTER, { referencedTable: "locals" })
       .or(REVIEWABLE_LOCAL_FILTER, { referencedTable: "locals" })
       .order("created_at", { ascending: false })
@@ -175,6 +177,7 @@ reviewsRouter.post("/", async (req, res) => {
       .select("id")
       .eq("id", parsed.venue_id)
       .eq("type", parsed.venue_type)
+      .match(NOT_HIDDEN_FROM_CATALOG)
       .or(PUBLIC_LOCAL_FILTER)
       .or(REVIEWABLE_LOCAL_FILTER)
       .maybeSingle();

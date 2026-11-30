@@ -47,14 +47,14 @@ try {
       ["bar",fixtures.bar,"Bar de prueba Centro","bares"],["club",fixtures.club,"Club de prueba Centro","discotecas"]
     ]) {
       await page.goto(origin + "/#/" + catalog);
-      const card = page.locator('a[href="#/' + type + '/' + slug + '"]').first();
+      const card = page.locator('.dis-results a[href="#/' + type + '/' + slug + '"]').first();
       await card.waitFor();
       assert.equal(await card.locator('[aria-label="Valoración"], .lucide-star').count(),0);
       await card.click();
       await page.getByRole("heading",{name,exact:true}).first().waitFor();
       assert.equal(new URL(page.url()).hash,"#/" + type + "/" + slug);
       await page.getByText(/Patio cubierto\./).waitFor();
-      assert.equal(await page.title(), name + " | Tairet");
+      assert.equal(await page.title(), name + " — TAIRET");
       assert.equal(await page.locator("vite-error-overlay").count(),0);
       assert.equal(await page.locator("form input[name=rating], [aria-label=Valoración], .lucide-star").count(),0);
       const body = await page.locator("body").innerText();
@@ -67,11 +67,7 @@ try {
         assert.doesNotMatch(body,/Promo futura|Oferta pasada|Promo desactivada/i);
       } else assert.doesNotMatch(body,/Promos del local|Promoción vigente/i);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-      await page.evaluate(() => {
-        window.open = url => { window.__fixtureDirections = String(url); return null; };
-      });
-      await page.getByRole("button",{ name: "Cómo llegar" }).click();
-      const directions = new URL(await page.evaluate(() => window.__fixtureDirections));
+      const directions = new URL(await page.getByRole("link",{ name: "Cómo llegar" }).getAttribute("href"));
       assert.equal(directions.hostname, "www.google.com");
       assert.equal(directions.searchParams.get("destination"), "-25.29,-57.63");
       await page.evaluate(()=>window.scrollTo(0,0));
@@ -99,9 +95,9 @@ try {
         return (await getPublicClubSelection({ scope: "zone", city: "asuncion" })).clubs.map(club => club.slug);
       });
       assert.ok(zoneSlugs.includes(fixtures.club));
-      const search = page.locator('input[aria-label="Buscar"]:visible').first();
+      const search = page.getByRole('searchbox',{name:'Buscar por zona, local o música'});
       await search.fill("Club de prueba Centro");
-      const suggestion = page.getByRole("button", { name: /Club de prueba Centro.*Discoteca/i });
+      const suggestion = page.getByRole("link", { name: /Club de prueba Centro.*Discoteca/i });
       await suggestion.first().click();
       await page.waitForURL("**/#/club/" + fixtures.club);
 
@@ -114,12 +110,13 @@ try {
         slug:historical[i] ?? "unclassified-" + i, name:"Control " + i, commercial_mode:null }));
       await page.route("**/api/public/locals?*", route => {
         const query = new URL(route.request().url()).searchParams;
-        if (query.get("type") !== "club") return route.fallback();
+        if (!query.has("discovery")) return route.fallback();
         return route.fulfill({ json: Number(query.get("offset")) ? [info] : firstPage });
       });
       await page.goto(origin + "/#/discotecas");
+      await page.reload();
       await page.locator('a[href="#/club/' + fixtures.club + '"]').first().waitFor();
-      assert.equal(await page.locator('a[href="#/club/unclassified-99"]').count(), 0);
+      await page.locator('.dis-results a[href="#/club/unclassified-99"]').waitFor();
       console.log("PASS real navbar search and Asunción zone selector; classified club after 100 fixture rows");
     }
     const forbidden = requests.filter(p => /\/api\/(reviews|reservations|orders|payments)(\/|$)|\/(access-catalog|catalog)$/.test(p));

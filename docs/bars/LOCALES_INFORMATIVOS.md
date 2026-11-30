@@ -4,7 +4,7 @@ La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_p
 
 | `commercial_mode` | Efecto |
 | --- | --- |
-| SQL `NULL` | Establecimiento preexistente sin clasificación. Conserva las capacidades anteriores y el criterio editorial MVP de Discotecas. |
+| SQL `NULL` | Establecimiento preexistente sin clasificación. Conserva las capacidades anteriores. El B2C de postlanzamiento aplica el indicador de publicación de su vertical a todos los perfiles. |
 | `informational` | Ficha editorial con contacto directo y promociones vigentes. La API deniega reseñas, operaciones comerciales y panel. |
 | `affiliated` | Adhesión acreditada. La ficha muestra «Local adherido». La admisión comercial y el panel siguen cerrados. |
 | `affiliated_active` | TAIRET autorizó las herramientas por separado. Cada recorrido vuelve a exigir sus permisos, productos, horarios, stock y demás condiciones aplicables. |
@@ -34,6 +34,8 @@ pnpm -C functions/api exec tsx scripts/informationalLocal.ts update <ruta-absolu
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts visibility <ruta-absoluta-ficha.json>
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absoluta-ficha.json>
 ```
+
+Para preparar el catálogo definitivo y retirar demostraciones de las superficies públicas, seguir el [procedimiento de postlanzamiento](POSTLANZAMIENTO_B2C.md).
 
 ## Adhesión posterior
 

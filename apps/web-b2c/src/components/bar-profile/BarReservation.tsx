@@ -41,7 +41,7 @@ const BarReservation: React.FC<BarReservationProps> = ({ localId, venueName, con
                 Reservá tu mesa
               </h3>
               <p className="text-muted-foreground text-sm md:text-base">
-                Asegurá tu lugar y disfrutá de la mejor experiencia
+                Enviá tu solicitud. El bar te confirma la disponibilidad.
               </p>
             </div>
 

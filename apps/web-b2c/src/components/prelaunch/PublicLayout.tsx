@@ -7,10 +7,10 @@ import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
 import "./prelaunch.css";
 import "./global-typography.css";
+import "../discovery/discovery.css";
 
 export function PublicLayout({ page, title, children }: { page: string; title: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
-  const searchNotice = useRef<HTMLDialogElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const { consent, persisted } = useConsentState();
@@ -18,6 +18,7 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
   const navigate = useNavigate();
   const theme = resolvedTheme === "light" ? "light" : "dark";
   const isGuide = page === "halloween";
+  const discovery = ["home","asuncion","mapa","catalogo","perfil"].includes(page);
 
   useEffect(() => {
     const previous = document.title;
@@ -49,7 +50,7 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
         ? (compactSearch.matches ? "Buscar fiesta…" : "Buscar fiesta, música o zona…")
         : (compactSearch.matches ? "Buscar…" : "Buscar por zona, local o música…");
     };
-    const currentNav = isGuide ? "halloween" : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
+    const currentNav = page === "catalogo" || page === "perfil" ? "asuncion" : isGuide ? "halloween" : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
     for (const link of el.querySelectorAll<HTMLElement>("[data-nav]")) {
       if (link.dataset.nav === currentNav) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
@@ -144,25 +145,16 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
       if (q) params.set("q", q);
       else params.delete("q");
       navigate({ pathname: "/halloween", search: params.toString() });
-    } else if (q) searchNotice.current?.showModal();
+    }
   }
 
   return <MediaPreferences.Provider value={{ external: consent?.external === true, openPreferences }}>
     <div ref={root} lang="es" className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
-      data-tf-page={!["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
+      data-postlaunch={!isGuide || undefined} data-tf-page={!discovery && !["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
-      <PublicHeader />
+      <PublicHeader guide={isGuide} />
       <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main>
-      <PublicFooter /><PublicDock />
-      <dialog ref={searchNotice} className="night-soon-dialog" aria-labelledby="search-notice-title">
-        <div className="dialog-in">
-          <div className="dialog-top"><h2 id="search-notice-title">Próximamente en TAIRET</h2>
-            <button className="icon-btn" aria-label="Cerrar aviso" onClick={() => searchNotice.current?.close()}>×</button>
-          </div>
-          <p>Estamos reuniendo los primeros locales y fiestas de Asunción. Mientras tanto, podés consultar la guía histórica de Halloween 2026.</p>
-          <div className="actions"><button className="button" onClick={() => { searchNotice.current?.close(); navigate("/halloween"); }}>Ver Halloween</button></div>
-        </div>
-      </dialog>
+      {page !== "perfil" && <PublicFooter guide={isGuide} />}<PublicDock guide={isGuide} />
       {!consent && <ConsentBanner />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}

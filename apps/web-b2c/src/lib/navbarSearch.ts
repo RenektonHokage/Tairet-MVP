@@ -1,5 +1,4 @@
 import type { PublicBar } from "@/lib/publicBars";
-import { mockClubData } from "@/lib/mocks/clubs";
 import { getZoneFromLocation, normalizeForSearch } from "@/lib/search";
 import type { PublicClub } from "@/lib/venueSelectors";
 
@@ -85,8 +84,7 @@ export function getNavbarSearchSuggestions(
   const rankedClubs: RankedSuggestion[] = clubs
     .map((club) => {
       const slug = club.slug;
-      const mockClub = club.commercialMode == null ? mockClubData[slug as keyof typeof mockClubData] : undefined;
-      const ageLabel = club.commercialMode == null ? mockClub?.ageRestriction : (club.minAge == null ? undefined : `+${club.minAge}`);
+      const ageLabel = club.minAge == null ? undefined : "+" + club.minAge;
       const resolvedLocation = locationBySlug?.get(slug);
       const neighborhood = getZoneFromLocation(resolvedLocation);
       const genresLabel = club.genres.join(" · ") || undefined;
@@ -96,7 +94,7 @@ export function getNavbarSearchSuggestions(
         title: club.name,
         typeLabel: "Discoteca" as const,
         href: `/club/${slug}`,
-        imageSrc: coverBySlug?.get(slug) ?? club.customImage ?? mockClub?.images[0] ?? "/images/bar.jpg",
+        imageSrc: coverBySlug?.get(slug) ?? club.customImage ?? "/placeholder.svg",
         metadata: compactMetadata([neighborhood, genresLabel]),
         ageLabel,
         rank: getRank(

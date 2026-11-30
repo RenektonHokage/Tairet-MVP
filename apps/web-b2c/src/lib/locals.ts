@@ -63,6 +63,9 @@ export interface LocalInfo {
 
 // Tipo para listado de locales (resumido, con cover)
 export interface LocalListItem {
+  average_rating?: number;
+  is_open_now?: boolean | null;
+  promotions?: ApiPromotion[];
   commercial_mode?: CommercialMode;
   is_published?: boolean;
   id: string;
@@ -570,17 +573,19 @@ export async function getLocalsList(
   type?: "bar" | "club",
   limit: number = 50,
   offset: number = 0,
+  options: { discovery?: boolean; signal?: AbortSignal } = {},
 ): Promise<LocalListItem[]> {
   try {
     const params = new URLSearchParams();
     if (type) params.set("type", type);
+    if (options.discovery) params.set("discovery", "1");
     params.set("limit", String(limit));
     if (offset > 0) params.set("offset", String(offset));
 
     const response = await fetch(
       `${getApiBase()}/public/locals?${params.toString()}`,
       {
-        method: "GET",
+        method: "GET", signal: options.signal,
         headers: {
           "Content-Type": "application/json",
         },

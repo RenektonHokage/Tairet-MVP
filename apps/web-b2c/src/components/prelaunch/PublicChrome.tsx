@@ -1,10 +1,12 @@
+import { HeaderSearch } from "../discovery/HeaderSearch";
+import approvedMark from "../../assets/postlaunch/tairet-mark.png";
 import { Link } from "react-router-dom";
 import tairetMark from "../../assets/tairet/tairet-mark.png";
 
-export function PublicHeader(){return (<header className="header">
+export function PublicHeader({guide=false}:{guide?:boolean}){return (<header className="header">
 <div className="header-in">
 <Link aria-label="TAIRET, inicio" className="brand" to="/">
-<img alt="" src={tairetMark} />
+<img alt="" src={guide?tairetMark:approvedMark} />
 <span>
 {"TAIRET"}
 </span>
@@ -16,7 +18,7 @@ export function PublicHeader(){return (<header className="header">
 </svg>
 {" Inicio"}
 </Link>
-<form aria-label="Buscar en Asunción" className="catalog-search" role="search">
+{guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <circle cx="10.5" cy="10.5" r="7">
 </circle>
@@ -24,7 +26,7 @@ export function PublicHeader(){return (<header className="header">
 </path>
 </svg>
 <input aria-label="Buscar por zona, local o música" data-search-input="" name="q" placeholder="Buscar fiesta, música o zona…" type="search" />
-</form>
+</form> : <HeaderSearch />}
 <div className="header-actions">
 
 <button aria-label="Activar modo claro" className="icon-btn" data-theme-toggle="" type="button" aria-pressed="false">
@@ -46,12 +48,12 @@ export function PublicHeader(){return (<header className="header">
 </div>
 </header>);}
 
-export function PublicFooter(){return (<footer aria-label="Pie de página de TAIRET" className="tf-footer" id="tairet-footer">
+export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer aria-label="Pie de página de TAIRET" className="tf-footer" id="tairet-footer">
 <div className="tf-wrap">
 <div className="tf-footer-grid">
 <div className="tf-footer-about tf-reveal">
 <Link aria-label="TAIRET, inicio" className="tf-brand" to="/">
-<img alt="" height={35} src={tairetMark} width={35} />
+<img alt="" height={35} src={guide?tairetMark:approvedMark} width={35} />
 <span>
 {"TAIRET"}
 </span>
@@ -94,7 +96,7 @@ export function PublicFooter(){return (<footer aria-label="Pie de página de TAI
 <Link to="/asuncion">
 {"Asunción"}
 </Link>
-<Link to="/halloween">
+<Link to={guide?"/halloween":"/eventos"}>
 {"Eventos"}
 </Link>
 <Link to="/mapa">
@@ -167,7 +169,7 @@ export function PublicFooter(){return (<footer aria-label="Pie de página de TAI
 </div>
 </footer>);}
 
-export function PublicDock(){return (<nav aria-label="Navegación inferior" className="dock">
+export function PublicDock({guide=false}:{guide?:boolean}){return (<nav aria-label="Navegación inferior" className="dock">
 <Link data-nav="home" to="/">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z">
@@ -195,7 +197,7 @@ export function PublicDock(){return (<nav aria-label="Navegación inferior" clas
 {"Mapa"}
 </span>
 </Link>
-<Link data-nav="halloween" to="/halloween">
+<Link data-nav="halloween" to={guide?"/halloween":"/eventos"}>
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Zm12 3v2m0 4v2">
 </path>

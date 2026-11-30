@@ -1,0 +1,47 @@
+# B2C de postlanzamiento · Bares y Discotecas
+
+`VERIFIED_REPOSITORY` · El HashRouter conecta Inicio, Asunción, ambos catálogos y el mapa con los perfiles existentes. Las rutas generales `/#/bares` y `/#/discotecas` admiten todas las ciudades. `/#/asuncion/bares` y `/#/asuncion/discotecas` filtran Asunción. `/#/explorar` comparte el catálogo y conserva búsqueda, tipo, filtros y orden en la URL. El mapa de Asunción conserva también la categoría y el pin seleccionado. Eventos y Halloween tienen sus rutas propias.
+
+## Qué se muestra
+
+- El listado público admite `discovery=1` para incorporar promociones vigentes, apertura a la hora de la consulta y medias de reseñas autorizadas. La lectura habitual conserva su formato. La búsqueda, los contadores, las tarjetas y los mapas parten de las filas publicadas. Los bares necesitan `is_published = true` y las discotecas `is_club_catalog_hidden = false`. Un local sin clasificación también está sujeto a esa regla.
+- «Abierto ahora» usa el horario estructurado, la fecha de apertura del tramo y las excepciones diarias en America/Asuncion. Un horario desconocido queda fuera del filtro. La selección nocturna requiere apertura actual. Las promociones usan los períodos de `promos`.
+- El perfil utiliza la galería del UUID persistido. Una ficha informativa ofrece su contacto confirmado y un apartado de promociones sólo cuando hay contenido vigente. Las reseñas y herramientas comerciales siguen la modalidad y las reglas de admisión de V1. Una adhesión posterior usa el mismo UUID y slug.
+- El mapa parte de las coordenadas del registro. El raster local reproduce los 48 mosaicos de la referencia de Asunción en Web Mercator, nivel 14, columnas 5567–5574 y filas 9379–9384. Incluye atribución a OpenFreeMap, OpenMapTiles y OpenStreetMap. Un punto fuera de la cobertura conserva sus coordenadas y su enlace de indicaciones. Con Mapbox configurado, el visitante puede elegir el mapa externo con su consentimiento. El laboratorio utiliza el plano local. Las preferencias existentes gobiernan mapas externos y estadísticas opcionales.
+- Las ocho fotografías generales, la marca y las fuentes Inter y Barlow Condensed proceden del HTML aprobado. Las fotos de establecimientos siempre provienen de sus registros. Las utilizadas por el laboratorio pertenecen a su paquete de pruebas.
+
+## Incorporar los primeros establecimientos reales
+
+1. Preparar una ficha por local con la plantilla V1. Asignar UUID y slug estables, indicar `visibility: "hidden"`, cargar sólo medios y datos comerciales confirmados. Para Bares, asignar categorías a las fotos. Para Discotecas, usar portada, hero y carrusel. Verificar que las coordenadas y el WhatsApp pertenecen al establecimiento.
+2. En el entorno administrativo autorizado, ejecutar `validate`, `create --dry-run`, `create` y `verify` según el procedimiento V1. Si hay cambios editoriales, usar `update` sobre los mismos identificadores. Una promoción se vincula por `local_id`.
+3. Tras la autorización de publicación, pasar la ficha a `published` mediante `visibility`. Comprobar el listado, la búsqueda por nombre, el mapa cuando existan coordenadas, el perfil por slug y el contacto. Comprobar que un informativo carece de reseñas y de controles de compra o reserva. La adhesión y la habilitación comercial requieren decisiones independientes. [Plantilla](../../infra/sql/admin/informational_local.example.json) · [Comandos y conversión](LOCALES_INFORMATIVOS.md)
+
+## Retirar demostraciones al preparar el catálogo definitivo
+
+1. Antes de exponer el B2C rediseñado, inventariar los locales públicos de las dos verticales. Revisar también las discotecas visibles que quedaban fuera de la antigua lista editorial. TAIRET identifica expresamente cada demo por UUID, tipo y slug y aprueba la lista de retiro. El nombre, la modalidad y la pertenencia a aquella lista son insuficientes para decidirlo.
+2. Para una ficha informativa, verificar el manifiesto y utilizar `visibility` con `hidden`. Para un bar histórico, comprobar primero UUID y slug en la fila, y luego ejecutar el script existente con `local_id=<UUID>`, `expected=true` y `publish=false`. Exige exactamente una fila y devuelve su slug. [Retirada de Bares](../../infra/sql/admin/set_bar_publication.sql)
+3. Para una discoteca histórica visible, usar la siguiente transacción con el UUID y el slug aprobados como variables de psql. En el ensayo terminar con `ROLLBACK`. Para efectuar el retiro autorizado, repetir y confirmar con `COMMIT` después de verificar que `RETURNING` muestra exactamente la fila aprobada.
+
+```sql
+BEGIN;
+UPDATE public.locals
+SET is_club_catalog_hidden = true, updated_at = now()
+WHERE id = :'local_id'::uuid AND type = 'club' AND slug = :'slug'
+  AND is_club_catalog_hidden = false
+RETURNING id, slug, type, is_club_catalog_hidden;
+```
+
+4. Leer de nuevo el detalle por slug y comprobar HTTP 404. Comprobar ausencia en el listado público paginado, búsqueda, Asunción, recomendaciones, promociones agregadas, mapas y reseñas públicas. Comprobar que órdenes, reservas e historial siguen asociados al UUID. Inicio contiene accesos a categorías y carece de una lista fija de establecimientos.
+5. Para revertir una retirada autorizada, emplear el indicador de la vertical sobre la misma fila y el estado previo esperado. La publicación editorial, la atención de operaciones históricas y la deshabilitación de un circuito comercial son decisiones distintas. El contrato histórico de lectura directa de `access-catalog` de una discoteca operativa puede seguir devolviendo 200 después del retiro de su perfil. [Contrato de visibilidad](../../functions/api/tests/free-pass/catalog-visibility.cjs)
+
+`VERIFIED_RUNTIME` local · El laboratorio trabaja con aliases identificados como pruebas. La entrega aporta las comprobaciones HTTP/SQL, los recorridos en Chromium y las capturas. La publicación de datos reales, la retirada de demos en el destino y cualquier activación quedan pendientes de autorización.
+
+## Reproducir el recorrido local
+
+El laboratorio entregado arranca PostgreSQL, PostgREST y la API de este checkout en loopback. Abrir la vista compilada y ejecutar la suite con las rutas de la máquina. El último argumento es el ejecutable de Chromium o Chrome.
+
+```sh
+node apps/web-b2c/tests/postlaunch.browser.mjs http://127.0.0.1:43872 <directorio-lab> <evidencias> <playwright-core/index.mjs> <chromium>
+```
+
+La suite verifica las dos resoluciones, reproduce una interrupción de transporte, alterna la visibilidad de las diez fichas sintéticas del laboratorio con su ejecutor y restituye las ocho publicaciones iniciales. Recorre el formulario de reserva y el inicio del checkout local. La prueba termina antes del envío de cualquier solicitud comercial.

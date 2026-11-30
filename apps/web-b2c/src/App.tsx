@@ -28,13 +28,13 @@ const PoliticaPrivacidad = lazy(() => import("./pages/info/PoliticaPrivacidad"))
 const Cookies = lazy(() => import("./pages/info/Cookies"));
 const ClubProfile = lazy(() => import("./pages/ClubProfile"));
 const BarProfile = lazy(() => import("./pages/BarProfile"));
-const AllClubs = lazy(() => import("./pages/AllClubs"));
-const AllBars = lazy(() => import("./pages/AllBars"));
 const EventProfile = lazy(() => import("./pages/EventProfile"));
+const AllBars = lazy(() => import("./pages/AllBars"));
+const AllClubs = lazy(() => import("./pages/AllClubs"));
+const Explorar = lazy(() => import("./pages/Explorar"));
 const AllReviews = lazy(() => import("./pages/AllReviews"));
 const Login = lazy(() => import("./pages/auth/Login"));
 const Informacion = lazy(() => import("./pages/Informacion"));
-const Explorar = lazy(() => import("./pages/Explorar"));
 const Eventos = lazy(() => import("./pages/Eventos"));
 const Zonas = lazy(() => import("./pages/Zonas"));
 const Rooftop = lazy(() => import("./pages/experiencias/Rooftop"));
@@ -87,6 +87,8 @@ const App = () => (
             
             {/* "Ver todo" pages */}
             <Route path="/discotecas" element={<AllClubs />} />
+            <Route path="/asuncion/bares" element={<AllBars cityOnly />} />
+            <Route path="/asuncion/discotecas" element={<AllClubs cityOnly />} />
             <Route path="/bares" element={<AllBars />} />
             <Route path="/reseñas" element={<AllReviews />} />
             

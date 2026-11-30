@@ -1,10 +1,8 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { trackPromoOpen } from '@/lib/api';
 import { BaseCarousel } from '@/components/BaseCarousel';
-import { getRealPromoId } from '@/lib/promoIdMap';
 
 interface Promotion {
   id: string; // UUID string
@@ -17,8 +15,6 @@ interface Promotion {
 interface ClubPromotionsProps {
   promotions: Promotion[];
   localId: string;
-  informational?: boolean;
-  localSlug?: string; // Slug del local para mapeo de promos (ej: "morgan", "celavie", "dlirio")
 }
 
 // Unified Promo Card - same visual size for grid and carousel
@@ -54,32 +50,12 @@ const PromoCard: React.FC<{ promo: Promotion; onClick: () => void }> = ({
   );
 };
 
-const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, localSlug, informational }) => {
+const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId }) => {
   // Desktop: use carousel if more than 3 promos to prevent layout wrap
   const shouldCarouselDesktop = promotions.length > 3;
 
   const handleOpenPromo = (promo: Promotion) => {
-    // Guard clause: si no hay promo o localId, no trackear
-    if (!promo || !localId) {
-      if (import.meta.env.DEV) {
-        console.log("[ClubPromotions] handleOpenPromo: missing promo or localId", { promo, localId });
-      }
-      return;
-    }
-    
-    if (import.meta.env.DEV) {
-      console.log("[ClubPromotions] handleOpenPromo: clicked", { promoTitle: promo.title, promoId: promo.id, localId, localSlug });
-    }
-    
-    // Obtener UUID real de la promo (mapeo de localSlug:título a UUID de DB)
-    const realPromoId = informational ? promo.id : getRealPromoId({ localSlug, localId, title: promo.title, fallbackId: promo.id });
-    
-    if (import.meta.env.DEV) {
-      console.log("[ClubPromotions] handleOpenPromo: resolved promoId", { original: promo.id, resolved: realPromoId });
-    }
-    
-    // trackPromoOpen valida internamente si es UUID válido y envía el request
-    void trackPromoOpen(localId, realPromoId, "club_promo_card");
+    if (localId && promo.id) void trackPromoOpen(localId, promo.id, "club_promo_card");
   };
 
   if (!promotions || promotions.length === 0) {
@@ -102,10 +78,6 @@ const ClubPromotions: React.FC<ClubPromotionsProps> = ({ promotions, localId, lo
     <section className="space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">Promos del local</h2>
-        {!informational && <Badge variant="secondary" className="flex items-center gap-1">
-          <Clock className="w-3 h-3" />
-          Actualizadas hoy
-        </Badge>}
       </div>
 
       {/* Mobile: Always carousel with fixed-width slides */}

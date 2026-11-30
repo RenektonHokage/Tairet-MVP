@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import LocalWhatsAppContact from "@/components/shared/LocalWhatsAppContact";
-import Navbar from "@/components/layout/Navbar";
-import BackButton from "@/components/shared/BackButton";
+import { PublicLayout } from "@/components/prelaunch/PublicLayout";
+import { DirectContact, ProfileBack } from "@/components/discovery/ProfileActions";
+import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -13,11 +13,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import PurchaseSelector from "@/components/shared/PurchaseSelector";
 import ClubPromotions from "@/components/club-profile/ClubPromotions";
 import ReviewsSection from "@/components/shared/ReviewsSection";
-import LazyMapSection from "@/components/shared/LazyMapSection";
 import TouchSlideGallery from "@/components/TouchSlideGallery";
 import {
   allowsCommercialTools,
-  buildDetailHoursLines,
   getDetailTodayScheduleLabelApiFirst,
   getClubAccessCatalog,
   getLocalBySlug,
@@ -27,7 +25,6 @@ import {
   type LocalInfo,
 } from "@/lib/locals";
 import { parseBenefits } from "@/lib/parseBenefits";
-import { getDemoBrandDisplayName } from "@/lib/demoBrands";
 
 interface ClubProfileData {
   local: LocalInfo;
@@ -39,12 +36,20 @@ const ClubProfile = () => {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const clubId = useParams().clubId?.trim();
+  const [failed,setFailed] = useState(false);
+  const [attempt,setAttempt] = useState(0);
   const [profile, setProfile] = useState<ClubProfileData | null>(null);
   const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
+    const refresh = () => setAttempt(value => value + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+  useEffect(() => {
     let active = true;
     setSelectedImage(null);
+    setFailed(false);
     async function loadProfile() {
       const local = clubId ? await getLocalBySlug(clubId) : null;
       if (!active) return;
@@ -64,32 +69,22 @@ const ClubProfile = () => {
       if (active) setProfile({ local, catalog, accessCatalog });
     }
     void loadProfile().catch(() => {
-      if (active) navigate("/404", { replace: true });
+      if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, [clubId, navigate]);
+  }, [clubId, navigate, attempt]);
 
   const current = profile && profile.local.slug === clubId ? profile : null;
-  useEffect(() => {
-    const local = current?.local;
-    if (local?.commercial_mode) document.title = local.name + " | Tairet";
-  }, [current]);
   useProfileViewOnce(current?.local.id);
-  if (!current) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <ProfileSkeleton />
-      </div>
-    );
-  }
+  if (failed) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={()=>setAttempt(n=>n+1)}>Reintentar</Button></div></PublicLayout>;
+  if (!current) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton /></div></PublicLayout>;
 
   const { local, catalog, accessCatalog } = current;
   const informational = local.commercial_mode === "informational";
   const commercial = allowsCommercialTools(local.commercial_mode);
   const affiliated = local.commercial_mode === "affiliated" || local.commercial_mode === "affiliated_active";
   const localId = local.id;
-  const venueDisplayName = local.commercial_mode ? local.name : getDemoBrandDisplayName(local.slug, local.name, "club");
+  const venueDisplayName = local.name;
   const localTodayScheduleLabel = getDetailTodayScheduleLabelApiFirst(local);
   const localAdditionalInfo = local.additional_info ?? [];
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
@@ -115,7 +110,7 @@ const ClubProfile = () => {
 
   const sortedGallery = [...(local.gallery ?? [])].sort((a, b) => a.order - b.order);
   const carousel = sortedGallery.filter(image => image.kind === "carousel");
-  const heroImage = sortedGallery.find(image => image.kind === "hero")?.url ?? carousel[0]?.url;
+  const heroImage = sortedGallery.find(image => image.kind === "hero")?.url ?? carousel[0]?.url ?? sortedGallery.find(image => image.kind === "cover")?.url;
   const carouselImages = carousel.map(image => ({ src: image.url, alt: `Galería de ${venueDisplayName}` }));
   const heroSlide = heroImage ? [{ src: heroImage, alt: "Imagen principal" }] : [];
   const galleryImages = carouselImages.length ? carouselImages : heroSlide;
@@ -148,19 +143,18 @@ const ClubProfile = () => {
     .map((table) => ({
       id: table.id,
       name: table.name,
-      capacity: table.capacity || 0,
-      price: table.price || 0,
+      capacity: table.capacity ?? undefined,
+      price: table.price ?? undefined,
       drinks: parseBenefits(table.includes),
     }));
   const hasLoadedPurchaseCatalogs = catalog !== null || accessCatalog !== null;
+  const hasProducts = purchaseTickets.length > 0 || purchaseTables.length > 0;
 
-  return <div className="min-h-screen bg-background">
-      {/* Navbar */}
-      <Navbar />
+  return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
-        <BackButton label="Volver a explorar" fallbackTo="/explorar" />
+        <ProfileBack local={local}/>
         
         {/* Galería del local */}
         <section className="w-full relative">
@@ -255,7 +249,8 @@ const ClubProfile = () => {
 
               {/* Full Size Image Dialog */}
               <Dialog open={selectedImage !== null} onOpenChange={() => setSelectedImage(null)}>
-                <DialogContent className="max-w-7xl max-h-[95vh] p-0">
+                <DialogContent className="max-w-7xl max-h-[95vh] p-0" aria-describedby={undefined}>
+                  <DialogTitle className="sr-only">Foto de {venueDisplayName}</DialogTitle>
                   {selectedImage && (
                     <img 
                       src={selectedImage.src} 
@@ -269,11 +264,11 @@ const ClubProfile = () => {
           )}
         </section>
 
-        {local.commercial_mode && local.description && <p>{local.description}</p>}
-        {!commercial && <LocalWhatsAppContact number={local.whatsapp} />}
+        {local.description && <p>{local.description}</p>}
+        {(!commercial || !hasProducts) && <DirectContact local={local} />}
 
         {/* Tickets and Table Reservations - DB-first ONLY (sin mocks) */}
-        {commercial && localId && hasLoadedPurchaseCatalogs && (purchaseTickets.length > 0 || purchaseTables.length > 0) && (
+        {commercial && localId && hasLoadedPurchaseCatalogs && hasProducts && (
           <PurchaseSelector 
             tickets={purchaseTickets}
             tables={purchaseTables}
@@ -302,35 +297,19 @@ const ClubProfile = () => {
         )}
 
         {/* Promociones vigentes del local */}
-        {localId && (!informational || apiPromotions.length > 0) && (
+        {localId && apiPromotions.length > 0 && (
           <ClubPromotions 
             promotions={apiPromotions}
             localId={localId} 
-            informational={informational}
-            localSlug={local.slug}
           />
         )}
 
         {/* Ubicación y contacto configurados */}
-        <LazyMapSection
-          venueType="club"
-          venueId={localId}
-          venue={venueDisplayName}
-          location={local.location || ""}
-          address={local.address || undefined}
-          city={local.city}
-          latitude={local.latitude}
-          longitude={local.longitude}
-          hours={buildDetailHoursLines(local.opening_hours, local.hours ?? [])}
-          todayScheduleLabel={localTodayScheduleLabel}
-          hideMissingPhone={informational}
-          phone={local.phone || ""}
-          additionalInfo={localAdditionalInfo}
-        />
+        <ProfileLocation local={local}/>
 
         {/* Reviews */}
         {!informational && <ReviewsSection venueId={localId} venueType="club" highlights={[]} />}
       </div>
-    </div>;
+    </div></PublicLayout>;
 };
 export default ClubProfile;

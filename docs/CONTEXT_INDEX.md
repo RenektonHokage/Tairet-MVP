@@ -13,6 +13,8 @@ Corte del **20/11/2026**, hora de Asunción, con Events actualizado al **26/11/2
 
 La candidata local compartida de Bares y Discotecas incorpora perfiles informativos y carga administrativa. El procedimiento identifica la migración 060, las condiciones de adhesión y la secuencia de publicación posterior. [Locales informativos V1](bars/LOCALES_INFORMATIVOS.md)
 
+La candidata local de postlanzamiento conecta Inicio, Asunción, mapas y búsqueda con los mismos perfiles. El procedimiento identifica las comprobaciones de publicación y el retiro autorizado de las demostraciones. [B2C de postlanzamiento](bars/POSTLANZAMIENTO_B2C.md)
+
 ## Base Git y web pública
 
 El 24/11 el remoto anunció `main` en `0df4ab745dfafe3b101613e1d75947717210757a`, que incluye el prelanzamiento público v3. El commit local revisado de Events `dbf5fcc87e5cc47c195f611b0e1e2e2f3c385021` tiene ese padre. En aquel corte ambas webs servían `0df4ab7` y la API servía `b5a23f4`. Los tres despliegues siguen main. La lectura de Tairet-DB acreditó la diferencia de esquema y la población Local que debe conservarse antes de la habilitación. [Decisión y evidencia de Events](events/CURRENT_STATE.md)

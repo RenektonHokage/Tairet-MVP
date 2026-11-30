@@ -1,0 +1,117 @@
+import { ArrowRight, Clock, Star, Image as ImageIcon } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  affiliated,
+  hoursLabel,
+  venueUrl,
+  type Venue,
+} from "@/lib/publicDiscovery";
+
+export function VenuePhoto({
+  src,
+  alt,
+  priority = false,
+}: {
+  src?: string | null;
+  alt: string;
+  priority?: boolean;
+}) {
+  return src ? (
+    <img
+      src={src}
+      alt={alt}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+    />
+  ) : (
+    <span
+      className="dis-photo-empty"
+      role="img"
+      aria-label="Fotografía pendiente"
+    >
+      <ImageIcon aria-hidden="true" />
+    </span>
+  );
+}
+
+export function VenueCard({
+  venue,
+  city = false,
+}: {
+  venue: Venue;
+  city?: boolean;
+}) {
+  const location = useLocation();
+  const schedule = hoursLabel(venue);
+  return (
+    <Link
+      className={"dis-card" + (city ? " city-card" : "")}
+      to={venueUrl(venue)}
+      state={{ from: location.pathname + location.search }}
+    >
+      <div className="dis-card-img">
+        <VenuePhoto src={venue.cover_url} alt={venue.name} />
+      </div>
+      <div className="dis-card-copy">
+        <div className="dis-card-name">
+          <h3>{venue.name}</h3>
+          {venue.commercial_mode !== "informational" &&
+            venue.average_rating != null && (
+              <small
+                className="dis-rating"
+                aria-label={"Valoración " + venue.average_rating}
+              >
+                <Star size={14} />
+                {venue.average_rating.toFixed(1)}
+              </small>
+            )}
+        </div>
+        {schedule && (
+          <p className="dis-time">
+            <Clock size={14} />
+            {schedule}
+          </p>
+        )}
+        <div className="dis-card-foot">
+          <div>
+            {venue.attributes.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+            {venue.min_age != null && <span>+{venue.min_age}</span>}
+            {affiliated(venue) && <span>Local adherido</span>}
+          </div>
+          <ArrowRight size={16} />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function CatalogStatus({
+  loading,
+  error,
+  retry,
+  empty,
+}: {
+  loading?: boolean;
+  error?: boolean;
+  retry?: () => void;
+  empty?: string;
+}) {
+  return (
+    <div className="dis-status" role={error ? "alert" : "status"}>
+      <p>
+        {error
+          ? "No pudimos cargar los locales."
+          : loading
+            ? "Cargando locales…"
+            : empty}
+      </p>
+      {error && (
+        <button type="button" onClick={retry}>
+          Reintentar
+        </button>
+      )}
+    </div>
+  );
+}

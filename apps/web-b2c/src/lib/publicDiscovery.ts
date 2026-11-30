@@ -1,0 +1,87 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  getLocalsList,
+  getTodayScheduleLabel,
+  type LocalListItem,
+} from "./locals";
+import { normalizeForSearch } from "./search";
+
+export type Venue = LocalListItem;
+export type Kind = Venue["type"];
+export const categoryName = { bar: "Bares", club: "Discotecas" } as const;
+export const singular = { bar: "bar", club: "discoteca" } as const;
+export const categoryUrl = (kind: Kind) =>
+  "/asuncion/" + categoryName[kind].toLowerCase();
+export const venueUrl = (venue: Pick<Venue, "type" | "slug">) =>
+  "/" + venue.type + "/" + encodeURIComponent(venue.slug);
+export const venueLocation = (venue: Pick<Venue, "location" | "city">) =>
+  [venue.location, venue.city].filter(Boolean).join(" · ");
+export const inAsuncion = (venue: Pick<Venue, "city">) =>
+  normalizeForSearch(venue.city ?? "") === "asuncion";
+export const affiliated = (v: Venue) =>
+  v.commercial_mode === "affiliated" ||
+  v.commercial_mode === "affiliated_active";
+export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
+  typeof v.latitude === "number" &&
+  Number.isFinite(v.latitude) &&
+  Math.abs(v.latitude) <= 90 &&
+  typeof v.longitude === "number" &&
+  Number.isFinite(v.longitude) &&
+  Math.abs(v.longitude) <= 180;
+export const hoursLabel = (v: Venue) =>
+  v.today_hours ||
+  (v.is_open_today === false ? getTodayScheduleLabel(v) : null);
+export function matchesQuery(venue: Venue, raw: string) {
+  const text = normalizeForSearch(
+    [
+      venue.name,
+      venue.location,
+      venue.city,
+      ...venue.attributes,
+      singular[venue.type],
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+  return normalizeForSearch(raw)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
+export async function readPublishedVenues(
+  signal?: AbortSignal,
+): Promise<Venue[]> {
+  const venues = new Map<string, Venue>();
+  const seen = new Set<string>();
+  for (let offset = 0; ; offset += 100) {
+    const page = await getLocalsList(undefined, 100, offset, {
+      discovery: true,
+      signal,
+    });
+    const previousSize = seen.size;
+    for (const row of page) {
+      seen.add(row.id);
+      if (
+        row.slug &&
+        (row.type === "club" ||
+          (row.type === "bar" && row.is_published === true))
+      )
+        venues.set(row.id, row);
+    }
+    if (page.length < 100) return [...venues.values()];
+    if (seen.size === previousSize)
+      throw new Error("El catálogo no avanzó de página");
+  }
+}
+
+export function usePublishedVenues(enabled = true) {
+  return useQuery({
+    queryKey: ["public", "locals", "discovery"],
+    queryFn: ({ signal }) => readPublishedVenues(signal),
+    enabled,
+    staleTime: 0,
+    retry: 1,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
+}

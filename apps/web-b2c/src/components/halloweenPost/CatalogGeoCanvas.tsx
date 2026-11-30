@@ -5,8 +5,8 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Map, Marker } from "mapbox-gl";
 import type { VerifiedVenuePin } from "./verifiedVenuePins";
 
-export interface MapPoint { id:string; title:string; pin:VerifiedVenuePin }
-export function CatalogGeoCanvas({points,selectedId,onSelect}:{points:readonly MapPoint[];selectedId?:string;onSelect:(id:string)=>void}) {
+export interface MapPoint { id:string; title:string; pin:Pick<VerifiedVenuePin, "venue" | "latitude" | "longitude"> }
+export function CatalogGeoCanvas({points,selectedId,onSelect,label="Mapa interactivo de fiestas en Asunción"}:{points:readonly MapPoint[];selectedId?:string;onSelect:(id:string)=>void;label?:string}) {
  const {external,openPreferences}=useMediaPreferences();
  const available=Boolean(import.meta.env.VITE_MAPBOX_TOKEN);
  const container=useRef<HTMLDivElement>(null),map=useRef<Map|null>(null);
@@ -70,7 +70,7 @@ export function CatalogGeoCanvas({points,selectedId,onSelect}:{points:readonly M
  },[selectedId,ready,pointKey]);
  const mapReady=external&&available&&ready;
  return <div className="hp-geo-wrap" data-map-ready={mapReady} data-map-error={external&&available&&error}>
-  <div ref={container} className="hp-geo-canvas" aria-label="Mapa interactivo de fiestas en Asunción"/>
+  <div ref={container} className="hp-geo-canvas" aria-label={label}/>
   <div className="hp-geo-controls" aria-label="Controles del mapa">
    <button type="button" aria-label="Acercar mapa" disabled={!mapReady} onClick={()=>map.current?.zoomIn({duration:0})}><Plus size={18}/></button>
    <button type="button" aria-label="Alejar mapa" disabled={!mapReady} onClick={()=>map.current?.zoomOut({duration:0})}><Minus size={18}/></button>

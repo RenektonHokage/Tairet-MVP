@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { ArrowDown, ArrowRight, X } from "lucide-react";
+import { useRef } from "react";
+import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import clubScene from "../../assets/prelaunch/scene-discoteca.webp";
 import barScene from "../../assets/prelaunch/scene-bar.webp";
@@ -10,14 +10,12 @@ import clubs from "../../assets/prelaunch/discotecas.webp";
 import events from "../../assets/prelaunch/eventos.webp";
 
 const categories = [
-  { name: "Bares", image: bars, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza.", title: "Tu próximo bar está por aparecer.", description: "Estamos preparando esta sección para que pronto encuentres dónde tomar algo en Asunción." },
-  { name: "Discotecas", image: clubs, alt: "Pista de discoteca con DJ", caption: "Música, entradas, mesas.", title: "El próximo boliche está en camino.", description: "Pronto vas a poder descubrir opciones para salir y elegir tu próximo plan." },
-  { name: "Eventos", image: events, alt: "Escenario iluminado al aire libre", caption: "Fechas, tickets y planes especiales.", title: "Los próximos planes se vienen.", description: "Estamos preparando un lugar para que encuentres las próximas fechas en Asunción." },
+  { name: "Bares", to: "/asuncion/bares", image: bars, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
+  { name: "Discotecas", to: "/asuncion/discotecas", image: clubs, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
+  { name: "Eventos", to: "/eventos", image: events, alt: "Escenario iluminado al aire libre", caption: "Fechas y planes especiales." },
 ];
 
 export function HomeView() {
-  const [selected, setSelected] = useState(categories[0]);
-  const notice = useRef<HTMLDialogElement>(null);
   const doors = useRef<HTMLElement>(null);
   return (<div data-page="home">
 <section className="cinema-hero">
@@ -86,7 +84,7 @@ export function HomeView() {
 </rect>
 </svg>
 <span>
-{"Mesas"}
+<Link to="/asuncion/bares">Explorá bares</Link>
 </span>
 </div>
 <div className="capability">
@@ -101,7 +99,7 @@ export function HomeView() {
 </path>
 </svg>
 <span>
-{"Entradas"}
+<Link to="/asuncion/discotecas">Descubrí discotecas</Link>
 </span>
 </div>
 <div className="capability">
@@ -110,7 +108,7 @@ export function HomeView() {
 </path>
 </svg>
 <span>
-{"Elegí dónde salir"}
+<Link to="/asuncion">Elegí dónde salir</Link>
 </span>
 </div>
 </div>
@@ -130,7 +128,7 @@ export function HomeView() {
 <p className="gateway-description-full">
 {"Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche."}
 </p>
-<p className="gateway-description-compact">Conocé lo que se viene para tu próxima noche.</p>
+<p className="gateway-description-compact">Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche.</p>
 <div className="actions">
 <Link className="button" to="/asuncion">
 {"Explorá Asunción"}
@@ -198,28 +196,13 @@ export function HomeView() {
 </div>
 <div className="night-doors">
 {categories.map(category => (
-  <button className="night-door" type="button" data-coming-soon={category.name.toLowerCase()} key={category.name}
-    onClick={() => { setSelected(category); notice.current?.showModal(); }}>
+  <Link className="night-door" to={category.to} key={category.to}>
     <img src={category.image} alt={category.alt} loading="lazy" />
     <div><strong>{category.name}</strong><span>{category.caption}</span></div>
-  </button>
+  </Link>
 ))}
 </div>
-<dialog ref={notice} className="night-soon-dialog" aria-labelledby="night-soon-title" onClick={e => {
-  if (e.target === e.currentTarget) notice.current?.close();
-}}>
-  <div className="night-soon-photo">
-    <img src={selected.image} loading="lazy" alt="" />
-    <span className="night-soon-caption">TAIRET / ASUNCIÓN</span>
-    <strong className="night-soon-category">{selected.name.toUpperCase()}</strong>
-    <button className="night-soon-close" aria-label="Cerrar aviso" onClick={() => notice.current?.close()}><X /></button>
-  </div>
-  <div className="night-soon-copy">
-    <span className="night-soon-kicker">Próximamente en TAIRET</span>
-    <h2 id="night-soon-title">{selected.title}</h2><p>{selected.description}</p>
-    <div className="night-soon-bottom"><button className="button" onClick={() => notice.current?.close()}>Volver a TAIRET <ArrowRight size={16} /></button></div>
-  </div>
-</dialog>
+
 </div>
 </section>
 <section className="join-band">

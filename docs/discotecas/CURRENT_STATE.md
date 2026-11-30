@@ -35,3 +35,7 @@ El expediente **Verifica hallazgos de Free Pass** conserva `outputs/cierre-FPV1-
 `VERIFIED_RUNTIME` **histórico del 29/06/2026**, documentado en `8a6d0dc` para el producto `68e706f`. El E2E aprobado corresponde a **Discotecas, D'Lirio, `source_type=local`, Bancard Staging**. Con B2C local de QA, API Railway y panel desplegado, se observaron checkout, aprobación y callback, emisión, correo recibido con QR, validación en panel y estado final `used`. El recorrido B2C público y el scanner de entradas pagas tienen checkpoints propios. [E2E D'Lirio](../payments/ACCESS_CORE_BANCARD_E2E_CHECKPOINT.md) · [B2C público](../payments/ACCESS_CORE_PUBLIC_B2C_E2E_CHECKPOINT.md) · [Scanner pago](../payments/ACCESS_CORE_PAID_QR_SCANNER_CHECKPOINT.md)
 
 La habilitación Bancard de producción, la operación con fondos reales y su validación comercial siguen `UNKNOWN` en estos expedientes. El ensayo Free Pass y el de [Events R5](../events/CURRENT_STATE.md) no cambian el cierre de D'Lirio. [Condiciones de cutover](../payments/BANCARD_PRODUCTION_CUTOVER_CHECKLIST.md)
+
+## B2C de postlanzamiento · candidato local
+
+`VERIFIED_REPOSITORY` · El catálogo incluye las discotecas publicadas con slug persistido. El perfil utiliza sus productos y mantiene la admisión previa de entradas y Free Pass. Las reseñas de una discoteca retirada también se excluyen de las lecturas públicas. La carga de establecimientos reales y el retiro de demostraciones requieren autorización. [Recorrido público y operación editorial](../bars/POSTLANZAMIENTO_B2C.md)

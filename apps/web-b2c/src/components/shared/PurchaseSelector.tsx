@@ -55,7 +55,7 @@ const PurchaseSelector = ({
       const ticket = tickets.find(t => t.id === itemId);
       const table = tables.find(t => t.id === itemId);
       const item = ticket || table;
-      return total + (item ? item.price * quantity : 0);
+      return total + (item?.price ?? 0) * quantity;
     }, 0);
   };
   const hasItems = Object.values(quantities).some(q => q > 0);
@@ -84,7 +84,7 @@ const PurchaseSelector = ({
         return !ticket.ticket_type_id || !isUuidLike(ticket.ticket_type_id);
       }
       if (type === 'table') {
-        return !isUuidLike(item.id);
+        return item.price == null || !isUuidLike(item.id);
       }
       return false;
     });
@@ -103,6 +103,7 @@ const PurchaseSelector = ({
       quantity,
       type
     }) => {
+      if (item.price == null) return;
       const isPaidAccessTicket = type === 'ticket' && item.price > 0;
       const ticket = type === 'ticket' ? (item as TicketType) : null;
       const cartItem: CartItem = {
@@ -245,10 +246,10 @@ const PurchaseSelector = ({
                         <CardTitle className="text-base sm:text-lg font-semibold">
                           {table.name}
                         </CardTitle>
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                        {table.capacity != null && <div className="flex items-center gap-1 text-sm text-muted-foreground">
                           <Users className="h-4 w-4" />
                           {table.capacity}
-                        </div>
+                        </div>}
                       </div>
 
                       <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3 md:justify-end">
@@ -331,7 +332,7 @@ const PurchaseSelector = ({
           </div>}
       </div>
 
-      {hasItems && <div className="fixed bottom-4 left-4 right-4 bg-card border border-border rounded-lg p-4 shadow-lg z-40">
+      {hasItems && <div data-purchase-summary className="fixed bottom-4 left-4 right-4 bg-card border border-border rounded-lg p-4 shadow-lg z-40">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm text-muted-foreground">Total de tu compra</div>
