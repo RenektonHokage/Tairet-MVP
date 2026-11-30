@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import { DirectContact, ProfileBack } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
+import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -83,7 +84,7 @@ const ClubProfile = () => {
   const current = profile && profile.local.slug === clubId ? profile : null;
   useProfileViewOnce(current?.local.id);
   if (failed) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={()=>setAttempt(n=>n+1)}>Reintentar</Button></div></PublicLayout>;
-  if (!current) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton /></div></PublicLayout>;
+  if (!current) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
 
   const { local, catalog, accessCatalog, loadingCatalog } = current;
   const informational = local.commercial_mode === "informational";
@@ -174,7 +175,7 @@ const ClubProfile = () => {
               </p>
             </div>
           ) : isMobile ? (
-            <TouchSlideGallery 
+            <TouchSlideGallery key={local.id + (heroImage ?? "")}
               images={mobileGalleryImages}
               hideSlideButton={true}
               overlayContent={
@@ -198,7 +199,7 @@ const ClubProfile = () => {
             />
           ) : (
             <>
-              <img src={heroImage} alt={`Galería de ${venueDisplayName}`} className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg" />
+              <ProfileImage primary src={heroImage} alt={`Galería de ${venueDisplayName}`} className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg" />
               <div className="absolute bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent w-full p-6 sm:p-8 rounded-b-lg">
                 <h2 className="text-white text-2xl sm:text-3xl font-bold mb-2">{venueDisplayName}</h2>
                 <div className="flex flex-wrap gap-2 sm:gap-3 text-white/90 text-sm sm:text-base mb-2">

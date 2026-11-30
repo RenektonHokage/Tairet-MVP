@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Martini,
+  LocateFixed,
   Maximize,
   Minus,
   Music2,
@@ -19,7 +20,12 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import basemap from "../../assets/postlaunch/asuncion-cartografia.webp";
+import {
+  mapWidth as width,
+  mapHeight as height,
+  projectPosition,
+} from "./map/projection";
+import { useVectorBasemap } from "./map/useVectorBasemap";
 import {
   hasCoordinates,
   singular,
@@ -52,26 +58,10 @@ export type MapVenue = Pick<
 > & { cover_url?: string | null; attributes?: string[] };
 type Point = { x: number; y: number; venue: MapVenue };
 
-// Pixel space of the reference's contiguous 8 × 6 Web Mercator tiles at z14.
-const tileSize = 256,
-  zoom = 14,
-  firstX = 5567,
-  firstY = 9379,
-  width = 2048,
-  height = 1536;
 function locate(venue: MapVenue): Point[] {
   if (!hasCoordinates(venue) || Math.abs(venue.latitude!) > 85.05112878)
     return [];
-  const lat = (venue.latitude! * Math.PI) / 180;
-  return [
-    {
-      venue,
-      x: tileSize * (((venue.longitude! + 180) / 360) * 2 ** zoom - firstX),
-      y:
-        tileSize *
-        (((1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2) * 2 ** zoom - firstY),
-    },
-  ];
+  return [{ venue, ...projectPosition(venue.latitude!, venue.longitude!) }];
 }
 function MapCanvas({
   points,
@@ -94,6 +84,7 @@ function MapCanvas({
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
+  const basemap = useVectorBasemap(surface);
   const xs = points.map((point) => point.x),
     ys = points.map((point) => point.y);
   const camera = useMapCamera(
@@ -107,6 +98,7 @@ function MapCanvas({
     },
     group,
     memory,
+    basemap.draw,
   );
   const location = useLocation(),
     current = points.find((p) => p.venue.slug === selectedSlug) ?? points[0];
@@ -125,19 +117,25 @@ function MapCanvas({
       role="region"
       aria-label="Mapa de ubicaciones confirmadas"
     >
-      <div ref={plane} className="dis-map-plane" style={{ width, height }}>
-        <img
-          className="dis-basemap"
-          src={basemap}
-          alt=""
-          draggable={false}
-          loading={compact ? "lazy" : "eager"}
-        />
+      <canvas
+        className="dis-vector-map"
+        ref={basemap.canvas}
+        aria-hidden="true"
+        data-state={basemap.status}
+      />
+      <div ref={plane} className="dis-map-plane">
         {points.map((p) => (
           <span
             key={p.venue.id}
             className="dis-pin-anchor"
-            style={{ left: p.x, top: p.y }}
+            style={{
+              transform:
+                "translate3d(calc(" +
+                p.x +
+                "px * var(--map-scale,1)),calc(" +
+                p.y +
+                "px * var(--map-scale,1)),0)",
+            }}
           >
             <button
               className={"dis-pin " + p.venue.type}
@@ -182,6 +180,23 @@ function MapCanvas({
           {expanded ? <X size={16} /> : <Maximize size={16} />}
         </button>
       </div>
+      <span
+        className="dis-map-scale"
+        ref={basemap.ruler}
+        role="img"
+        aria-label="Escala del mapa"
+      />
+      {basemap.status === "loading" && (
+        <span className="dis-map-status" role="status">
+          Cargando plano…
+        </span>
+      )}
+      {basemap.status === "error" && (
+        <div className="dis-map-status" role="alert">
+          No se pudo cargar el plano.{" "}
+          <button onClick={basemap.retry}>Reintentar</button>
+        </div>
+      )}
       {outside && (
         <span className="dis-map-outside">
           Fuera de la cobertura del plano local
@@ -208,9 +223,19 @@ function MapCanvas({
             </div>
             <ArrowRight size={16} />
           </Link>
-          {points.length > 1 && (
-            <div className="dis-map-cycle">
-              {[-1, 1].map((step) => (
+          <div className="dis-map-cycle">
+            <button
+              aria-label={"Centrar " + current.venue.name + " en el mapa"}
+              title="Centrar este local"
+              onClick={() => {
+                onSelect(current.venue.slug);
+                camera.current.center(current, true);
+              }}
+            >
+              <LocateFixed size={16} />
+            </button>
+            {points.length > 1 &&
+              [-1, 1].map((step) => (
                 <button
                   key={step}
                   aria-label={step < 0 ? "Local anterior" : "Local siguiente"}
@@ -231,8 +256,7 @@ function MapCanvas({
                   )}
                 </button>
               ))}
-            </div>
-          )}
+          </div>
         </div>
       )}
       {current && compact && outside && (

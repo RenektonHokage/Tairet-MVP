@@ -7,7 +7,7 @@
 - El listado público admite `discovery=1` para incorporar promociones vigentes, apertura a la hora de la consulta y medias de reseñas autorizadas. La lectura habitual conserva su formato. La búsqueda, los contadores, las tarjetas y los mapas parten de las filas publicadas. Los bares necesitan `is_published = true` y las discotecas `is_club_catalog_hidden = false`. Un local sin clasificación también está sujeto a esa regla.
 - «Abierto ahora» usa el horario estructurado, la fecha de apertura del tramo y las excepciones diarias en America/Asuncion. Un horario desconocido queda fuera del filtro. La selección nocturna requiere apertura actual. Las promociones usan los períodos de `promos`.
 - El perfil utiliza la galería del UUID persistido. Una ficha informativa ofrece su contacto confirmado y un apartado de promociones sólo cuando hay contenido vigente. Las reseñas y herramientas comerciales siguen la modalidad y las reglas de admisión de V1. Una adhesión posterior usa el mismo UUID y slug.
-- El mapa parte de las coordenadas del registro. El raster local reproduce los 48 mosaicos de la referencia de Asunción en Web Mercator, nivel 14, columnas 5567–5574 y filas 9379–9384. Incluye atribución a OpenFreeMap, OpenMapTiles y OpenStreetMap. Un punto fuera de la cobertura conserva sus coordenadas y su enlace de indicaciones. Con Mapbox configurado, el visitante puede elegir el mapa externo con su consentimiento. El laboratorio utiliza el plano local. Las preferencias existentes gobiernan mapas externos y estadísticas opcionales.
+- El mapa sitúa cada pin en las coordenadas del registro. El plano predeterminado es vectorial y se dibuja en Canvas a la resolución de la pantalla. Los nombres conservan su tamaño de lectura y cambia el detalle de calles, parques y edificios al acercar. Fuera de la zona cartografiada siguen disponibles el pin, sus indicaciones y, con configuración y consentimiento, el proveedor externo Mapbox GL JS.
 - Las ocho fotografías generales, la marca y las fuentes Inter y Barlow Condensed proceden del HTML aprobado. Las fotos de establecimientos siempre provienen de sus registros. Las utilizadas por el laboratorio pertenecen a su paquete de pruebas.
 
 ## Interacción pública
@@ -17,6 +17,14 @@ La carga inicial lenta muestra la marca TAIRET. Las navegaciones conservan la pa
 En móvil, Inicio, Asunción, Mapa, Eventos e Información comparten una única barra. El footer de escritorio y sus grupos desplegables en Información móvil siguen la organización del sitio público. Las tarjetas de Asunción se recorren con puntos o deslizando. Las promociones vigentes rotan cada siete segundos si el carrusel está visible y tiene contenido para desplazar. La rotación respeta la pausa manual y la preferencia de movimiento reducido.
 
 El mapa local admite rueda centrada en el cursor, arrastre, pinza, teclado y botones. La ruta Mapa aprovecha el alto disponible entre el encabezado y la barra inferior. La ampliación conserva la escala elegida. Las ubicaciones y la atribución cartográfica proceden de las mismas fuentes de la ficha.
+
+Al entrar a Asunción, las tarjetas aparecen en secuencia al llegar al área visible. La preferencia de movimiento reducido muestra directamente su contenido. La portada de Inicio rota sus tres fotografías cada cinco segundos mientras sea visible. La transición espera a que la siguiente imagen esté decodificada. Al abrir un bar o una discoteca, una espera prolongada de datos muestra la marca. La foto principal tiene prioridad y su propio estado de carga y error. Los datos y el contacto se pueden consultar mientras la imagen se descarga.
+
+### Cartografía local
+
+Las 48 teselas de calles, áreas verdes y agua proceden del extracto OpenFreeMap `20261101_080013_pt` del HTML aprobado. Corresponden al nivel 14 de Web Mercator, columnas 5567–5574 y filas 9379–9384. A partir del nivel 15 se cargan por zona las huellas de edificios de 20 teselas locales del extracto `20261122_124456_pt`, columnas 5568–5572 y filas 9380–9383. El zoom de detalle llega al nivel 18. La cámara permite volver al establecimiento seleccionado y la barra de escala indica distancias para la latitud y el zoom actuales.
+
+Los datos derivados conservan la licencia ODbL 1.0 y la atribución a OpenStreetMap, OpenMapTiles y OpenFreeMap. Las utilidades de preparación leen archivos locales y no se ejecutan en el navegador. [Licencia de los datos](https://www.openstreetmap.org/copyright) · [Esquema de OpenMapTiles](https://openmaptiles.org/docs/schema/) · [Preparación del plano](../../apps/web-b2c/scripts/prepare-asuncion-map.py) · [Preparación de edificios](../../apps/web-b2c/scripts/prepare-asuncion-buildings.mjs)
 
 ## Incorporar los primeros establecimientos reales
 
@@ -58,4 +66,10 @@ Para repetir las pruebas de interacción contra la vista local compilada, usar e
 
 ```sh
 node apps/web-b2c/tests/public-interactions.browser.mjs http://127.0.0.1:43872 <evidencias> <playwright-core/index.mjs> <chromium>
+```
+
+El ensayo de cartografía y medios comprueba el detalle real al ampliar, la carga de portadas lentas o fallidas, las entradas escalonadas y la cadencia del hero con el mismo navegador local.
+
+```sh
+node apps/web-b2c/tests/cartography-media.browser.mjs http://127.0.0.1:43872 <evidencias> <playwright-core/index.mjs> <chromium>
 ```

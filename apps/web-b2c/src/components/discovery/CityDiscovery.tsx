@@ -24,12 +24,14 @@ import { PublicLayout } from "../prelaunch/PublicLayout";
 
 import MapView from "./VenueMap";
 import { useSnapRail } from "./useSnapRail";
+import { useVenueEntrance } from "./useVenueEntrance";
 function CityPromos({ venues }: { venues: Venue[] }) {
   const [paused, setPaused] = useState(false);
   const promos = venues.flatMap((venue) =>
     (venue.promotions ?? []).map((promo) => ({ promo, venue })),
   );
   const { rail, overflow, step } = useSnapRail(promos.length, !paused);
+  useVenueEntrance(rail, promos.map(({ promo }) => promo.id).join(","), true);
   if (!promos.length) return null;
   return (
     <section className="dis-promos">
@@ -37,10 +39,7 @@ function CityPromos({ venues }: { venues: Venue[] }) {
         <h2>Promociones</h2>
         {overflow && (
           <div className="dis-promo-buttons">
-            <button
-              aria-label="Promoción anterior"
-              onClick={() => step(-1)}
-            >
+            <button aria-label="Promoción anterior" onClick={() => step(-1)}>
               <ChevronLeft size={17} />
             </button>
             <button
@@ -52,10 +51,7 @@ function CityPromos({ venues }: { venues: Venue[] }) {
             >
               {paused ? <Play size={15} /> : <Pause size={15} />}
             </button>
-            <button
-              aria-label="Promoción siguiente"
-              onClick={() => step(1)}
-            >
+            <button aria-label="Promoción siguiente" onClick={() => step(1)}>
               <ChevronRight size={17} />
             </button>
           </div>
@@ -117,6 +113,11 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
     ...recommendations.filter((v) => !mixed.includes(v)),
   ].slice(0, 4);
   const cards = useSnapRail(mapOnly ? 0 : featured.length);
+  useVenueEntrance(
+    cards.rail,
+    mapOnly ? "" : featured.map((v) => v.id).join(","),
+    true,
+  );
   return (
     <PublicLayout
       page={mapOnly ? "mapa" : "asuncion"}

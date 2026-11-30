@@ -3,6 +3,7 @@ import { useParams, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import { DirectContact, ProfileBack } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
+import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -51,7 +52,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
 
   useProfileViewOnce(local?.id);
 
-  if (isLoading) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><ProfileSkeleton /></div></PublicLayout>;
+  if (isLoading) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><ProfileSkeleton venue="bar" /></div></PublicLayout>;
   if (failed) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><div className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => setAttempt(value => value + 1)}>Reintentar</Button></div></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
 
@@ -99,7 +100,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
             </div>
           ) : isMobile ? (
             <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden">
-              <img
+              <ProfileImage primary
                 src={heroImage.src}
                 alt={heroImage.alt}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -118,7 +119,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
             <div className="dis-bar-gallery" data-categories={visibleCategories.length}>
               {/* Imagen destacada (cover) - ocupa 2 columnas y 2 filas */}
               <button type="button" aria-label="Ampliar foto principal" onClick={() => setSelectedImage(heroImage)} className={"col-span-2 row-span-2 relative overflow-hidden rounded-xl" + (!visibleCategories.length ? " lg:col-span-4" : "")}>
-                <img
+                <ProfileImage primary
                   src={heroImage.src}
                   alt={heroImage.alt}
                   className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
@@ -135,7 +136,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                   className="relative overflow-hidden rounded-xl cursor-pointer group"
                   onClick={() => setSelectedCategory(category)}
                 >
-                  {categoryImages[category] ? <img
+                  {categoryImages[category] ? <ProfileImage
                     src={categoryImages[category].src}
                     alt={categoryImages[category].alt}
                     className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
@@ -186,7 +187,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                 }}
                 className="relative aspect-square rounded-xl overflow-hidden group"
               >
-                {categoryImages[category] ? <img
+                {categoryImages[category] ? <ProfileImage
                   src={categoryImages[category].src}
                   alt={category}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

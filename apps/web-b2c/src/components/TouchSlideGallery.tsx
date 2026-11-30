@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ProfileImage from "./shared/ProfileImage";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Play, Grid3X3 } from "lucide-react";
@@ -24,15 +25,16 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
 }) => {
   const [api, setApi] = useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [heroSettled, setHeroSettled] = useState(false);
+  const markHeroSettled = React.useCallback(() => setHeroSettled(true), []);
 
   React.useEffect(() => {
     if (!api) return;
 
-    setCurrentSlide(api.selectedScrollSnap());
-
-    api.on("select", () => {
-      setCurrentSlide(api.selectedScrollSnap());
-    });
+    const update = () => setCurrentSlide(api.selectedScrollSnap());
+    update();
+    api.on("select", update);
+    return () => { api.off("select", update); };
   }, [api]);
 
   // Placeholder when no images available
@@ -66,9 +68,9 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
           {/* Main image */}
           <CarouselItem className="pl-2 md:pl-4">
             <Card className="overflow-hidden bg-black aspect-video">
-              <div className="relative w-full h-full">
-                <img 
-                  src={images[0]?.src} 
+              <div className={overlayContent ? "profile-cover-captioned relative w-full h-full" : "relative w-full h-full"}>
+                <ProfileImage primary onSettled={markHeroSettled}
+                  src={images[0].src}
                   alt={images[0]?.alt || "Imagen principal"} 
                   className="w-full h-full object-cover select-none"
                   draggable={false}
@@ -104,12 +106,12 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
             <CarouselItem key={index} className="pl-2 md:pl-4">
               <Card className="overflow-hidden bg-black aspect-video">
                 <div className="relative w-full h-full">
-                  <img 
+                  {(heroSettled || currentSlide === index + 1) && <ProfileImage
                     src={image.src} 
                     alt={image.alt} 
                     className="w-full h-full object-cover select-none"
                     draggable={false}
-                  />
+                  />}
                   <div className="absolute inset-0 bg-black/20" />
                   
                   {/* Image counter */}

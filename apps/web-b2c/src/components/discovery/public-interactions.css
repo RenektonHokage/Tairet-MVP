@@ -3,10 +3,19 @@
   .prelaunch[data-postlaunch] main > div {
     animation: tairet-page-in 170ms ease-out;
   }
-  .prelaunch .dis-results > .dis-card:nth-child(-n + 6),
-  .prelaunch .dis-promo-track,
-  .prelaunch .dis-tonight-grid {
-    animation: tairet-items-in 200ms ease-out;
+  .prelaunch [data-entrance="waiting"] {
+    opacity: 0;
+  }
+  .prelaunch [data-entrance="entering"] {
+    animation: tairet-venue-in 460ms cubic-bezier(0.18, 0.75, 0.24, 1)
+      var(--venue-delay, 0ms) backwards;
+  }
+  .prelaunch [data-entrance]:focus-visible {
+    opacity: 1;
+    animation: none;
+  }
+  .prelaunch .dis-city-hero > div {
+    animation: tairet-city-in 380ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
   }
   .prelaunch .dis-filter-sheet[open] {
     animation: tairet-sheet-in 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -31,10 +40,20 @@
       opacity: 1;
     }
   }
-  @keyframes tairet-items-in {
+  @keyframes tairet-venue-in {
     from {
-      opacity: 0.72;
-      transform: translateY(3px);
+      opacity: 0;
+      transform: translate3d(0, 18px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes tairet-city-in {
+    from {
+      opacity: 0.25;
+      transform: translateY(9px);
     }
     to {
       opacity: 1;
@@ -404,6 +423,80 @@
     }
     to {
       opacity: 1;
+    }
+  }
+}
+
+.prelaunch .profile-image[data-photo-state="loading"],
+.prelaunch .profile-image[data-photo-state="error"] {
+  opacity: 0;
+}
+.prelaunch .profile-photo-wait,
+.prelaunch .profile-photo-error,
+.dis-profile-skeleton .profile-skeleton-hero {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  background: var(--surface, #202429);
+}
+.prelaunch .profile-photo-wait,
+.prelaunch .profile-photo-error {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.prelaunch
+  .profile-cover-captioned
+  > :is(.profile-photo-wait, .profile-photo-error) {
+  align-content: start;
+  padding-top: clamp(8px, 5vw, 32px);
+}
+.prelaunch .profile-photo-error {
+  color: var(--muted, #a6abb0);
+  font:
+    500 12px/1.35 Inter,
+    sans-serif;
+}
+.prelaunch .dis-profile .profile-loading-mark {
+  display: block;
+  width: 104px;
+  height: auto;
+  mix-blend-mode: screen;
+  filter: contrast(1.4);
+}
+.prelaunch[data-theme="light"] .dis-profile .profile-loading-mark {
+  mix-blend-mode: multiply;
+  filter: invert(1) contrast(1.4);
+}
+.prelaunch .profile-loading-caption {
+  font:
+    500 12px/1.4 Inter,
+    sans-serif;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prelaunch .dis-profile .profile-image[data-photo-state="ready"] {
+    animation: tairet-photo-in 280ms ease-out;
+  }
+  .prelaunch .profile-photo-primary .profile-loading-mark,
+  .prelaunch .profile-skeleton-hero .profile-loading-mark {
+    animation: tairet-photo-wait 1350ms ease-in-out 150ms infinite alternate;
+  }
+  @keyframes tairet-photo-in {
+    from {
+      opacity: 0.15;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes tairet-photo-wait {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 0.86;
     }
   }
 }

@@ -20,7 +20,7 @@ export function HomeView() {
   return (<div data-page="home">
 <section className="cinema-hero">
 <div className="cinema-scenes" aria-hidden="true">
-<img alt="Discoteca con DJ y público" className="active" data-photo="a05" data-scene-img="0" src={clubScene} />
+<img alt="Discoteca con DJ y público" className="active" data-photo="a05" data-scene-img="0" loading="eager" decoding="async" src={clubScene} />
 <img alt="Bar elegante" data-scene-img="1" data-src={barScene} />
 <img alt="Evento con música en vivo" data-scene-img="2" data-src={eventScene} />
 </div>

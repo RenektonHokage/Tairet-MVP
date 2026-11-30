@@ -104,7 +104,7 @@ async function swipe(cdp, x0, x1, y) {
 const matrix = (p) =>
   p.locator(".dis-map-plane").evaluate((el) => {
     const m = new DOMMatrix(getComputedStyle(el).transform);
-    return { scale: m.a, x: m.e, y: m.f };
+    return { scale: Number(el.style.getPropertyValue("--map-scale")), x: m.e, y: m.f };
   });
 const dockShape = (p) =>
   p.locator(".tairet-dock a").evaluateAll((links) =>

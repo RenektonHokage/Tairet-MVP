@@ -26,6 +26,7 @@ import {
 } from "@/lib/publicDiscovery";
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
+import { useVenueEntrance } from "./useVenueEntrance";
 
 import barScene from "../../assets/prelaunch/bares.webp";
 import clubScene from "../../assets/prelaunch/discotecas.webp";
@@ -155,6 +156,7 @@ export default function VenueCatalog({
   const [params, setParams] = useSearchParams(),
     state = parseSearchParams(params);
   const sheet = useRef<HTMLDialogElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const type =
     kind ??
     (state.type === "bar" || state.type === "club" ? state.type : undefined);
@@ -197,6 +199,7 @@ export default function VenueCatalog({
       (state.sort === "za" ? -1 : 1) * a.name.localeCompare(b.name, "es") ||
       a.id.localeCompare(b.id),
   );
+  useVenueEntrance(results, selected.map((v) => v.id).join(","), false);
   const title = kind ? categoryName[kind] : "Explorar";
   const count =
     selected.length +
@@ -538,7 +541,7 @@ export default function VenueCatalog({
               }
             />
           ) : (
-            <div className="dis-results">
+            <div className="dis-results" ref={results}>
               {selected.map((v) => (
                 <VenueCard venue={v} key={v.id} />
               ))}

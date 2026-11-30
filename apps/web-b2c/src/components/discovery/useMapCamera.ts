@@ -5,6 +5,8 @@ import {
   type MutableRefObject,
 } from "react";
 
+import { mapWidth, mapHeight, maxScale, type MapFrame } from "./map/projection";
+
 type Position = { x: number; y: number };
 type Camera = Position & { scale: number };
 type Bounds = { left: number; right: number; top: number; bottom: number };
@@ -12,7 +14,7 @@ export type SavedCamera = { group: string; view: Camera } | null;
 type Controls = {
   zoom: (factor: number) => void;
   reset: () => void;
-  center: (position: Position) => void;
+  center: (position: Position, neighborhood?: boolean) => void;
 };
 const inertControls: Controls = { zoom() {}, reset() {}, center() {} };
 
@@ -25,14 +27,14 @@ function gesture(pointers: Map<number, Position>) {
   };
 }
 
-// Camera updates move one composited plane. Pins retain their screen size through
-// the inverse scale on their anchors. Moving the map never rerenders the catalogue.
+// Camera frames move pin anchors and repaint the cartography. Icon artwork stays at native size.
 export function useMapCamera(
   surface: RefObject<HTMLDivElement>,
   plane: RefObject<HTMLDivElement>,
   { left, right, top, bottom }: Bounds,
   group: string,
   memory: MutableRefObject<SavedCamera>,
+  drawMap: (frame: MapFrame) => void,
 ) {
   const controls = useRef<Controls>(inertControls);
   useLayoutEffect(() => {
@@ -42,16 +44,54 @@ export function useMapCamera(
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let w = el.clientWidth,
       h = el.clientHeight;
-    const fit = (): Camera => ({
-      x: (left + right) / 2,
-      y: (top + bottom) / 2,
-      scale: Math.min(
-        1.8,
-        (w * 0.68) / Math.max(100, right - left),
-        (h * 0.55) / Math.max(80, bottom - top),
-      ),
-    });
-    let view = memory.current?.group === group ? memory.current.view : fit();
+    // Keep the mapped area covered at the edges while still admitting real
+    // pins outside the local extract. Very wide distributions must still fit together.
+    const west = Math.min(0, left),
+      east = Math.max(mapWidth, right);
+    const north = Math.min(0, top),
+      south = Math.max(mapHeight, bottom);
+    const minScale = () =>
+      Math.max(
+        0.000001,
+        Math.min(
+          Math.max(w / (east - west), h / (south - north)),
+          (w * 0.94) / Math.max(1, right - left),
+          (h * 0.9) / Math.max(1, bottom - top),
+          maxScale,
+        ),
+      );
+    const atScale = (n: number) => Math.max(minScale(), Math.min(maxScale, n));
+    function axis(
+      value: number,
+      extent: number,
+      minPin: number,
+      maxPin: number,
+      half: number,
+    ) {
+      const near = Math.min(half, extent / 2, minPin),
+        far = Math.max(extent - half, extent / 2, maxPin);
+      return Math.max(near, Math.min(far, value));
+    }
+    function constrain(candidate: Camera): Camera {
+      const scale = atScale(candidate.scale);
+      return {
+        scale,
+        x: axis(candidate.x, mapWidth, left, right, w / (2 * scale)),
+        y: axis(candidate.y, mapHeight, top, bottom, h / (2 * scale)),
+      };
+    }
+    const fit = (): Camera =>
+      constrain({
+        x: (left + right) / 2,
+        y: (top + bottom) / 2,
+        scale: Math.min(
+          1.8,
+          (w * 0.68) / Math.max(100, right - left),
+          (h * 0.55) / Math.max(80, bottom - top),
+        ),
+      });
+    let view =
+      memory.current?.group === group ? constrain(memory.current.view) : fit();
     let target = view,
       frame = 0,
       last = 0;
@@ -61,18 +101,13 @@ export function useMapCamera(
       span = 0,
       moved = false;
     const project = () => {
-      layer.style.transform =
-        "translate3d(" +
-        (w / 2 - view.x * view.scale) +
-        "px," +
-        (h / 2 - view.y * view.scale) +
-        "px,0) scale(" +
-        view.scale +
-        ")";
-      layer.style.setProperty("--pin-inverse", String(1 / view.scale));
+      if (!w || !h) return;
+      const ox = w / 2 - view.x * view.scale,
+        oy = h / 2 - view.y * view.scale;
+      layer.style.transform = "translate3d(" + ox + "px," + oy + "px,0)";
+      layer.style.setProperty("--map-scale", String(view.scale));
+      drawMap({ ...view, width: w, height: h });
     };
-    const atScale = (value: number) =>
-      Math.max(fit().scale / 3, Math.min(4, value));
     const offset = (e: MouseEvent): Position => {
       const box = el.getBoundingClientRect();
       return {
@@ -110,8 +145,8 @@ export function useMapCamera(
       if (view !== target) frame = requestAnimationFrame(tick);
     }
     function move(next: Camera, direct = false) {
-      target = next;
-      memory.current = { group, view: next };
+      target = constrain(next);
+      memory.current = { group, view: target };
       if (direct || motion.matches) view = target;
       if (!frame) {
         last = performance.now();
@@ -247,12 +282,18 @@ export function useMapCamera(
       h = el.clientHeight;
       if (!memory.current || memory.current.group !== group)
         view = target = fit();
+      else view = target = constrain(memory.current.view);
       project();
     });
     controls.current = {
       zoom,
       reset,
-      center: (point) => move({ ...target, ...point }),
+      center: (point, neighborhood = false) =>
+        move({
+          x: point.x,
+          y: point.y,
+          scale: neighborhood ? Math.max(2, target.scale) : target.scale,
+        }),
     };
     project();
     resize.observe(el);
@@ -280,6 +321,6 @@ export function useMapCamera(
       resize.disconnect();
       controls.current = inertControls;
     };
-  }, [surface, plane, left, right, top, bottom, group, memory]);
+  }, [surface, plane, left, right, top, bottom, group, memory, drawMap]);
   return controls;
 }

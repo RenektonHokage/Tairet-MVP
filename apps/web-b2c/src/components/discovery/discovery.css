@@ -916,15 +916,27 @@ html:has(.prelaunch[data-postlaunch]) {
   cursor: grabbing;
 }
 .prelaunch .dis-map-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; transform:scale(var(--pin-inverse,1)); transform-origin:0 0; }
+.prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; left:0; top:0; }
 .prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
-.prelaunch .dis-map-surface .dis-basemap {
-  inset: 0; width: 100%; height: 100%;
-  position: absolute;
-  max-width: none;
-  pointer-events: none;
-  object-fit: fill;
+/* The vector canvas stays at screen resolution. Only the interactive pin layer is transformed. */
+.prelaunch .dis-vector-map {
+  position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;
 }
+.prelaunch[data-theme="dark"] .dis-map-surface { background:#252c34; }
+.prelaunch .dis-map-scale {
+  position:absolute; left:12px; bottom:4px; z-index:4; pointer-events:none;
+  min-height:12px; border:solid currentColor; border-width:0 1.5px 1.5px;
+  text-align:center; font:600 9px/1.1 Inter,Arial,sans-serif; color:#34424a;
+  text-shadow:0 0 3px #fff,0 0 2px #fff;
+}
+.prelaunch[data-theme="dark"] .dis-map-scale {color:#e2e8eb;text-shadow:0 0 3px #1a2229,0 0 2px #1a2229;}
+.prelaunch .dis-map-scale:empty {display:none;}
+.prelaunch .dis-map-status {
+  position:absolute; top:14px; left:50%; transform:translateX(-50%); z-index:4;
+  border-radius:6px;padding:5px 9px;background:var(--bg);color:var(--ink);
+  font:500 12px/1.4 Inter,Arial,sans-serif;
+}
+.prelaunch .dis-map-status button {text-decoration:underline;}
 .prelaunch .dis-pin {
   position: absolute;
   z-index: 2;
@@ -951,6 +963,13 @@ html:has(.prelaunch[data-postlaunch]) {
   outline: 2px solid #353b41;
   outline-offset: 1px;
 }
+.prelaunch[data-theme="dark"] .dis-pin.club {background:#4c5269;}
+.prelaunch[data-theme="dark"] .dis-pin.bar {background:#915d68;}
+.prelaunch[data-theme="dark"] .dis-pin[aria-pressed="true"] {outline-color:#e7ca97;box-shadow:0 0 0 5px #161f26a6,0 3px 9px #10151bc9;}
+.prelaunch[data-theme="dark"] .dis-map-surface :is(.dis-map-zoom,.dis-map-tools,.dis-map-cycle) button {
+  background:#1e252d; color:#eef0ed; border-color:#58616b;
+}
+.prelaunch[data-theme="dark"] .dis-map-surface .dis-attribution {background:#1c232de6;color:#ced6d9;}
 .prelaunch .dis-map-zoom,
 .prelaunch .dis-map-tools {
   position: absolute;

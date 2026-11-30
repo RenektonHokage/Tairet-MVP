@@ -1,3 +1,5 @@
+const HERO_INTERVAL_MS = 5_000;
+
 function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
   const hero = root.querySelector<HTMLElement>(".cinema-scenes");
   if (!hero) return () => {};
@@ -18,7 +20,7 @@ function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
     stop();
     if (!visible || document.hidden || motion.matches) return;
     const run = generation;
-    const transitionAt = performance.now() + 7000;
+    const transitionAt = performance.now() + HERO_INTERVAL_MS;
     timer = window.setTimeout(async () => {
       const index = candidate;
       candidate = (candidate + 1) % images.length;
@@ -37,7 +39,7 @@ function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
         active = index;
         schedule();
       }, Math.max(0, transitionAt - performance.now()));
-    }, 5000);
+    }, 700);
   }
   function sync() {
     candidate = (active + 1) % images.length;
