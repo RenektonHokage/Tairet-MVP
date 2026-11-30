@@ -31,26 +31,3 @@ export function projectPosition(latitude: number, longitude: number) {
         grid.firstY),
   };
 }
-
-export function distanceScale(
-  worldY: number,
-  scale: number,
-  maxPixels: number,
-) {
-  const latitude = Math.atan(
-    Math.sinh(
-      Math.PI * (1 - (2 * (grid.firstY + worldY / grid.tile)) / 2 ** grid.z),
-    ),
-  );
-  const metersPerPixel =
-    (40075016.686 * Math.cos(latitude)) / (grid.tile * 2 ** grid.z * scale);
-  const maximum = metersPerPixel * maxPixels;
-  const magnitude = 10 ** Math.floor(Math.log10(maximum));
-  const meters =
-    (maximum / magnitude >= 5 ? 5 : maximum / magnitude >= 2 ? 2 : 1) *
-    magnitude;
-  return {
-    pixels: Math.round(meters / metersPerPixel),
-    label: meters >= 1000 ? meters / 1000 + " km" : meters + " m",
-  };
-}

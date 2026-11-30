@@ -56,6 +56,7 @@ function paintTile(
   factor: number,
   ratio: number,
   colors: typeof day,
+  precise: boolean,
   buildings: Map<string, BuildingBlock[]> | null,
 ) {
   const tile = document.createElement("canvas");
@@ -74,7 +75,7 @@ function paintTile(
     endY = Math.min(grid.rows, Math.ceil((ty + 1) / factor));
   for (let x = Math.max(0, Math.floor(tx / factor)); x < endX; x++) {
     for (let y = Math.max(0, Math.floor(ty / factor)); y < endY; y++) {
-      const source = atlas.tile(x, y);
+      const source = atlas.tile(x, y, precise);
       ctx.save();
       ctx.setTransform(
         px * srcScale,
@@ -145,28 +146,59 @@ export function createVectorPainter(
   canvas: HTMLCanvasElement,
   atlas: VectorAtlas,
   dark: boolean,
-  detailReady: () => void,
+  detailReady: (retryAt?: number) => void,
 ) {
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("El navegador no pudo abrir la cartografía.");
   const colors = dark ? night : day;
   // Cache street geometry at the next half zoom at or above the displayed resolution.
   // Text is drawn separately, once per frame, in device pixels at its actual screen size.
-  const cache = new Map<string, HTMLCanvasElement>();
+  type CachedTile = {
+    image: HTMLCanvasElement;
+    left: number;
+    top: number;
+    span: number;
+  };
+  const cache = new Map<string, CachedTile>();
   const buildings = new Map<string, BuildingBlock[]>(),
     nextRequest = new Map<string, number>();
-  function requestDetail(x: number, y: number) {
-    const key = x + "/" + y;
-    if ((nextRequest.get(key) ?? 0) > Date.now()) return;
+  const retryDelay = new Map<string, number>();
+
+  function requestLayer(
+    key: string,
+    x: number,
+    y: number,
+    size: number,
+    load: () => Promise<void> | undefined,
+  ) {
+    const allowed = nextRequest.get(key) ?? 0;
+    if (allowed > Date.now()) {
+      if (Number.isFinite(allowed)) detailReady(allowed);
+      return;
+    }
+    if (!navigator.onLine) return;
     nextRequest.set(key, Infinity);
-    loadBuildings(x, y)
-      ?.then((blocks) => {
-        buildings.set(key, blocks);
-        cache.clear();
+    load()
+      ?.then(() => {
+        retryDelay.delete(key);
+        // Tile coordinates here are in source-grid units. Other neighbourhoods remain cached.
+        for (const [id, tile] of cache) {
+          if (
+            tile.left < x + size &&
+            tile.top < y + size &&
+            tile.left + tile.span > x &&
+            tile.top + tile.span > y
+          )
+            cache.delete(id);
+        }
         detailReady();
       })
       .catch(() => {
-        nextRequest.set(key, Date.now() + 15_000);
+        const delay = Math.min((retryDelay.get(key) ?? 1500) * 2, 60_000);
+        const retryAt = Date.now() + delay;
+        retryDelay.set(key, delay);
+        nextRequest.set(key, retryAt);
+        detailReady(retryAt);
       });
   }
   return (frame: MapFrame) => {
@@ -193,8 +225,9 @@ export function createVectorPainter(
     const maxX = Math.min(mapWidth, (w - dx) / scale),
       maxY = Math.min(mapHeight, (h - dy) / scale);
     if (minX >= maxX || minY >= maxY) return;
+    const precise = scale >= 1;
     const detailed = scale >= 2;
-    if (detailed) {
+    if (precise) {
       for (
         let x = Math.floor(minX / grid.tile);
         x < Math.ceil(maxX / grid.tile);
@@ -204,8 +237,21 @@ export function createVectorPainter(
           let y = Math.floor(minY / grid.tile);
           y < Math.ceil(maxY / grid.tile);
           y++
-        )
-          requestDetail(x, y);
+        ) {
+          const sx = Math.floor(x / 2),
+            sy = Math.floor(y / 2);
+          requestLayer("streets/" + sx + "/" + sy, 2 * sx, 2 * sy, 2, () =>
+            atlas.loadSector(sx, sy),
+          );
+          if (detailed) {
+            const cell = x + "/" + y;
+            requestLayer("buildings/" + cell, x, y, 1, () =>
+              loadBuildings(x, y)?.then((blocks) => {
+                buildings.set(cell, blocks);
+              }),
+            );
+          }
+        }
       }
     }
     const halfLevel = Math.max(
@@ -230,26 +276,30 @@ export function createVectorPainter(
           x,
           y,
           Math.round(grid.tile * ratio),
-          detailed,
+          detailed ? 2 : precise ? 1 : 0,
         ].join("/");
-        const tile =
-          cache.get(key) ??
-          paintTile(
+        const tile = cache.get(key) ?? {
+          image: paintTile(
             atlas,
             x,
             y,
             factor,
             ratio,
             colors,
+            precise,
             detailed ? buildings : null,
-          );
+          ),
+          left: x / factor,
+          top: y / factor,
+          span: 1 / factor,
+        };
         cache.delete(key);
         cache.set(key, tile);
         const px = Math.round((x * worldTile * scale + dx) * ratio),
           py = Math.round((y * worldTile * scale + dy) * ratio);
         const right = Math.round(((x + 1) * worldTile * scale + dx) * ratio),
           bottom = Math.round(((y + 1) * worldTile * scale + dy) * ratio);
-        ctx.drawImage(tile, px, py, right - px, bottom - py);
+        ctx.drawImage(tile.image, px, py, right - px, bottom - py);
       }
     while (cache.size > limit) cache.delete(cache.keys().next().value!);
 

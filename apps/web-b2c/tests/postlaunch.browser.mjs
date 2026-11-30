@@ -132,11 +132,19 @@ try {
         await page.locator('.cinema-copy a[href="#/asuncion"]').click();
         await at(page, "/asuncion");
         await page.locator(".dis-tonight .dis-card").first().waitFor();
-        await button(page, "Ver todos").click();
-        const chooser = page.getByRole("dialog", {
+        await page.getByRole("link", { name: "Ver todos", exact: true }).click();
+        const chooser = page.getByRole("region", {
           name: "¿Qué te pinta hoy?",
         });
         await chooser.waitFor();
+        await at(page, "/asuncion/categorias");
+        if (mobile) {
+          await page.getByRole("navigation", { name: "Navegación inferior" }).getByRole("link", { name: "Mapa", exact: true }).click();
+          await at(page, "/mapa");
+          await page.locator(".dis-map-surface").waitFor();
+          await page.goBack();
+          await chooser.waitFor();
+        }
         await snap(page, prefix + "-categorias");
         await chooser.getByRole("link", { name: /^Bares/ }).click();
         await at(page, "/asuncion/bares");

@@ -1,6 +1,6 @@
 // Public destinations linked by the October edition. Operational routes keep their HashRouter URLs.
 export const linkedPaths = [
-  "/asuncion", "/mapa", "/contacto", "/para-locales/bares", "/para-locales/discotecas", "/para-locales/organizadores",
+  "/asuncion", "/asuncion/categorias", "/mapa", "/contacto", "/para-locales/bares", "/para-locales/discotecas", "/para-locales/organizadores",
 ] as const;
 
 export const octoberPaths = [

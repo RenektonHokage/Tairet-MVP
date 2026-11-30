@@ -6,11 +6,10 @@ import {
   type RefObject,
 } from "react";
 import { useTheme } from "next-themes";
-import { distanceScale, type MapFrame } from "./projection";
+import type { MapFrame } from "./projection";
 
 export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
-  const canvas = useRef<HTMLCanvasElement>(null),
-    ruler = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const lastFrame = useRef<MapFrame>(),
     painter = useRef<((frame: MapFrame) => void) | null>(null);
   const visible = useRef(false);
@@ -23,20 +22,6 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
     lastFrame.current = frame;
     if (!visible.current) return;
     painter.current?.(frame);
-    if (ruler.current) {
-      const { pixels, label } = distanceScale(
-        frame.y,
-        frame.scale,
-        frame.width < 480 ? 60 : 90,
-      );
-      const width = pixels + "px";
-      if (ruler.current.style.width !== width)
-        ruler.current.style.width = width;
-      if (ruler.current.textContent !== label) {
-        ruler.current.textContent = label;
-        ruler.current.setAttribute("aria-label", "Escala del mapa: " + label);
-      }
-    }
   }, []);
   useEffect(() => {
     const el = surface.current,
@@ -46,8 +31,24 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       started = false,
       timer: number | undefined,
       repaint = 0;
-    function detailReady() {
-      if (disposed || !visible.current || repaint) return;
+    let nextRetry = Infinity,
+      retryTimer: number | undefined;
+    function detailReady(retryAt = 0) {
+      if (disposed || !visible.current || document.hidden) return;
+      if (retryAt) {
+        if (retryAt >= nextRetry) return;
+        nextRetry = retryAt;
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(
+          () => {
+            nextRetry = Infinity;
+            detailReady();
+          },
+          Math.max(0, retryAt - Date.now()) + 16,
+        );
+        return;
+      }
+      if (repaint) return;
       repaint = requestAnimationFrame(() => {
         repaint = 0;
         if (!disposed && lastFrame.current) draw(lastFrame.current);
@@ -71,7 +72,7 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
           detailReady,
         );
         if (lastFrame.current) draw(lastFrame.current);
-        void atlas.labelsReady?.then(detailReady);
+        void atlas.labelsReady?.then(() => detailReady());
         setStatus("ready");
       } catch {
         if (!disposed) {
@@ -92,8 +93,14 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       { rootMargin: "140px" },
     );
     observer.observe(el);
+    const resume = () => detailReady();
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       disposed = true;
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+      window.clearTimeout(retryTimer);
       cancelAnimationFrame(repaint);
       window.clearTimeout(timer);
       observer.disconnect();
@@ -101,5 +108,5 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       visible.current = false;
     };
   }, [surface, dark, attempt, draw]);
-  return { canvas, ruler, draw, status, retry: () => setAttempt((n) => n + 1) };
+  return { canvas, draw, status, retry: () => setAttempt((n) => n + 1) };
 }

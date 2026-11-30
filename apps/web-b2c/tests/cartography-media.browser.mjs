@@ -251,9 +251,11 @@ try {
               center.y - box.y - box.height / 2,
             ) < 14,
           );
-          assert.match(
-            await page.locator(".dis-map-scale").getAttribute("aria-label"),
-            /Escala del mapa.*\d/,
+          assert.equal(await page.locator(".dis-map-scale").count(), 0);
+          assert.ok(
+            await page
+              .getByRole("button", { name: "Créditos del mapa" })
+              .isVisible(),
           );
           await shot(page, "mapa-" + theme + "-calle");
           await zoomTo(page, 16);
@@ -308,6 +310,61 @@ try {
         await page.locator("canvas[data-state=ready]").waitFor();
       } finally {
         wait.release();
+        await ctx.close();
+      }
+    },
+  );
+  await check(
+    "Créditos consultables y recuperación del detalle con la cámara quieta",
+    async () => {
+      const { page, ctx } = await open(true, "dark", "reduce");
+      let failedSector;
+      const requests = [];
+      await page.route(
+        (url) => /\/calles-\d+-\d+(?:-[\w-]+)?\.json$/.test(url.pathname),
+        (route) => {
+          const url = route.request().url();
+          requests.push(url);
+          if (!failedSector) {
+            failedSector = url;
+            return route.abort("failed");
+          }
+          return route.continue();
+        },
+      );
+      try {
+        await visit(page, "mapa");
+        await page.locator("canvas[data-state=ready]").waitFor();
+        const credits = page.getByRole("button", { name: "Créditos del mapa" });
+        const source = page.getByRole("link", {
+          name: "OpenStreetMap",
+          exact: true,
+        });
+        await source.waitFor();
+        await source.waitFor({ state: "hidden", timeout: 8500 });
+        await credits.click();
+        assert.equal(
+          await source.getAttribute("href"),
+          "https://www.openstreetmap.org/copyright",
+        );
+        await source.focus();
+        await source.press("Escape");
+        assert.ok(
+          await credits.evaluate((el) => el === document.activeElement),
+        );
+        assert.equal(await credits.getAttribute("aria-expanded"), "false");
+        assert.equal(requests.length, 0);
+        const recovered = page.waitForResponse(
+          (response) => response.ok() && response.url() === failedSector,
+          { timeout: 12000 },
+        );
+        await page.getByRole("button", { name: /^Centrar / }).click();
+        await recovered;
+        assert.equal(requests.filter((url) => url === failedSector).length, 2);
+        assert.ok(new Set(requests).size < 12);
+        assert.ok(await page.locator(".dis-pin").first().isVisible());
+        assert.ok(await page.locator("canvas[data-state=ready]").isVisible());
+      } finally {
         await ctx.close();
       }
     },

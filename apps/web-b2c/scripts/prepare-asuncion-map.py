@@ -136,7 +136,79 @@ def extract(html):
     }
 
 
+def overview_line(encoded, closed):
+    """Generalize below one screen pixel at the overview's largest zoom (z14)."""
+    points = decode(encoded)
+    if not points:
+        return None
+    if closed and points[-1] != points[0]:
+        points.append(points[0])
+
+    # Douglas–Peucker keeps bends and endpoints, including the ends of clipped streets.
+    keep = {0, len(points) - 1}
+    segments = [(0, len(points) - 1)]
+    while segments:
+        first, last = segments.pop()
+        ax, ay = points[first]
+        dx, dy = points[last][0] - ax, points[last][1] - ay
+        length_sq = dx * dx + dy * dy
+        farthest, error_sq = None, 9 ** 2
+        for i in range(first + 1, last):
+            x, y = points[i][0] - ax, points[i][1] - ay
+            t = min(1, max(0, (x * dx + y * dy) / length_sq)) if length_sq else 0
+            distance = (x - t * dx) ** 2 + (y - t * dy) ** 2
+            if distance > error_sq:
+                farthest, error_sq = i, distance
+        if farthest is not None:
+            keep.add(farthest)
+            segments.extend(((first, farthest), (farthest, last)))
+
+    coords = []
+    for i in sorted(keep):
+        point = tuple(round(value / 8) for value in points[i])
+        if not coords or coords[-1] != point:
+            coords.append(point)
+    if closed and coords[0] == coords[-1]:
+        coords.pop()  # The renderer closes each ring.
+    if len(coords) < (3 if closed else 2):
+        return None
+    chars = []
+    previous = (0, 0)
+    for point in coords:
+        for value, old in zip(point, previous):
+            delta = value - old
+            n = delta * 2 if delta >= 0 else -2 * delta - 1
+            while n >= 32:
+                chars.append(chr(63 + (n & 31) + 32))
+                n >>= 5
+            chars.append(chr(63 + n))
+        previous = point
+    return "".join(chars)
+
+
+def write_maps(result, path):
+    def save(file, data):
+        file.write_bytes(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    def lines(group, closed=False):
+        return [line for source in group if (line := overview_line(source, closed))]
+
+    directory = path.parent / "asuncion-streets"
+    directory.mkdir(parents=True, exist_ok=True)
+    sectors, overview = {}, {}
+    for key, tile in result["tiles"].items():
+        x, y = map(int, key.split("/"))
+        sectors.setdefault((x // 2, y // 2), {})[key] = tile
+        overview[key] = {
+            **{kind: lines(tile[kind], True) for kind in ("park", "sand", "water")},
+            "roads": [lines(group) if rank < 5 else [] for rank, group in enumerate(tile["roads"])],
+            "waterways": [lines(group) for group in tile["waterways"]],
+        }
+    for (x, y), tiles in sectors.items():
+        save(directory / f"calles-{x}-{y}.json", tiles)
+    save(path, {**result, "tiles": overview, "overviewStep": 8})
+
+
 if __name__ == "__main__":
-    result = extract(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    serialized = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
-    Path(sys.argv[2]).write_bytes(serialized.encode("utf-8"))
+    data = extract(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    write_maps(data, Path(sys.argv[2]))

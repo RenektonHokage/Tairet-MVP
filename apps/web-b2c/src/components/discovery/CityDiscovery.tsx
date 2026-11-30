@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
 import {
@@ -65,11 +65,85 @@ const cityClock = new Intl.DateTimeFormat("en", {
   hourCycle: "h23",
 });
 
-export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
-  const query = usePublishedVenues(),
-    chooser = useRef<HTMLDialogElement>(null);
-  const [choosing, setChoosing] = useState(false);
+function CategoryChooser({ venues }: { venues: Venue[] }) {
   const [door, setDoor] = useState<"bar" | "club">("bar");
+  const title = useRef<HTMLHeadingElement>(null);
+  const navigate = useNavigate();
+  const fromCity = useLocation().state?.fromCity === true;
+  function close() {
+    if (fromCity) navigate(-1);
+    else navigate("/asuncion", { replace: true });
+  }
+  useLayoutEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section
+      className="dis-chooser"
+      aria-labelledby="dis-choice-title"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          close();
+        }
+      }}
+    >
+      <img
+        className="dis-chooser-backdrop"
+        alt=""
+        src={
+          venues.find((v) => v.type === door && v.cover_url)?.cover_url ||
+          (door === "bar" ? barPhoto : clubPhoto)
+        }
+      />
+      <button
+        type="button"
+        className="dis-dialog-x"
+        aria-label="Cerrar categorías"
+        onClick={close}
+      >
+        <X size={19} />
+      </button>
+      <div className="dis-chooser-content">
+        <small>Explorar TAIRET</small>
+        <h1 id="dis-choice-title" tabIndex={-1} ref={title}>
+          ¿Qué te pinta hoy?
+        </h1>
+        {(["bar", "club"] as const).map((kind) => (
+          <Link
+            key={kind}
+            to={categoryUrl(kind)}
+            onPointerEnter={() => setDoor(kind)}
+            onFocus={() => setDoor(kind)}
+          >
+            <strong>{categoryName[kind]}</strong>
+            <span>
+              {kind === "bar"
+                ? "Tomar algo, comer, terraza."
+                : "Música, pista y noche."}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function CityDiscovery({
+  mapOnly = false,
+  categories = false,
+}: {
+  mapOnly?: boolean;
+  categories?: boolean;
+}) {
+  const query = usePublishedVenues();
+  const openLink = useRef<HTMLAnchorElement>(null);
+  const wasChoosing = useRef(false);
+  useLayoutEffect(() => {
+    if (!categories && wasChoosing.current)
+      openLink.current?.focus({ preventScroll: true });
+    wasChoosing.current = categories;
+  }, [categories]);
   const venues = (query.isError ? [] : (query.data ?? [])).filter(inAsuncion);
   const hour = Number(cityClock.format(Date.now()));
   const tonight =
@@ -85,12 +159,19 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
     ...mixed,
     ...recommendations.filter((v) => !mixed.includes(v)),
   ].slice(0, 4);
-  const cards = useSnapRail(mapOnly ? 0 : featured.length);
+  const showCards = !mapOnly && !categories;
+  const cards = useSnapRail(showCards ? featured.length : 0);
   useVenueEntrance(
     cards.rail,
-    mapOnly ? "" : featured.map((v) => v.id).join(","),
+    showCards ? featured.map((v) => v.id).join(",") : "",
     true,
   );
+  if (categories)
+    return (
+      <PublicLayout page="asuncion" title="Categorías de Asunción">
+        <CategoryChooser venues={venues} />
+      </PublicLayout>
+    );
   return (
     <PublicLayout
       page={mapOnly ? "mapa" : "asuncion"}
@@ -102,9 +183,18 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
             <>
               <section className="dis-city-hero">
                 <picture>
-                  <source type="image/avif" media={cityCover.media} srcSet={cityCover.compact} />
+                  <source
+                    type="image/avif"
+                    media={cityCover.media}
+                    srcSet={cityCover.compact}
+                  />
                   <source type="image/avif" srcSet={cityCover.wide} />
-                  <img src={cityCover.original} alt="Asunción de noche" decoding="async" {...{ fetchpriority: "high" }} />
+                  <img
+                    src={cityCover.original}
+                    alt="Asunción de noche"
+                    decoding="async"
+                    {...{ fetchpriority: "high" }}
+                  />
                 </picture>
                 <div>
                   <h1>
@@ -120,14 +210,13 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
                   <h2>
                     {tonight.length ? "Para esta noche" : "Para explorar"}
                   </h2>
-                  <button
-                    onClick={() => {
-                      setChoosing(true);
-                      chooser.current?.showModal();
-                    }}
+                  <Link
+                    ref={openLink}
+                    to="/asuncion/categorias"
+                    state={{ fromCity: true }}
                   >
                     Ver todos <ArrowRight size={17} />
-                  </button>
+                  </Link>
                 </header>
                 {featured.length ? (
                   <>
@@ -173,49 +262,6 @@ export function CityDiscovery({ mapOnly = false }: { mapOnly?: boolean }) {
                 )}
               </section>
               <CityPromos venues={venues} />
-              <dialog
-                className="dis-dialog dis-chooser"
-                ref={chooser}
-                onClose={() => setChoosing(false)}
-                aria-labelledby="dis-choice-title"
-              >
-                {choosing && (
-                  <img
-                    className="dis-chooser-backdrop"
-                    alt=""
-                    src={
-                      venues.find((v) => v.type === door && v.cover_url)
-                        ?.cover_url || (door === "bar" ? barPhoto : clubPhoto)
-                    }
-                  />
-                )}
-                <button
-                  className="dis-dialog-x"
-                  aria-label="Cerrar categorías"
-                  onClick={() => chooser.current?.close()}
-                >
-                  <X size={19} />
-                </button>
-                <div className="dis-chooser-content">
-                  <small>Explorar TAIRET</small>
-                  <h2 id="dis-choice-title">¿Qué te pinta hoy?</h2>
-                  {(["bar", "club"] as const).map((kind) => (
-                    <Link
-                      to={categoryUrl(kind)}
-                      key={kind}
-                      onPointerEnter={() => setDoor(kind)}
-                      onFocus={() => setDoor(kind)}
-                    >
-                      <strong>{categoryName[kind]}</strong>
-                      <span>
-                        {kind === "bar"
-                          ? "Tomar algo, comer, terraza."
-                          : "Música, pista y noche."}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </dialog>
             </>
           )}
           {mapOnly && query.isError ? (

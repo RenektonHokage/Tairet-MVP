@@ -11,6 +11,7 @@ type RawLabel = [LabelKind, number, string, number, number, number, number];
 type Dataset = {
   zoom: number;
   extent: number;
+  overviewStep: number;
   size: number[];
   origin: number[];
   tiles: Record<string, RawTile>;
@@ -32,7 +33,7 @@ export type MapLabel = {
 type Box = [number, number, number, number];
 const toWorld = grid.tile / grid.extent;
 
-function decodePath(lines: string[], closed: boolean) {
+function decodePath(lines: string[], closed: boolean, step = 1) {
   const path = new Path2D();
   for (const line of lines) {
     let i = 0,
@@ -53,8 +54,8 @@ function decodePath(lines: string[], closed: boolean) {
       const first = i === 0;
       x += delta();
       y += delta();
-      if (first) path.moveTo(x, y);
-      else path.lineTo(x, y);
+      if (first) path.moveTo(x * step, y * step);
+      else path.lineTo(x * step, y * step);
     }
     if (closed) path.closePath();
   }
@@ -212,9 +213,19 @@ function layoutLabels(
   return byTile;
 }
 
+const sectorUrls = import.meta.glob<string>(
+  "../../../assets/postlaunch/asuncion-streets/*.json",
+  {
+    query: "?url",
+    import: "default",
+    eager: true,
+  },
+);
+
 function openDataset(data: Dataset) {
   if (
     data.zoom !== grid.z ||
+    data.overviewStep !== 8 ||
     data.extent !== grid.extent ||
     data.origin[0] !== grid.firstX ||
     data.origin[1] !== grid.firstY ||
@@ -223,6 +234,9 @@ function openDataset(data: Dataset) {
     Object.keys(data.tiles).length !== grid.columns * grid.rows
   )
     throw new Error("La cartografía no corresponde al plano de Asunción.");
+  const accurateGeometry = new Map<string, RawTile>();
+  const sectorRequests = new Map<string, Promise<void>>();
+  const accurateTiles = new Map<string, SourceTile>();
   const tiles = new Map<string, SourceTile>(),
     widths = new Map<string, number>(),
     layouts = new Map<number, ReturnType<typeof layoutLabels>>();
@@ -238,19 +252,68 @@ function openDataset(data: Dataset) {
         .catch(() => {});
   return {
     labelsReady,
-    tile(x: number, y: number) {
+    loadSector(x: number, y: number) {
+      if (accurateGeometry.has(2 * x + "/" + 2 * y)) return;
+      const key = x + "-" + y;
+      let request = sectorRequests.get(key);
+      if (!request) {
+        const url =
+          sectorUrls[
+            "../../../assets/postlaunch/asuncion-streets/calles-" +
+              key +
+              ".json"
+          ];
+        request = fetch(url)
+          .then(async (response) => {
+            if (!response.ok)
+              throw new Error("No se pudo cargar el detalle de calles.");
+            const sector: Record<string, RawTile> = await response.json();
+            for (let tx = 2 * x; tx < 2 * x + 2; tx++) {
+              for (let ty = 2 * y; ty < 2 * y + 2; ty++) {
+                const tile = sector[tx + "/" + ty];
+                if (
+                  !tile ||
+                  ![
+                    tile.park,
+                    tile.water,
+                    tile.sand,
+                    tile.waterways,
+                    tile.roads,
+                  ].every(Array.isArray)
+                ) {
+                  throw new Error("Sector de calles incompleto.");
+                }
+              }
+            }
+            for (const [cell, raw] of Object.entries(sector))
+              accurateGeometry.set(cell, raw);
+          })
+          .catch((error) => {
+            sectorRequests.delete(key);
+            throw error;
+          });
+        sectorRequests.set(key, request);
+      }
+      return request;
+    },
+    tile(x: number, y: number, detailed: boolean) {
       const key = x + "/" + y;
-      let tile = tiles.get(key);
+      const exact = detailed ? accurateGeometry.get(key) : undefined;
+      const cache = exact ? accurateTiles : tiles;
+      let tile = cache.get(key);
       if (!tile) {
-        const raw = data.tiles[key];
+        const raw = exact ?? data.tiles[key];
+        const step = exact ? 1 : data.overviewStep;
         tile = {
-          park: decodePath(raw.park, true),
-          sand: decodePath(raw.sand, true),
-          water: decodePath(raw.water, true),
-          roads: raw.roads.map((lines) => decodePath(lines, false)),
-          waterways: raw.waterways.map((lines) => decodePath(lines, false)),
+          park: decodePath(raw.park, true, step),
+          sand: decodePath(raw.sand, true, step),
+          water: decodePath(raw.water, true, step),
+          roads: raw.roads.map((lines) => decodePath(lines, false, step)),
+          waterways: raw.waterways.map((lines) =>
+            decodePath(lines, false, step),
+          ),
         };
-        tiles.set(key, tile);
+        cache.set(key, tile);
       }
       return tile;
     },

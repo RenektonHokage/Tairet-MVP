@@ -26,6 +26,7 @@ import {
   projectPosition,
 } from "./map/projection";
 import { useVectorBasemap } from "./map/useVectorBasemap";
+import { MapCredits } from "./map/MapCredits";
 import {
   hasCoordinates,
   singular,
@@ -167,6 +168,7 @@ function MapCanvas({
         </button>
       </div>
       <div className="dis-map-tools">
+        <MapCredits ready={basemap.status === "ready"} />
         <button
           aria-label="Restablecer mapa"
           onClick={() => camera.current.reset()}
@@ -180,12 +182,6 @@ function MapCanvas({
           {expanded ? <X size={16} /> : <Maximize size={16} />}
         </button>
       </div>
-      <span
-        className="dis-map-scale"
-        ref={basemap.ruler}
-        role="img"
-        aria-label="Escala del mapa"
-      />
       {basemap.status === "loading" && (
         <span className="dis-map-status" role="status">
           Cargando plano…
@@ -271,23 +267,6 @@ function MapCanvas({
           Cómo llegar
         </a>
       )}
-      <small className="dis-attribution">
-        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
-          OpenFreeMap
-        </a>{" "}
-        · ©{" "}
-        <a href="https://openmaptiles.org" target="_blank" rel="noreferrer">
-          OpenMapTiles
-        </a>{" "}
-        · ©{" "}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenStreetMap
-        </a>
-      </small>
     </div>
   );
 }
