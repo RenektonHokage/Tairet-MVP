@@ -1,6 +1,28 @@
 import { Info } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+export function CreditLinks() {
+  return (
+    <>
+      <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
+        OpenFreeMap
+      </a>
+      {" · © "}
+      <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
+        OpenMapTiles
+      </a>
+      {" · Datos de "}
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noreferrer"
+      >
+        OpenStreetMap
+      </a>
+    </>
+  );
+}
+
 export function MapCredits({ ready }: { ready: boolean }) {
   const [mode, setMode] = useState<"initial" | "open" | "closed">("initial");
   const element = useRef<HTMLDivElement>(null);
@@ -71,21 +93,7 @@ export function MapCredits({ ready }: { ready: boolean }) {
         hidden={mode === "closed"}
         onFocus={() => setMode("open")}
       >
-        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">
-          OpenFreeMap
-        </a>
-        {" · © "}
-        <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">
-          OpenMapTiles
-        </a>
-        {" · Datos de "}
-        <a
-          href="https://www.openstreetmap.org/copyright"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenStreetMap
-        </a>
+        <CreditLinks />
       </small>
     </div>
   );

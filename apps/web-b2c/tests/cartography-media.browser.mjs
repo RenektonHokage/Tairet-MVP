@@ -252,11 +252,14 @@ try {
             ) < 14,
           );
           assert.equal(await page.locator(".dis-map-scale").count(), 0);
-          assert.ok(
-            await page
-              .getByRole("button", { name: "Créditos del mapa" })
-              .isVisible(),
-          );
+          const credits = page.getByRole("button", { name: "Créditos del mapa" });
+          assert.equal(await credits.isVisible(), !mobile);
+          const caption = page.locator(".dis-mobile-map-credit");
+          assert.equal(await caption.isVisible(), mobile);
+          if (mobile) {
+            assert.equal(await caption.getByRole("link").count(), 3);
+            assert.equal(await caption.getByRole("link", { name: "OpenStreetMap" }).getAttribute("href"), "https://www.openstreetmap.org/copyright");
+          }
           await shot(page, "mapa-" + theme + "-calle");
           await zoomTo(page, 16);
           await page.mouse.wheel(0, -270);
@@ -317,7 +320,7 @@ try {
   await check(
     "Créditos consultables y recuperación del detalle con la cámara quieta",
     async () => {
-      const { page, ctx } = await open(true, "dark", "reduce");
+      const { page, ctx } = await open(false, "dark", "reduce");
       let failedSector;
       const requests = [];
       await page.route(

@@ -538,6 +538,15 @@ try {
       const back = page.getByRole("button", { name: "Volver a Asunción", exact: true });
       const title = page.locator(".dis-chooser h1");
       assert.ok(Math.abs((await back.boundingBox()).x - (await title.boundingBox()).x) < 4);
+      const choices = page.locator(".dis-chooser-content a");
+      await choices.nth(1).hover();
+      await page.waitForFunction(() => {
+        const photo = document.querySelectorAll(".dis-chooser-backdrop")[1];
+        return photo?.complete && photo.naturalWidth > 0 && getComputedStyle(photo).opacity === "1";
+      });
+      assert.equal(await choices.nth(1).locator("strong").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41), 10);
+      await choices.first().focus();
+      await page.waitForFunction(() => document.querySelector(".dis-chooser-backdrop")?.hasAttribute("data-active"));
       await back.click();
       await page.waitForURL(url => url.hash === "#/asuncion");
       const rail = page.getByRole("region", { name: "Promociones vigentes" });
@@ -547,6 +556,19 @@ try {
       await page.waitForFunction(x => document.querySelector(".dis-promo-track").scrollLeft > x + 10, offset, { timeout: 2600 });
       const cycle = await rail.evaluate(el => el.querySelector("[data-promo-copy]").getBoundingClientRect().left - el.firstElementChild.getBoundingClientRect().left);
       assert.ok(cycle < await rail.evaluate(el => el.clientWidth));
+      const bounds = await rail.boundingBox();
+      const x = bounds.x + bounds.width * 0.5, y = bounds.y + bounds.height * 0.5;
+      await page.mouse.move(x, y);
+      const hoverStart = await rail.evaluate(el => el.scrollLeft);
+      await page.waitForFunction(start => document.querySelector(".dis-promo-track").scrollLeft > start + 6, hoverStart, { timeout: 2000 });
+      const beforeDrag = await rail.evaluate(el => el.scrollLeft);
+      await page.mouse.down();
+      await page.mouse.move(x - 160, y, { steps: 12 });
+      await page.mouse.up();
+      const afterDrag = await rail.evaluate(el => el.scrollLeft);
+      assert.ok(Math.abs(afterDrag - beforeDrag - 160) < 6);
+      assert.equal(new URL(page.url()).hash, "#/asuncion");
+      await page.waitForFunction(start => document.querySelector(".dis-promo-track").scrollLeft > start + 5, afterDrag, { timeout: 2200 });
       const originals = rail.getByRole("link");
       assert.equal(await originals.count(), await rail.locator("a:not([data-promo-copy])").count());
       await rail.locator("[data-promo-copy]").first().evaluate(el => el.focus({ preventScroll: true }));
@@ -556,6 +578,22 @@ try {
         document.activeElement.blur();
       }, cycle);
       await page.waitForFunction(() => document.querySelector(".dis-promo-track").scrollLeft < 40, undefined, { timeout: 2200 });
+      // A published offer can expire under the pointer during the periodic refresh.
+      await page.route("**/api/public/locals?*discovery=1*", async route => {
+        const response = await route.fetch();
+        const rows = await response.json();
+        const first = rows.find(venue => venue.promotions?.length);
+        await route.fulfill({response, json: rows.map(venue => ({
+          ...venue, promotions: venue.id === first.id ? venue.promotions.slice(0, 1) : [],
+        }))});
+      });
+      await page.mouse.move(bounds.x + 130, y);
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + 100, y, { steps: 4 });
+      await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+      await page.waitForFunction(() => document.querySelectorAll(".dis-promo-track a").length === 1);
+      await page.mouse.up();
+      assert.equal(new URL(page.url()).hash, "#/asuncion");
     } finally { await context.close(); }
   });
   await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {
@@ -598,7 +636,9 @@ try {
           if (mobile) {
             const dock = await page.locator(".dock").boundingBox();
             assert.ok(box.height >= 580);
-            assert.ok(Math.abs(box.y + box.height - dock.y) <= 2);
+            const caption = await page.locator(".dis-mobile-map-credit").boundingBox();
+            assert.ok(Math.abs(box.y + box.height - caption.y) <= 2);
+            assert.ok(Math.abs(caption.y + caption.height - dock.y) <= 2);
             const cdp = await context.newCDPSession(page);
             const cx = box.x + box.width * 0.5;
             await touch(cdp, "touchStart", [
@@ -667,7 +707,16 @@ try {
           await page.getByRole("button", { name: "Ampliar mapa" }).click();
           await page.getByRole("dialog", { name: "Mapa ampliado" }).waitFor();
           await nextPaint(page);
-          assert.ok(Math.abs((await matrix(page)).scale - after.scale) < 0.005);
+          const expandedScale = (await matrix(page)).scale;
+          assert.ok(Math.abs(expandedScale - after.scale) < 0.005, JSON.stringify({expandedScale, previousScale: after.scale}));
+          if (mobile) {
+            await page.setViewportSize({ width: 844, height: 390 });
+            const dialog = page.getByRole("dialog", { name: "Mapa ampliado" });
+            const caption = await dialog.locator(".dis-mobile-map-credit").boundingBox();
+            const modal = await dialog.boundingBox();
+            assert.ok(caption.y + caption.height <= Math.min(390, modal.y + modal.height) + 1);
+            await page.setViewportSize({ width: 390, height: 844 });
+          }
           await page
             .getByRole("button", { name: "Cerrar mapa ampliado" })
             .click();

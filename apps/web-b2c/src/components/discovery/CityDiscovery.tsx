@@ -86,9 +86,24 @@ function CategoryChooser({
   loading: boolean;
 }) {
   const [door, setDoor] = useState<"bar" | "club">("bar");
-  const cover =
-    venues.find((v) => v.type === door && v.cover_url)?.cover_url ||
-    (loading ? undefined : door === "bar" ? barPhoto : clubPhoto);
+  const covers = {
+    bar:
+      venues.find((v) => v.type === "bar" && v.cover_url)?.cover_url ||
+      (loading ? undefined : barPhoto),
+    club:
+      venues.find((v) => v.type === "club" && v.cover_url)?.cover_url ||
+      (loading ? undefined : clubPhoto),
+  };
+  const [loaded, setLoaded] = useState<Partial<Record<"bar" | "club", string>>>(
+    {},
+  );
+  const other = door === "bar" ? "club" : "bar";
+  const active =
+    covers[door] && loaded[door] === covers[door]
+      ? door
+      : covers[other] && loaded[other] === covers[other]
+        ? other
+        : door;
   const title = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
   const fromCity = useLocation().state?.fromCity === true;
@@ -110,7 +125,26 @@ function CategoryChooser({
         }
       }}
     >
-      {cover && <img className="dis-chooser-backdrop" alt="" src={cover} />}
+      {(["bar", "club"] as const).map(
+        (kind) =>
+          covers[kind] && (
+            <img
+              key={kind}
+              className="dis-chooser-backdrop"
+              alt=""
+              src={covers[kind]}
+              data-active={active === kind ? "" : undefined}
+              onError={({ currentTarget }) => {
+                const fallback = kind === "bar" ? barPhoto : clubPhoto;
+                if (currentTarget.getAttribute("src") !== fallback)
+                  currentTarget.src = fallback;
+              }}
+              onLoad={() =>
+                setLoaded((previous) => ({ ...previous, [kind]: covers[kind] }))
+              }
+            />
+          ),
+      )}
       <div className="dis-chooser-content">
         <button type="button" className="dis-chooser-back" onClick={close}>
           <span className="dis-back-desktop">
@@ -131,6 +165,7 @@ function CategoryChooser({
             key={kind}
             to={categoryUrl(kind)}
             onPointerEnter={() => setDoor(kind)}
+            onPointerDown={() => setDoor(kind)}
             onFocus={() => setDoor(kind)}
           >
             <strong>{categoryName[kind]}</strong>

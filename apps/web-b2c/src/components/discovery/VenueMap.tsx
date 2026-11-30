@@ -26,7 +26,7 @@ import {
   projectPosition,
 } from "./map/projection";
 import { useVectorBasemap } from "./map/useVectorBasemap";
-import { MapCredits } from "./map/MapCredits";
+import { CreditLinks, MapCredits } from "./map/MapCredits";
 import {
   hasCoordinates,
   singular,
@@ -341,17 +341,22 @@ export default function VenueMap({
         )}
       </div>
     ) : points.length ? (
-      <MapCanvas
-        key={key}
-        group={key}
-        memory={memory}
-        points={points}
-        compact={compact}
-        selectedSlug={compact ? null : params.get("pin")}
-        onSelect={(slug) => changeMap("pin", slug)}
-        expanded={expanded}
-        expand={() => setExpanded(!expanded)}
-      />
+      <>
+        <MapCanvas
+          key={key}
+          group={key}
+          memory={memory}
+          points={points}
+          compact={compact}
+          selectedSlug={compact ? null : params.get("pin")}
+          onSelect={(slug) => changeMap("pin", slug)}
+          expanded={expanded}
+          expand={() => setExpanded(!expanded)}
+        />
+        <small className="dis-mobile-map-credit">
+          <CreditLinks />
+        </small>
+      </>
     ) : (
       <div className="dis-map-empty" role="status">
         {loading

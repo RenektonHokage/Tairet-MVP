@@ -57,6 +57,7 @@ function CatalogHero({
     from = here.pathname + here.search;
   const featureDetails = feature && (
     <div className="dis-feature">
+      <small className="dis-selection-label">Selección de TAIRET</small>
       <h2>{feature.name}</h2>
       {venueLocation(feature) && <p>{venueLocation(feature)}</p>}
       <div className="dis-facts">
@@ -127,7 +128,7 @@ function CatalogHero({
         )}
         {venues.length > 0 && (
           <>
-            <h2>Para explorar</h2>
+            <h2>Selección de TAIRET</h2>
             <div className="dis-shortlist">
               {venues.slice(0, 3).map((v) => (
                 <Link key={v.id} to={venueUrl(v)} state={{ from }}>
@@ -370,9 +371,15 @@ export default function VenueCatalog({
   return (
     <PublicLayout page="catalogo" title={title}>
       <div className="discovery dis-page">
-        <nav className="dis-wide dis-back">
-          <Link to="/asuncion">
-            <ArrowLeft size={16} /> Volver a explorar
+        <nav
+          className={"dis-wide dis-back" + (kind ? " dis-catalog-back" : "")}
+        >
+          <Link
+            to="/asuncion"
+            aria-label={kind ? "Volver a Asunción" : undefined}
+          >
+            <ArrowLeft size={kind ? 19 : 16} aria-hidden="true" />
+            {!kind && " Volver a explorar"}
           </Link>
         </nav>
         {kind ? (

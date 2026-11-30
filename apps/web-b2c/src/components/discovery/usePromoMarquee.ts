@@ -6,25 +6,22 @@ const RELEASE_DELAY_MS = 450;
 export function usePromoMarquee(revision: string) {
   const rail = useRef<HTMLDivElement>(null);
   const [copies, setCopies] = useState(0);
+  const refresh = useRef<() => void>();
+  const hasPromos = Boolean(revision);
 
   useLayoutEffect(() => {
     const el = rail.current;
-    const cards = el
-      ? Array.from(
-          el.querySelectorAll<HTMLAnchorElement>(
-            ":scope > a:not([data-promo-copy])",
-          ),
-        )
-      : [];
-    if (!el || cards.length < 2) {
+    if (!el || !hasPromos) {
       setCopies(0);
       return;
     }
     const track = el;
+    let cards: HTMLAnchorElement[] = [];
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const mouse = matchMedia("(hover: hover) and (pointer: fine)");
     let cycle = 0,
       position = 0,
+      speed = 0,
       frame = 0,
       last = 0;
     let visible = false,
@@ -33,6 +30,8 @@ export function usePromoMarquee(revision: string) {
       touching = false,
       settling = false;
     let idleTimer: number | undefined;
+    let drag: { id: number; x: number; y: number; left: number } | undefined;
+    let suppressClick = false;
     const events = new AbortController();
     const options = { signal: events.signal };
     const passive = { ...options, passive: true };
@@ -41,11 +40,14 @@ export function usePromoMarquee(revision: string) {
       cancelAnimationFrame(frame);
       frame = 0;
       last = 0;
+      speed = 0;
     }
     function advance(time: number) {
       if (last) {
         const elapsed = Math.min(time - last, 50);
-        position = (position + (elapsed * PIXELS_PER_SECOND) / 1000) % cycle;
+        const targetSpeed = hover ? PIXELS_PER_SECOND * 0.5 : PIXELS_PER_SECOND;
+        speed += (targetSpeed - speed) * (1 - Math.exp(-elapsed / 170));
+        position = (position + (elapsed * speed) / 1000) % cycle;
         track.scrollLeft = position;
       }
       last = time;
@@ -58,7 +60,6 @@ export function usePromoMarquee(revision: string) {
         !cycle ||
         motion.matches ||
         document.hidden ||
-        hover ||
         pointerDown ||
         touching ||
         settling ||
@@ -73,6 +74,13 @@ export function usePromoMarquee(revision: string) {
     function measure() {
       if (events.signal.aborted) return;
       stop();
+      cards = Array.from(track.querySelectorAll<HTMLAnchorElement>(":scope > a:not([data-promo-copy])"));
+      if (cards.length < 2) {
+        cycle = 0;
+        track.removeAttribute("data-marquee");
+        setCopies(0);
+        return;
+      }
       const first = cards[0].getBoundingClientRect();
       const lastCard = cards[cards.length - 1].getBoundingClientRect();
       const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
@@ -103,7 +111,7 @@ export function usePromoMarquee(revision: string) {
       sync();
     });
     const size = new ResizeObserver(measure);
-    measure();
+    refresh.current = measure;
     size.observe(track);
     visibility.observe(track);
     motion.addEventListener("change", measure, options);
@@ -111,6 +119,7 @@ export function usePromoMarquee(revision: string) {
       "visibilitychange",
       () => {
         if (document.hidden) {
+          clearDrag();
           pointerDown = touching = settling = false;
           window.clearTimeout(idleTimer);
         }
@@ -135,22 +144,94 @@ export function usePromoMarquee(revision: string) {
       },
       options,
     );
-    track.addEventListener(
-      "pointerdown",
-      () => {
-        pointerDown = true;
-        stop();
-      },
-      passive,
-    );
-    const release = () => {
+    function clearDrag() {
+      if (drag && track.hasPointerCapture(drag.id))
+        track.releasePointerCapture(drag.id);
+      drag = undefined;
+      track.removeAttribute("data-dragging");
+    }
+    function release(event?: PointerEvent) {
+      if (event && drag && event.pointerId !== drag.id) return;
+      clearDrag();
       if (pointerDown) {
         pointerDown = false;
         waitForInput();
       }
-    };
+    }
+    track.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick = false;
+        if (cards.length < 2) return;
+        pointerDown = true;
+        stop();
+        if (
+          event.pointerType === "mouse" &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          drag = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            left: track.scrollLeft,
+          };
+        }
+      },
+      passive,
+    );
+    window.addEventListener(
+      "pointermove",
+      (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        if (!(event.buttons & 1)) {
+          release(event);
+          return;
+        }
+        const dx = event.clientX - drag.x;
+        if (!suppressClick) {
+          if (
+            Math.abs(dx) < 5 ||
+            Math.abs(dx) < Math.abs(event.clientY - drag.y)
+          )
+            return;
+          suppressClick = true;
+          track.setPointerCapture(event.pointerId);
+          track.setAttribute("data-dragging", "");
+          const focused = document.activeElement;
+          if (focused instanceof HTMLElement && track.contains(focused))
+            focused.blur();
+        }
+        const left = drag.left - dx;
+        track.scrollLeft =
+          !motion.matches && cycle ? ((left % cycle) + cycle) % cycle : left;
+      },
+      passive,
+    );
+    track.addEventListener(
+      "dragstart",
+      (event) => {
+        if (drag) event.preventDefault();
+      },
+      options,
+    );
+    track.addEventListener(
+      "click",
+      (event) => {
+        if (suppressClick && event.detail > 0) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          suppressClick = false;
+        }
+      },
+      { ...options, capture: true },
+    );
     window.addEventListener("pointerup", release, passive);
     window.addEventListener("pointercancel", release, passive);
+    window.addEventListener("blur", () => release(), options);
     const touch = (event: TouchEvent) => {
       touching = event.touches.length > 0;
       if (touching) stop();
@@ -196,7 +277,7 @@ export function usePromoMarquee(revision: string) {
         const current = cards.indexOf(
           document.activeElement as HTMLAnchorElement,
         );
-        if (current < 0) return;
+        if (current < 0 || cards.length < 2) return;
         let next: number;
         switch (event.key) {
           case "ArrowLeft":
@@ -226,13 +307,17 @@ export function usePromoMarquee(revision: string) {
       options,
     );
     return () => {
+      refresh.current = undefined;
       stop();
       window.clearTimeout(idleTimer);
       events.abort();
       size.disconnect();
       visibility.disconnect();
       track.removeAttribute("data-marquee");
+      clearDrag();
     };
-  }, [revision]);
+  }, [hasPromos]);
+  // Remeasure new promotions without interrupting a drag on the existing rail.
+  useLayoutEffect(() => refresh.current?.(), [revision]);
   return { rail, copies };
 }
