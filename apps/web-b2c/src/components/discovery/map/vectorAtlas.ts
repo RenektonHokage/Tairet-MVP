@@ -252,8 +252,8 @@ function openDataset(data: Dataset) {
         .catch(() => {});
   return {
     labelsReady,
+    embedded: atlasUrl.startsWith("blob:") || atlasUrl.startsWith("data:"),
     loadSector(x: number, y: number) {
-      if (accurateGeometry.has(2 * x + "/" + 2 * y)) return;
       const key = x + "-" + y;
       let request = sectorRequests.get(key);
       if (!request) {

@@ -465,6 +465,11 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .club .dis-primary {
   background: var(--club);
 }
+.prelaunch .dis-catalog-hero .dis-feature .dis-primary {
+  background: #fff;
+  color: #101216;
+  box-shadow: inset 0 0 0 1px #10121640;
+}
 .prelaunch .dis-mobile-intro,
 .prelaunch .dis-mobile-sort,
 .prelaunch .dis-toolbar .dis-mobile-filter {
@@ -916,9 +921,12 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-map-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; left:0; top:0; }
 .prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
-/* The vector canvas stays at screen resolution. Only the interactive pin layer is transformed. */
+/* The cartography has a small painted margin for camera movement between detailed frames. */
 .prelaunch .dis-vector-map {
-  position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;
+  --map-buffer: 48px;
+  position:absolute; top:calc(-1 * var(--map-buffer)); left:calc(-1 * var(--map-buffer));
+  width:calc(100% + 2 * var(--map-buffer)); height:calc(100% + 2 * var(--map-buffer));
+  max-width:none; display:block; pointer-events:none;
 }
 .prelaunch[data-theme="dark"] .dis-map-surface { background:#252c34; }
 .prelaunch .dis-map-status {

@@ -610,6 +610,28 @@ try {
       assert.equal(new URL(page.url()).hash, "#/asuncion");
     } finally { await context.close(); }
   });
+  await check("Una sola apertura nocturna prioriza ese local y permite explorar los demás", async () => {
+    const { context, page } = await open(false);
+    try {
+      await page.clock.setFixedTime(new Date("2026-11-30T22:00:00-03:00"));
+      let openSlug;
+      await page.route("**/api/public/locals?*discovery=1*", async route => {
+        const response = await route.fetch();
+        const venues = await response.json();
+        openSlug = venues.find(v => v.type === "bar" && v.is_published)?.slug;
+        assert.ok(openSlug);
+        await route.fulfill({ response, json: venues.map(v => ({ ...v, is_open_now: v.slug === openSlug })) });
+      });
+      await visit(page, "asuncion");
+      const cards = page.locator(".dis-tonight-grid a");
+      await cards.nth(3).waitFor();
+      const urls = await cards.evaluateAll(links => links.map(a => a.hash));
+      assert.equal(new Set(urls).size, 4);
+      assert.equal(urls[0], "#/bar/" + openSlug);
+      assert.ok(urls.some(url => url.startsWith("#/club/")));
+      assert.ok(await page.locator(".dis-tonight").getByRole("heading", {name:"Para explorar"}).isVisible());
+    } finally { await context.close(); }
+  });
   await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {
     const { context, page } = await open(false);
     try {

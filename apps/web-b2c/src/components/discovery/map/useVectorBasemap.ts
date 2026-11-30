@@ -33,6 +33,41 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       repaint = 0;
     let nextRetry = Infinity,
       retryTimer: number | undefined;
+    const margin = parseFloat(getComputedStyle(node).getPropertyValue("--map-buffer")) || 0;
+    let paint: ((frame: MapFrame, moving?: boolean) => void) | undefined;
+    let painted: MapFrame | undefined, paintedAt = 0;
+    let settleTimer: number | undefined;
+
+    function render(frame: MapFrame, moving = false) {
+      window.clearTimeout(settleTimer);
+      settleTimer = undefined;
+      if (!paint || disposed || !visible.current || document.hidden) return;
+      paint({ ...frame, width: frame.width + 2 * margin, height: frame.height + 2 * margin }, moving);
+      node!.style.transform = "";
+      painted = frame;
+      paintedAt = performance.now();
+      if (moving) settleTimer = window.setTimeout(() => render(frame), 90);
+    }
+
+    function move(frame: MapFrame) {
+      if (painted && frame.width === painted.width && frame.height === painted.height) {
+        const zoom = frame.scale / painted.scale;
+        const x = (painted.x - frame.x) * frame.scale;
+        const y = (painted.y - frame.y) * frame.scale;
+        // Reuse the bitmap only while it still covers the whole viewport.
+        const covers = Math.abs(x) + frame.width / 2 <= zoom * (frame.width / 2 + margin)
+          && Math.abs(y) + frame.height / 2 <= zoom * (frame.height / 2 + margin);
+        if (covers && zoom >= 0.88 && zoom <= 1.14 && performance.now() - paintedAt < 110) {
+          node!.style.transform = `translate3d(${x}px,${y}px,0) scale(${zoom})`;
+          window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(() => render(frame), 90);
+          return;
+        }
+        render(frame, true);
+        return;
+      }
+      render(frame);
+    }
     function detailReady(retryAt = 0) {
       if (disposed || !visible.current || document.hidden) return;
       if (retryAt) {
@@ -51,7 +86,7 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       if (repaint) return;
       repaint = requestAnimationFrame(() => {
         repaint = 0;
-        if (!disposed && lastFrame.current) draw(lastFrame.current);
+        if (!disposed && settleTimer === undefined && lastFrame.current) render(lastFrame.current);
       });
     }
     async function start() {
@@ -65,13 +100,14 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
           import("./vectorRenderer"),
         ]);
         if (disposed) return;
-        painter.current = renderer.createVectorPainter(
+        paint = renderer.createVectorPainter(
           node!,
           atlas,
           dark,
           detailReady,
         );
-        if (lastFrame.current) draw(lastFrame.current);
+        painter.current = move;
+        if (lastFrame.current) render(lastFrame.current);
         void atlas.labelsReady?.then(() => detailReady());
         setStatus("ready");
       } catch {
@@ -85,10 +121,11 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
+        if (disposed) return;
         visible.current = entry.isIntersecting;
         if (!visible.current) return;
         if (!started) void start();
-        else if (lastFrame.current) draw(lastFrame.current);
+        else if (lastFrame.current) render(lastFrame.current);
       },
       { rootMargin: "140px" },
     );
@@ -101,6 +138,7 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);
       window.clearTimeout(retryTimer);
+      window.clearTimeout(settleTimer);
       cancelAnimationFrame(repaint);
       window.clearTimeout(timer);
       observer.disconnect();

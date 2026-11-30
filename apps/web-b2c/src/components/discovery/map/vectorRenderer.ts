@@ -176,7 +176,7 @@ export function createVectorPainter(
       if (Number.isFinite(allowed)) detailReady(allowed);
       return;
     }
-    if (!navigator.onLine) return;
+    if (!navigator.onLine && !atlas.embedded) return;
     nextRequest.set(key, Infinity);
     load()
       ?.then(() => {
@@ -201,7 +201,8 @@ export function createVectorPainter(
         detailReady(retryAt);
       });
   }
-  return (frame: MapFrame) => {
+  let settledScale = 1;
+  return (frame: MapFrame, moving = false) => {
     const { width: w, height: h, scale } = frame;
     if (!w || !h) return;
     const ratio = Math.min(
@@ -225,9 +226,12 @@ export function createVectorPainter(
     const maxX = Math.min(mapWidth, (w - dx) / scale),
       maxY = Math.min(mapHeight, (h - dy) / scale);
     if (minX >= maxX || minY >= maxY) return;
-    const precise = scale >= 1;
-    const detailed = scale >= 2;
-    if (precise) {
+    // Keep using warm tiles during a gesture and refine only the neighbourhood where it ends.
+    if (!moving) settledScale = scale;
+    const geometryScale = moving ? Math.max(scale / 2, Math.min(scale, settledScale)) : scale;
+    const precise = geometryScale >= 1;
+    const detailed = geometryScale >= 2;
+    if (precise && !moving) {
       for (
         let x = Math.floor(minX / grid.tile);
         x < Math.ceil(maxX / grid.tile);
@@ -256,7 +260,7 @@ export function createVectorPainter(
     }
     const halfLevel = Math.max(
       -6,
-      Math.min(8, Math.ceil(2 * Math.log2(scale) - 1e-8)),
+      Math.min(8, Math.ceil(2 * Math.log2(geometryScale) - 1e-8)),
     );
     const factor = 2 ** (halfLevel / 2),
       worldTile = grid.tile / factor;
@@ -306,7 +310,7 @@ export function createVectorPainter(
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const level = Math.max(
       11,
-      Math.min(18, Math.floor(grid.z + Math.log2(scale) + 1e-8)),
+      Math.min(18, Math.floor(grid.z + Math.log2(geometryScale) + 1e-8)),
     );
     const labels = atlas.labels(level, ctx);
     const margin = 170 / scale;

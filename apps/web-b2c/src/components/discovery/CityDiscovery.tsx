@@ -204,17 +204,21 @@ export function CityDiscovery({
   const hour = Number(cityClock.format(Date.now()));
   const tonight =
     hour >= 18 || hour < 6 ? venues.filter((v) => v.is_open_now === true) : [];
-  const eligible = tonight.length ? tonight : venues;
-  const recommendations = [...eligible].sort(
+  const recommendations = [...venues].sort(
     (a, b) => Number(b.is_open_now === true) - Number(a.is_open_now === true),
   );
   const mixed = (["club", "bar"] as const).flatMap((kind) =>
     recommendations.filter((v) => v.type === kind).slice(0, 2),
   );
-  const featured = [
+  const ranked = [
     ...mixed,
     ...recommendations.filter((v) => !mixed.includes(v)),
-  ].slice(0, 4);
+  ];
+  if (tonight.length) {
+    ranked.sort((a, b) => Number(b.is_open_now === true) - Number(a.is_open_now === true));
+  }
+  const featured = ranked.slice(0, 4);
+  const allOpenTonight = tonight.length > 0 && featured.every((venue) => venue.is_open_now === true);
   const showCards = !mapOnly && !categories;
   const cards = useSnapRail(showCards ? featured.length : 0);
   useVenueEntrance(
@@ -264,7 +268,7 @@ export function CityDiscovery({
               <section className="dis-tonight">
                 <header className="dis-section-head">
                   <h2>
-                    {tonight.length ? "Para esta noche" : "Para explorar"}
+                    {allOpenTonight ? "Para esta noche" : "Para explorar"}
                   </h2>
                   <Link
                     ref={openLink}
