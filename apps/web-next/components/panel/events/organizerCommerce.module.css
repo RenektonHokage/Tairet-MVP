@@ -1,23 +1,29 @@
-.heroUnavailable {
-  color: #492f25;
-  font-size: .76rem;
-  font-weight: 650;
-  line-height: 1.5;
-}
+/* The real catalog can have longer type and batch labels than the reference fixture.
+   Bound the closed native select; its options and accessible names remain complete. */
 .periodFilters label { min-width: 0; }
 .periodFilters select { text-overflow: ellipsis; }
 @media (min-width: 701px) {
-  .periodFilters label { display: inline-flex; flex-direction: row; align-items: center; }
-  .periodFilters label > span { white-space: nowrap; }
-  .periodFilters select { width: auto; max-width: min(15rem, 20vw); }
+  .periodFilters select[aria-label="Producto"] { width: 156px; }
+  .periodFilters select[aria-label="Tanda"] { width: 135px; }
 }
-.chartLegend {
-  display: flex;
-  flex-wrap: wrap;
+.heroUnavailable:disabled {
+  color: #492f25;
+  cursor: not-allowed;
+}
+.tableRef {
+  display: block;
+  width: 15ch;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toastClose {
+  display: inline-flex;
   align-items: center;
-  gap: .25rem 1rem;
-  font-size: .73rem;
-  color: var(--mut);
+  justify-content: center;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
-.chartLegend span {display:inline-flex;align-items:center;gap:.3rem;}
-.chartLegend i {width:1rem;border-top:2px solid currentColor;}

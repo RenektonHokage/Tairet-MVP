@@ -2,6 +2,14 @@
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
 
+## Panel del organizador · corrección visual local R2 del 30/11/2026
+
+`VERIFIED_REPOSITORY` R2 conserva como padre funcional `208a87a61e34798eeaddf11b93afb9076f45fe17`. El HTML del propietario fija la apariencia de las cinco pantallas. Las lecturas y decisiones proceden de R1. El servidor, las migraciones, la autenticación del laboratorio y el worker conservan sus objetos Git.
+
+`VERIFIED_RUNTIME` Se renderizaron el HTML, R1 y la sucesora con el mismo Chrome en claro y oscuro a 1440 × 900, 960 × 900 y 390 × 844. Las comparaciones incluyen las cinco vistas de Owner y las tres de Staff. Se ajustaron la navegación compacta, los gráficos y controles de Resumen, la tabla y los diálogos de Ventas, la ficha y el archivo de entradas, los métodos de puerta y la línea de tiempo. Se conservaron las referencias completas, los estados reales de entrega y los controles de sesión. Las fechas, operadores, importes y series son los de la edición consultada. La cuenta del panel presenta la membresía autenticada. Las demostraciones del prototipo permanecen en el HTML de referencia.
+
+El worktree conserva la base sintética y el build local para la revisión del propietario. La guía del launcher contiene las dos identidades y las instrucciones de inicio y parada. El JWT interno del transporte sintético dura 900 segundos desde el arranque. Si una sesión del laboratorio que llevaba abierta un tiempo devuelve HTTP 500 en el destino de login, detener y volver a iniciar ese launcher renueva el transporte y conserva la base. R5 y el ingreso comercial siguen cerrados. Esta corrección visual no modifica el hito de cámara PC ni valida Android. [Procedimiento local](../../tests/events-panel-final/lab/README.md)
+
 ## Panel definitivo del organizador · integración local del 30/11/2026
 
 `VERIFIED_REPOSITORY` La candidata integra el HTML del propietario (SHA-256 `b1ba9624a0ccd40253760d06e5d34535642300dd5dbe2877d75c2e8bb42fd8fb`) sobre V2 `666d4873f633e79bc0930df9baaeab072cf5fbb1`. Resumen y Ventas consultan sólo compras reconocidas. Entradas y Check-in conservan también derechos operativos como cortesías. La API verifica la membresía en cada edición. Staff puede buscar por nombre, apellido, documento, correo, celular y referencia sin recibir los contactos completos, el detalle comercial o un Excel.

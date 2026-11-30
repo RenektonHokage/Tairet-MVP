@@ -28,7 +28,7 @@ async function shot(page, name) {
 async function present(page, slug) {
   if (slug === "checkin") await page.getByRole("button", {name:"Activar cámara"}).waitFor();
   else await page.locator(sections[slug][1]).first().waitFor();
-  if (slug === "summary") await page.locator(".analysis-chart svg[role=img]").first().waitFor();
+  if (slug === "summary") await page.locator(".analysis-chart svg[role=group][aria-label]").first().waitFor();
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   assert(fits, "Horizontal page overflow in " + slug);
 }
@@ -40,7 +40,7 @@ async function clickNav(page, slug) {
   await present(page, slug);
 }
 async function login(page, role, requested="") {
-  await page.goto(base + "/panel/login" + (requested ? "?next=" + encodeURIComponent(requested) : ""));
+  await page.goto(base + "/panel/login" + (requested ? "?next=" + encodeURIComponent(requested) : ""), {waitUntil:"networkidle"});
   await page.locator("input[type=email]").fill(role + "@events.test");
   await page.locator("input[type=password]").fill((role === "owner" ? "Owner" : "Staff") + "-Panel-Local1!");
   await page.locator("button[type=submit]").click();
@@ -152,7 +152,10 @@ async function run() {
       const box=el.getBoundingClientRect();
       return box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1;
     }));
-    assert(actions.length === 3 && actions.every(Boolean), "All three Owner actions must fit on the phone");
+    assert(actions.length === 2 && actions.every(Boolean), "Closing and the recognized sale's resend control fit in the mobile footer");
+    const credentialAction = dialog.getByRole("button", {name:"Ver QR y código"});
+    assert.equal(await credentialAction.count(),1, "The individual QR action remains in the drawer body");
+    assert.equal(await credentialAction.isEnabled(),true);
     await shot(page,"ficha-light-390");
     const close = dialog.getByRole("button",{name:"Cerrar ficha"});
     await close.focus();
@@ -161,6 +164,14 @@ async function run() {
     await page.keyboard.press("Escape");
     assert.equal(await page.getByRole("dialog").count(),0);
     assert(await open.evaluate(el=>document.activeElement===el));
+    await open.click();
+    await credentialAction.scrollIntoViewIfNeeded();
+    await credentialAction.click();
+    const credential = page.getByRole("dialog",{name:"Código de ingreso"});
+    await credential.getByRole("img",{name:"QR de esta entrada"}).waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.locator(".sheet-paper").waitFor();
+    await page.keyboard.press("Escape");
     await clickNav(page,"checkin"); await shot(page,"checkin-light-390");
     await clickNav(page,"activity"); await shot(page,"activity-light-390");
     result.checks.push("960px and 390px, table containment, light persists, modal and mobile navigation keyboard focus");

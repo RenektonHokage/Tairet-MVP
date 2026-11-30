@@ -2,7 +2,7 @@
 
 import type { BrowserQRCodeReader, IScannerControls } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
-import { Camera, CameraOff, FileImage, Flashlight, QrCode, ScanLine } from "lucide-react";
+import { Camera, CameraOff, FileImage, Flashlight, ScanLine, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Status = "idle" | "opening" | "scanning" | "reading" | "paused";
@@ -96,19 +96,20 @@ export function EventCheckinScanner({method,disabled,onBegin,onRead,onFault}:Pro
     }catch{if(active.current&&generation.current===g){setTorchAvailable(false);onFault("Linterna no disponible","La cámara no pudo cambiar la iluminación.");}}
   }
   if(method==="image")return <div className="gate-reader"><div className="gate-image">
-    <FileImage size={28}/><h3>Leer una imagen del QR</h3><p>Seleccioná un archivo que contenga el código de la entrada.</p>
-    <label className="gate-file t-btn"><FileImage size={16}/>{status==="reading"?"Leyendo imagen…":"Seleccionar imagen"}
+    <FileImage size={30}/><h3>Leer una imagen del QR</h3>
+    <label className="gate-file"><Upload size={15}/>Elegir imagen
       <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Leer QR desde una imagen" disabled={disabled||status==="reading"}
         onChange={e=>{const f=e.currentTarget.files?.[0];e.currentTarget.value="";if(f)void image(f);}}/></label>
-    </div><p className="gate-help">La lectura de un QR válido solicita el registro del ingreso.</p></div>;
+    {status==="reading" && <span role="status">Leyendo imagen…</span>}</div>
+    <p className="gate-help">La lectura de un QR válido solicita el registro del ingreso.</p></div>;
   return <div className="gate-reader">
     <div className="gate-viewfinder"><video aria-label="Vista previa de cámara para escanear QR" ref={video} muted playsInline autoPlay hidden={status!=="scanning"}/>
-      <div className="gate-frame" aria-hidden="true"><i/><i/><i/><i/>{status!=="scanning"&&<QrCode size={31}/>}</div>
-      <small>{status==="opening"?"Solicitando cámara…":status==="scanning"?"Cámara activa":status==="reading"?"Validando…":status==="paused"?"Lectura en pausa":"Cámara apagada"}</small></div>
+      <div className="gate-frame" aria-hidden="true"><i/><i/><i/><i/>{status!=="scanning"&&<ScanLine size={33}/>}</div>
+      <small aria-live="polite">{status==="opening"?"Solicitando cámara…":status==="scanning"?"Centrá el QR en el marco":status==="reading"?"Validando…":status==="paused"?"Lectura en pausa":"Cámara apagada"}</small></div>
     <div className="t-actions">
       {!["opening","scanning","reading"].includes(status)&&<button type="button" className="t-btn primary" disabled={disabled} onClick={()=>void start()}>
         {status==="paused"?<ScanLine size={16}/>:<Camera size={16}/>} {status==="paused"?"Escanear otro":"Activar cámara"}</button>}
-      {(status==="opening"||status==="scanning")&&<button type="button" className="t-btn" onClick={()=>{generation.current++;release();setStatus("idle");setTorchAvailable(false);}}><CameraOff size={16}/>Detener cámara</button>}
+      {(status==="opening"||status==="scanning")&&<button type="button" className="t-btn primary" onClick={()=>{generation.current++;release();setStatus("idle");setTorchAvailable(false);}}><CameraOff size={16}/>Detener cámara</button>}
       {devices.length>1&&status==="scanning"&&<select aria-label="Cambiar cámara" value={cameraId} onChange={e=>void start(e.target.value)}>
         {devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||"Cámara "+(i+1)}</option>)}</select>}
       {torchAvailable&&status==="scanning"&&<button type="button" aria-pressed={torch} className="t-btn" onClick={()=>void switchTorch()}><Flashlight size={16}/>Linterna</button>}

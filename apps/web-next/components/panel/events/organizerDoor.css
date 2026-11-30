@@ -1,0 +1,60 @@
+/* The ticket and gate vocabulary comes from the approved Events panel. These rules
+   cover the additional canonical fields and native controls that it did not contain. */
+.events-workspace .ev-entry-drawer .sheet-footer-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+  width: auto;
+}
+.events-workspace .ev-entry-drawer .sheet-footer-buttons .t-btn {
+  text-decoration: none;
+}
+.events-workspace .ev-entry-drawer .sheet-delivery-note {
+  flex: 1 1 130px;
+}
+.events-workspace .ev-entry-record > summary,
+.events-workspace .gate-qr-disclosure > summary {
+  color: var(--mut);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.events-workspace .ev-entry-record[open] > summary {
+  margin-bottom: 12px;
+}
+.events-workspace .gate-qr-disclosure {
+  margin-top: 16px;
+}
+.events-workspace .gate-qr-disclosure summary > svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.events-workspace .organizer-qr {
+  display: block;
+  width: min(200px,100%);
+  height: auto;
+  margin: 14px auto 0;
+}
+.events-workspace .ev-waiting > svg {
+  display: inline;
+  vertical-align: baseline;
+}
+.events-workspace :is(.ev-waiting, .ev-verdict, .gate-match, .gate-image, .sheet-paper) h3 {
+  font-weight: 700;
+}
+.events-workspace .ev-gate-selection .t-modalbody > p {
+  margin: 0 0 1em;
+}
+.events-workspace .ev-screen-reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

@@ -5,7 +5,7 @@ import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileSpreadsheet, History, Search, Ticket } from "lucide-react";
 import { downloadOrganizerEntries, ENTRY_SEARCH_PLACEHOLDER, operationalError, searchOperationalEventEntries,
   type OperationalEntryPage, type OperationalSearchInput } from "@/lib/eventsPanelOperationalEntries";
-import { EntryFactsheet, EntryStatus, ticketTone } from "./events/EntryFactsheet";
+import { EntryFactsheet, EntryStatus, entryReference, ticketTone } from "./events/EntryFactsheet";
 import { useEventsWorkspace } from "./events/EventsWorkspace";
 
 const PAGE_SIZE=8;
@@ -81,8 +81,10 @@ function Directory({initialRef,initialEntry}:{initialRef:string|null;initialEntr
   const count=(key:"issued"|"pending"|"used")=>totals?fmt(totals[key]):"—";
   const total=page?BigInt(page.total):null;
   const totalPages=total===null?null:(total+BigInt(PAGE_SIZE-1))/BigInt(PAGE_SIZE);
+  const firstRow=(cursors.length-1)*PAGE_SIZE+1;
+  const lastRow=firstRow+(page?.items.length??0)-1;
   return <section className="entry-directory">
-    <div className="t-heading"><div><h1>Entradas</h1><p>{role==="owner"?"Un acceso por entrada emitida. Consultá su comprador, tanda y primer ingreso.":"Consultá los accesos de esta edición y su primer ingreso."}</p></div>
+    <div className="t-heading"><div><h1>Entradas</h1><p>{role==="owner"?"Un acceso por entrada emitida. Consultá su comprador, tanda y primer ingreso.":"Un acceso por entrada emitida. Consultá la identificación registrada, la tanda y el primer ingreso."}</p></div>
       {role==="owner"&&<div className="t-actions"><button type="button" className="t-btn" disabled={loading || !total || exporting || draft.trim()!==needle}
         onClick={()=>void exportRows()}><FileSpreadsheet size={16}/>{exporting?"Exportando…":"Exportar Excel"}</button></div>}
     </div>
@@ -111,11 +113,12 @@ function Directory({initialRef,initialEntry}:{initialRef:string|null;initialEntr
     <div className="entry-meta"><span>Emisión más reciente primero</span><span>Página {cursors.length}{totalPages!==null?" de "+fmt((totalPages||1n).toString()):""}</span></div>
     {error?<div className="t-empty" role="alert"><h3>{error}</h3><button type="button" className="t-btn" onClick={()=>setReload(r=>r+1)}>Reintentar lectura</button></div>
       :loading?<div role="status" className="t-empty">Cargando entradas…</div>
-      :page&&!page.items.length?<div className="t-empty"><Ticket/><h3>Sin entradas para estos filtros</h3><p>Probá con otra referencia o limpiá los filtros.</p></div>:null}
+      :page&&!page.items.length?<div className="t-empty"><Ticket size={25}/><h3>Sin entradas para estos filtros</h3><p>Probá con otra referencia o limpiá los filtros.</p>
+        <button type="button" className="t-btn" onClick={clear}>Limpiar filtros</button></div>:null}
     <div className="entry-rows" aria-label="Listado de entradas">
       {page?.items.map(item=><article className="entry-row" key={item.entryId}>
         <div className={"entry-stub "+ticketTone(item.productCode)}><small>{item.ticketLabel}</small>
-          <strong title={item.entryId}>#{item.entryId.slice(0,8)}</strong><span className="entry-bars" aria-hidden="true"/></div>
+          <strong title={item.entryId}>{entryReference(item.entryId)}</strong><span className="entry-bars" aria-hidden="true"/></div>
         <div className="entry-holder"><small>{item.buyer?"Comprador":"Identificación registrada"}</small><b>{item.buyer?item.buyer.name+" "+item.buyer.lastName:item.holderDisplayName}</b>
           <small>{item.buyer?"C.I. "+item.buyer.document:"C.I. "+("documentSuffix" in item.registered&&item.registered.documentSuffix?"•••• "+item.registered.documentSuffix:"sin terminación visible")}</small></div>
         <div className="entry-extra"><small>{item.buyer?"Celular":"Tanda"}</small><b>{item.buyer?item.buyer.phone:item.batchCode??"Sin registrar"}</b></div>
@@ -125,9 +128,9 @@ function Directory({initialRef,initialEntry}:{initialRef:string|null;initialEntr
     </div>
     <button className="archive-link" type="button" onClick={()=>{clear();setArchive(!archive);}}>{archive?<ArrowLeft size={14}/>:<History size={14}/>}
       {archive?"Volver a entradas vigentes":"Historial de anulaciones"}</button>
-    <nav className="t-pages" aria-label="Paginación de entradas"><span>{page?fmt(page.total)+" registros":"—"}</span><div>
+    <nav className="t-pages" aria-label="Paginación de entradas"><span>{total===null?"—":total===0n?"0 registros":firstRow+"–"+lastRow+" de "+fmt(String(total))}</span><div>
       <button type="button" className="t-icon" aria-label="Página anterior" disabled={loading||cursors.length<2} onClick={()=>setCursors(c=>c.slice(0,-1))}><ChevronLeft/></button>
-      <span>Página {cursors.length}</span><button type="button" className="t-icon" aria-label="Página siguiente" disabled={loading||!page?.nextCursor}
+      <span>{cursors.length} / {totalPages===null?"—":fmt(String(totalPages||1n))}</span><button type="button" className="t-icon" aria-label="Página siguiente" disabled={loading||!page?.nextCursor}
         onClick={()=>{if(page?.nextCursor)setCursors(c=>[...c,page.nextCursor!]);}}><ChevronRight/></button></div></nav>
     {opened&&<EntryFactsheet key={opened} entryId={opened} onClose={closeSheet}/>}
   </section>;

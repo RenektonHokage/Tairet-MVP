@@ -70,8 +70,8 @@ async function run() {
     assert.equal(mutations,0);mark("six_staff_searches_without_contact_leak_or_consumption");
     await row.getByRole("button",{name:"Validar ingreso",exact:true}).click();
     const selection=page.getByRole("dialog",{name:"Confirmar ingreso manual"});
-    await selection.getByText("Entrada "+sample.entryId,{exact:true}).waitFor();
-    await selection.getByRole("button",{name:"Volver",exact:true}).click();
+    await selection.locator("[aria-label='Entrada "+sample.entryId+"']").waitFor();
+    await selection.getByRole("button",{name:"Cancelar",exact:true}).click();
     assert.equal(mutations,0);mark("manual_selection_requires_confirmation_cancel_has_no_effect");
     const [qr]=await Promise.all([
       page.waitForResponse(r=>r.url().endsWith("/entries/"+sample.entryId+"/qr")&&r.status()===200),
@@ -87,7 +87,7 @@ async function run() {
     await page.keyboard.press("Escape");mark("private_code_and_real_png_by_demand_copy_zero_uses");
     await page.getByRole("button",{name:"Cámara",exact:true}).click();
     await page.getByRole("button",{name:"Activar cámara"}).click();
-    await page.getByText("Cámara activa",{exact:true}).waitFor();
+    await page.getByText("Centrá el QR en el marco",{exact:true}).waitFor();
     await page.waitForFunction(()=>window.__doorTrackStates?.().some(s=>s==="live"));
     await page.getByRole("button",{name:"Imagen",exact:true}).click();
     await page.waitForFunction(()=>window.__doorTrackStates().length>0&&window.__doorTrackStates().every(s=>s==="ended"));

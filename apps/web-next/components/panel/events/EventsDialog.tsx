@@ -22,8 +22,11 @@ export function EventsDialog({ title, subtitle, onClose, children, footer, class
     if (!dialog) return;
     const previous = document.activeElement;
     dialog.showModal();
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
       dialog.close();
+      document.body.style.overflow = oldOverflow;
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);

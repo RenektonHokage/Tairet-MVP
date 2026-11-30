@@ -32,6 +32,9 @@ export function Field({label,children}:{label:string;children:ReactNode}){
   return <label className="t-field"><span>{label}</span>{children}</label>;
 }
 type Offer = Pick<OrganizerSummary["availability"][number],"productCode"|"name"|"batchCode"|"ticketTypeId">;
+function FilterLabel({inline,label,children}:{inline:boolean;label:string;children:ReactNode}) {
+  return inline ? <label>{label}{children}</label> : <Field label={label}>{children}</Field>;
+}
 export function offerOptions(summary:OrganizerSummary | undefined):Offer[] {
   const options = new Map<string,Offer>();
   for (const o of [...(summary?.distribution??[]),...(summary?.availability??[])]) {
@@ -51,16 +54,16 @@ export function TicketMark({tone}:{tone:string}) {
       <path d="M29 6v20" stroke="var(--ticket-ink)" strokeDasharray="2 2"/>
       <path fill="var(--ticket-ink)" d="m15 10 1.4 3.7 4 .2-3.1 2.5 1 4-3.3-2.2-3.4 2.2 1.1-4-3.1-2.5 4-.2z"/></g></svg></span>;
 }
-export function ProductFilters({availability,product,batch,onProduct,onBatch}:{availability:Offer[];product:string;batch:string;
-  onProduct:(s:string)=>void;onBatch:(s:string)=>void}) {
+export function ProductFilters({availability,product,batch,onProduct,onBatch,inline=false}:{availability:Offer[];product:string;batch:string;
+  onProduct:(s:string)=>void;onBatch:(s:string)=>void;inline?:boolean}) {
   const products=new Map<string,string>();
   for(const a of availability) if(a.productCode) products.set(a.productCode,a.name);
   const scope=availability.filter(a=>!product||a.productCode===product);
-  return <><Field label="Producto"><select aria-label="Producto" value={product} onChange={e=>onProduct(e.target.value)}>
+  return <><FilterLabel inline={inline} label="Producto"><select aria-label="Producto" value={product} onChange={e=>onProduct(e.target.value)}>
     <option value="">Todos los productos</option>{[...products].map(([code,name])=><option key={code} value={code}>{name} · {code}</option>)}
-  </select></Field><Field label="Tanda"><select aria-label="Tanda" value={batch} onChange={e=>onBatch(e.target.value)}>
+  </select></FilterLabel><FilterLabel inline={inline} label="Tanda"><select aria-label="Tanda" value={batch} onChange={e=>onBatch(e.target.value)}>
     <option value="">Todas las tandas</option>{scope.map(a=><option key={batchKey(a)} value={batchKey(a)}>{a.batchCode??"Sin tanda"} · {a.name} ({a.productCode})</option>)}
-  </select></Field></>;
+  </select></FilterLabel></>;
 }
 export function CursorPager({index,size,shown,total,hasNext,prev,next}:{index:number;size:number;shown:number;total:string;hasNext:boolean;prev:()=>void;next:()=>void}){
   const pages=(BigInt(total)+BigInt(size)-1n)/BigInt(size);
