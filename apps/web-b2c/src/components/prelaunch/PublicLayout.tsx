@@ -10,7 +10,7 @@ import "./global-typography.css";
 import "../discovery/discovery.css";
 import "../discovery/public-interactions.css";
 
-export function PublicLayout({ page, title, children }: { page: string; title: string; children: ReactNode }) {
+export function PublicLayout({ page, title, children, onOpenParty }: { page: string; title: string; children: ReactNode; onOpenParty?: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
@@ -19,8 +19,9 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
   const navigate = useNavigate();
   const theme = resolvedTheme === "light" ? "light" : "dark";
   const footerOnly = page === "footer";
+  const yearEnd = page === "fin-de-ano";
   const isGuide = page === "halloween";
-  const discovery = ["home","asuncion","mapa","catalogo","perfil","eventos"].includes(page);
+  const discovery = ["home","asuncion","mapa","catalogo","perfil","eventos","fin-de-ano"].includes(page);
 
   useEffect(() => {
     if (footerOnly) return;
@@ -150,9 +151,9 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
     <div ref={root} lang="es" data-mobile-navigation={footerOnly ? undefined : ""} data-footer-only={footerOnly || undefined} className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
       data-postlaunch={!isGuide || undefined} data-tf-page={!discovery && !["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
       {!footerOnly && <><a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
-      <PublicHeader guide={isGuide} />
+      <PublicHeader guide={isGuide} onOpenParty={onOpenParty} />
       <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main></>}
-      <PublicFooter guide={isGuide} />
+      {!yearEnd && <PublicFooter guide={isGuide} />}
       {!footerOnly && !consent && <ConsentBanner />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}

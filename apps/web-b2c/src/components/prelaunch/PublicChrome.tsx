@@ -3,7 +3,7 @@ import approvedMark from "../../assets/postlaunch/tairet-mark.png";
 import { Link } from "react-router-dom";
 import tairetMark from "../../assets/tairet/tairet-mark.png";
 
-export function PublicHeader({guide=false}:{guide?:boolean}){return (<header className="header">
+export function PublicHeader({guide=false, onOpenParty}:{guide?:boolean; onOpenParty?:() => void}){return (<header className="header">
 <div className="header-in">
 <Link aria-label="TAIRET, inicio" className="brand" to="/">
 <img alt="" src={guide?tairetMark:approvedMark} />
@@ -18,7 +18,7 @@ export function PublicHeader({guide=false}:{guide?:boolean}){return (<header cla
 </svg>
 {" Inicio"}
 </Link>
-{guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
+{onOpenParty ? null : guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <circle cx="10.5" cy="10.5" r="7">
 </circle>
@@ -41,8 +41,8 @@ export function PublicHeader({guide=false}:{guide?:boolean}){return (<header cla
 </path>
 </svg>
 </button>
-<button className="header-join" data-tu-join="" type="button">
-{"Sumar mi local"}
+<button className="header-join" data-tu-join={onOpenParty ? undefined : ""} onClick={onOpenParty} type="button">
+{onOpenParty ? "Sumar mi fiesta" : "Sumar mi local"}
 </button>
 </div>
 </div>

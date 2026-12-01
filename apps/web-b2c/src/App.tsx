@@ -15,6 +15,7 @@ import { linkedPaths } from "./components/prelaunch/publicPaths";
 const queryClient = new QueryClient();
 const Index = lazyPage(() => import("./pages/Index"));
 const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
+const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
 const HalloweenArchive = lazyPage(() => import("./components/halloweenPost/HalloweenArchive"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 const ZonaSanBernardino = lazyPage(() => import("./pages/zona/SanBernardino"));
@@ -63,6 +64,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/inicio" element={<Index />} />
             {linkedPaths.map(path => <Route key={path} path={path} element={<LinkedPage path={path} />} />)}
+            <Route path="/fin-de-ano" element={<YearEndCampaign />} />
             <Route path="/halloween" element={<HalloweenArchive />} />
             <Route path="/halloween/fiesta/:slug" element={<HalloweenArchive />} />
             <Route path="/zona/asuncion" element={<Navigate replace to="/asuncion" />} />

@@ -7,6 +7,7 @@ import cityPhoto from "../../assets/prelaunch/asuncion-portada.webp";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
 import events from "../../assets/prelaunch/eventos.webp";
+import { YearEndCTA } from "../yearEnd/YearEndCTA";
 import { homeCover } from "./coverPhotos";
 import barWide from "../../assets/prelaunch/responsive/scene-bar.avif";
 import barPortrait from "../../assets/prelaunch/responsive/scene-bar-movil.avif";
@@ -70,20 +71,7 @@ export function HomeView() {
 {"Bares · Discotecas · Eventos"}
 </p>
 <div className="actions">
-<Link className="button hw-campaign-cta" to="/halloween">
-<span>
-<strong>
-{"HALLOWEEN 2026"}
-</strong>
-<small>
-{"Descubrí las fiestas"}
-</small>
-</span>
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M5 12h14m-5-5 5 5-5 5">
-</path>
-</svg>
-</Link>
+<YearEndCTA />
 <button className="text-link" data-tu-join="" type="button">
 {"Sumar mi local"}
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">

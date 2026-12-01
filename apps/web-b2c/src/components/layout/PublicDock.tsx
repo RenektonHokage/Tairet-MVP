@@ -6,7 +6,7 @@ export default function PublicDock() {
   const section =
     pathname === "/" || pathname === "/inicio"
       ? "home"
-      : /^\/(?:eventos?|halloween)(?:\/|$)/.test(pathname)
+      : /^\/(?:eventos?|halloween|fin-de-ano)(?:\/|$)/.test(pathname)
         ? "eventos"
         : pathname === "/mapa"
           ? "mapa"
