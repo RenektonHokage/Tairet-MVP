@@ -1,6 +1,7 @@
 import { BaseCarousel } from "@/components/BaseCarousel";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { trackPromoOpen } from "@/lib/api";
+import { measure } from "../prelaunch/analyticsRuntime";
 import { promoTiming } from "@/lib/promoTiming";
 import type { ApiPromotion } from "@/lib/types";
 import { PromoSummary } from "../discovery/PromoSummary";
@@ -10,7 +11,7 @@ export default function VenuePromotions({ promotions, localId, kind }: {
 }) {
   const cards = promotions.map(promo => {
     const timing = promoTiming(promo);
-    return <Dialog key={promo.id}>
+    return <Dialog key={promo.id} onOpenChange={open => { if (open) measure({ name: "promo_open", placement: "venue_promo" }); }}>
       <DialogTrigger asChild>
         <button type="button" className="dis-profile-promo" aria-label={"Ver promoción: " + promo.title}
           onClick={() => { if (localId && promo.id) void trackPromoOpen(localId, promo.id, kind + "_promo_card"); }}>

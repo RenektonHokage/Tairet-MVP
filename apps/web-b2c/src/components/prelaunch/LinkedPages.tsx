@@ -1,5 +1,6 @@
 import { publicContact } from "./publicContact";
 import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
+import { measureWhatsApp } from "./analyticsRuntime";
 import { ContactInquiry } from "./PublicInquiry";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
@@ -21,7 +22,7 @@ export function ContactPage(){return (<section aria-labelledby="tf-contact-title
   <p>Escribinos directamente por WhatsApp o por correo.</p>
 </header>
 <div className="contact-channels" aria-label="Canales de contacto" role="group">
-  <a data-contact-channel="whatsapp" href={"https://wa.me/" + normalizeWhatsAppNumber(publicContact.phone)} target="_blank" rel="noopener noreferrer">
+  <a data-contact-channel="whatsapp" href={"https://wa.me/" + normalizeWhatsAppNumber(publicContact.phone)} onClick={() => measureWhatsApp("contact_page", "general")} target="_blank" rel="noopener noreferrer">
     <strong>WhatsApp</strong><span>{publicContact.phone}</span>
   </a>
   <a data-contact-channel="email" href={"mailto:" + publicContact.email}>

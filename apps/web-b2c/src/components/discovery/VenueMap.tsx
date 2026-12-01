@@ -37,6 +37,7 @@ import {
 import { VenuePhoto } from "./VenueCard";
 import { useMapCamera, type SavedCamera } from "./useMapCamera";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
+import { measure } from "../prelaunch/analyticsRuntime";
 
 import { useMediaPreferences } from "../prelaunch/consent";
 
@@ -284,6 +285,7 @@ function MapCanvas({
       {current && compact && outside && (
         <a
           className="dis-map-exact"
+          onClick={() => measure({ name: "directions_click", placement: "map" })}
           target="_blank"
           rel="noopener noreferrer"
           href={buildGoogleMapsDirectionsUrl({

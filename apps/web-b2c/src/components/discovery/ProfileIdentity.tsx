@@ -1,10 +1,13 @@
 import { Clock } from "lucide-react";
+import { useLayoutEffect } from "react";
+import { observePublicProfile } from "../prelaunch/analyticsRuntime";
 import { hoursLabel } from "@/lib/publicDiscovery";
 import { Badge } from "@/components/ui/badge";
 import { getCover } from "@/lib/gallery";
 import type { LocalInfo } from "@/lib/locals";
 
 export default function ProfileIdentity({ local }: { local: LocalInfo }) {
+  useLayoutEffect(() => observePublicProfile(local.slug, local.type), [local.slug, local.type]);
   const schedule = local.type === "club" ? hoursLabel(local) : null;
   const cover = getCover(local.gallery);
   const affiliated =

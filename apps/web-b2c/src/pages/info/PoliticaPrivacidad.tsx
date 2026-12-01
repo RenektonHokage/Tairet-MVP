@@ -5,7 +5,7 @@ const PoliticaPrivacidad = () => {
   return (
     <InfoPageLayout 
       title="Política de privacidad"
-      subtitle="Última actualización: Enero 2025"
+      subtitle="Actualizada en diciembre de 2026"
     >
       <div className="space-y-8">
         {/* Introducción */}
@@ -84,9 +84,10 @@ const PoliticaPrivacidad = () => {
               de privacidad y cumplen estándares de seguridad.
             </li>
             <li>
-              <strong>Servicios de analítica:</strong> podemos usar herramientas externas 
-              (como Google Analytics u otras) para entender cómo se usa el sitio de forma 
-              general, sin identificarte personalmente.
+              <strong>Estadísticas y publicidad.</strong> Con el permiso de estadísticas, TAIRET puede usar Google Analytics 4
+              para medir sesiones y acciones públicas. Con un permiso publicitario separado, Meta Pixel puede medir
+              interacciones con nuestras campañas. Estos proveedores reciben identificadores del navegador y datos técnicos,
+              incluida la IP. Los eventos de medición excluyen teléfonos, textos de formularios, mensajes y datos de pago.
             </li>
           </ul>
         </section>
@@ -102,6 +103,7 @@ const PoliticaPrivacidad = () => {
           <ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
             <li>Recordar algunas preferencias básicas durante tu navegación</li>
             <li>Medir el uso de la plataforma y entender qué partes son más visitadas</li>
+            <li>Medir campañas con Meta cuando activás la opción de publicidad</li>
             <li>Mejorar la experiencia general del sitio</li>
           </ul>
           <p className="text-muted-foreground leading-relaxed mt-3">

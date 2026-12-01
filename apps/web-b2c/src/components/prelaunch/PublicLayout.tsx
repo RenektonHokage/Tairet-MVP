@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
 import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
+import { providerEnabled } from "./analyticsCatalog";
 import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
 import "./prelaunch.css";
@@ -128,7 +129,9 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
     const external = dialog.querySelector<HTMLInputElement>("#r4-external-toggle");
     const analytics = dialog.querySelector<HTMLInputElement>("#r4-analytics-toggle");
     if (external) external.checked = consent?.external === true;
-    if (analytics) analytics.checked = consent?.analytics === true;
+    if (analytics) analytics.checked = consent?.version === 3 && consent.analytics;
+    const advertising = dialog.querySelector<HTMLInputElement>("#r4-advertising-toggle");
+    if (advertising) advertising.checked = consent?.advertising === true;
     priorOverflow.current = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     dialog.showModal();
@@ -157,11 +160,12 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
     else if (control.hasAttribute("data-r4-cookie-close")) dialog?.close();
     else if (control.matches("[data-r4-cookie-accept], [data-r4-cookie-reject]")) {
       const allow = control.hasAttribute("data-r4-cookie-accept");
-      chooseConsent(allow, allow);
+      chooseConsent(allow, allow, allow);
       dialog?.close();
     } else if (control.hasAttribute("data-r4-cookie-save") && dialog) {
       chooseConsent(Boolean(dialog.querySelector<HTMLInputElement>("#r4-external-toggle")?.checked),
-        Boolean(dialog.querySelector<HTMLInputElement>("#r4-analytics-toggle")?.checked));
+        Boolean(dialog.querySelector<HTMLInputElement>("#r4-analytics-toggle")?.checked),
+        Boolean(dialog.querySelector<HTMLInputElement>("#r4-advertising-toggle")?.checked));
       dialog.close();
     }
   }
@@ -186,7 +190,7 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
       <PublicHeader guide={isGuide} onOpenParty={onOpenParty} />
       <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main></>}
       {!yearEnd && <PublicFooter guide={isGuide} />}
-      {!footerOnly && !consent && <ConsentBanner />}
+      {!footerOnly && (!consent || (consent.version < 3 && consent.analytics && providerEnabled("ga4"))) && <ConsentBanner reviewStatistics={!!consent} />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}
     </div>

@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LocalInfo } from "@/lib/locals";
 import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
+import { measureWhatsApp } from "../prelaunch/analyticsRuntime";
 import { categoryName, categoryUrl, inAsuncion } from "@/lib/publicDiscovery";
 export function ProfileBack({ local }: { local: LocalInfo }) {
   const { state } = useLocation(),
@@ -44,17 +45,20 @@ export function ProfileBack({ local }: { local: LocalInfo }) {
 
 export function ReservationLink({
   whatsapp,
+  placement,
   message,
   context,
 }: {
   whatsapp?: string | null;
+  placement: "profile_location" | "bar_reservation" | "club_table";
   message: string;
   context: string;
 }) {
   const href = buildPublicWhatsAppUrl(whatsapp, message);
   const content = <>Reservar <ArrowUpRight size={16} aria-hidden="true" /></>;
   return href ? (
-    <a className="dis-reserve-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={"Reservar " + context}>
+    <a className="dis-reserve-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={"Reservar " + context}
+      onClick={() => measureWhatsApp(placement)}>
       {content}
     </a>
   ) : (

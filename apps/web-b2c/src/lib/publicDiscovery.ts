@@ -8,6 +8,7 @@ import {
   type LocalListItem,
 } from "./locals";
 import { normalizeForSearch } from "./search";
+import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime";
 
 export type Venue = LocalListItem;
 export type Kind = Venue["type"];
@@ -89,7 +90,11 @@ export async function readPublishedVenues(
       )
         venues.set(row.id, row);
     }
-    if (page.length < 100) return [...venues.values()];
+    if (page.length < 100) {
+      const published = [...venues.values()];
+      rememberPublishedVenues(published);
+      return published;
+    }
     if (seen.size === previousSize)
       throw new Error("El catálogo no avanzó de página");
   }

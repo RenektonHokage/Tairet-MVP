@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { ArrowRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { measureWhatsApp } from "./analyticsRuntime";
 import { proposals, type VenueDraft, type TableRate, type ProposalField, type ProposalType } from "./proposals";
 
 import { publicContact } from "./publicContact";
@@ -214,7 +215,7 @@ export function VenueInquiry({ type, draft, onDraft }: { type: ProposalType; dra
       <ReviewSection title="Sobre tu propuesta" rows={proposalRows} edit={() => edit(0)} />
       <ReviewSection title="Contacto y permisos" rows={contactRows} edit={() => edit(1)} />
       <p className="field-hint">WhatsApp se abrirá con estos datos. Vos confirmás el envío a TAIRET · {publicContact.phone}.</p>
-      <a className="tf-btn" href={buildWhatsAppUrl(publicContact.phone, message)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={16} aria-hidden="true" /></a>
+      <a className="tf-btn" href={buildWhatsAppUrl(publicContact.phone, message)} onClick={() => measureWhatsApp("local_review", "local")} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowRight size={16} aria-hidden="true" /></a>
     </>}
   </section>;
 }
@@ -249,7 +250,7 @@ export function ContactInquiry() {
       <h2 ref={reviewTitle} tabIndex={-1}>Revisá tu mensaje.</h2>
       <p>Destino: TAIRET · {publicContact.phone}. El envío se confirma en WhatsApp.</p>
       <pre>{message}</pre><div className="tf-actions">
-        <a className="tf-btn" href={buildWhatsAppUrl(publicContact.phone, message)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+        <a className="tf-btn" href={buildWhatsAppUrl(publicContact.phone, message)} onClick={() => measureWhatsApp("contact_page", "general")} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
         <button className="tf-btn secondary" onClick={() => { setMessage(""); requestAnimationFrame(() => submitButton.current?.focus()); }}>Volver y editar</button>
       </div>
     </div>}

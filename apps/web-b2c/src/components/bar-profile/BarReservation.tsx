@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Calendar, MessageCircle } from "lucide-react";
 import { trackWhatsappClick } from "@/lib/api";
+import { measureWhatsApp } from "../prelaunch/analyticsRuntime";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
@@ -98,6 +99,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                       });
                       const url = buildWhatsAppUrl(destinationPhone, message);
                       if (!url) return;
+                      measureWhatsApp("bar_reservation");
                       window.open(url, "_blank", "noopener,noreferrer");
                     }}
                   >
@@ -106,7 +108,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   </Button>
                 </>
               ) : (
-                <ReservationLink whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
+                <ReservationLink placement="bar_reservation" whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
                   message={buildWhatsAppInquiryMessage({venueType: "bar", venueName})} />
               )}
             </div>

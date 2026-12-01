@@ -9,6 +9,7 @@ import { formatPYG } from "@/lib/format";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import { trackWhatsappClick, type WhatsappClickMetadata } from "@/lib/api";
+import { measureWhatsApp } from "../prelaunch/analyticsRuntime";
 import {
   buildWhatsAppReservationMessage,
   buildWhatsAppUrl,
@@ -297,6 +298,7 @@ const PurchaseSelector = ({
                             });
                             const url = buildWhatsAppUrl(destinationPhone, message);
                             if (!url) return;
+                            measureWhatsApp("club_table");
                             window.open(url, "_blank", "noopener,noreferrer");
                           }} 
                           className="w-full md:w-auto mt-2"

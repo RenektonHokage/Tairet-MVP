@@ -4,6 +4,7 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { publicContact } from "../prelaunch/publicContact";
 import { OfferRows } from "./OfferRows";
 import { proposalMessage } from "./proposalMessage";
+import { measure, measureWhatsApp } from "../prelaunch/analyticsRuntime";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -41,6 +42,7 @@ export function PartyForm({ dialog }: { dialog: RefObject<HTMLDialogElement> }) 
     if (!el?.open) return;
     el.scrollTop = 0;
     el.querySelector<HTMLElement>(preview ? "#party-review h3" : '[data-step="' + step + '"] h3')?.focus();
+    if (preview) measure({ name: "convocation_draft_ready", flow: "fin_de_ano_2026" });
   }, [dialog, step, preview]);
 
   function syncChoices(e: FormEvent<HTMLFormElement>) {
@@ -70,8 +72,12 @@ export function PartyForm({ dialog }: { dialog: RefObject<HTMLDialogElement> }) 
         return;
       }
     }
-    if (step < 3) setStep(step + 1);
-    else setPreview(proposalMessage(form, unpublished));
+    if (step < 3) {
+      setStep(step + 1);
+      measure({ name: "convocation_step", flow: "fin_de_ano_2026", form_step: (["paso_2", "paso_3", "paso_4"] as const)[step] });
+    } else {
+      setPreview(proposalMessage(form, unpublished));
+    }
   }
   return (
 
@@ -308,7 +314,8 @@ export function PartyForm({ dialog }: { dialog: RefObject<HTMLDialogElement> }) 
         <p>Revisá el mensaje y confirmá su envío en WhatsApp.</p>
         <pre id="party-message-preview">{preview}</pre>
         <p id="party-material-reminder" hidden={choices.material_mode !== "whatsapp"}>Recordá adjuntar al menos un flyer o foto en WhatsApp.</p>
-        <a id="party-whatsapp-link" rel="noopener noreferrer" target="_blank" href={preview ? buildWhatsAppUrl(publicContact.phone, preview) : undefined}>Abrir WhatsApp ↗</a>
+        <a id="party-whatsapp-link" rel="noopener noreferrer" target="_blank" href={preview ? buildWhatsAppUrl(publicContact.phone, preview) : undefined}
+          onClick={() => { if (preview) measureWhatsApp("year_end_review", "fin_de_ano_2026"); }}>Abrir WhatsApp ↗</a>
         <p>
           <button className="party-back" type="button" onClick={() => { setPreview(""); setStep(3); }}>Volver y editar</button>
         </p>

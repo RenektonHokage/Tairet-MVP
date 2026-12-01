@@ -169,11 +169,13 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 </div>
 </footer>);}
 
-export function ConsentBanner() {
+export function ConsentBanner({ reviewStatistics = false }: { reviewStatistics?: boolean }) {
   return <section id="r4-cookie-banner" className="r4-cookie-banner" aria-labelledby="cookie-banner-title">
     <h2 id="cookie-banner-title">Cookies</h2>
     <button className="cookie-customize" data-r4-preferences aria-haspopup="dialog" type="button">Personalizar</button>
-    <p>Usamos cookies necesarias. Vos elegís si activás contenido externo y estadísticas.</p>
+    <p>{reviewStatistics
+      ? "Tu elección anterior cubre las estadísticas propias de TAIRET. Elegí si también permitís Google Analytics 4 o Meta Pixel."
+      : "Vos elegís si activás contenido externo, estadísticas con Google Analytics 4 y publicidad con Meta Pixel."}</p>
     <div className="r4-cookie-actions">
       <button className="tf-btn secondary" data-r4-cookie-reject type="button">Solo necesarias</button>
       <button className="tf-btn secondary" data-r4-cookie-accept type="button">Aceptar todas</button>
@@ -205,9 +207,17 @@ export function ConsentDialog() {
       </label>
       <label className="r4-cookie-category">
         <span><strong id="r4-analytics-label">Estadísticas de uso</strong>
-          <span className="cookie-help" id="r4-analytics-description">Ayudan a TAIRET a entender qué secciones se visitan.</span></span>
+          <span className="cookie-help" id="r4-analytics-description">TAIRET y Google Analytics 4 miden visitas, procedencia y acciones en páginas públicas.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
+          <span aria-hidden="true" />
+        </span>
+      </label>
+      <label className="r4-cookie-category">
+        <span><strong id="r4-advertising-label">Publicidad (Meta Pixel)</strong>
+          <span className="cookie-help" id="r4-advertising-description">Permite a Meta medir la respuesta a nuestras campañas.</span></span>
+        <span className="r4-cookie-switch">
+          <input type="checkbox" id="r4-advertising-toggle" aria-labelledby="r4-advertising-label" aria-describedby="r4-advertising-description" />
           <span aria-hidden="true" />
         </span>
       </label>

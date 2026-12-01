@@ -10,6 +10,7 @@ import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 import PublicDock from "./components/layout/PublicDock";
 import ScrollToTop from "./components/ScrollToTop";
+import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
 
 const queryClient = new QueryClient();
@@ -60,6 +61,7 @@ const App = () => (
           <ScrollToTop />
           <Suspense fallback={null}>
             <RouteSurface>
+            <AnalyticsRouteCoordinator />
             <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/inicio" element={<Index />} />

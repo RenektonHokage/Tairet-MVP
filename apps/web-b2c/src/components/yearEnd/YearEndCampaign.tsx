@@ -4,19 +4,21 @@ import { PublicLayout } from "../prelaunch/PublicLayout";
 import mark from "../../assets/postlaunch/tairet-mark.png";
 import { CampaignArtwork } from "./CampaignArtwork";
 import { PartyForm } from "./PartyForm";
+import { measure } from "../prelaunch/analyticsRuntime";
 import "./campaign.css";
 
 export default function YearEndCampaign() {
   const dialog = useRef<HTMLDialogElement>(null);
-  function openForm() {
+  function openForm(placement: "hero" | "intro" | "header" | "footer") {
     const modal = dialog.current;
     if (!modal || modal.open) return;
     modal.showModal();
+    measure({ name: "convocation_open", flow: "fin_de_ano_2026", placement });
     modal.scrollTop = 0;
     modal.querySelector<HTMLElement>(".party-step:not([hidden]) h3")?.focus();
   }
   return (
-    <PublicLayout page="fin-de-ano" title="Fin de Año 2026" onOpenParty={openForm}>
+    <PublicLayout page="fin-de-ano" title="Fin de Año 2026" onOpenParty={() => openForm("header")}>
       <div className="ny-campaign">
         <section className="ny-hero ny-hero-artwork" data-ny-layout="01" aria-labelledby="ny-campaign-title">
           <div className="ny-lights" aria-hidden="true"></div>
@@ -29,7 +31,7 @@ export default function YearEndCampaign() {
               <div className="ny-art-location" style={{ textTransform: "none" }}>Navidad * Año Nuevo * Paraguay</div>
               <p className="ny-desc">¿Organizás una fiesta? Sumala a nuestra guía.</p>
               <div className="ny-actions">
-                <button className="ny-btn ny-primary" type="button" onClick={openForm}>
+                <button className="ny-btn ny-primary" type="button" onClick={() => openForm("hero")}>
                   Sumar mi fiesta
                   <span aria-hidden="true">↗</span>
                 </button>
@@ -61,7 +63,7 @@ export default function YearEndCampaign() {
                 <p>Sumá tu fiesta de Navidad o Año Nuevo a la guía. Enviá la información para que podamos revisarla.</p>
               </div>
               <div className="iv-invite-cta">
-                <button className="iv-action iv-primary" type="button" onClick={openForm}>
+                <button className="iv-action iv-primary" type="button" onClick={() => openForm("intro")}>
                   <span>Sumá tu fiesta</span>
                   <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12h15m-6-6 6 6-6 6" />
@@ -80,7 +82,7 @@ export default function YearEndCampaign() {
           <nav aria-label="Enlaces del pie">
             <Link to="/sobre/que-es-tairet">Sobre Tairet</Link>
             <a href="https://www.instagram.com/tairetpy/" rel="noopener noreferrer" target="_blank">Instagram ↗</a>
-            <button type="button" onClick={openForm}>Sumar mi fiesta</button>
+            <button type="button" onClick={() => openForm("footer")}>Sumar mi fiesta</button>
           </nav>
         </footer>
         <PartyForm dialog={dialog} />

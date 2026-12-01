@@ -6,6 +6,7 @@ import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
 import VenueMap from "./VenueMap";
 import { ReservationLink } from "./ProfileActions";
+import { measure } from "../prelaunch/analyticsRuntime";
 
 export default function ProfileLocation({
   local,
@@ -93,13 +94,14 @@ export default function ProfileLocation({
                   location: local.location,
                   city: local.city,
                 })}
+                onClick={() => measure({ name: "directions_click", placement: "profile_location" })}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <Navigation size={16} /> Cómo llegar
               </a>
             )}
-            <ReservationLink whatsapp={local.whatsapp} context={"en " + local.name}
+            <ReservationLink placement="profile_location" whatsapp={local.whatsapp} context={"en " + local.name}
               message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
           </div>
           <aside className="dis-location-box">
