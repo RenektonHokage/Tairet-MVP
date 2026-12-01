@@ -14,16 +14,17 @@
 }
 
 .event-profile {
-  --event-bg: #f4eee5;
-  --event-card: #fffaf3;
-  --event-ink: #563d30;
-  --event-muted: #765f4e;
-  --event-line: #dccbb7;
-  --event-soft: #ebe1d3;
-  --event-accent: #c4442d;
-  --event-selected: #fff0e6;
-  --event-action: #c4442d;
-  --action-ink: #fff;
+  /* PublicLayout supplies the effective shared palette in both themes. */
+  --event-bg: var(--bg);
+  --event-card: var(--surface);
+  --event-ink: var(--ink);
+  --event-muted: var(--muted);
+  --event-line: var(--line);
+  --event-soft: var(--bg);
+  --event-accent: var(--ink);
+  --event-selected: var(--bg);
+  --event-action: var(--ink);
+  --action-ink: var(--bg);
   --event-display: "Events Space Grotesk", sans-serif;
   min-width: 0;
   padding-top: var(--header, 64px);
@@ -32,16 +33,6 @@
   font: 400 16px/1.5 "Events DM Sans", sans-serif;
   overflow-wrap: anywhere;
   -webkit-font-smoothing: antialiased;
-}
-.prelaunch[data-theme="dark"] .event-profile {
-  --event-bg: #252d28;
-  --event-card: #303a33;
-  --event-ink: #fff5e9;
-  --event-muted: #d0c5b7;
-  --event-line: #596459;
-  --event-soft: #3d493f;
-  --event-accent: #ffac8c;
-  --event-selected: #4a4035;
 }
 .event-profile :is(button, a, input, select):focus-visible {
   outline: 3px solid var(--event-accent);
@@ -158,7 +149,7 @@
 .event-profile .ep-option:hover { background: var(--event-bg); }
 .event-profile .ep-option:has(input:focus-visible) { outline: 3px solid var(--event-accent); outline-offset: 3px; }
 .event-profile .ep-option[data-selected] { border-color: var(--event-accent); background: var(--event-selected); }
-.event-profile .ep-option[data-disabled] { border-style: dashed; background: var(--event-bg); cursor: not-allowed; }
+.event-profile .ep-option[data-disabled] { border-style: dashed; background: var(--event-bg); color: var(--event-muted); cursor: not-allowed; }
 .event-profile .ep-option-heading,.event-profile .ep-option-price { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .event-profile .ep-option strong { font-size: 14px; font-weight: 600; line-height: 20px; }
 .event-profile .ep-choice { display: grid; flex: 0 0 16px; height: 16px; margin-top: 2px; place-items: center; border: 1px solid var(--event-line); border-radius: 50%; }

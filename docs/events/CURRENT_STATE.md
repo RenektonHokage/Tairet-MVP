@@ -2,6 +2,12 @@
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
 
+## Perfil público · sucesora monocromática local R1.1 del 01/12/2026
+
+`REPORTED` El propietario aceptó la funcionalidad de R1 (`b9259e85`). La sucesora R1.1 queda lista para su aceptación visual final.
+
+`VERIFIED_REPOSITORY` El perfil utiliza la paleta efectiva de la envoltura B2C en sus dos temas, incluidos el selector de entradas y mesas, los controles del mapa y los diálogos propios. Se conserva la composición de R1, sus imágenes, el atlas y la lógica del checkout. La publicación, la apertura comercial y la certificación bancaria siguen sus circuitos independientes. [Laboratorio local de revisión](../../tests/events-public-profile/README.md)
+
 ## Perfil público definitivo · candidata local R1 del 01/12/2026
 
 `VERIFIED_REPOSITORY` La ruta pública por slug integra el cuerpo de perfil aprobado y el shell del B2C informativo. La historia local combina Events R2.2 `ccfb45c6` con `feat/b2c-postlanzamiento` hasta `9a9714aa`, desde la base común `519a1869`. Conserva la convocatoria y su video. El catálogo y el checkout siguen en sus autoridades existentes. La extensión editorial optativa usa una función de lectura para ediciones publicadas. [Contrato y alta administrativa](OPERACION_COMERCIAL.md#campos-editoriales-del-perfil-público)

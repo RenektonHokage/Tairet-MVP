@@ -14,7 +14,7 @@
 .ep-copy-manual { display:grid; gap:6px; margin:0 0 12px; }
 .ep-copy-manual input { background:var(--event-card); padding:8px; border:1px solid var(--event-line); border-radius:8px; }
 .ep-map-section .ep-map-canvas { height: 100%; }
-.ep-map-pin { position: absolute; transform: translate(-50%,-50%); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 3px solid #fffef7; background: var(--event-action); color: var(--action-ink); box-shadow:0 0 0 7px #ffffff45,0 4px 12px #183f3930; }
+.ep-map-pin { position: absolute; transform: translate(-50%,-50%); width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--event-card); background: var(--event-action); color: var(--action-ink); box-shadow:0 0 0 7px #ffffff45,0 4px 12px #0003; }
 .ep-map-pin span { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width:max-content; max-width: min(240px,66vw); text-align:center; overflow-wrap:anywhere; border-radius: 14px; padding: 5px 12px; background: var(--event-card); color: var(--event-ink); font-size:12px; font-weight:600; }
 .event-profile .ep-map-canvas .dis-map-zoom { display:flex; left:auto; top:auto; bottom:14px; right:14px; }
 .event-profile .ep-map-canvas .dis-map-credits { display:block; position:absolute; left:12px; bottom:14px; z-index:3; }
@@ -25,7 +25,11 @@
 .ep-map-fallback { height:100%; display:grid; place-content:center; gap:8px; text-align:center; padding:24px; background:var(--event-soft); color:var(--event-ink); font-size:14px; }
 .ep-map-fallback button { text-decoration:underline; }
 .ep-map-dialog { margin:auto; padding:0; border:0; width:min(1080px,94vw); height:min(680px,84dvh); background:var(--event-card); border-radius:16px; }
-.ep-map-dialog::backdrop { background:#15110dd1; }
+.ep-map-dialog::backdrop { background:#000b; }
+/* The geographic canvas keeps the B2C renderer's cartographic palette. */
+.prelaunch[data-theme] .ep-map-section .ep-map-canvas :is(.dis-map-zoom button,.dis-attribution,.ep-map-expand) {
+  background:var(--event-card); color:var(--event-ink); border-color:var(--event-line);
+}
 @media(min-width:420px){.ep-map-actions {flex-direction:row;}}
 @media(min-width:640px){.ep-map-section {padding-top:36px;} .ep-map-frame {height:380px;} .ep-map-section .ep-map-header h2 {font-size:30px;}}
 @media(min-width:1024px){.ep-map-header {flex-direction:row;align-items:center;justify-content:space-between;} .ep-map-actions {width:420px; flex-shrink:0;} .ep-map-frame {height:480px;}}

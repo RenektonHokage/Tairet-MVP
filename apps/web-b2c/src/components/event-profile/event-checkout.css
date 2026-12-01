@@ -1,9 +1,9 @@
 .ep-checkout-dialog {
   margin:auto; padding:0; width:min(460px,calc(100vw - 24px)); max-height:90dvh; color:var(--event-ink);
   background:var(--event-card); border:1px solid var(--event-line); border-radius:24px;
-  box-shadow:0 18px 65px #17120f35; overflow:auto; text-align:left; overscroll-behavior:contain;
+  box-shadow:0 18px 65px #0003; overflow:auto; text-align:left; overscroll-behavior:contain;
 }
-.ep-checkout-dialog::backdrop { background:rgb(22 17 14 / 63%); }
+.ep-checkout-dialog::backdrop { background:#0009; }
 .ep-checkout-dialog[data-hosted] { position:fixed; inset:0; width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border:0; border-radius:0; }
 .ep-checkout-dialog[data-hosted] > .ep-checkout-body { display:none; }
 .ep-checkout-body { padding:24px; display:grid; gap:14px; }
@@ -20,5 +20,22 @@
 .ep-checkout-fields input { width:100%; min-width:0; min-height:44px; padding:8px 12px; color:var(--event-ink); background:var(--event-bg); border:1px solid var(--event-line); border-radius:9px; font-size:16px; }
 .ep-checkout-body a { text-decoration:underline; text-underline-offset:3px; }
 .ep-checkout-secondary { min-height:44px; border:1px solid var(--event-line); border-radius:99px; }
-.ep-checkout-error { font-size:14px; line-height:1.5; font-weight:600; }
+.ep-checkout-error { color:var(--event-ink); font-size:14px; line-height:1.5; font-weight:600; }
 @media(max-width:370px){.ep-checkout-body {padding:19px;} .ep-checkout-fields {grid-template-columns:1fr;}}
+
+/* The Events dialog also hosts the shared payment UI, outside its buyer form. */
+.ep-checkout-dialog .paid-checkout-window,
+.ep-checkout-dialog .paid-checkout-mount,
+.ep-checkout-dialog .paid-checkout-loading {
+  background:var(--event-bg); color:var(--event-ink); border-color:var(--event-line);
+}
+.ep-checkout-dialog .paid-checkout-card,
+.ep-checkout-dialog .paid-checkout-card-head {
+  background:var(--event-card); color:var(--event-ink); border-color:var(--event-line);
+}
+.ep-checkout-dialog .paid-checkout-window :is(h2,h3) { color:var(--event-ink); }
+.ep-checkout-dialog .paid-checkout-window :is(p,.paid-checkout-muted) { color:var(--event-muted); }
+.ep-checkout-dialog .paid-checkout-back { color:var(--event-ink); }
+.ep-checkout-dialog .paid-checkout-back:hover { background:var(--event-card); }
+.ep-checkout-dialog .paid-checkout-status { background:var(--event-action); color:var(--action-ink); }
+.ep-checkout-dialog .paid-checkout-status:hover { background:color-mix(in srgb,var(--event-action) 90%,var(--event-card)); }
