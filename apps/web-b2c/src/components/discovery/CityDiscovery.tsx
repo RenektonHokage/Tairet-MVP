@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
 import {
+  categoryFeaturedVenue,
   categoryName,
   categoryUrl,
   inAsuncion,
@@ -86,9 +87,11 @@ function CategoryChooser({
   const [door, setDoor] = useState<"bar" | "club">("bar");
   const covers = {
     bar:
+      categoryFeaturedVenue("bar", venues)?.cover_url ||
       venues.find((v) => v.type === "bar" && v.cover_url)?.cover_url ||
       (loading ? undefined : barPhoto),
     club:
+      categoryFeaturedVenue("club", venues)?.cover_url ||
       venues.find((v) => v.type === "club" && v.cover_url)?.cover_url ||
       (loading ? undefined : clubPhoto),
   };

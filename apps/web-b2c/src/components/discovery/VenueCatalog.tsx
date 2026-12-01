@@ -13,6 +13,7 @@ import {
 import { Link, Navigate, parsePath, useLocation, useSearchParams } from "react-router-dom";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import {
+  categoryFeaturedVenue,
   categoryName,
   hoursLabel,
   inAsuncion,
@@ -49,10 +50,14 @@ function CatalogHero({
   venues: Venue[];
   pending: boolean;
 }) {
-  const feature =
+  const editorial = categoryFeaturedVenue(kind, venues);
+  const feature = editorial ??
     venues.find((v) => v.cover_url && v.is_open_now) ??
     venues.find((v) => v.cover_url) ??
     venues[0];
+  const shortlist = editorial
+    ? [editorial, ...venues.filter((venue) => venue.id !== editorial.id).slice(0, 2)]
+    : venues.slice(0, 3);
   const here = useLocation(),
     from = here.pathname + here.search;
   const featureDetails = feature && (
@@ -130,7 +135,7 @@ function CatalogHero({
           <>
             <h2>Selección de TAIRET</h2>
             <div className="dis-shortlist">
-              {venues.slice(0, 3).map((v) => (
+              {shortlist.map((v) => (
                 <Link key={v.id} to={venueUrl(v)} state={{ from }}>
                   <div>
                     <VenuePhoto src={v.cover_url} alt="" />

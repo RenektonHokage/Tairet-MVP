@@ -58,7 +58,23 @@ La habilitación posterior a `affiliated_active` requiere autorización expresa 
 
 ## Publicación posterior de la funcionalidad
 
-En una ventana autorizada, comprobar la base de integración y el ledger del destino, las columnas editoriales y las restricciones de la migración 021. Ensayar la 060 en una copia compatible. Aplicar la migración y desplegar la API con las protecciones de admisión antes de B2C. Probar un establecimiento histórico de control y los recorridos informativos con fixtures. Recién entonces cargar fichas reales ocultas, verificar su contenido y publicar cada una por separado.
+En una ventana autorizada, comprobar la base de integración y el ledger del destino, las columnas editoriales y las restricciones de la migración 021. Ensayar la 060 en una copia compatible. Una vez instalada la 060, comprobar en el destino el permiso efectivo que usa la API para leer la modalidad comercial.
+
+```sql
+SELECT pg_catalog.has_column_privilege(
+  'service_role', 'public.locals', 'commercial_mode', 'SELECT'
+) AS puede_leer_modalidad;
+```
+
+Con `true`, continuar con el despliegue. Únicamente si devuelve `false`, aplicar la siguiente corrección en la ventana autorizada y repetir la consulta para confirmar `true`.
+
+```sql
+GRANT SELECT (commercial_mode) ON TABLE public.locals TO service_role;
+```
+
+El hallazgo fue reportado en el laboratorio que combina la base v1.6.3 con Locales Informativos V1. El resultado del destino se registra en su propia ventana de publicación.
+
+Desplegar la API con las protecciones de admisión antes de B2C. Probar un establecimiento histórico de control y los recorridos informativos con fixtures. Recién entonces cargar fichas reales ocultas, verificar su contenido y publicar cada una por separado.
 
 Si hay que retirar la funcionalidad después de cargar fichas, ocultarlas y conservar los controles de admisión mientras existan en la base. Un binario anterior de la API acepta órdenes legacy por UUID. Las pantallas públicas que ya están abiertas consultan la modalidad al cargar el perfil.
 
