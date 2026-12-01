@@ -41,7 +41,7 @@ const profile = z.object({
   description: z.string().trim().max(4000).nullable().optional(),
   additional_info: z.array(shortText).max(20).optional(),
   address: z.string().trim().max(300).nullable().optional(),
-  location: z.enum(ZONES).nullable().optional(), city: z.enum(CITIES).nullable().optional(),
+  location: z.enum([...ZONES, "Ciudad Nueva"]).nullable().optional(), city: z.enum(CITIES).nullable().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   hours: z.array(shortText).max(14).optional(),
