@@ -18,8 +18,12 @@
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
   > header.header {
-  background: rgba(255, 255, 255, 0.56) !important;
-  border-bottom-color: rgba(20, 22, 25, 0.14) !important;
+  --header-control-tint: rgb(255 255 255 / 78%);
+  --header-hint: #24292f;
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
   > header.header::before {
@@ -87,7 +91,7 @@
   padding: 0 17px !important;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
   border-radius: 999px !important;
-  background: color-mix(in srgb, var(--bg) 28%, transparent) !important;
+  background: var(--header-control-tint, color-mix(in srgb, var(--bg) 28%, transparent)) !important;
   color: inherit !important;
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
@@ -103,7 +107,7 @@
   > header.header
   .catalog-search
   input::placeholder {
-  color: var(--muted) !important;
+  color: var(--header-hint, var(--muted)) !important;
   font-size: 12px !important;
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
@@ -131,7 +135,7 @@
   width: 44px !important;
   height: 44px !important;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
-  background: transparent !important;
+  background: var(--header-control-tint, transparent) !important;
   color: inherit !important;
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
@@ -142,7 +146,7 @@
   min-height: 44px !important;
   padding: 0 17px !important;
   border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
-  background: transparent !important;
+  background: var(--header-control-tint, transparent) !important;
   color: inherit !important;
   font: 600 12px/1.5 var(--ui) !important;
 }
@@ -150,6 +154,39 @@
   > header.header
   .hw-header-saved {
   display: none !important;
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  > header.header .brand {
+  position: relative;
+  isolation: isolate;
+  text-shadow: none;
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  > header.header .brand::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4px;
+  border-radius: 8px;
+  background: var(--header-control-tint);
+  pointer-events: none;
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  > header.header .catalog-search {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  > header.header .catalog-search:focus-within {
+  --header-control-tint: var(--header-control-focus, rgb(255 255 255 / 94%));
+  border-color: rgb(20 22 25 / 45%) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+    > header.header {
+    --header-control-tint: #fff;
+    --header-control-focus: #fff;
+  }
 }
 @media (min-width: 861px) and (max-width: 1100px) {
   .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
