@@ -5,7 +5,7 @@ import ProfileHours from "./ProfileHours";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
 import VenueMap from "./VenueMap";
-import { ProfileContactLink } from "./ProfileActions";
+import { ReservationLink } from "./ProfileActions";
 
 export default function ProfileLocation({
   local,
@@ -24,6 +24,16 @@ export default function ProfileLocation({
     );
     const label = parts?.[1] ?? "";
     notes.set(label, [...(notes.get(label) ?? []), parts?.[2] ?? line]);
+  }
+  if (local.type === "club") {
+    if (!notes.get("Vestimenta")?.length) notes.set("Vestimenta", [
+      "Elegante o smart casual. Evitá la ropa muy casual y el calzado deportivo.",
+      "El local se reserva el derecho de admisión y permanencia.",
+    ]);
+    if (!notes.get("Documentación")?.length) notes.set("Documentación", [
+      "Presentá cédula o pasaporte físico, o el Portal del Paraguay. No se aceptan fotos." +
+        (local.min_age != null ? " Ingreso desde los " + local.min_age + "." : ""),
+    ]);
   }
   const coords = hasCoordinates(local)
     ? ([local.longitude!, local.latitude!] as [number, number])
@@ -61,7 +71,7 @@ export default function ProfileLocation({
               <Phone />
               <div>
                 <strong>Contacto</strong>
-                {local.phone && local.whatsapp ? (
+                {local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
                   <a className="dis-contact-number" href={"tel:" + local.phone}>
                     {local.phone}
                   </a>
@@ -89,20 +99,8 @@ export default function ProfileLocation({
                 <Navigation size={16} /> Cómo llegar
               </a>
             )}
-            <ProfileContactLink
-              local={local}
-              message={
-                local.type === "bar"
-                  ? buildWhatsAppInquiryMessage({
-                      venueType: "bar",
-                      venueName: local.name,
-                    })
-                  : "¡Hola! Vengo de TAIRET. Quisiera hacer una consulta sobre " +
-                    local.name +
-                    "."
-              }
-              whatsappLabel="Preparar consulta"
-            />
+            <ReservationLink whatsapp={local.whatsapp} context={"en " + local.name}
+              message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
           </div>
           <aside className="dis-location-box">
             <h3 className="font-medium">Información adicional</h3>

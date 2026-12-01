@@ -219,22 +219,18 @@ function isDayInRange(target: OpeningHoursDayKey, start: OpeningHoursDayKey, end
   return targetIndex >= startIndex || targetIndex <= endIndex;
 }
 
+const legacyDay = "(?:lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bados?|s[aá]b|domingos?|dom)\\.?";
+const legacyRange = legacyDay + "(?:\\s*(?:[-–—]|\\ba(?:l)?\\b)\\s*" + legacyDay + ")?";
+const legacyPrefix = legacyRange + "(?:\\s*(?:,|/|\\by\\b)\\s*" + legacyRange + ")*";
+const legacyPrefixOnly = new RegExp("^(?:" + legacyPrefix + ")$", "i");
+const legacySchedule = new RegExp("^(" + legacyPrefix + ")(?:\\s*:\\s*|\\s+)(.+)$", "i");
+
 function lineMatchesOperationalDay(prefix: string, operationalDay: OpeningHoursDayKey): boolean {
-  const rawMatches = prefix.match(/(lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|vie(?:rnes)?|s[aá]b(?:ado)?|dom(?:ingo)?)/gi) ?? [];
-  const dayTokens = rawMatches
-    .map((token) => mapLegacyTokenToDay(token))
-    .filter((token): token is OpeningHoursDayKey => token !== null);
-
-  if (dayTokens.length === 0) return false;
-
-  const normalizedPrefix = normalizeDayText(prefix);
-  const hasRangeSeparator = /[-–—]|\ba\b|\bal\b/.test(normalizedPrefix);
-
-  if (hasRangeSeparator && dayTokens.length >= 2) {
-    return isDayInRange(operationalDay, dayTokens[0], dayTokens[dayTokens.length - 1]);
-  }
-
-  return dayTokens.includes(operationalDay);
+  if (!legacyPrefixOnly.test(prefix.trim())) return false;
+  return prefix.trim().split(/\s*(?:,|\/|\by\b)\s*/i).some(group => {
+    const [start, end] = group.split(/\s*(?:[-–—]|\ba(?:l)?\b)\s*/i).map(mapLegacyTokenToDay);
+    return start != null && (end ? isDayInRange(operationalDay, start, end) : operationalDay === start);
+  });
 }
 
 function formatLegacyTodayBody(body: string): string | null {
@@ -315,6 +311,27 @@ export function buildOpeningHoursWeekRows(openingHours: unknown) {
 
     return {dayKey, label: OPENING_DAY_LABELS[dayKey], hours: formattedRanges.join(" / ") || "Cerrado"};
   });
+}
+
+export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_hours" | "hours">) {
+  const structured = buildOpeningHoursWeekRows(local.opening_hours);
+  if (structured.length) return { rows: structured, notes: [] as string[] };
+  const notes: string[] = [];
+  const daily = new Map<OpeningHoursDayKey, string[]>();
+  for (const raw of Array.isArray(local.hours) ? local.hours : []) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    const line = raw.trim();
+    const match = legacySchedule.exec(line);
+    if (!match || /^(?:y|al?|[-,])\s/i.test(match[2])) { notes.push(line); continue; }
+    for (const key of OPENING_DAY_ORDER) {
+      if (lineMatchesOperationalDay(match[1], key)) daily.set(key, [...(daily.get(key) ?? []), match[2]]);
+    }
+  }
+  const fallback = local.type === "club" && !daily.size && !notes.length ? DEFAULT_CLUB_SCHEDULE : "Sin informar";
+  const rows = OPENING_DAY_ORDER.map(dayKey => ({
+    dayKey, label: OPENING_DAY_LABELS[dayKey], hours: daily.get(dayKey)?.join(" / ") ?? fallback,
+  }));
+  return {rows, notes};
 }
 
 export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {

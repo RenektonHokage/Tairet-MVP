@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  DEFAULT_CLUB_SCHEDULE,
-  buildDetailHoursLines,
-  buildOpeningHoursWeekRows,
+  buildProfileHoursWeek,
   getTodayScheduleLabel,
   type LocalInfo,
 } from "@/lib/locals";
@@ -41,7 +39,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     };
   }, []);
 
-  const rows = buildOpeningHoursWeekRows(local.opening_hours);
+  const {rows, notes} = buildProfileHoursWeek(local);
   const serviceDate = local.operational_date || serviceDay;
   const isCurrent = serviceDate === date || serviceDate === serviceDay;
   const hasOverride =
@@ -49,8 +47,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     (local.is_open_today === true && !!local.today_hours?.trim());
   const override =
     isCurrent && hasOverride ? getTodayScheduleLabel(local) : null;
-  if (rows.length)
-    return (
+  return (<>
       <dl className="dis-week-hours" aria-label="Horario semanal de Asunción">
         {rows.map((row, index) => (
           <div
@@ -66,15 +63,6 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
           </div>
         ))}
       </dl>
-    );
-  const legacy = buildDetailHoursLines(null, local.hours);
-  return (
-    <>
-      {override && <p>{override}</p>}
-      {legacy.map((line, i) => (
-        <p key={i}>{line}</p>
-      ))}
-      {!override && !legacy.length && <p>{local.type === "club" ? DEFAULT_CLUB_SCHEDULE : "Horarios pendientes de confirmar."}</p>}
-    </>
-  );
+      {notes.map((note, index) => <p key={index}>{note}</p>)}
+    </>);
 }

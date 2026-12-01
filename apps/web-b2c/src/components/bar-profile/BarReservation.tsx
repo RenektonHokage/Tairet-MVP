@@ -4,7 +4,7 @@ import { Calendar, MessageCircle } from "lucide-react";
 import { trackWhatsappClick } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ProfileContactLink } from "@/components/discovery/ProfileActions";
+import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { type ContactInfo } from "@/lib/contact";
 import {
   buildWhatsAppInquiryMessage,
@@ -70,7 +70,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   >
                     <span className="relative z-10 flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
-                      Reservar ahora
+                      Reservar
                     </span>
                   </Button>
 
@@ -106,16 +106,8 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   </Button>
                 </>
               ) : (
-                contactInfo && (
-                  <ProfileContactLink
-                    local={contactInfo}
-                    whatsappLabel="Reservar por WhatsApp"
-                    message={buildWhatsAppInquiryMessage({
-                      venueType: "bar",
-                      venueName,
-                    })}
-                  />
-                )
+                <ReservationLink whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
+                  message={buildWhatsAppInquiryMessage({venueType: "bar", venueName})} />
               )}
             </div>
           </div>

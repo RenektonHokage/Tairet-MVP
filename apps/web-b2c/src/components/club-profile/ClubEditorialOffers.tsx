@@ -1,9 +1,10 @@
-import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
+import { ChevronDown, Users } from "lucide-react";
+import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
 import {
   buildWhatsAppInquiryMessage,
-  buildPublicWhatsAppUrl,
+
 } from "@/lib/whatsapp";
 
 export function clubProfileNotes(info: string[]) {
@@ -50,26 +51,42 @@ function OfferPrice({ value }: { value: string }) {
 
 export function ClubOfferRows({ local, title, items }: OfferProps) {
   const ticket = title === "Entradas";
+  if (ticket) {
+    if (!items.length) return null;
+    const rates = items.map(item => {
+      const [name, price = ""] = item.split(" · ");
+      const normalized = price.trim().replace(/^Desde\s+/i, "").trim();
+      const free = /^(?:gratis|sin (?:cargo|costo)|gratuit[oa])$/i;
+      const numeric = /^(?:(?:gs\.?|₲)\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:\s*(?:gs\.?|₲))?$/i.exec(normalized);
+      const amount = free.test(normalized) || (!normalized && free.test(name)) ? 0
+        : numeric ? Number(numeric[1].replaceAll(".", "")) : null;
+      return {name, price, amount};
+    });
+    const amounts = rates.flatMap(rate => rate.amount == null ? [] : [rate.amount]);
+    const lowest = amounts.length ? Math.min(...amounts) : null;
+    return <article className="dis-offer dis-offer-ticket">
+      <div className="dis-offer-title"><h4>{rates.length === 1 ? rates[0].name : "Entrada"}</h4></div>
+      <div className="dis-offer-action">{lowest !== null
+        ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
+        : rates.length === 1 && rates[0].price}</div>
+    </article>;
+  }
   return (
     <>
       {items.map((item, index) => {
         const [name, price, ...benefits] = item.split(" · ");
+        const drinkGroups = ["Con alcohol", "Sin alcohol"].map(label => {
+          const prefix = label + ": ";
+          const entries = benefits.filter(line => line.startsWith(prefix));
+          return prefix + (entries.map(line => line.slice(prefix.length)).join(" · ") || "No especificado");
+        });
+        const detailLines = benefits.filter(line => !/^(Con alcohol|Sin alcohol): /.test(line)).concat(drinkGroups);
         const access = benefits
           .find((b) => /^Accesos: \d+$/.test(b))
           ?.split(": ")[1];
-        const message = buildWhatsAppInquiryMessage({
-          venueType: "club",
-          venueName: local.name,
-          ...(ticket ? { ticketType: name } : { tableType: name }),
-        });
-        const url = buildPublicWhatsAppUrl(local.whatsapp, message);
-        const phone = local.phone?.replace(/[ ()-]/g, "");
-        const call = !url && phone && /^\+?[1-9]\d{7,14}$/.test(phone) ? "tel:" + phone : null;
         return (
           <article
-            className={
-              "dis-offer " + (ticket ? "dis-offer-ticket" : "dis-offer-table")
-            }
+            className="dis-offer dis-offer-table"
             key={index}
           >
             <div className="dis-offer-title">
@@ -82,32 +99,17 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
             </div>
             <div className="dis-offer-action">
               {price && <OfferPrice value={price} />}
-              {url && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={
-                    (ticket ? "Consultar entrada" : "Consultar mesa") +
-                    " por WhatsApp: " +
-                    name
-                  }
-                >
-                  Consultar <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              )}
-              {call && <a href={call} aria-label={"Llamar para consultar " + name}>
-                Llamar <ArrowUpRight size={15} aria-hidden="true" />
-              </a>}
+              <ReservationLink whatsapp={local.whatsapp} context={name + " en " + local.name}
+                message={buildWhatsAppInquiryMessage({venueType: "club", venueName: local.name, tableType: name})} />
             </div>
-            {benefits.length > 0 && (
+            {detailLines.length > 0 && (
               <details className="dis-offer-benefits">
                 <summary>
                   <span className="closed-label">Ver beneficios</span>
                   <span className="open-label">Ocultar beneficios</span>{" "}
                   <ChevronDown size={14} />
                 </summary>
-                {benefits.map((line, i) => {
+                {detailLines.map((line, i) => {
                   const sep = line.indexOf(": ");
                   return sep < 0 ? (
                     <p key={i}>{line}</p>

@@ -10,7 +10,6 @@ import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Grid3X3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import BarPromotions from "@/components/bar-profile/BarPromotions";
 import BarReviews from "@/components/bar-profile/BarReviews";
@@ -166,7 +165,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
             <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
             {selectedCategory && getCategoryImages(selectedCategory).map((image, index) => (
-              <Card
+              <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)}
                 key={index}
                 className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
                 onClick={() => setSelectedImage(image)}
@@ -174,9 +173,9 @@ function BarProfileContent({ slug }: { slug?: string }) {
                 <img
                   src={image.src}
                   alt={image.alt}
-                  className="w-full h-full object-cover"
+                  className={selectedCategory === "Carta" ? "w-full h-full object-contain bg-muted" : "w-full h-full object-cover"}
                 />
-              </Card>
+              </button>
             ))}
           </div>
         </DialogContent>
@@ -184,13 +183,13 @@ function BarProfileContent({ slug }: { slug?: string }) {
 
       {/* Full Size Image Dialog */}
       <Dialog open={selectedImage !== null} onOpenChange={() => setSelectedImage(null)}>
-        <DialogContent className="max-w-7xl max-h-[95vh] p-0" aria-describedby={undefined}>
+        <DialogContent className={selectedCategory === "Carta" ? "dis-menu-preview" : "dis-club-lightbox"} aria-describedby={undefined}>
           <DialogTitle className="sr-only">Foto de {venueDisplayName}</DialogTitle>
           {selectedImage && (
             <img
               src={selectedImage.src}
               alt={selectedImage.alt}
-              className="w-full h-full object-contain"
+              className="block w-full h-auto object-contain"
             />
           )}
         </DialogContent>

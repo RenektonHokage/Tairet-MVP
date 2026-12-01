@@ -59,10 +59,10 @@ try {
       assert.equal(await page.locator("form input[name=rating], [aria-label=Valoración], .lucide-star").count(),0);
       const body = await page.locator("body").innerText();
       assert.doesNotMatch(body,/reseñ|solicitar reserva|reservar mesa|comprar entrada|free pass|catálogo de entradas|local adherido|actualizadas hoy|no hay promociones/i);
-      assert.equal(await page.getByRole("link",{name:"Reservar por WhatsApp"}).count(),type==="bar"?1:0);
+      assert.equal(await page.locator(".dis-reservation").getByRole("link",{name:/^Reservar /}).count(),type==="bar"?1:0);
       if (type==="bar") {
         assert.doesNotMatch(body,/Contacto no disponible/);
-        assert.match(await page.getByRole("link",{name:"Reservar por WhatsApp"}).getAttribute("href"),/^https:\/\/wa\.me\/12025550126/);
+        assert.match(await page.locator(".dis-reservation").getByRole("link",{name:/^Reservar /}).getAttribute("href"),/^https:\/\/wa\.me\/12025550126/);
         await page.getByText("Promoción vigente de prueba",{exact:true}).first().waitFor({state:"attached"});
         assert.doesNotMatch(body,/Promo futura|Oferta pasada|Promo desactivada/i);
       } else assert.doesNotMatch(body,/Promos del local|Promoción vigente/i);

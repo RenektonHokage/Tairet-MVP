@@ -1,4 +1,4 @@
-import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LocalInfo } from "@/lib/locals";
 import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
@@ -42,35 +42,24 @@ export function ProfileBack({ local }: { local: LocalInfo }) {
   );
 }
 
-export function ProfileContactLink({
-  local,
-  whatsappLabel,
-  message = "",
+export function ReservationLink({
+  whatsapp,
+  message,
+  context,
 }: {
-  local: Pick<LocalInfo, "phone" | "whatsapp">;
-  whatsappLabel: string;
-  message?: string;
+  whatsapp?: string | null;
+  message: string;
+  context: string;
 }) {
-  const wa = buildPublicWhatsAppUrl(local.whatsapp, message);
-  const phone =
-    local.phone &&
-    /^\+?[\d ()-]+$/.test(local.phone) &&
-    local.phone.replace(/\D/g, "").length >= 6
-      ? local.phone
-      : null;
-  if (!wa && !phone) return null;
-  return wa ? (
-    <a
-      className="dis-profile-action"
-      href={wa}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <MessageCircle size={17} /> {whatsappLabel}
+  const href = buildPublicWhatsAppUrl(whatsapp, message);
+  const content = <>Reservar <ArrowUpRight size={16} aria-hidden="true" /></>;
+  return href ? (
+    <a className="dis-reserve-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={"Reservar " + context}>
+      {content}
     </a>
   ) : (
-    <a className="dis-profile-action" href={"tel:" + phone}>
-      <Phone size={17} /> Llamar al local
-    </a>
+    <button type="button" className="dis-reserve-link" disabled title="Reservas pendientes de habilitar">
+      {content}
+    </button>
   );
 }

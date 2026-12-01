@@ -1229,8 +1229,8 @@ export default function ProfilePage() {
     }
 
     // Validar cantidad máxima
-    if (profile.gallery.length >= 12) {
-      setGalleryError("Máximo 12 imágenes en la galería. Eliminá alguna primero.");
+    if (profile.gallery.length >= 24) {
+      setGalleryError("Máximo 24 imágenes en la galería. Eliminá alguna primero.");
       e.target.value = "";
       return;
     }

@@ -48,7 +48,7 @@ export interface LocalGalleryItem {
   order: number;
 }
 
-export const MAX_GALLERY_ITEMS = 12;
+export const MAX_GALLERY_ITEMS = 24;
 
 export function validateGalleryItems(gallery: unknown, localType?: "bar" | "club"): LocalGalleryItem[] {
   if (!Array.isArray(gallery)) {

@@ -424,7 +424,7 @@ try {
           // The contact action is already available while the same real image request is held.
           assert.ok(
             await page
-              .getByRole("link", { name: kind === "bar" ? "Reservar por WhatsApp" : "Preparar consulta" })
+              .locator(kind === "bar" ? ".dis-reservation" : ".dis-location").getByRole("link", { name: /^Reservar / })
               .getAttribute("href"),
           );
           if (kind === "club")
@@ -475,7 +475,7 @@ try {
       await visit(page, "bar/" + v.slug);
       await page.locator(".profile-photo-error").first().waitFor();
       await page
-        .getByRole("link", { name: "Reservar por WhatsApp" })
+        .locator(".dis-reservation").getByRole("link", { name: /^Reservar / })
         .waitFor();
       assert.equal(
         await page
