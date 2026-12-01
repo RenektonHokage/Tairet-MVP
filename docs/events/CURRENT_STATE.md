@@ -1,6 +1,16 @@
-# Events · Estado al 30/11/2026
+# Events · Estado al 01/12/2026
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+
+## Perfil público definitivo · candidata local R1 del 01/12/2026
+
+`VERIFIED_REPOSITORY` La ruta pública por slug integra el cuerpo de perfil aprobado y el shell del B2C informativo. La historia local combina Events R2.2 `ccfb45c6` con `feat/b2c-postlanzamiento` hasta `9a9714aa`, desde la base común `519a1869`. Conserva la convocatoria y su video. El catálogo y el checkout siguen en sus autoridades existentes. La extensión editorial optativa usa una función de lectura para ediciones publicadas. [Contrato y alta administrativa](OPERACION_COMERCIAL.md#campos-editoriales-del-perfil-público)
+
+`VERIFIED_RUNTIME` En el laboratorio sintético, el perfil leyó el catálogo de PostgreSQL mediante PostgREST y la API. Un acuse de creación interrumpido conservó la misma intención tras cerrar el diálogo, volver, recargar y cambiar la selección. La recuperación obtuvo la misma referencia con un despacho al transporte inerte. Las consultas de mesa inspeccionadas conservaron los contadores de órdenes, intentos, stock, entradas y correo. El marcador, los gestos y el enlace de navegación usan el punto del atlas de Asunción. La vista informativa separada mantuvo el catálogo Events vacío. [Arranque, escenarios y límites del laboratorio](../../tests/events-public-profile/README.md)
+
+**Condición de integración.** En la combinación sintética de la transición poblada v1.6.3 con la 060, al lector de locales le faltaba `SELECT (commercial_mode)` para `service_role`. Una prueba con rollback demostró la diferencia. El laboratorio modela sólo ese permiso de columna para comprobar el buscador compartido con Bares y Discotecas. La 064 del perfil concede únicamente la ejecución del lector editorial. Al integrar con el lanzamiento informativo, verificar el permiso efectivo en ese destino y coordinar la disposición que corresponda por su circuito.
+
+El panel R2.2 mantiene su aceptación y su identidad. El último hito publicado de Events continúa siendo v1.6.3, con R5 e ingreso comercial cerrados. La habilitación financiera, la publicación del B2C y cualquier cambio de permisos en el destino requieren su propio alcance. Se conserva la validación de la cámara de PC y la limitación de Android.
 
 ## Panel del organizador · corrección visual local R2 del 30/11/2026
 

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { ArrowRight, Ticket, X } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Button } from "../ui/button";
 import { AccessPaidCheckout } from "../shared/AccessPaidCheckout";
 import {
   createAccessBancardSingleBuy, AccessBancardSingleBuyError, getAccessBancardSingleBuyErrorMessage,
@@ -10,62 +10,102 @@ import { fetchAccessPublicStatus } from "../../lib/accessPublicStatus";
 import { getApiBase } from "../../lib/api";
 import type { EventsV1PublicEventProjection } from "../../lib/events-v1-contracts";
 import { formatPygAmount } from "../../lib/events-v1-contracts/publicEventPresentation";
+import "./event-checkout.css";
 
-export function EventsV1Checkout({event, accessDate}:{event:EventsV1PublicEventProjection;accessDate:string}) {
-  const session=useMemo(()=>new EventsCheckoutSession(event.id,sessionStorage,{
-    create:createAccessBancardSingleBuy,
-    readStatus:(ref,signal)=>fetchAccessPublicStatus(getApiBase(),ref,signal),
-    describeError:error=>error instanceof AccessBancardSingleBuyError
-      ? {message:getAccessBancardSingleBuyErrorMessage(error.code),definitiveNoDispatch:error.definitiveNoDispatch}
-      : {message:"No pudimos confirmar el resultado. Conservamos el mismo intento.",definitiveNoDispatch:false},
-  }),[event.id]);
-  const state=useSyncExternalStore(session.subscribe,session.getSnapshot,session.getSnapshot);
-  useEffect(()=>()=>session.dispose(),[session]);
-  const {attempt,busy,error,checking,closure,previousRef,blocked}=state;
-  const [productId,setProductId]=useState(event.products.find(p=>p.availability==="available")?.id??"");
-  const [open,setOpen]=useState(false);
-  const selected=event.products.find(p=>p.id===productId);
-  const start=async(request:EventCheckoutRequest)=>{
-    if(await session.start(request))setOpen(true);
-  };
-  return <section className="mx-auto max-w-5xl px-4 pb-8" aria-labelledby="event-buy-title">
-    <h2 id="event-buy-title" className="text-2xl font-semibold">Comprar entradas</h2>
-    {previousRef&&<p className="mt-4"><Link className="underline" to={"/payments/access/status?ref="+encodeURIComponent(previousRef)}>Consultar la compra anterior</Link></p>}
-    {attempt ? <div className="mt-4 space-y-4 rounded-xl border p-5">
-      <p>Tu intento de compra está guardado en esta pestaña. Recargar no inicia otro pago.</p>
-      {attempt.response ? <>
-        <p>Total confirmado por el servidor: {formatPygAmount({amountMinor:attempt.response.amount_gs,currency:"PYG"})}</p>
-        {!closure&&<Button onClick={()=>setOpen(true)}>Continuar con Bancard</Button>}{" "}
-        <Link className="underline" to={"/payments/access/status?ref="+encodeURIComponent(attempt.response.public_ref)}>Consultar pago y entrega</Link>
-        {!closure&&<div><Button variant="outline" disabled={checking||busy} onClick={()=>void session.checkStatus()}>{checking?"Consultando estado…":"Comprobar si terminó"}</Button></div>}
-        {open&&!closure&&<AccessPaidCheckout publicRef={attempt.response.public_ref} processId={attempt.response.process_id} onClose={()=>setOpen(false)}/>}
-      </> : !closure&&<Button disabled={busy} onClick={()=>void start(attempt.request)}>{busy?"Consultando…":"Reintentar el mismo checkout"}</Button>}
-      {closure&&<div className="space-y-3">
-        <p>{closure==="delivered"?"La compra está confirmada y sus entradas fueron enviadas.":"Este intento venció antes de iniciar el pago."} Podés iniciar una selección nueva.</p>
-        <Button onClick={()=>{if(session.beginNewSelection())setOpen(false);}}>Elegir otra compra</Button>
-      </div>}
-    </div> : !blocked&&<form className="mt-4 grid gap-4 rounded-xl border p-5 sm:grid-cols-2" onSubmit={e=>{
-      e.preventDefault();if(busy||!selected||selected.availability!=="available")return;
-      const data=new FormData(e.currentTarget);
-      const value=(name:string)=>String(data.get(name)??"").trim();
-      const request:EventCheckoutRequest={
-        source_type:"event",event_id:event.id,local_id:null,access_date:accessDate,
-        buyer:{name:value("name"),last_name:value("last_name"),email:value("email"),phone:value("phone"),document:value("document")},
-        items:[{access_ticket_type_id:selected.id,quantity:Number(data.get("quantity"))}],idempotency_key:crypto.randomUUID(),
-      };void start(request);
-    }}>
-      <label className="grid gap-1">Entrada y tanda
-        <select className="rounded border bg-background p-2" value={productId} onChange={e=>setProductId(e.target.value)} required>
-          <option value="" disabled>Seleccionar entrada</option>
-          {event.products.map(p=><option key={p.id} value={p.id} disabled={p.availability!=="available"}>{p.displayName} · {p.commercialBatchCode} · {formatPygAmount(p.price)}</option>)}
-        </select>
-      </label>
-      <label className="grid gap-1">Cantidad<input className="rounded border bg-background p-2" name="quantity" type="number" min="1" max="10" defaultValue="1" required/></label>
-      {([["name","Nombre","text"],["last_name","Apellido","text"],["email","Email de entrega","email"],["phone","Teléfono","tel"],["document","Documento","text"]] as const).map(([name,label,type])=>
-        <label key={name} className="grid gap-1">{label}<input className="rounded border bg-background p-2" name={name} type={type} maxLength={name==="email"?254:120} required/></label>)}
-      <p className="text-sm text-muted-foreground sm:col-span-2">El precio y el stock se confirman al iniciar el checkout. Volver desde Bancard no confirma el pago: consultá el estado de tu orden.</p>
-      <Button type="submit" disabled={busy||!selected||selected.availability!=="available"}>{busy?"Iniciando…":"Ir a Bancard"}</Button>
-    </form>}
-    {error&&<p role="alert" className="mt-4 text-destructive">{error}</p>}
-  </section>;
+type Props = {
+  event: EventsV1PublicEventProjection;
+  accessDate: string;
+  productId?: string;
+  quantity: number;
+  className?: string;
+};
+
+const fields = [
+  ["name", "Nombre", "text", "given-name"],
+  ["last_name", "Apellido", "text", "family-name"],
+  ["email", "Email de entrega", "email", "email"],
+  ["phone", "Teléfono", "tel", "tel"],
+  ["document", "Documento", "text", "off"],
+] as const;
+
+export function EventsV1Checkout({ event, accessDate, productId, quantity, className }: Props) {
+  const session = useMemo(() => new EventsCheckoutSession(event.id, sessionStorage, {
+    create: createAccessBancardSingleBuy,
+    readStatus: (ref, signal) => fetchAccessPublicStatus(getApiBase(), ref, signal),
+    describeError: error => error instanceof AccessBancardSingleBuyError
+      ? { message: getAccessBancardSingleBuyErrorMessage(error.code), definitiveNoDispatch: error.definitiveNoDispatch }
+      : { message: "No pudimos confirmar el resultado. Conservamos el mismo intento.", definitiveNoDispatch: false },
+  }), [event.id]);
+  const { attempt, busy, error, checking, closure, previousRef, blocked } =
+    useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  useEffect(() => () => session.dispose(), [session]);
+
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [hosted, setHosted] = useState(false);
+  const selected = event.products.find(p => p.id === productId);
+  const canSubmit = selected?.availability === "available" && Number.isInteger(quantity) && quantity >= 1 && quantity <= 10;
+
+  async function start(request: EventCheckoutRequest) {
+    if (await session.start(request) && dialog.current?.open) setHosted(true);
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (attempt || busy || blocked || !canSubmit || !selected) return;
+    const data = new FormData(e.currentTarget);
+    const value = (name: string) => String(data.get(name) ?? "").trim();
+    void start({
+      source_type: "event", event_id: event.id, local_id: null, access_date: accessDate,
+      buyer: { name: value("name"), last_name: value("last_name"), email: value("email"), phone: value("phone"), document: value("document") },
+      items: [{ access_ticket_type_id: selected.id, quantity }], idempotency_key: crypto.randomUUID(),
+    });
+  }
+  const statusPath = (ref: string) => "/payments/access/status?ref=" + encodeURIComponent(ref);
+
+  return <>
+    <button type="button" className={className} disabled={!canSubmit && !attempt && !blocked && !previousRef}
+      onClick={() => dialog.current?.showModal()}>
+      {attempt || blocked ? "Retomar mi compra" : "Continuar con entradas"}<ArrowRight size={16} aria-hidden="true"/>
+    </button>
+    <dialog ref={dialog} className="ep-checkout-dialog" aria-labelledby={title} data-hosted={hosted || undefined}
+      onClose={() => setHosted(false)}>
+      <div className="ep-checkout-body">
+        <button className="ep-checkout-close" type="button" aria-label="Cerrar checkout" onClick={() => dialog.current?.close()}><X size={18}/></button>
+        <h2 id={title}>{attempt ? "Tu compra" : "Tu selección"}</h2>
+        <p className="ep-checkout-caption">{event.title} · {event.venueName}</p>
+        {previousRef && <p><Link to={statusPath(previousRef)}>Consultar la compra anterior</Link></p>}
+        {attempt ? <div className="ep-checkout-recovery">
+          <p>Tu intento de compra está guardado en esta pestaña. Recargar no inicia otro pago.</p>
+          {attempt.response ? <>
+            <strong>Total confirmado por el servidor · {formatPygAmount({ amountMinor: attempt.response.amount_gs, currency: "PYG" })}</strong>
+            {!closure && <button type="button" className="ep-action" onClick={() => setHosted(true)}>Continuar con Bancard</button>}
+            <Link to={statusPath(attempt.response.public_ref)}>Consultar pago y entrega</Link>
+            {!closure && <button type="button" className="ep-checkout-secondary" disabled={checking || busy} onClick={() => void session.checkStatus()}>
+              {checking ? "Consultando estado…" : "Comprobar si terminó"}
+            </button>}
+          </> : !closure && <button type="button" className="ep-action" disabled={busy} onClick={() => void start(attempt.request)}>
+            {busy ? "Consultando…" : "Reintentar el mismo checkout"}
+          </button>}
+          {closure && <>
+            <p>{closure === "delivered" ? "La compra está confirmada y sus entradas fueron enviadas." : "Este intento venció antes de iniciar el pago."} Podés iniciar una selección nueva.</p>
+            <button type="button" className="ep-checkout-secondary" onClick={() => { if (session.beginNewSelection()) dialog.current?.close(); }}>Elegir otra compra</button>
+          </>}
+        </div> : !blocked && selected && canSubmit && <form className="ep-checkout-form" onSubmit={submit}>
+          <div className="ep-checkout-selection">
+            <Ticket size={22}/><div><strong>{selected.displayName}</strong><small>{selected.commercialBatchCode} · {quantity} {quantity === 1 ? "unidad" : "unidades"} · {quantity * selected.entriesPerUnit} {quantity * selected.entriesPerUnit === 1 ? "acceso" : "accesos"}</small></div>
+            <span>{formatPygAmount(selected.price)} por unidad</span>
+          </div>
+          <div className="ep-checkout-fields">
+            {fields.map(([name, label, type, autoComplete]) =>
+              <label key={name}>{label}<input name={name} type={type} autoComplete={autoComplete} maxLength={name === "email" ? 254 : 120} required/></label>)}
+          </div>
+          <p className="ep-checkout-caption">El precio y el stock se confirman al iniciar el checkout. Al volver de Bancard podés consultar el estado de tu compra.</p>
+          <button type="submit" className="ep-action" disabled={busy}>{busy ? "Iniciando…" : "Ir a Bancard"}<ArrowRight size={16}/></button>
+        </form>}
+        {error && <p role="alert" className="ep-checkout-error">{error}</p>}
+      </div>
+      {hosted && attempt?.response && !closure &&
+        <AccessPaidCheckout publicRef={attempt.response.public_ref} processId={attempt.response.process_id} onClose={() => setHosted(false)}/>}
+    </dialog>
+  </>;
 }

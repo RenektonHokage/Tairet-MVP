@@ -69,6 +69,39 @@ El cupo por producto no reemplaza la decisión de aforo físico. Si hay paquetes
 7. **Publicar y operar:** aplicar sólo el cambio autorizado, comprobar lectura pública, usar Entradas/Check-in y el worker único. Las operaciones bancarias adicionales requieren el alcance que se apruebe para esa apertura.
 8. **Cerrar o retirar:** usar el ciclo de vida autorizado conservando órdenes, entradas, historial y obligaciones. No modificar fechas históricas ni eliminar datos para producir un resultado favorable.
 
+### Campos editoriales del perfil público
+
+TAIRET carga la edición en borrador y conserva por separado la autorización para publicar y abrir las ventas. La ubicación, los términos y el número de WhatsApp requieren confirmación del organizador para su **uso público**. El teléfono se recibe en formato internacional E.164 (signo `+` y entre 8 y 15 dígitos). La dirección, el responsable, la foto y la hora de fin se mantienen en los campos existentes. La imagen pública debe usar HTTPS. El laboratorio admite también archivos HTTP de su propio origen loopback.
+
+Guardá los datos opcionales en la clave `events.metadata.publicProfileV1`. La ficha puede omitir cualquiera de los siguientes grupos.
+
+| Campo | Uso y validación |
+| --- | --- |
+| `coordinates` | Objeto con `latitude` entre −90 y 90 y `longitude` entre −180 y 180, ambas numéricas y finitas. La dirección ya verificada sigue en `events.address`. La cobertura del atlas se comprueba con esas mismas coordenadas. |
+| `contactWhatsapp` | Número público confirmado de la organización de **esta edición**. Su ausencia deja deshabilitada la consulta de mesa. |
+| `agePolicyLabel`, `tags`, `conditions` | Política textual de hasta 160 caracteres, hasta cinco etiquetas de 40 caracteres y hasta doce condiciones de 240 caracteres. Texto plano. |
+| `tables` | Hasta 16 mesas informativas. Cada una necesita un `id` editorial único y estable (slug, máximo 60 caracteres), `name` (100) y `capacity` entera entre 1 y 100. Registrar `priceGs` (entero seguro mayor o igual a 0) y `priceBasis` juntos. `table` significa por mesa y `person` por persona. Ambos pueden omitirse si no se informa precio. `benefits` y `conditions` son listas opcionales de hasta diez textos de 160 y 240 caracteres respectivamente. |
+
+El contacto se guarda una vez por edición. La consulta de mesa utiliza ese número y su identificador editorial. El procedimiento deja el catálogo de entradas, el stock y el precio cobrable bajo sus autoridades existentes. El fin del evento se toma de `events.ends_at`.
+
+En la preparación administrativa local, validá el JSON de **ese bloque** mediante la utilidad existente de TypeScript del proyecto. El siguiente comando se ejecuta desde `functions/api`. Sólo informa el resultado y la ruta de los campos inválidos.
+
+```powershell
+Get-Content -Raw -Encoding utf8 ./perfil-editorial.json | node ./node_modules/tsx/dist/cli.mjs ./scripts/validateEventProfile.ts
+```
+
+En una intervención administrativa autorizada, la escritura privada se limita al UUID verificado y a la clave del bloque. El siguiente fragmento se utiliza con parámetros del controlador, dentro de su transacción administrativa. `$1` identifica la edición, `$2` contiene el JSON validado y `$3` es la preimagen independiente de esa misma clave, SQL NULL si estaba ausente. Verificá una única fila afectada y releé el bloque y la identidad antes de confirmar. Si la edición o la preimagen cambiaron, conservá el conflicto para revisión.
+
+```sql
+update public.events as e
+set metadata = pg_catalog.jsonb_set(e.metadata, '{publicProfileV1}', $2::jsonb, true)
+where e.id = $1::uuid and e.status = 'draft'
+  and (e.metadata->'publicProfileV1') is not distinct from $3::jsonb
+returning e.id;
+```
+
+`GET /events/catalog/:slug?view=profile` conserva el catálogo canónico y añade `profile` a la respuesta encontrada. La migración local `064_events_public_profile.sql` permite al rol de backend ejecutar exclusivamente la lectura del bloque de una edición publicada con UUID y slug coincidentes. La salida pública distingue contenido disponible, ausente, parcialmente inválido y lectura editorial no disponible. Las consultas anteriores a lista y detalle conservan su formato original. El procedimiento de publicación debe cotejar de nuevo el ledger del destino, incluidos 056 de Free Pass y 060 de Locales Informativos, antes de habilitar una intervención posterior.
+
 ## Panel funcional V2
 
 Los contratos de esta sección están probados en local con datos sintéticos. Todas las rutas pertenecen a `/panel/events/:eventId/canonical`. El servidor comprueba la sesión y la membresía real del evento. La documentación de V2 parte de la versión publicada v1.6.3 y del contenido aceptado de login y Actividad.
