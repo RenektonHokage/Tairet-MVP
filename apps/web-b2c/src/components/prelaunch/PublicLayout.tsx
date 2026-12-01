@@ -32,6 +32,38 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
   }, [title, footerOnly]);
 
   useEffect(() => {
+    const shell = root.current;
+    const header = shell?.querySelector<HTMLElement>("header.header");
+    if (!shell || !header || theme !== "light" || !["home", "asuncion", "fin-de-ano"].includes(page)) return;
+
+    const compact = matchMedia("(max-width: 860px)");
+    let observer: IntersectionObserver | undefined;
+    const watchHero = () => {
+      observer?.disconnect();
+      const hero = shell.querySelector(compact.matches
+        ? ".cinema-hero, .ny-hero-artwork, .dis-city-hero"
+        : ".cinema-hero, .ny-hero-artwork");
+      const midpoint = header.offsetHeight / 2;
+      const rect = hero?.getBoundingClientRect();
+      header.toggleAttribute("data-on-photo", !!rect && rect.top <= midpoint && rect.bottom > midpoint);
+      if (!hero) return;
+      observer = new IntersectionObserver(([entry]) => {
+        header.toggleAttribute("data-on-photo", entry.isIntersecting && entry.boundingClientRect.top <= midpoint);
+      }, {
+        rootMargin: `-${midpoint}px 0px 0px`,
+      });
+      observer.observe(hero);
+    };
+    watchHero();
+    compact.addEventListener("change", watchHero);
+    return () => {
+      observer?.disconnect();
+      compact.removeEventListener("change", watchHero);
+      header.removeAttribute("data-on-photo");
+    };
+  }, [page, location.pathname, theme]);
+
+  useEffect(() => {
     const el = root.current;
     if (!el) return;
     const dialog = el.querySelector<HTMLDialogElement>("#r4-cookie-dialog");

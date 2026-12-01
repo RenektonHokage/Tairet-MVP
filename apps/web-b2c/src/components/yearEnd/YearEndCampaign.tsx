@@ -22,9 +22,6 @@ export default function YearEndCampaign() {
           <div className="ny-lights" aria-hidden="true"></div>
           <div className="ny-hero-inner ny-art-inner">
             <h1 id="ny-campaign-title" className="ny-art-sr">TAIRET · Fin de Año 2026</h1>
-            <div className="ny-art-heading">
-              <div className="ny-kicker">Convocatoria abierta</div>
-            </div>
             <figure className="ny-art-frame">
               <CampaignArtwork />
             </figure>

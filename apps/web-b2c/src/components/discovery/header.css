@@ -9,7 +9,7 @@
   inset: 0 0 auto !important;
   width: 100% !important;
   z-index: 100;
-  color: var(--ink) !important;
+  color: var(--header-ink, var(--ink)) !important;
   background: rgba(10, 12, 14, 0.5) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: none !important;
@@ -18,17 +18,20 @@
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
   > header.header {
-  --header-control-tint: rgb(255 255 255 / 15%);
+  --header-control-tint: rgb(255 255 255 / 56%);
   --header-hint: #24292f;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 59%),
-    rgb(255 255 255 / 48%) 68%,
-    rgb(255 255 255 / 24%)
-  ) !important;
-  border-bottom-color: rgb(20 22 25 / 14%) !important;
+  background: transparent !important;
+  border-bottom-color: transparent !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  > header.header[data-on-photo] {
+  --header-ink: #fff;
+  --header-mark-filter: none;
+  --header-hint: #fff;
+  --header-control-tint: rgb(12 14 16 / 48%);
+  --header-control-edge: rgb(255 255 255 / 45%);
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
   > header.header::before {
@@ -78,7 +81,7 @@
   > header.header
   .brand
   img {
-  filter: invert(1) !important;
+  filter: var(--header-mark-filter, invert(1)) !important;
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
   > header.header
@@ -94,7 +97,7 @@
   max-width: 720px !important;
   height: 46px !important;
   padding: 0 17px !important;
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
+  border: 1px solid var(--header-control-edge, color-mix(in srgb, var(--ink) 20%, transparent)) !important;
   border-radius: 999px !important;
   background: var(--header-control-tint, color-mix(in srgb, var(--bg) 28%, transparent)) !important;
   color: inherit !important;
@@ -139,7 +142,7 @@
   .icon-btn {
   width: 44px !important;
   height: 44px !important;
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
+  border: 1px solid var(--header-control-edge, color-mix(in srgb, var(--ink) 20%, transparent)) !important;
   background: var(--header-control-tint, transparent) !important;
   color: inherit !important;
 }
@@ -150,7 +153,7 @@
   align-items: center !important;
   min-height: 44px !important;
   padding: 0 17px !important;
-  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent) !important;
+  border: 1px solid var(--header-control-edge, color-mix(in srgb, var(--ink) 20%, transparent)) !important;
   background: var(--header-control-tint, transparent) !important;
   color: inherit !important;
   font: 600 12px/1.5 var(--ui) !important;
@@ -171,7 +174,9 @@
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
   > header.header .catalog-search:focus-within {
-  --header-control-tint: rgb(255 255 255 / 82%);
+  --header-control-tint: rgb(255 255 255 / 92%);
+  --header-hint: #24292f;
+  color: var(--ink) !important;
   border-color: rgb(20 22 25 / 45%) !important;
 }
 @media (min-width: 861px) and (max-width: 1100px) {
