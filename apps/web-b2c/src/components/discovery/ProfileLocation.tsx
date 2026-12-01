@@ -1,9 +1,7 @@
 import { Clock, MapPin, Navigation, Phone } from "lucide-react";
-import {
-  buildDetailHoursLines,
-  getTodayScheduleLabel,
-  type LocalInfo,
-} from "@/lib/locals";
+import type { LocalInfo } from "@/lib/locals";
+import { buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
+import ProfileHours from "./ProfileHours";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
 import VenueMap from "./VenueMap";
@@ -16,9 +14,14 @@ export default function ProfileLocation({
   local: LocalInfo;
   additional?: string[];
 }) {
-  const hours = buildDetailHoursLines(local.opening_hours, local.hours);
-  const today = local.is_open_today === false || (local.is_open_today === true && local.today_hours?.trim())
-    ? getTodayScheduleLabel(local) : null;
+  const notes = new Map<string, string[]>();
+  for (const line of additional) {
+    const parts = /^(Vestimenta|Documentación|Horarios de reserva): (.+)$/.exec(
+      line,
+    );
+    const label = parts?.[1] ?? "";
+    notes.set(label, [...(notes.get(label) ?? []), parts?.[2] ?? line]);
+  }
   const coords = hasCoordinates(local)
     ? ([local.longitude!, local.latitude!] as [number, number])
     : null;
@@ -48,13 +51,7 @@ export default function ProfileLocation({
               <Clock />
               <div>
                 <strong>Horarios</strong>
-                {today && <p>{today}</p>}
-                {!today && hours.length === 0 && (
-                  <p>Horarios pendientes de confirmar.</p>
-                )}
-                {hours.map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
+                <ProfileHours local={local} />
               </div>
             </div>
             <div>
@@ -91,17 +88,40 @@ export default function ProfileLocation({
             )}
             <ProfileContactLink
               local={local}
-              label={local.whatsapp ? "Preparar consulta" : "Llamar al local"}
+              message={
+                local.type === "bar"
+                  ? buildWhatsAppInquiryMessage({
+                      venueType: "bar",
+                      venueName: local.name,
+                    })
+                  : "¡Hola! Vengo de TAIRET. Quisiera hacer una consulta sobre " +
+                    local.name +
+                    "."
+              }
+              whatsappLabel="Preparar consulta"
             />
           </div>
           <aside className="dis-location-box">
             <h3 className="font-medium">Información adicional</h3>
             {additional.length ? (
-              <ul>
-                {additional.map((info, i) => (
-                  <li key={i}>{info}</li>
-                ))}
-              </ul>
+              <>
+                {Array.from(notes, ([label, lines]) =>
+                  label ? (
+                    <details className="dis-regulation" key={label}>
+                      <summary>{label}</summary>
+                      {lines.map((line, i) => (
+                        <p key={i}>{line}</p>
+                      ))}
+                    </details>
+                  ) : (
+                    <ul key="other">
+                      {lines.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+                  ),
+                )}
+              </>
             ) : (
               <p>Información adicional pendiente de confirmar.</p>
             )}

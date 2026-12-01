@@ -1,4 +1,10 @@
+import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import type { LocalInfo } from "@/lib/locals";
+import {
+  buildWhatsAppInquiryMessage,
+  buildPublicWhatsAppUrl,
+} from "@/lib/whatsapp";
 
 export function clubProfileNotes(info: string[]) {
   const tickets: string[] = [],
@@ -13,29 +19,96 @@ export function clubProfileNotes(info: string[]) {
   return { tickets, tables, additional };
 }
 
-export function ClubOfferRows({ items }: { items: string[] }) {
+type OfferProps = {
+  local: LocalInfo;
+  title: "Entradas" | "Mesas";
+  items: string[];
+};
+
+function OfferPrice({ value }: { value: string }) {
+  const currency = /^(Desde\s+)?Gs\.\s*([\d.]+)$/i.exec(value);
+  return (
+    <span className="dis-offer-price">
+      {currency ? (
+        <>
+          {currency[1] && <small>Desde </small>}
+          {currency[2]} <small>Gs</small>
+        </>
+      ) : (
+        value
+      )}
+    </span>
+  );
+}
+
+export function ClubOfferRows({ local, title, items }: OfferProps) {
+  const ticket = title === "Entradas";
   return (
     <>
       {items.map((item, index) => {
         const [name, price, ...benefits] = item.split(" · ");
+        const access = benefits
+          .find((b) => /^Accesos: \d+$/.test(b))
+          ?.split(": ")[1];
+        const message = buildWhatsAppInquiryMessage({
+          venueType: "club",
+          venueName: local.name,
+          ...(ticket ? { ticketType: name } : { tableType: name }),
+        });
+        const url = buildPublicWhatsAppUrl(local.whatsapp, message);
         return (
-          <Card
+          <article
+            className={
+              "dis-offer " + (ticket ? "dis-offer-ticket" : "dis-offer-table")
+            }
             key={index}
-            className="rounded-xl border border-border/60 p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <strong>{name}</strong>
-              {price && <span className="text-lg font-semibold">{price}</span>}
+            <div className="dis-offer-title">
+              <h4>{name}</h4>
+              {access && (
+                <span>
+                  <Users size={15} aria-hidden="true" /> {access}<span className="sr-only"> accesos incluidos</span>
+                </span>
+              )}
+            </div>
+            <div className="dis-offer-action">
+              {price && <OfferPrice value={price} />}
+              {url && (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={
+                    (ticket ? "Consultar entrada" : "Consultar mesa") +
+                    " por WhatsApp: " +
+                    name
+                  }
+                >
+                  Consultar <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              )}
             </div>
             {benefits.length > 0 && (
-              <details className="mt-3 text-sm">
-                <summary className="cursor-pointer text-muted-foreground">
-                  Ver beneficios
+              <details className="dis-offer-benefits">
+                <summary>
+                  <span className="closed-label">Ver beneficios</span>
+                  <span className="open-label">Ocultar beneficios</span>{" "}
+                  <ChevronDown size={14} />
                 </summary>
-                <p className="mt-2">{benefits.join(" · ")}</p>
+                {benefits.map((line, i) => {
+                  const sep = line.indexOf(": ");
+                  return sep < 0 ? (
+                    <p key={i}>{line}</p>
+                  ) : (
+                    <div key={i}>
+                      <strong>{line.slice(0, sep)}</strong>
+                      <p>{line.slice(sep + 2)}</p>
+                    </div>
+                  );
+                })}
               </details>
             )}
-          </Card>
+          </article>
         );
       })}
     </>
@@ -43,14 +116,11 @@ export function ClubOfferRows({ items }: { items: string[] }) {
 }
 
 export default function ClubEditorialOffers({
+  local,
   title,
   items,
   unavailable,
-}: {
-  title: "Entradas" | "Mesas";
-  items: string[];
-  unavailable: boolean;
-}) {
+}: OfferProps & { unavailable: boolean }) {
   return (
     <section className="space-y-4" aria-label={title}>
       <h3 className="text-lg font-semibold text-foreground">{title}</h3>
@@ -61,13 +131,13 @@ export default function ClubEditorialOffers({
             Intentá nuevamente en unos minutos.
           </p>
         ) : (
-          items.length === 0 && (
+          !items.length && (
             <Card className="p-5 text-muted-foreground">
               Información de {title.toLowerCase()} pendiente de confirmar.
             </Card>
           )
         )}
-        <ClubOfferRows items={items} />
+        <ClubOfferRows local={local} title={title} items={items} />
       </div>
     </section>
   );

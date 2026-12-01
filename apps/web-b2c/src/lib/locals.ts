@@ -112,10 +112,10 @@ const OPENING_DAY_ORDER: OpeningHoursDayKey[] = ["mon", "tue", "wed", "thu", "fr
 const OPENING_DAY_LABELS: Record<OpeningHoursDayKey, string> = {
   mon: "Lun",
   tue: "Mar",
-  wed: "Mie",
+  wed: "Mié",
   thu: "Jue",
   fri: "Vie",
-  sat: "Sab",
+  sat: "Sáb",
   sun: "Dom",
 };
 
@@ -302,25 +302,21 @@ function isOpeningHoursV1(input: unknown): input is OpeningHoursV1 {
   });
 }
 
-export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {
+export function buildOpeningHoursWeekRows(openingHours: unknown) {
   if (!isOpeningHoursV1(openingHours)) return [];
 
   return OPENING_DAY_ORDER.map((dayKey) => {
     const dayConfig = openingHours.days[dayKey];
-    if (dayConfig.closed || !Array.isArray(dayConfig.ranges) || dayConfig.ranges.length === 0) {
-      return `${OPENING_DAY_LABELS[dayKey]}: Cerrado`;
-    }
-
-    const formattedRanges = dayConfig.ranges
+    const formattedRanges = dayConfig.closed ? [] : dayConfig.ranges
       .map((range) => formatOpeningRange(range))
       .filter((range): range is string => Boolean(range));
 
-    if (formattedRanges.length === 0) {
-      return `${OPENING_DAY_LABELS[dayKey]}: Cerrado`;
-    }
-
-    return `${OPENING_DAY_LABELS[dayKey]}: ${formattedRanges.join(" / ")}`;
+    return {dayKey, label: OPENING_DAY_LABELS[dayKey], hours: formattedRanges.join(" / ") || "Cerrado"};
   });
+}
+
+export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {
+  return buildOpeningHoursWeekRows(openingHours).map(row => `${row.label}: ${row.hours}`);
 }
 
 export function buildDetailHoursLines(openingHours: unknown, legacyHours: unknown): string[] {

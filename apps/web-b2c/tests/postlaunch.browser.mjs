@@ -153,7 +153,7 @@ try {
         await card(page, bar).click();
         await profile(page, bar);
         const contact = page.getByRole("link", {
-          name: "Contactar por WhatsApp",
+          name: "Reservar por WhatsApp",
         });
         assert.match(
           await contact.getAttribute("href"),
@@ -455,7 +455,7 @@ try {
       }
     } finally { await context.close(); }
   });
-  await check("La foto de discoteca admite una descripción larga en móvil y escritorio", async () => {
+  await check("La cabecera de discoteca precede la foto incluso con una descripción extensa", async () => {
     const { context, page } = await makeContext(320, 780);
     try {
       await page.route("**/public/locals/by-slug/" + club.slug, async route => {
@@ -469,10 +469,11 @@ try {
         await page.setViewportSize({width, height:780});
         await page.waitForFunction(() => {
           const title = document.querySelector(".dis-profile header h1");
-          const photo = title?.closest("section")?.querySelector("img.profile-image");
+          const gallery = document.querySelector('[aria-label="Galería de la discoteca"]');
+          const photo = [...(gallery?.querySelectorAll("img") ?? [])].find(img => img.clientWidth > 0);
           if (!photo?.naturalWidth) return false;
           const hero = photo.getBoundingClientRect(), identity = title.closest("header").getBoundingClientRect();
-          return identity.top >= hero.top - 1 && identity.bottom <= hero.bottom + 1;
+          return identity.bottom <= hero.top + 1 && !gallery.contains(title) && document.documentElement.scrollWidth <= innerWidth + 1;
         });
       }
     } finally { await context.close(); }

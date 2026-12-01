@@ -9,7 +9,7 @@ import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Grid3X3, Clock, Music } from "lucide-react";
+import { Grid3X3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -19,7 +19,6 @@ import ReviewsSection from "@/components/shared/ReviewsSection";
 import TouchSlideGallery from "@/components/TouchSlideGallery";
 import {
   allowsCommercialTools,
-  getDetailTodayScheduleLabelApiFirst,
   getClubAccessCatalog,
   getLocalBySlug,
   getClubCatalog,
@@ -93,21 +92,11 @@ const ClubProfile = () => {
   const commercial = allowsCommercialTools(local.commercial_mode);
   const localId = local.id;
   const venueDisplayName = local.name;
-  const localTodayScheduleLabel = getDetailTodayScheduleLabelApiFirst(local);
   const notes = clubProfileNotes(local.additional_info ?? []);
-  const localAdditionalInfo = notes.additional;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const apiPromotions = (local.promotions ?? []).map(p => ({
     id: p.id, title: p.title, image: p.image_url ?? "/placeholder.svg", validity: p.description?.trim() || undefined,
   }));
-
-  const liveMusicLabel = localAdditionalInfo.find((item) => {
-    const normalized = item
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-    return normalized.includes("dj") || normalized.includes("musica") || normalized.includes("live");
-  });
 
   const sortedGallery = [...(local.gallery ?? [])].sort((a, b) => a.order - b.order);
   const carousel = sortedGallery.filter(image => image.kind === "carousel");
@@ -155,20 +144,19 @@ const ClubProfile = () => {
   const unavailableTables = commercial && !catalog;
   const ticketNotes = notes.tickets.length || !local.ticket_price ? notes.tickets
     : ["Entrada general · Desde Gs. " + local.ticket_price.toLocaleString("es-PY")];
-  const identity = <ProfileIdentity local={local} overlay={galleryImages.length > 0} />;
 
   return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
         <ProfileBack local={local}/>
+        <ProfileIdentity local={local} />
         
         {/* Galería del local */}
-        <section className={"w-full relative" + (!isMobile && galleryImages.length ? " grid items-end min-h-[400px] sm:min-h-[500px] lg:min-h-[600px]" : "")}>
+        <section className="w-full relative" aria-label="Galería de la discoteca">
           {galleryImages.length === 0 ? (
             /* Placeholder when no images */
             <div className="w-full min-h-[400px] sm:min-h-[500px] lg:min-h-[600px] bg-muted rounded-lg flex flex-col items-center justify-center">
-              {identity}
               <p className="text-muted-foreground text-sm text-center px-4">
                 Fotos no disponibles por el momento
               </p>
@@ -177,38 +165,11 @@ const ClubProfile = () => {
             <TouchSlideGallery key={local.id + (heroImage ?? "")}
               images={mobileGalleryImages}
               hideSlideButton={true}
-              overlayContent={
-                <div className="relative col-start-1 row-start-1 min-w-0 bg-gradient-to-t from-black/80 to-transparent w-full p-4 rounded-b-lg">
-                  {identity}
-                  <p className="text-white/90 text-sm mb-1 flex items-center gap-2">
-                    <Clock size={16} />
-                    {localTodayScheduleLabel}
-                  </p>
-                  {liveMusicLabel ? (
-                    <p className="text-white/90 text-sm flex items-center gap-2">
-                      <Music size={16} />
-                      {liveMusicLabel}
-                    </p>
-                  ) : null}
-                </div>
-              }
             />
           ) : (
             <>
-              <ProfileImage primary src={heroImage} alt={`Galería de ${venueDisplayName}`} className="absolute inset-0 w-full h-full object-cover rounded-lg" />
-              <div className="relative min-w-0 bg-gradient-to-t from-black/80 to-transparent w-full p-6 sm:p-8 sm:pr-48 rounded-b-lg">
-                {identity}
-                <p className="text-white/90 text-sm sm:text-base mb-1 pr-12 flex items-center gap-2">
-                  <Clock size={16} />
-                  {localTodayScheduleLabel}
-                </p>
-                {liveMusicLabel ? (
-                  <p className="text-white/90 text-sm sm:text-base flex items-center gap-2">
-                    <Music size={16} />
-                    {liveMusicLabel}
-                  </p>
-                ) : null}
-              </div>
+              <ProfileImage primary src={heroImage} alt={galleryImages[0]?.alt || venueDisplayName}
+                className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg" />
               <Dialog>
                 <DialogTrigger asChild>
                   <Button 
@@ -268,17 +229,17 @@ const ClubProfile = () => {
           <div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>
         ) : (
           <section className="space-y-6" aria-label="Entradas y mesas">
-            {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
+            {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
             {showOffers && hasProducts && (
               <PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
                 ticketInformation={<>
                   {incompleteTickets && <p role="status">No se pudo consultar la disponibilidad completa de entradas.</p>}
-                  <ClubOfferRows items={notes.tickets} />
+                  <ClubOfferRows local={local} title="Entradas" items={notes.tickets} />
                 </>}
-                tableInformation={<ClubOfferRows items={notes.tables} />}
+                tableInformation={<ClubOfferRows local={local} title="Mesas" items={notes.tables} />}
                 title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} />
             )}
-            {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
+            {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers local={local} title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
           </section>
         )}
 

@@ -1176,7 +1176,7 @@ html:has(.prelaunch[data-postlaunch]) {
   padding-left: 17px;
 }
 .prelaunch .dis-location-box .dis-contact-number {
-  display: inline; border: 0; margin: 0; color: inherit; text-decoration: underline;
+  display: block; width: fit-content; min-height: 0; border: 0; margin: 2px 0 0; color: inherit; text-decoration: underline;
 }
 .prelaunch .dis-map-compact {
   border: 0;
@@ -1560,4 +1560,54 @@ html:has(.prelaunch[data-postlaunch]) {
 /* Native checkout and the profile share the public shell. */
 .prelaunch:has(.dis-profile .fixed.inset-0.z-50) :is(.header, .dock) {
   visibility: hidden;
+}
+
+.prelaunch .dis-week-hours { display: grid; gap: 3px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prelaunch .dis-week-hours > div { display: grid; grid-template-columns: 42px 1fr; gap: 6px; }
+.prelaunch .dis-week-hours [aria-current="date"] { color: var(--ink); font-weight: 750; }
+.prelaunch .dis-regulation { border-top: 1px solid var(--line); padding: 9px 0; }
+.prelaunch .dis-regulation:first-of-type { margin-top: 9px; }
+.prelaunch .dis-regulation summary { font-weight: 600; cursor: pointer; }
+.prelaunch .dis-regulation p { margin-top: 6px; }
+.prelaunch .dis-offer {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px;
+  padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: hsl(var(--secondary) / .55);
+}
+.prelaunch .dis-offer-title, .prelaunch .dis-offer-title span, .prelaunch .dis-offer-action, .prelaunch .dis-offer-action a {
+  display: flex; align-items: center; gap: 10px;
+}
+.prelaunch .dis-offer-title { flex-wrap: wrap; }
+.prelaunch .dis-offer-title h4 { font-size: 18px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.prelaunch .dis-offer-title span { color: var(--muted); font-size: 14px; gap: 5px; }
+.prelaunch .dis-offer-price { font-size: clamp(17px, 2vw, 24px); font-weight: 600; line-height: 1.2; }
+.prelaunch .dis-offer-price small { font-size: .64em; }
+.prelaunch .dis-offer-action { justify-content: end; gap: 20px; }
+.prelaunch .dis-offer-action a {
+  justify-content: center; border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 0 18px; font-weight: 600; font-size: 14px;
+}
+.prelaunch .dis-offer-table .dis-offer-action a { background: var(--ink); color: var(--bg); }
+.prelaunch .dis-offer-action a:hover { border-color: currentColor; }
+.prelaunch .dis-offer-ticket { overflow: hidden; padding-block: 0; min-height: 120px; }
+.prelaunch .dis-offer-ticket .dis-offer-action { position: relative; flex-direction: column; align-self: stretch; justify-content: center; gap: 10px; padding: 16px 0 16px 20px; border-inline-start: 1px dashed var(--line); }
+.prelaunch .dis-offer-ticket .dis-offer-action::before,
+.prelaunch .dis-offer-ticket .dis-offer-action::after {
+  content: ""; position: absolute; left: -7px; width: 13px; height: 13px; border-radius: 50%;
+  border: 1px solid var(--line); background: hsl(var(--background)); pointer-events: none;
+}
+.prelaunch .dis-offer-ticket .dis-offer-action::before { top: -7px; }
+.prelaunch .dis-offer-ticket .dis-offer-action::after { bottom: -7px; }
+.prelaunch .dis-offer-benefits { grid-column: 1/-1; font-size: 14px; }
+.prelaunch .dis-offer-benefits summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 34px; cursor: pointer; list-style: none; }
+.prelaunch .dis-offer-benefits summary::-webkit-details-marker { display: none; }
+.prelaunch .dis-offer-benefits .open-label, .prelaunch .dis-offer-benefits[open] .closed-label { display: none; }
+.prelaunch .dis-offer-benefits[open] .open-label { display: inline; }
+.prelaunch .dis-offer-benefits[open] svg { transform: rotate(180deg); }
+.prelaunch .dis-offer-benefits strong { display: block; padding: 6px 10px; margin: 10px 0 4px; background: hsl(var(--secondary)); border-radius: 6px; }
+.prelaunch .dis-offer-benefits p { padding: 4px 10px; }
+@media (max-width: 600px) {
+  .prelaunch .dis-offer { padding: 16px; gap: 8px; }
+  .prelaunch .dis-offer-action { flex-direction: column; gap: 8px; }
+  .prelaunch .dis-offer-action a { padding-inline: 12px; }
+  .prelaunch .dis-offer-ticket { padding-block: 0; }
+  .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
 }

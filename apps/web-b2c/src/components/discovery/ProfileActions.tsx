@@ -1,7 +1,7 @@
 import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LocalInfo } from "@/lib/locals";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
 import { categoryName, categoryUrl, inAsuncion } from "@/lib/publicDiscovery";
 export function ProfileBack({ local }: { local: LocalInfo }) {
   const { state } = useLocation(),
@@ -44,15 +44,14 @@ export function ProfileBack({ local }: { local: LocalInfo }) {
 
 export function ProfileContactLink({
   local,
-  label,
+  whatsappLabel,
+  message = "",
 }: {
   local: Pick<LocalInfo, "phone" | "whatsapp">;
-  label?: string;
+  whatsappLabel: string;
+  message?: string;
 }) {
-  const wa =
-    local.whatsapp && /^\+?[1-9]\d{7,14}$/.test(local.whatsapp)
-      ? buildWhatsAppUrl(local.whatsapp, "")
-      : null;
+  const wa = buildPublicWhatsAppUrl(local.whatsapp, message);
   const phone =
     local.phone &&
     /^\+?[\d ()-]+$/.test(local.phone) &&
@@ -67,11 +66,11 @@ export function ProfileContactLink({
       target="_blank"
       rel="noopener noreferrer"
     >
-      <MessageCircle size={17} /> {label || "Contactar por WhatsApp"}
+      <MessageCircle size={17} /> {whatsappLabel}
     </a>
   ) : (
     <a className="dis-profile-action" href={"tel:" + phone}>
-      <Phone size={17} /> {label || "Llamar al local"}
+      <Phone size={17} /> Llamar al local
     </a>
   );
 }

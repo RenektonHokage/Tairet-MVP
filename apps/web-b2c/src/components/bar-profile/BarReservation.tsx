@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ProfileContactLink } from "@/components/discovery/ProfileActions";
 import { type ContactInfo } from "@/lib/contact";
 import {
+  buildWhatsAppInquiryMessage,
   buildWhatsAppReservationMessage,
   buildWhatsAppUrl,
   hasWhatsAppNumber,
@@ -105,7 +106,16 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   </Button>
                 </>
               ) : (
-                contactInfo && <ProfileContactLink local={contactInfo} />
+                contactInfo && (
+                  <ProfileContactLink
+                    local={contactInfo}
+                    whatsappLabel="Reservar por WhatsApp"
+                    message={buildWhatsAppInquiryMessage({
+                      venueType: "bar",
+                      venueName,
+                    })}
+                  />
+                )
               )}
             </div>
           </div>
