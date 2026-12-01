@@ -23,6 +23,11 @@ const categoryToKind = { Comida: "food", Interior: "interior", Carta: "menu", Tr
 type Category = keyof typeof categoryToKind;
 const categoryTitles = Object.keys(categoryToKind) as Category[];
 
+const menuDocumentLabels = new Map([
+  ["carta-comidas", "Ver carta de comidas (PDF)"],
+  ["carta-tragos", "Ver carta de tragos (PDF)"],
+]);
+
 function BarProfileContent({ slug }: { slug?: string }) {
   const isMobile = useIsMobile();
   const [local, setLocal] = useState<LocalInfo | null>(null);
@@ -154,7 +159,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
           </DialogHeader>
           {selectedCategory === "Carta" && menus.map((menu, i) => (
             <a key={menu.id} href={menu.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
-              {menus.length === 1 ? "Ver carta completa (PDF)" : "Ver carta " + (i + 1) + " (PDF)"}
+              {menuDocumentLabels.get(menu.id) ?? (menus.length === 1 ? "Ver carta completa (PDF)" : "Ver carta " + (i + 1) + " (PDF)")}
             </a>
           ))}
           {selectedCategory && !getCategoryImages(selectedCategory).length && !(selectedCategory === "Carta" && menus.length > 0) &&
