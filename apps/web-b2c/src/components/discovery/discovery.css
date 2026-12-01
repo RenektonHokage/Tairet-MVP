@@ -1638,7 +1638,7 @@ html:has(.prelaunch[data-postlaunch]) {
   margin: auto;
   object-fit: contain;
 }
-:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child {
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview, .dis-menu-gallery) > button:last-child {
   top: .5rem;
   right: .5rem;
   width: 44px;
@@ -1653,7 +1653,7 @@ html:has(.prelaunch[data-postlaunch]) {
   box-shadow: none;
   isolation: isolate;
 }
-:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child::before {
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview, .dis-menu-gallery) > button:last-child::before {
   content: "";
   position: absolute;
   inset: 5px;
@@ -1662,10 +1662,10 @@ html:has(.prelaunch[data-postlaunch]) {
   background: rgb(16 18 21 / 78%);
   border: 1px solid rgb(255 255 255 / 32%);
 }
-:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child:hover::before {
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview, .dis-menu-gallery) > button:last-child:hover::before {
   background: rgb(16 18 21 / 94%);
 }
-:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child:focus-visible {
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview, .dis-menu-gallery) > button:last-child:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
 }
@@ -1705,6 +1705,94 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-location-box > .dis-reserve-link { width: 100%; }
 .prelaunch .dis-reserve-link:disabled { opacity: .55; cursor: default; }
 @media(max-width:600px){.prelaunch .dis-reservation .dis-reserve-link {width:100%;}}
+
+.dis-menu-gallery {
+  width: min(56rem, calc(100% - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: .875rem;
+}
+.dis-menu-gallery-head {
+  padding: 1.125rem 3.75rem 1.125rem 1.25rem;
+  text-align: left;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.dis-menu-gallery-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem 1.25rem;
+}
+.dis-menu-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.dis-menu-documents a {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: .5rem;
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.dis-menu-documents a:hover { background: hsl(var(--muted)); }
+.dis-menu-documents + .dis-menu-sheets { margin-top: 1rem; }
+.dis-menu-sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: .875rem;
+}
+.dis-menu-sheets button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: .625rem;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  cursor: zoom-in;
+}
+@media (min-width: 820px) {
+  /* Four sections read in two pairs instead of leaving a single one on the last row. */
+  .dis-menu-sheets:has(> button:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dis-menu-sheets img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dis-menu-sheets span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .75rem;
+  border-top: 1px solid hsl(var(--border));
+  font-size: .75rem;
+  font-weight: 600;
+}
+.dis-menu-sheets button:hover span { background: hsl(var(--muted)); }
+.dis-menu-gallery :is(button, a):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+@media (max-width: 540px) {
+  .dis-menu-gallery-head { padding-left: 1rem; }
+  .dis-menu-gallery-scroll { padding: .75rem 1rem 1rem; }
+}
 
 .dis-menu-preview {
   display: flex; flex-direction: column; align-items: stretch; width: min(52rem, calc(100vw - 1.5rem)); max-width: none;

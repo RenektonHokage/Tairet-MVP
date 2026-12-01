@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
@@ -8,7 +8,7 @@ import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Grid3X3 } from "lucide-react";
+import { ArrowUpRight, FileText, Grid3X3, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import BarPromotions from "@/components/bar-profile/BarPromotions";
@@ -34,6 +34,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const menuTrigger = useRef<HTMLButtonElement | null>(null);
   const [showGalleryMenu, setShowGalleryMenu] = useState(false);
   const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
 
@@ -73,6 +74,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const getCategoryImages = (category: Category) => getBarCategory(local.gallery, categoryToKind[category])
     .map(image => ({ src: image.url, alt: `${venueDisplayName} - ${category}` }));
   const categoryImages = Object.fromEntries(categoryTitles.map(category => [category, getCategoryImages(category)[0]])) as Record<Category, { src: string; alt: string } | undefined>;
+  const isMenu = selectedCategory === "Carta";
+  const activeImages = selectedCategory ? getCategoryImages(selectedCategory) : [];
   function categoryButton(category: Category) {
     const photo = categoryImages[category];
     const hasDocument = category === "Carta" && menus.length > 0;
@@ -80,7 +83,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
       <button key={category} type="button"
         onClick={() => { setShowGalleryMenu(false); setSelectedCategory(category); }}
         className="relative min-h-24 overflow-hidden rounded-xl bg-muted">
-        {photo && <ProfileImage src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        {photo && <ProfileImage src={photo.src} alt="" className={"absolute inset-0 w-full h-full object-cover" + (category === "Carta" ? " object-top" : "")} />}
         <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         <span className="absolute bottom-3 left-3 text-left text-white">
           <strong className="block">{category}</strong>
@@ -155,38 +158,61 @@ function BarProfileContent({ slug }: { slug?: string }) {
 
       {/* Category Gallery Dialog */}
       <Dialog open={selectedCategory !== null} onOpenChange={() => setSelectedCategory(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Galería de {selectedCategory} - {venueDisplayName}</DialogTitle>
+        <DialogContent className={isMenu ? "dis-menu-gallery" : "max-w-4xl max-h-[90vh] overflow-y-auto"} aria-describedby={undefined}>
+          <DialogHeader className={isMenu ? "dis-menu-gallery-head" : undefined}>
+            <DialogTitle>{isMenu ? "Carta de " + venueDisplayName : "Galería de " + selectedCategory + " - " + venueDisplayName}</DialogTitle>
           </DialogHeader>
-          {selectedCategory === "Carta" && menus.map((menu, i) => (
-            <a key={menu.id} href={menu.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
-              {menuDocumentLabels.get(menu.id) ?? (menus.length === 1 ? "Ver carta completa (PDF)" : "Ver carta " + (i + 1) + " (PDF)")}
-            </a>
-          ))}
-          {selectedCategory && !getCategoryImages(selectedCategory).length && !(selectedCategory === "Carta" && menus.length > 0) &&
-            <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
-            {selectedCategory && getCategoryImages(selectedCategory).map((image, index) => (
-              <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)}
-                key={index}
-                className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={() => setSelectedImage(image)}
-              >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
+          {isMenu ? (
+            <div className="dis-menu-gallery-scroll">
+              {menus.length > 0 && (
+                <div className="dis-menu-documents">
+                  {menus.map((menu, i) => (
+                    <a key={menu.id} href={menu.url} target="_blank" rel="noopener noreferrer">
+                      <FileText size={16} aria-hidden="true" />
+                      {menuDocumentLabels.get(menu.id) ?? (menus.length === 1 ? "Ver carta completa (PDF)" : "Ver carta " + (i + 1) + " (PDF)")}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {activeImages.length > 0 ? (
+                <div className="dis-menu-sheets">
+                  {activeImages.map((image, index) => (
+                    <button type="button" key={image.src} aria-label={"Ampliar sección " + (index + 1) + " de la carta"}
+                      onClick={event => {
+                        menuTrigger.current = event.currentTarget;
+                        setSelectedImage(image);
+                      }}>
+                      <img src={image.src} alt="" decoding="async" />
+                      <span>Sección {index + 1}<ZoomIn size={16} aria-hidden="true" /></span>
+                    </button>
+                  ))}
+                </div>
+              ) : !menus.length && <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
+            </div>
+          ) : activeImages.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
+              {activeImages.map((image, index) => (
+                <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)} key={image.src}
+                  className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
+                  onClick={() => setSelectedImage(image)}>
+                  <img src={image.src} alt={image.alt} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
         </DialogContent>
       </Dialog>
 
       {/* Full Size Image Dialog */}
       <Dialog open={selectedImage !== null} onOpenChange={() => setSelectedImage(null)}>
-        <DialogContent className={selectedCategory === "Carta" ? "dis-menu-preview" : "dis-club-lightbox"} aria-describedby={undefined}>
+        <DialogContent className={isMenu ? "dis-menu-preview" : "dis-club-lightbox"} aria-describedby={undefined}
+          onCloseAutoFocus={event => {
+            if (isMenu && menuTrigger.current?.isConnected) {
+              event.preventDefault();
+              menuTrigger.current.focus({ preventScroll: true });
+            }
+          }}>
           <DialogTitle className="sr-only">Foto de {venueDisplayName}</DialogTitle>
           {selectedImage && (
             <img
