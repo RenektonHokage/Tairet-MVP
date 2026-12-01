@@ -1612,32 +1612,96 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
 }
 
-/* Dialogs are portalled outside the public layout. Bound the photo itself on both axes. */
+/* Neutral margins keep mixed photo proportions readable in a fixed gallery. */
+.dis-photo-mat,
+.prelaunch .dis-club-hero-photo {
+  background-color: #191a1c;
+}
+html.light .dis-photo-mat,
+.prelaunch[data-theme="light"] .dis-club-hero-photo {
+  background-color: #ececea;
+}
+.dis-bar-mobile-cover:has(img[data-portrait]) {
+  width: min(100%, max(12rem, 29.25svh));
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+@media (min-width: 768px) {
+  .prelaunch .dis-bar-gallery[data-categories="4"]:has(> button:first-child img[data-portrait]) {
+    grid-template-columns: 1.12fr repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .prelaunch .dis-bar-gallery[data-categories="4"]:has(> button:first-child img[data-portrait]) > button:first-child {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+/* The hero keeps the full source inside the profile, including portrait artwork. */
+.prelaunch .dis-club-hero-photo {
+  display: block;
+  width: 100%;
+  height: clamp(320px, 39vw, 600px);
+  object-fit: scale-down;
+  border-radius: .75rem;
+}
+
+/* These gallery dialogs are portalled outside the public layout. */
 .dis-club-gallery-grid {
   width: calc(100% - 2rem);
   max-height: calc(100dvh - 2rem);
 }
+.dis-club-gallery-grid > h2 { padding-right: 2.5rem; }
 .dis-club-lightbox {
   width: max-content;
-  max-width: min(64rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
-  padding: 2.75rem .75rem .75rem;
+  padding: 0;
   overflow: hidden;
+  border: 0;
   border-radius: .75rem;
 }
 .dis-club-lightbox > img {
   display: block;
   width: auto;
   height: auto;
-  max-width: min(60rem, calc(100vw - 4rem));
-  max-height: min(72dvh, 46rem, calc(100dvh - 6rem));
+  max-width: min(60rem, calc(100vw - 1.5rem));
+  max-height: min(80dvh, 46rem, calc(100dvh - 1.5rem));
   margin: auto;
   object-fit: contain;
 }
-.dis-club-lightbox > button, .dis-club-gallery-grid > button {
-  top: 0; right: 0; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child {
+  top: .5rem;
+  right: .5rem;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: white;
+  opacity: 1;
+  box-shadow: none;
+  isolation: isolate;
+}
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(16 18 21 / 78%);
+  border: 1px solid rgb(255 255 255 / 32%);
+}
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child:hover::before {
+  background: rgb(16 18 21 / 94%);
+}
+:is(.dis-club-lightbox, .dis-club-gallery-grid, .dis-menu-preview) > button:last-child:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
 }
 .prelaunch .dis-tonight-grid > .city-card {
   display: flex;
@@ -1683,5 +1747,6 @@ html:has(.prelaunch[data-postlaunch]) {
 .dis-menu-preview > img { display: block; width: 100%; height: auto; flex: none; }
 .dis-menu-preview > button { position: sticky; flex: none; top: 0; margin-left: auto; order: -1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: hsl(var(--background)); }
 
-.dis-promo-detail { gap: 6px; overflow-y: auto; }
-.dis-promo-detail > img { max-height: min(65dvh, calc(100dvh - 10rem)); }
+.dis-promo-detail { gap: 6px; padding: 1rem; overflow-y: auto; }
+.dis-promo-detail > :is(h2,p) { padding-right: 2.75rem; }
+.dis-promo-detail > img { max-width: min(60rem, calc(100vw - 3.5rem)); max-height: min(65dvh, calc(100dvh - 10rem)); }

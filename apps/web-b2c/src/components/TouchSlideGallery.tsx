@@ -73,7 +73,7 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
                 <ProfileImage primary onSettled={markHeroSettled}
                   src={images[0].src}
                   alt={images[0]?.alt || "Imagen principal"} 
-                  className={(overlayContent ? "absolute inset-0 " : "") + "w-full h-full object-cover select-none"}
+                  className={(overlayContent ? "absolute inset-0 object-cover" : "object-scale-down") + " w-full h-full select-none"}
                   draggable={false}
                 />
                 <div className="absolute inset-0 bg-black/20" />
@@ -110,7 +110,7 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
                   {(heroSettled || currentSlide === index + 1) && <ProfileImage
                     src={image.src} 
                     alt={image.alt} 
-                    className="w-full h-full object-cover select-none"
+                    className="w-full h-full object-scale-down select-none"
                     draggable={false}
                   />}
                   <div className="absolute inset-0 bg-black/20" />

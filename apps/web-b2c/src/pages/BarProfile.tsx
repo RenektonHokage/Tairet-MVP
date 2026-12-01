@@ -79,10 +79,11 @@ function BarProfileContent({ slug }: { slug?: string }) {
     return (
       <button key={category} type="button"
         onClick={() => { setShowGalleryMenu(false); setSelectedCategory(category); }}
-        className="relative min-h-24 overflow-hidden rounded-xl bg-muted group">
-        {photo && <ProfileImage src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />}
-        <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-        <span className="absolute bottom-3 left-3 text-left text-white">
+        className="grid min-h-24 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-xl border border-border bg-card text-foreground">
+        <span className="dis-photo-mat relative min-h-0">
+          {photo && <ProfileImage src={photo.src} alt="" className="absolute inset-0 w-full h-full object-scale-down" />}
+        </span>
+        <span className="px-3 py-2 text-left">
           <strong className="block">{category}</strong>
           {!photo && <small>{hasDocument ? "Ver documento" : "Fotos pendientes"}</small>}
         </span>
@@ -99,11 +100,10 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <ProfileIdentity local={local} />
         <section className="w-full relative" aria-label="Galería del bar">
           {isMobile ? (
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
+            <div className="dis-bar-mobile-cover dis-photo-mat relative aspect-[4/3] w-full overflow-hidden rounded-xl">
               {heroImage
-                ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-cover" />
+                ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-scale-down" />
                 : <p className="grid h-full place-items-center text-muted-foreground">Foto principal pendiente.</p>}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
               <Button variant="outline" onClick={() => setShowGalleryMenu(true)} className="absolute bottom-6 right-6 flex items-center gap-2 bg-black/40 text-white border-white/20">
                 <Grid3X3 size={16} /> Ver galería
               </Button>
@@ -111,8 +111,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
           ) : (
             <div className="dis-bar-gallery" data-categories={4}>
               <button type="button" disabled={!heroImage} aria-label={heroImage ? "Ampliar foto principal" : "Foto principal pendiente"}
-                onClick={() => setSelectedImage(heroImage)} className="col-span-2 row-span-2 relative overflow-hidden rounded-xl bg-muted">
-                {heroImage ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-cover" />
+                onClick={() => setSelectedImage(heroImage)} className="dis-photo-mat col-span-2 row-span-2 relative overflow-hidden rounded-xl">
+                {heroImage ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-scale-down" />
                   : <span>Foto principal pendiente.</span>}
               </button>
               {categoryTitles.map(categoryButton)}
@@ -167,13 +167,13 @@ function BarProfileContent({ slug }: { slug?: string }) {
             {selectedCategory && getCategoryImages(selectedCategory).map((image, index) => (
               <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)}
                 key={index}
-                className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
+                className="overflow-hidden rounded-lg aspect-square bg-muted cursor-pointer hover:opacity-90 transition-opacity"
                 onClick={() => setSelectedImage(image)}
               >
                 <img
                   src={image.src}
                   alt={image.alt}
-                  className={selectedCategory === "Carta" ? "w-full h-full object-contain bg-muted" : "w-full h-full object-cover"}
+                  className="w-full h-full object-scale-down"
                 />
               </button>
             ))}

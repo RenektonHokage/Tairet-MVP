@@ -29,17 +29,16 @@ const PromoCard: React.FC<{ promo: Promotion; onClick: () => void }> = ({
     <Dialog>
       <DialogTrigger asChild>
         <button type="button" aria-label={"Ver promoción: " + promo.title}
-          className="w-full overflow-hidden rounded-xl border border-border text-left hover:shadow-lg transition-shadow group"
+          className="w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground text-left hover:shadow-lg transition-shadow"
           onClick={onClick}>
-          <span className="block aspect-[4/3] relative overflow-hidden">
-            <img src={promo.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-            <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-            <span className="absolute bottom-4 left-4 right-4">
-              <strong className="block text-white font-semibold text-lg">{promo.title}</strong>
-              {promoValidity && <span className="mt-2 flex items-start gap-2 text-sm text-white">
-                <Calendar size={16} className="shrink-0" aria-hidden="true" />{promoValidity}
-              </span>}
-            </span>
+          <span className="dis-photo-mat block aspect-[9/16]">
+            <img src={promo.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-scale-down" />
+          </span>
+          <span className="block p-4">
+            <strong className="block font-semibold text-lg">{promo.title}</strong>
+            {promoValidity && <span className="mt-1 flex items-start gap-2 text-sm text-muted-foreground">
+              <Calendar size={16} className="shrink-0" aria-hidden="true" />{promoValidity}
+            </span>}
           </span>
         </button>
       </DialogTrigger>
@@ -92,7 +91,7 @@ const BarPromotions: React.FC<BarPromotionsProps> = ({ promotions, localId }) =>
         <BaseCarousel
           className="scrollbar-hide"
           containerClassName="gap-4"
-          slideClassName="!basis-[280px] sm:!basis-[300px]"
+          slideClassName="!basis-[min(67vw,15rem)]"
           options={{ dragFree: true, align: "start" }}
         >
           {promotions.map((promo) => (
@@ -111,7 +110,7 @@ const BarPromotions: React.FC<BarPromotionsProps> = ({ promotions, localId }) =>
           <BaseCarousel
             className="scrollbar-hide"
             containerClassName="gap-6"
-            slideClassName="!basis-[calc(33.333%-16px)]"
+            slideClassName="!basis-[clamp(13rem,20vw,16rem)]"
             options={{ dragFree: true, align: "start" }}
           >
             {promotions.map((promo) => (
@@ -123,7 +122,7 @@ const BarPromotions: React.FC<BarPromotionsProps> = ({ promotions, localId }) =>
             ))}
           </BaseCarousel>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(0,16rem))] gap-4 lg:gap-6">
             {promotions.map((promo) => (
               <PromoCard
                 key={promo.id}

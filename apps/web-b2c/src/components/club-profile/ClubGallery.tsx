@@ -48,7 +48,7 @@ export default function ClubGallery({
               primary
               src={cover.url}
               alt={"Imagen principal de " + name}
-              className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg"
+              className="dis-club-hero-photo"
             />
           )}
           <Dialog>
@@ -71,13 +71,13 @@ export default function ClubGallery({
                     <DialogTrigger asChild>
                       <button
                         type="button"
-                        className="overflow-hidden rounded-lg aspect-square"
+                        className="overflow-hidden rounded-lg aspect-square bg-muted"
                         aria-label={"Ampliar " + photo.alt.toLowerCase()}
                       >
                         <img
                           src={photo.src}
                           alt=""
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-scale-down"
                           loading="lazy"
                           decoding="async"
                         />
