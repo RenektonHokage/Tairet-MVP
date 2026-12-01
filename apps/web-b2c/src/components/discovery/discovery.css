@@ -1612,40 +1612,6 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
 }
 
-/* Neutral margins keep mixed photo proportions readable in a fixed gallery. */
-.dis-photo-mat,
-.prelaunch .dis-club-hero-photo {
-  background-color: #191a1c;
-}
-html.light .dis-photo-mat,
-.prelaunch[data-theme="light"] .dis-club-hero-photo {
-  background-color: #ececea;
-}
-.dis-bar-mobile-cover:has(img[data-portrait]) {
-  width: min(100%, max(12rem, 29.25svh));
-  aspect-ratio: 9 / 16;
-  margin-inline: auto;
-}
-@media (min-width: 768px) {
-  .prelaunch .dis-bar-gallery[data-categories="4"]:has(> button:first-child img[data-portrait]) {
-    grid-template-columns: 1.12fr repeat(4, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .prelaunch .dis-bar-gallery[data-categories="4"]:has(> button:first-child img[data-portrait]) > button:first-child {
-    grid-column: auto;
-    grid-row: auto;
-  }
-}
-
-/* The hero keeps the full source inside the profile, including portrait artwork. */
-.prelaunch .dis-club-hero-photo {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 39vw, 600px);
-  object-fit: scale-down;
-  border-radius: .75rem;
-}
-
 /* These gallery dialogs are portalled outside the public layout. */
 .dis-club-gallery-grid {
   width: calc(100% - 2rem);

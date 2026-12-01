@@ -23,7 +23,6 @@ export default function ProfileImage({
   const [result, setResult] = useState<{
     src: string;
     state: "ready" | "error";
-    portrait: boolean;
   }>();
   const [slow, setSlow] = useState(false);
   const state = result?.src === src ? result.state : "loading";
@@ -42,7 +41,7 @@ export default function ProfileImage({
       if (!active || done) return;
       done = true;
       window.clearTimeout(timer);
-      setResult({ src, state: ok ? "ready" : "error", portrait: ok && img!.naturalHeight > img!.naturalWidth });
+      setResult({ src, state: ok ? "ready" : "error" });
       onSettled?.();
     }
     const failed = () => finish(false);
@@ -80,7 +79,6 @@ export default function ProfileImage({
         alt={alt}
         className={className + " profile-image"}
         data-photo-state={state}
-        data-portrait={state === "ready" && result?.portrait ? "" : undefined}
         loading={primary ? "eager" : "lazy"}
         decoding="async"
         draggable={draggable}
