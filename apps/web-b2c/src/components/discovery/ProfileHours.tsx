@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  DEFAULT_CLUB_SCHEDULE,
   buildDetailHoursLines,
   buildOpeningHoursWeekRows,
   getTodayScheduleLabel,
@@ -73,7 +74,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
       {legacy.map((line, i) => (
         <p key={i}>{line}</p>
       ))}
-      {!override && !legacy.length && <p>Horarios pendientes de confirmar.</p>}
+      {!override && !legacy.length && <p>{local.type === "club" ? DEFAULT_CLUB_SCHEDULE : "Horarios pendientes de confirmar."}</p>}
     </>
   );
 }

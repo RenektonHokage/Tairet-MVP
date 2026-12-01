@@ -1611,3 +1611,58 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-offer-ticket { padding-block: 0; }
   .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
 }
+
+/* Dialogs are portalled outside the public layout. Bound the photo itself on both axes. */
+.dis-club-gallery-grid {
+  width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+}
+.dis-club-lightbox {
+  width: max-content;
+  max-width: min(64rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 2.75rem .75rem .75rem;
+  overflow: hidden;
+  border-radius: .75rem;
+}
+.dis-club-lightbox > img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(60rem, calc(100vw - 4rem));
+  max-height: min(72dvh, 46rem, calc(100dvh - 6rem));
+  margin: auto;
+  object-fit: contain;
+}
+.dis-club-lightbox > button, .dis-club-gallery-grid > button {
+  top: 0; right: 0; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
+}
+.prelaunch .dis-tonight-grid > .city-card {
+  display: flex;
+  flex-direction: column;
+}
+.prelaunch .city-card .dis-card-img { flex: none; }
+.prelaunch .city-card .dis-card-copy {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.prelaunch .city-card .dis-time { align-self: start; }
+.prelaunch .city-card .dis-card-foot { grid-row: 3; }
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 701px) {
+    .prelaunch .dis-tonight-grid > .city-card {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+    .prelaunch .city-card .dis-card-copy {
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+  }
+}

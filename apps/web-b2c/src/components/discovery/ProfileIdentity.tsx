@@ -1,8 +1,11 @@
+import { Clock } from "lucide-react";
+import { hoursLabel } from "@/lib/publicDiscovery";
 import { Badge } from "@/components/ui/badge";
 import { getCover } from "@/lib/gallery";
 import type { LocalInfo } from "@/lib/locals";
 
 export default function ProfileIdentity({ local }: { local: LocalInfo }) {
+  const schedule = local.type === "club" ? hoursLabel(local) : null;
   const cover = getCover(local.gallery);
   const affiliated =
     local.commercial_mode === "affiliated" ||
@@ -38,6 +41,9 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
             {tag}
           </Badge>
         ))}
+        {schedule && <Badge variant="secondary" className="gap-1">
+          <Clock size={12} aria-hidden="true" />{schedule}
+        </Badge>}
       </div>
       <p>{local.description || "Descripción pendiente de confirmar."}</p>
     </header>

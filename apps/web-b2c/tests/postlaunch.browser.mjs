@@ -441,13 +441,21 @@ try {
         await profile(page, venue);
         const view = page.locator(".dis-profile");
         for (const text of ["Descripción pendiente de confirmar.", "Dirección pendiente de confirmar.",
-          "Horarios pendientes de confirmar.", "Contacto pendiente de confirmar.", "Información adicional pendiente de confirmar."]) {
+          "Contacto pendiente de confirmar."]) {
           assert.equal(await view.getByText(text, { exact: true }).count(), 1);
         }
         if (venue.type === "bar") {
+          await view.getByText("Horarios pendientes de confirmar.", {exact:true}).waitFor();
+          await view.getByText("Información adicional pendiente de confirmar.", {exact:true}).waitFor();
           assert.equal(await view.locator(".dis-bar-gallery button").count(), 5);
           assert.equal(await view.getByText("Información de reservas pendiente de confirmar.").count(), 1);
         } else {
+          await view.locator(".dis-location").getByText("23:00–05:00 hs", {exact:true}).waitFor();
+          for (const label of ["Vestimenta", "Documentación", "Horarios de reserva"]) {
+            const section = view.locator("details").filter({has:page.getByText(label, {exact:true})});
+            await section.locator("summary").click();
+            await section.getByText("Información pendiente de confirmar.", {exact:true}).waitFor();
+          }
           for (const name of ["entradas", "mesas"]) {
             assert.equal(await view.getByText("Información de " + name + " pendiente de confirmar.").count(), 1);
           }
@@ -475,6 +483,25 @@ try {
           const hero = photo.getBoundingClientRect(), identity = title.closest("header").getBoundingClientRect();
           return identity.bottom <= hero.top + 1 && !gallery.contains(title) && document.documentElement.scrollWidth <= innerWidth + 1;
         });
+        await page.getByRole("button", {name: "Ver galería", exact:true}).click();
+        const thumb = page.getByRole("button", {name:/^Ampliar foto 1 de /});
+        await thumb.click();
+        const dialog = page.locator(".dis-club-lightbox");
+        await dialog.locator("img").evaluate(img => img.decode());
+        await page.waitForFunction(() => {
+          const dialog = document.querySelector(".dis-club-lightbox");
+          if (!dialog) return false;
+          const frame = dialog.getBoundingClientRect(), photo = dialog.querySelector("img").getBoundingClientRect();
+          return frame.top >= 0 && frame.left >= 0 && frame.bottom <= innerHeight && frame.right <= innerWidth &&
+            photo.width > 0 && photo.height > 0 && photo.height <= innerHeight * .73 &&
+            photo.top >= frame.top && photo.bottom <= frame.bottom && photo.right <= frame.right;
+        });
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({state:"detached"});
+        await page.waitForFunction(el => document.activeElement === el, await thumb.elementHandle());
+        await page.keyboard.press("Escape");
+        await page.locator(".dis-club-gallery-grid").waitFor({state:"detached"});
+
       }
     } finally { await context.close(); }
   });

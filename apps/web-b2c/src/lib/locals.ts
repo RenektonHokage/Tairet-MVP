@@ -32,6 +32,8 @@ export function allowsCommercialTools(mode: CommercialMode | undefined): boolean
   return mode == null || mode === "affiliated_active";
 }
 
+export const DEFAULT_CLUB_SCHEDULE = "23:00–05:00 hs";
+
 export interface LocalInfo {
   commercial_mode?: CommercialMode;
   description?: string | null;

@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  DEFAULT_CLUB_SCHEDULE,
+  getDetailTodayScheduleLabel,
+  type LocalInfo,
   getLocalsList,
   getTodayScheduleLabel,
   type LocalListItem,
@@ -28,9 +31,16 @@ export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
   typeof v.longitude === "number" &&
   Number.isFinite(v.longitude) &&
   Math.abs(v.longitude) <= 180;
-export const hoursLabel = (v: Venue) =>
-  v.today_hours ||
-  (v.is_open_today === false ? getTodayScheduleLabel(v) : null);
+export function hoursLabel(v: Pick<Venue, "type" | "is_open_today" | "today_hours"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
+  if (v.is_open_today === false) return getTodayScheduleLabel(v);
+  if (v.today_hours?.trim()) return v.today_hours.trim();
+  if (v.opening_hours || v.hours?.length) {
+    const known = getDetailTodayScheduleLabel(v.opening_hours, v.hours);
+    if (known !== "Horario no disponible") return known.replace(/^Hoy: /, "");
+    return null;
+  }
+  return v.type === "club" ? DEFAULT_CLUB_SCHEDULE : null;
+}
 export function matchesQuery(venue: Venue, raw: string) {
   const text = normalizeForSearch(
     [

@@ -15,6 +15,9 @@ export default function ProfileLocation({
   additional?: string[];
 }) {
   const notes = new Map<string, string[]>();
+  if (local.type === "club") {
+    for (const label of ["Vestimenta", "Documentación", "Horarios de reserva"]) notes.set(label, []);
+  }
   for (const line of additional) {
     const parts = /^(Vestimenta|Documentación|Horarios de reserva): (.+)$/.exec(
       line,
@@ -103,15 +106,15 @@ export default function ProfileLocation({
           </div>
           <aside className="dis-location-box">
             <h3 className="font-medium">Información adicional</h3>
-            {additional.length ? (
+            {notes.size ? (
               <>
                 {Array.from(notes, ([label, lines]) =>
                   label ? (
                     <details className="dis-regulation" key={label}>
                       <summary>{label}</summary>
-                      {lines.map((line, i) => (
+                      {lines.length ? lines.map((line, i) => (
                         <p key={i}>{line}</p>
-                      ))}
+                      )) : <p>Información pendiente de confirmar.</p>}
                     </details>
                   ) : (
                     <ul key="other">
