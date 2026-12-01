@@ -1,3 +1,4 @@
+import { allowsCommercialTools } from "../services/localPublication";
 import { Router } from "express";
 import { ZodError } from "zod";
 import { createOrderSchema } from "../schemas/orders";
@@ -34,7 +35,7 @@ ordersRouter.post("/", async (req, res, next) => {
 
     const { data: local, error: localError } = await supabase
       .from("locals")
-      .select("id, type, opening_hours")
+      .select("id, type, opening_hours, commercial_mode")
       .eq("id", validated.local_id)
       .single();
 
@@ -44,6 +45,10 @@ ordersRouter.post("/", async (req, res, next) => {
         error: localError?.message,
       });
       return res.status(400).json({ error: "Local inválido" });
+    }
+
+    if (!allowsCommercialTools(local.commercial_mode)) {
+      return res.status(403).json({ error: "Operación no disponible para este local." });
     }
 
     const isClubOrder = local.type === "club";

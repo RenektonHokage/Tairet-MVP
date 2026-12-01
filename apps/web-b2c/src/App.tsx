@@ -2,54 +2,51 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
+import { lazyPage, RouteSurface, RouteProgress } from "./components/layout/RouteLoading";
 import { HashRouter, Navigate, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
+import PublicDock from "./components/layout/PublicDock";
 import ScrollToTop from "./components/ScrollToTop";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
 
 const queryClient = new QueryClient();
-const Index = lazy(() => import("./pages/Index"));
-const LinkedPage = lazy(() => import("./components/prelaunch/LinkedPage"));
-const HalloweenArchive = lazy(() => import("./components/halloweenPost/HalloweenArchive"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const ZonaSanBernardino = lazy(() => import("./pages/zona/SanBernardino"));
-const ZonaCiudadDelEste = lazy(() => import("./pages/zona/CiudadDelEste"));
-const SimpleInfoPage = lazy(() => import("./pages/SimpleInfoPage"));
-const PublicaTuLocal = lazy(() => import("./pages/para-locales/PublicaTuLocal"));
-const WizardSolicitud = lazy(() => import("./pages/para-locales/WizardSolicitud"));
-const QueEsTairet = lazy(() => import("./pages/info/QueEsTairet"));
-const ComoFunciona = lazy(() => import("./pages/info/ComoFunciona"));
-const FAQ = lazy(() => import("./pages/info/FAQ"));
-const TerminosCondiciones = lazy(() => import("./pages/info/TerminosCondiciones"));
-const PoliticaPrivacidad = lazy(() => import("./pages/info/PoliticaPrivacidad"));
-const Cookies = lazy(() => import("./pages/info/Cookies"));
-const ClubProfile = lazy(() => import("./pages/ClubProfile"));
-const BarProfile = lazy(() => import("./pages/BarProfile"));
-const AllClubs = lazy(() => import("./pages/AllClubs"));
-const AllBars = lazy(() => import("./pages/AllBars"));
-const EventProfile = lazy(() => import("./pages/EventProfile"));
-const AllReviews = lazy(() => import("./pages/AllReviews"));
-const Login = lazy(() => import("./pages/auth/Login"));
-const Informacion = lazy(() => import("./pages/Informacion"));
-const Explorar = lazy(() => import("./pages/Explorar"));
-const Eventos = lazy(() => import("./pages/Eventos"));
-const Zonas = lazy(() => import("./pages/Zonas"));
-const Rooftop = lazy(() => import("./pages/experiencias/Rooftop"));
-const AfterOffice = lazy(() => import("./pages/experiencias/AfterOffice"));
-const Promociones = lazy(() => import("./pages/experiencias/Promociones"));
-const AccessPaymentStatus = lazy(() => import("./pages/AccessPaymentStatus"));
-const AccessCheckinLanding = lazy(() => import("./pages/AccessCheckinLanding"));
-const PurchaseConfirmation = lazy(() => import("./pages/PurchaseConfirmation"));
-const ReservaForm = lazy(() => import("./pages/ReservaForm"));
-
-const RouteFallback = () => (
-  <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
-    Cargando...
-  </div>
-);
+const Index = lazyPage(() => import("./pages/Index"));
+const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
+const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
+const HalloweenArchive = lazyPage(() => import("./components/halloweenPost/HalloweenArchive"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
+const ZonaSanBernardino = lazyPage(() => import("./pages/zona/SanBernardino"));
+const ZonaCiudadDelEste = lazyPage(() => import("./pages/zona/CiudadDelEste"));
+const SimpleInfoPage = lazyPage(() => import("./pages/SimpleInfoPage"));
+const PublicaTuLocal = lazyPage(() => import("./pages/para-locales/PublicaTuLocal"));
+const WizardSolicitud = lazyPage(() => import("./pages/para-locales/WizardSolicitud"));
+const QueEsTairet = lazyPage(() => import("./pages/info/QueEsTairet"));
+const ComoFunciona = lazyPage(() => import("./pages/info/ComoFunciona"));
+const FAQ = lazyPage(() => import("./pages/info/FAQ"));
+const TerminosCondiciones = lazyPage(() => import("./pages/info/TerminosCondiciones"));
+const PoliticaPrivacidad = lazyPage(() => import("./pages/info/PoliticaPrivacidad"));
+const Cookies = lazyPage(() => import("./pages/info/Cookies"));
+const ClubProfile = lazyPage(() => import("./pages/ClubProfile"));
+const BarProfile = lazyPage(() => import("./pages/BarProfile"));
+const EventProfile = lazyPage(() => import("./pages/EventProfile"));
+const AllBars = lazyPage(() => import("./pages/AllBars"));
+const AllClubs = lazyPage(() => import("./pages/AllClubs"));
+const Explorar = lazyPage(() => import("./pages/Explorar"));
+const AllReviews = lazyPage(() => import("./pages/AllReviews"));
+const Login = lazyPage(() => import("./pages/auth/Login"));
+const Informacion = lazyPage(() => import("./pages/Informacion"));
+const Eventos = lazyPage(() => import("./pages/Eventos"));
+const Zonas = lazyPage(() => import("./pages/Zonas"));
+const Rooftop = lazyPage(() => import("./pages/experiencias/Rooftop"));
+const AfterOffice = lazyPage(() => import("./pages/experiencias/AfterOffice"));
+const Promociones = lazyPage(() => import("./pages/experiencias/Promociones"));
+const AccessPaymentStatus = lazyPage(() => import("./pages/AccessPaymentStatus"));
+const AccessCheckinLanding = lazyPage(() => import("./pages/AccessCheckinLanding"));
+const PurchaseConfirmation = lazyPage(() => import("./pages/PurchaseConfirmation"));
+const ReservaForm = lazyPage(() => import("./pages/ReservaForm"));
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -59,13 +56,15 @@ const App = () => (
           <TooltipProvider>
           <Toaster />
           <Sonner />
-          <HashRouter>
+          <HashRouter future={{ v7_startTransition: true }}>
           <ScrollToTop />
-          <Suspense fallback={<RouteFallback />}>
+          <Suspense fallback={null}>
+            <RouteSurface>
             <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/inicio" element={<Index />} />
             {linkedPaths.map(path => <Route key={path} path={path} element={<LinkedPage path={path} />} />)}
+            <Route path="/fin-de-ano" element={<YearEndCampaign />} />
             <Route path="/halloween" element={<HalloweenArchive />} />
             <Route path="/halloween/fiesta/:slug" element={<HalloweenArchive />} />
             <Route path="/zona/asuncion" element={<Navigate replace to="/asuncion" />} />
@@ -87,6 +86,8 @@ const App = () => (
             
             {/* "Ver todo" pages */}
             <Route path="/discotecas" element={<AllClubs />} />
+            <Route path="/asuncion/bares" element={<AllBars cityOnly />} />
+            <Route path="/asuncion/discotecas" element={<AllClubs cityOnly />} />
             <Route path="/bares" element={<AllBars />} />
             <Route path="/reseñas" element={<AllReviews />} />
             
@@ -117,7 +118,10 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
             </Routes>
+            </RouteSurface>
           </Suspense>
+          <RouteProgress />
+          <PublicDock />
         </HashRouter>
           </TooltipProvider>
         </AuthProvider>

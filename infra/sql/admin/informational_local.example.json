@@ -1,0 +1,96 @@
+{
+  "id": "66000000-0000-4000-8000-000000000001",
+  "name": "Bar de muestra",
+  "type": "bar",
+  "slug": "ficha-bar-de-muestra",
+  "commercial_mode": "informational",
+  "visibility": "hidden",
+  "attributes": [
+    "Terraza"
+  ],
+  "description": "Ficha editorial de prueba.",
+  "additional_info": [
+    "Patio cubierto."
+  ],
+  "address": "Calle de prueba 123",
+  "location": "Centro",
+  "city": "Asunción",
+  "latitude": null,
+  "longitude": null,
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": {
+        "closed": true,
+        "ranges": []
+      },
+      "tue": {
+        "closed": true,
+        "ranges": []
+      },
+      "wed": {
+        "closed": true,
+        "ranges": []
+      },
+      "thu": {
+        "closed": true,
+        "ranges": []
+      },
+      "fri": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "18:00",
+            "end": "23:00"
+          }
+        ]
+      },
+      "sat": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "18:00",
+            "end": "23:00"
+          }
+        ]
+      },
+      "sun": {
+        "closed": true,
+        "ranges": []
+      }
+    }
+  },
+  "min_age": null,
+  "phone": null,
+  "whatsapp": null,
+  "gallery": [
+    {
+      "id": "cover-demo",
+      "kind": "cover",
+      "url": "http://127.0.0.1:5173/placeholder.svg",
+      "path": "fixtures/portada.svg",
+      "order": 0
+    },
+    {
+      "id": "hero-demo",
+      "kind": "hero",
+      "url": "http://127.0.0.1:5173/placeholder.svg",
+      "path": "fixtures/portada.svg",
+      "order": 1
+    }
+  ],
+  "promotions": [
+    {
+      "id": "66000000-0000-4000-8000-000000000002",
+      "title": "Promoción de muestra",
+      "description": "Completar con las condiciones confirmadas.",
+      "image_url": null,
+      "start_date": null,
+      "end_date": null,
+      "is_active": false,
+      "sort_order": 0
+    }
+  ]
+}

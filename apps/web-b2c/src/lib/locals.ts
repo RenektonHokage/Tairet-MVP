@@ -5,7 +5,6 @@
 
 import { API_URL } from "@/constants";
 import type { ApiPromotion } from "./types";
-import { slugify } from "./slug";
 import { formatHoursDisplay } from "./hours";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
 
@@ -26,7 +25,18 @@ export interface LocalGalleryItem {
   order: number;
 }
 
+export type CommercialMode = "informational" | "affiliated" | "affiliated_active" | null;
+
+export function allowsCommercialTools(mode: CommercialMode | undefined): boolean {
+  // Older API responses describe the original, unclassified population.
+  return mode == null || mode === "affiliated_active";
+}
+
+export const DEFAULT_CLUB_SCHEDULE = "23:00–05:00 hs";
+
 export interface LocalInfo {
+  commercial_mode?: CommercialMode;
+  description?: string | null;
   is_published?: boolean;
   id: string; // UUID
   slug: string;
@@ -55,6 +65,10 @@ export interface LocalInfo {
 
 // Tipo para listado de locales (resumido, con cover)
 export interface LocalListItem {
+  average_rating?: number;
+  is_open_now?: boolean | null;
+  promotions?: ApiPromotion[];
+  commercial_mode?: CommercialMode;
   is_published?: boolean;
   id: string;
   slug: string;
@@ -100,10 +114,10 @@ const OPENING_DAY_ORDER: OpeningHoursDayKey[] = ["mon", "tue", "wed", "thu", "fr
 const OPENING_DAY_LABELS: Record<OpeningHoursDayKey, string> = {
   mon: "Lun",
   tue: "Mar",
-  wed: "Mie",
+  wed: "Mié",
   thu: "Jue",
   fri: "Vie",
-  sat: "Sab",
+  sat: "Sáb",
   sun: "Dom",
 };
 
@@ -205,22 +219,18 @@ function isDayInRange(target: OpeningHoursDayKey, start: OpeningHoursDayKey, end
   return targetIndex >= startIndex || targetIndex <= endIndex;
 }
 
+const legacyDay = "(?:lunes|lun|martes|mar|mi[eé]rcoles|mi[eé]|jueves|jue|viernes|vie|s[aá]bados?|s[aá]b|domingos?|dom)\\.?";
+const legacyRange = legacyDay + "(?:\\s*(?:[-–—]|\\ba(?:l)?\\b)\\s*" + legacyDay + ")?";
+const legacyPrefix = legacyRange + "(?:\\s*(?:,|/|\\by\\b)\\s*" + legacyRange + ")*";
+const legacyPrefixOnly = new RegExp("^(?:" + legacyPrefix + ")$", "i");
+const legacySchedule = new RegExp("^(" + legacyPrefix + ")(?:\\s*:\\s*|\\s+)(.+)$", "i");
+
 function lineMatchesOperationalDay(prefix: string, operationalDay: OpeningHoursDayKey): boolean {
-  const rawMatches = prefix.match(/(lun(?:es)?|mar(?:tes)?|mi[eé](?:rcoles)?|jue(?:ves)?|vie(?:rnes)?|s[aá]b(?:ado)?|dom(?:ingo)?)/gi) ?? [];
-  const dayTokens = rawMatches
-    .map((token) => mapLegacyTokenToDay(token))
-    .filter((token): token is OpeningHoursDayKey => token !== null);
-
-  if (dayTokens.length === 0) return false;
-
-  const normalizedPrefix = normalizeDayText(prefix);
-  const hasRangeSeparator = /[-–—]|\ba\b|\bal\b/.test(normalizedPrefix);
-
-  if (hasRangeSeparator && dayTokens.length >= 2) {
-    return isDayInRange(operationalDay, dayTokens[0], dayTokens[dayTokens.length - 1]);
-  }
-
-  return dayTokens.includes(operationalDay);
+  if (!legacyPrefixOnly.test(prefix.trim())) return false;
+  return prefix.trim().split(/\s*(?:,|\/|\by\b)\s*/i).some(group => {
+    const [start, end] = group.split(/\s*(?:[-–—]|\ba(?:l)?\b)\s*/i).map(mapLegacyTokenToDay);
+    return start != null && (end ? isDayInRange(operationalDay, start, end) : operationalDay === start);
+  });
 }
 
 function formatLegacyTodayBody(body: string): string | null {
@@ -290,25 +300,42 @@ function isOpeningHoursV1(input: unknown): input is OpeningHoursV1 {
   });
 }
 
-export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {
+export function buildOpeningHoursWeekRows(openingHours: unknown) {
   if (!isOpeningHoursV1(openingHours)) return [];
 
   return OPENING_DAY_ORDER.map((dayKey) => {
     const dayConfig = openingHours.days[dayKey];
-    if (dayConfig.closed || !Array.isArray(dayConfig.ranges) || dayConfig.ranges.length === 0) {
-      return `${OPENING_DAY_LABELS[dayKey]}: Cerrado`;
-    }
-
-    const formattedRanges = dayConfig.ranges
+    const formattedRanges = dayConfig.closed ? [] : dayConfig.ranges
       .map((range) => formatOpeningRange(range))
       .filter((range): range is string => Boolean(range));
 
-    if (formattedRanges.length === 0) {
-      return `${OPENING_DAY_LABELS[dayKey]}: Cerrado`;
-    }
-
-    return `${OPENING_DAY_LABELS[dayKey]}: ${formattedRanges.join(" / ")}`;
+    return {dayKey, label: OPENING_DAY_LABELS[dayKey], hours: formattedRanges.join(" / ") || "Cerrado"};
   });
+}
+
+export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_hours" | "hours">) {
+  const structured = buildOpeningHoursWeekRows(local.opening_hours);
+  if (structured.length) return { rows: structured, notes: [] as string[] };
+  const notes: string[] = [];
+  const daily = new Map<OpeningHoursDayKey, string[]>();
+  for (const raw of Array.isArray(local.hours) ? local.hours : []) {
+    if (typeof raw !== "string" || !raw.trim()) continue;
+    const line = raw.trim();
+    const match = legacySchedule.exec(line);
+    if (!match || /^(?:y|al?|[-,])\s/i.test(match[2])) { notes.push(line); continue; }
+    for (const key of OPENING_DAY_ORDER) {
+      if (lineMatchesOperationalDay(match[1], key)) daily.set(key, [...(daily.get(key) ?? []), match[2]]);
+    }
+  }
+  const fallback = local.type === "club" && !daily.size && !notes.length ? DEFAULT_CLUB_SCHEDULE : "Sin informar";
+  const rows = OPENING_DAY_ORDER.map(dayKey => ({
+    dayKey, label: OPENING_DAY_LABELS[dayKey], hours: daily.get(dayKey)?.join(" / ") ?? fallback,
+  }));
+  return {rows, notes};
+}
+
+export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {
+  return buildOpeningHoursWeekRows(openingHours).map(row => `${row.label}: ${row.hours}`);
 }
 
 export function buildDetailHoursLines(openingHours: unknown, legacyHours: unknown): string[] {
@@ -561,17 +588,19 @@ export async function getLocalsList(
   type?: "bar" | "club",
   limit: number = 50,
   offset: number = 0,
+  options: { discovery?: boolean; signal?: AbortSignal } = {},
 ): Promise<LocalListItem[]> {
   try {
     const params = new URLSearchParams();
     if (type) params.set("type", type);
+    if (options.discovery) params.set("discovery", "1");
     params.set("limit", String(limit));
     if (offset > 0) params.set("offset", String(offset));
 
     const response = await fetch(
       `${getApiBase()}/public/locals?${params.toString()}`,
       {
-        method: "GET",
+        method: "GET", signal: options.signal,
         headers: {
           "Content-Type": "application/json",
         },
@@ -621,11 +650,6 @@ export function buildTodayScheduleBySlug(locals: LocalListItem[]): Map<string, s
 
     if (local.slug) {
       scheduleMap.set(local.slug, scheduleLabel);
-    }
-
-    const normalizedSlug = slugify(local.name);
-    if (normalizedSlug) {
-      scheduleMap.set(normalizedSlug, scheduleLabel);
     }
   });
 

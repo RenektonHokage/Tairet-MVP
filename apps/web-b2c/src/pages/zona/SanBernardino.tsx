@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/Footer";
+import BottomNavbar from "@/components/layout/BottomNavbar";
 import BackButton from "@/components/shared/BackButton";
 import ComingSoon from "@/components/shared/ComingSoon";
 
@@ -25,6 +27,8 @@ export default function ZonaSanBernardino() {
           primaryCtaTo="/zona/asuncion"
         />
       </main>
+      <Footer />
+      <BottomNavbar />
     </>
   );
 }

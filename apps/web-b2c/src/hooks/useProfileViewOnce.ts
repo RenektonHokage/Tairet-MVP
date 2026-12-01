@@ -1,5 +1,6 @@
 // src/hooks/useProfileViewOnce.ts
 import { useEffect } from "react";
+import { useConsentState } from "@/components/prelaunch/consent";
 import { trackProfileView } from "@/lib/api";
 
 /**
@@ -7,9 +8,9 @@ import { trackProfileView } from "@/lib/api";
  * Acepta localId opcional para evitar errores de hooks condicionales.
  */
 export function useProfileViewOnce(localId?: string) {
+  const { consent } = useConsentState();
   useEffect(() => {
-    // Si no hay localId, no hacer tracking
-    if (!localId) return;
+    if (!localId || !consent?.analytics) return;
 
     const key = `profile_view:${localId}`;
     try {
@@ -22,5 +23,5 @@ export function useProfileViewOnce(localId?: string) {
       // fallback si sessionStorage falla
       trackProfileView(localId, { source: "b2c_web" });
     }
-  }, [localId]);
+  }, [localId, consent?.analytics]);
 }

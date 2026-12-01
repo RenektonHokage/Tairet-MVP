@@ -1,25 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Navigate } from "react-router-dom";
-import Navbar from "@/components/layout/Navbar";
-import BackButton from "@/components/shared/BackButton";
+import { PublicLayout } from "@/components/prelaunch/PublicLayout";
+import ProfileIdentity from "@/components/discovery/ProfileIdentity";
+import { ProfileBack } from "@/components/discovery/ProfileActions";
+import ProfileLocation from "@/components/discovery/ProfileLocation";
+import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Grid3X3 } from "lucide-react";
+import { ArrowUpRight, FileText, Grid3X3, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import BarPromotions from "@/components/bar-profile/BarPromotions";
 import BarReviews from "@/components/bar-profile/BarReviews";
 import BarReservation from "@/components/bar-profile/BarReservation";
-import LazyMapSection from "@/components/shared/LazyMapSection";
-import { buildDetailHoursLines, getDetailTodayScheduleLabelApiFirst, getLocalBySlug, type LocalInfo } from "@/lib/locals";
-import { getHero, getBarGalleryImages, getBarCategory } from "@/lib/gallery";
+import { allowsCommercialTools, getLocalBySlug, type LocalInfo } from "@/lib/locals";
+import { hasReservationSchedule } from "@/lib/barReservationTime";
+import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
 
 const categoryToKind = { Comida: "food", Interior: "interior", Carta: "menu", Tragos: "drinks" } as const;
 type Category = keyof typeof categoryToKind;
 const categoryTitles = Object.keys(categoryToKind) as Category[];
+
+const menuDocumentLabels = new Map([
+  ["carta-comidas", "Ver carta de comidas (PDF)"],
+  ["carta-tragos", "Ver carta de tragos (PDF)"],
+]);
 
 function BarProfileContent({ slug }: { slug?: string }) {
   const isMobile = useIsMobile();
@@ -28,19 +34,17 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const menuTrigger = useRef<HTMLButtonElement | null>(null);
   const [showGalleryMenu, setShowGalleryMenu] = useState(false);
   const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     let active = true;
-    setLocal(null);
-    setIsLoading(true);
-    setFailed(false);
-    setSelectedImage(null);
-    setSelectedCategory(null);
-    setShowGalleryMenu(false);
     getLocalBySlug(slug ?? "").then(result => {
-      if (active) setLocal(result?.type === "bar" && result.is_published === true ? result : null);
+      if (active) {
+        setFailed(false);
+        setLocal(result?.type === "bar" && result.is_published === true ? result : null);
+      }
     }).catch(() => {
       if (active) setFailed(true);
     }).finally(() => {
@@ -51,111 +55,82 @@ function BarProfileContent({ slug }: { slug?: string }) {
     return () => { active = false; window.removeEventListener("focus", refresh); };
   }, [slug, attempt]);
 
-  useEffect(() => {
-    document.title = local ? `${local.name} | Tairet` : "Bar | Tairet";
-  }, [local]);
-
   useProfileViewOnce(local?.id);
 
-  if (isLoading) return <div className="min-h-screen bg-background"><Navbar /><ProfileSkeleton /></div>;
-  if (failed) return <div className="min-h-screen bg-background"><Navbar /><main className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => setAttempt(value => value + 1)}>Reintentar</Button></main></div>;
+  if (isLoading) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><ProfileSkeleton venue="bar" /></div></PublicLayout>;
+  if (failed) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><div className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => setAttempt(value => value + 1)}>Reintentar</Button></div></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
 
+  const informational = local.commercial_mode === "informational";
+  const commercial = allowsCommercialTools(local.commercial_mode);
+  const reservable = commercial && hasReservationSchedule(local.opening_hours) && Object.values(local.opening_hours.days).some(day => !day.closed && day.ranges.length > 0);
   const localId = local.id;
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const galleryImages = getBarGalleryImages(local.gallery);
-  const hero = getHero(local.gallery) ?? galleryImages[0];
+  const menus = local.gallery.filter(isMenuDocument);
+  const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
   const heroImage = hero ? { src: hero.url, alt: venueDisplayName } : null;
   const getCategoryImages = (category: Category) => getBarCategory(local.gallery, categoryToKind[category])
     .map(image => ({ src: image.url, alt: `${venueDisplayName} - ${category}` }));
   const categoryImages = Object.fromEntries(categoryTitles.map(category => [category, getCategoryImages(category)[0]])) as Record<Category, { src: string; alt: string } | undefined>;
+  const isMenu = selectedCategory === "Carta";
+  const activeImages = selectedCategory ? getCategoryImages(selectedCategory) : [];
+  function categoryButton(category: Category) {
+    const photo = categoryImages[category];
+    const hasDocument = category === "Carta" && menus.length > 0;
+    return (
+      <button key={category} type="button"
+        onClick={() => { setShowGalleryMenu(false); setSelectedCategory(category); }}
+        className="relative min-h-24 overflow-hidden rounded-xl bg-muted">
+        {photo && <ProfileImage src={photo.src} alt="" className={"absolute inset-0 w-full h-full object-cover" + (category === "Carta" ? " object-top" : "")} />}
+        <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+        <span className="absolute bottom-3 left-3 text-left text-white">
+          <strong className="block">{category}</strong>
+          {!photo && <small>{hasDocument ? "Ver documento" : "Fotos pendientes"}</small>}
+        </span>
+      </button>
+    );
+  }
   const apiPromotions = (local.promotions ?? []).map(promo => ({ id: promo.id, title: promo.title, image: promo.image_url || "/placeholder.svg", description: promo.description?.trim() || undefined }));
-  return <div className="min-h-screen bg-background">
-      {/* Navbar */}
-      <Navbar />
+  return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
-        <BackButton label="Volver a explorar" fallbackTo="/explorar" />
+        <ProfileBack local={local}/>
 
-        <header className="space-y-3">
-          <h1 className="text-2xl sm:text-3xl font-bold">{venueDisplayName}</h1>
-          <div className="flex flex-wrap gap-2">
-            {(local.attributes ?? []).map(attribute => <Badge key={attribute} variant="secondary">{attribute}</Badge>)}
-            {local.min_age != null && <Badge variant="secondary">+{local.min_age}</Badge>}
-          </div>
-        </header>
-
-        {/* Galería configurada desde B2B; cover se reserva para el listado. */}
-        <section className="w-full relative">
-          {!heroImage ? (
-            /* Placeholder when no images */
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 h-[400px] lg:h-[500px]">
-              <div className="col-span-2 lg:col-span-4 row-span-2 relative overflow-hidden rounded-xl bg-muted flex items-center justify-center">
-                <p className="text-muted-foreground text-sm text-center px-4">
-                  Este local todavía no tiene fotos cargadas
-                </p>
-              </div>
-            </div>
-          ) : isMobile ? (
-            <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden">
-              <img
-                src={heroImage.src}
-                alt={heroImage.alt}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-              <Button
-                variant="outline"
-                onClick={() => setShowGalleryMenu(true)}
-                className="absolute bottom-6 right-6 flex items-center gap-2 bg-black/40 hover:bg-black/60 text-white border border-white/20"
-              >
-                <Grid3X3 size={16} />
-                Ver galería
+        <ProfileIdentity local={local} />
+        <section className="w-full relative" aria-label="Galería del bar">
+          {isMobile ? (
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
+              {heroImage ? (
+                <button type="button" aria-label="Ampliar foto principal" className="absolute inset-0"
+                  onClick={() => setSelectedImage(heroImage)}>
+                  <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="h-full w-full object-cover object-[center_60%]" />
+                </button>
+              ) : <p className="grid h-full place-items-center text-muted-foreground">Foto principal pendiente.</p>}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <Button variant="outline" onClick={() => setShowGalleryMenu(true)} className="absolute bottom-6 right-6 flex items-center gap-2 bg-black/40 text-white border-white/20">
+                <Grid3X3 size={16} /> Ver galería
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 h-[400px] lg:h-[500px]">
-              {/* Imagen destacada (cover) - ocupa 2 columnas y 2 filas */}
-              <div className="col-span-2 row-span-2 relative overflow-hidden rounded-xl">
-                <img
-                  src={heroImage.src}
-                  alt={heroImage.alt}
-                  className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                />
-
-              </div>
-
-              {/* Imágenes pequeñas con categorías - DB-first por kind */}
-              {categoryTitles.map((category) => (
-                <button
-                  key={category}
-                  disabled={!categoryImages[category]}
-                  type="button"
-                  className="relative overflow-hidden rounded-xl cursor-pointer group"
-                  onClick={() => setSelectedCategory(category)}
-                >
-                  {categoryImages[category] ? <img
-                    src={categoryImages[category].src}
-                    alt={categoryImages[category].alt}
-                    className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                  /> : <span className="absolute inset-0 flex items-center justify-center bg-muted text-sm text-muted-foreground">Sin fotos</span>}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4">
-                    <h3 className="text-white text-base sm:text-lg font-bold">{category}</h3>
-                  </div>
-                </button>
-              ))}
+            <div className="dis-bar-gallery" data-categories={4}>
+              <button type="button" disabled={!heroImage} aria-label={heroImage ? "Ampliar foto principal" : "Foto principal pendiente"}
+                onClick={() => setSelectedImage(heroImage)} className="col-span-2 row-span-2 relative overflow-hidden rounded-xl bg-muted">
+                {heroImage ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-cover object-[center_60%]" />
+                  : <span>Foto principal pendiente.</span>}
+              </button>
+              {categoryTitles.map(categoryButton)}
             </div>
           )}
         </section>
 
         {/* Reservation Section */}
-        {localId && <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} />}
+        <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} />
 
         {/* Promociones vigentes de la API */}
-        {localId && (
+        {localId && apiPromotions.length > 0 && (
           <BarPromotions
             promotions={apiPromotions}
             localId={localId}
@@ -163,23 +138,10 @@ function BarProfileContent({ slug }: { slug?: string }) {
         )}
 
         {/* Ubicación y contacto configurados */}
-        <LazyMapSection
-          venueId={localId || undefined}
-          venue={venueDisplayName}
-          location={local.location || ""}
-          address={local.address || undefined}
-          city={local.city}
-          latitude={local.latitude}
-          longitude={local.longitude}
-          hours={buildDetailHoursLines(local.opening_hours, local.hours)}
-          todayScheduleLabel={getDetailTodayScheduleLabelApiFirst(local)}
-          phone={local.phone || ""}
-          venueType="bar"
-          additionalInfo={local.additional_info}
-        />
+        <ProfileLocation local={local}/>
 
         {/* Reviews */}
-        <BarReviews venueId={localId} />
+        {!informational && <BarReviews venueId={localId} />}
       </div>
 
       {/* Mobile Gallery Menu Dialog */}
@@ -188,69 +150,80 @@ function BarProfileContent({ slug }: { slug?: string }) {
           <DialogHeader>
             <DialogTitle>Galería de {venueDisplayName}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-3 mt-4">
-            {categoryTitles.map((category) => (
-              <button
-                key={category}
-                disabled={!categoryImages[category]}
-                onClick={() => {
-                  setShowGalleryMenu(false);
-                  setSelectedCategory(category);
-                }}
-                className="relative aspect-square rounded-xl overflow-hidden group"
-              >
-                {categoryImages[category] ? <img
-                  src={categoryImages[category].src}
-                  alt={category}
-                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                /> : <span className="absolute inset-0 flex items-center justify-center bg-muted text-sm text-muted-foreground">Sin fotos</span>}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <div className="absolute bottom-3 left-3">
-                  <h3 className="text-white text-base font-bold">{category}</h3>
-                </div>
-              </button>
-            ))}
+          <div className="grid grid-cols-2 auto-rows-[120px] gap-3 mt-4">
+            {categoryTitles.map(categoryButton)}
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Category Gallery Dialog */}
       <Dialog open={selectedCategory !== null} onOpenChange={() => setSelectedCategory(null)}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Galería de {selectedCategory} - {venueDisplayName}</DialogTitle>
+        <DialogContent className={isMenu ? "dis-menu-gallery" : "max-w-4xl max-h-[90vh] overflow-y-auto"} aria-describedby={undefined}>
+          <DialogHeader className={isMenu ? "dis-menu-gallery-head" : undefined}>
+            <DialogTitle>{isMenu ? "Carta de " + venueDisplayName : "Galería de " + selectedCategory + " - " + venueDisplayName}</DialogTitle>
           </DialogHeader>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
-            {selectedCategory && getCategoryImages(selectedCategory).map((image, index) => (
-              <Card
-                key={index}
-                className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
-                onClick={() => setSelectedImage(image)}
-              >
-                <img
-                  src={image.src}
-                  alt={image.alt}
-                  className="w-full h-full object-cover"
-                />
-              </Card>
-            ))}
-          </div>
+          {isMenu ? (
+            <div className="dis-menu-gallery-scroll">
+              {menus.length > 0 && (
+                <div className="dis-menu-documents">
+                  {menus.map((menu, i) => (
+                    <a key={menu.id} href={menu.url} target="_blank" rel="noopener noreferrer">
+                      <FileText size={16} aria-hidden="true" />
+                      {menuDocumentLabels.get(menu.id) ?? (menus.length === 1 ? "Ver carta completa (PDF)" : "Ver carta " + (i + 1) + " (PDF)")}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              )}
+              {activeImages.length > 0 ? (
+                <div className="dis-menu-sheets">
+                  {activeImages.map((image, index) => (
+                    <button type="button" key={image.src} aria-label={"Ampliar sección " + (index + 1) + " de la carta"}
+                      onClick={event => {
+                        menuTrigger.current = event.currentTarget;
+                        setSelectedImage(image);
+                      }}>
+                      <img src={image.src} alt="" decoding="async" />
+                      <span>Sección {index + 1}<ZoomIn size={16} aria-hidden="true" /></span>
+                    </button>
+                  ))}
+                </div>
+              ) : !menus.length && <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
+            </div>
+          ) : activeImages.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
+              {activeImages.map((image, index) => (
+                <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)} key={image.src}
+                  className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
+                  onClick={() => setSelectedImage(image)}>
+                  <img src={image.src} alt={image.alt} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : <p className="text-muted-foreground">Fotos pendientes para esta categoría.</p>}
         </DialogContent>
       </Dialog>
 
       {/* Full Size Image Dialog */}
       <Dialog open={selectedImage !== null} onOpenChange={() => setSelectedImage(null)}>
-        <DialogContent className="max-w-7xl max-h-[95vh] p-0">
+        <DialogContent className={isMenu ? "dis-menu-preview" : "dis-club-lightbox"} aria-describedby={undefined}
+          onCloseAutoFocus={event => {
+            if (isMenu && menuTrigger.current?.isConnected) {
+              event.preventDefault();
+              menuTrigger.current.focus({ preventScroll: true });
+            }
+          }}>
+          <DialogTitle className="sr-only">Foto de {venueDisplayName}</DialogTitle>
           {selectedImage && (
             <img
               src={selectedImage.src}
               alt={selectedImage.alt}
-              className="w-full h-full object-contain"
+              className="block w-full h-auto object-contain"
             />
           )}
         </DialogContent>
       </Dialog>
-    </div>;
+    </div></PublicLayout>;
 };
 export default function BarProfile() {
   const { barId } = useParams();

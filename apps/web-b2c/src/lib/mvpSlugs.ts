@@ -1,6 +1,6 @@
 /**
  * Slugs MVP garantizados que tienen perfil real en el B2C.
- * Solo estos slugs deben aparecer en listados y navegación.
+ * El catálogo conserva la selección histórica de discotecas sin clasificación comercial.
  */
 
 // Slugs de bares MVP

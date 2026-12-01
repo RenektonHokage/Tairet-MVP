@@ -44,7 +44,7 @@ async function verify({ sql, dir }) {
   await addLocal(bar, "bar", true);
   await addLocal(draft, "bar", false);
   const originalIds = [...controls, bar, draft].map(r => q(r.id)).join(",");
-  const originals = () => sql("SELECT jsonb_agg(jsonb_build_array(to_jsonb(l)-'is_club_catalog_hidden', " +
+  const originals = () => sql("SELECT jsonb_agg(jsonb_build_array(to_jsonb(l)-'is_club_catalog_hidden'-'commercial_mode', " +
     "l.xmin::text,l.ctid::text) ORDER BY l.id) FROM locals l WHERE id IN (" + originalIds + ");");
   const before = await originals();
   await sql(migration(visibility));
@@ -54,6 +54,7 @@ async function verify({ sql, dir }) {
     "; RAISE EXCEPTION 'Unexpected hidden bar'; EXCEPTION WHEN check_violation THEN NULL; END $$;");
   console.log("PASS migration 052: five existing clubs, both bars, original values and tuple versions preserved");
 
+  await sql(migration("060_local_commercial_mode.sql"));
   await addLocal(trial, "club", false); // no value supplied for the new flag
   const ticket = randomUUID(), order = randomUUID(), created = randomUUID(), used = randomUUID();
   const document = "LAB-" + randomUUID().slice(0, 8);

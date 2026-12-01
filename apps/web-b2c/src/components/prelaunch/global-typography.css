@@ -1,4 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap");
+@font-face { font-family: Inter; src: url("../../assets/postlaunch/inter.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("../../assets/postlaunch/barlow-condensed-bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
 .prelaunch{--tairet-font-family:Inter,"Segoe UI",sans-serif}
 .prelaunch,.prelaunch .pl-halloween .tu-document,.prelaunch .pl-asuncion .tu-document{--ui:var(--tairet-font-family)}
 .prelaunch{font-family:var(--tairet-font-family)}

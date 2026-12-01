@@ -7,32 +7,6 @@ import asset2 from "../../assets/prelaunch/bares.webp";
 import asset3 from "../../assets/prelaunch/discotecas.webp";
 import asset4 from "../../assets/prelaunch/eventos.webp";
 
-export function MapPage(){return (<section aria-labelledby="tu-map-title" className="tf-page r4" data-page="mapa">
-<div className="tf-wrap">
-<Link className="tf-back" to="/asuncion">
-{"Volver a Asunción"}
-</Link>
-<div className="tf-page-heading is-visible">
-<h1 id="tu-map-title" tabIndex={-1}>
-{"El mapa de Asunción,"}
-<br />
-{"próximamente."}
-</h1>
-<p>
-{"Estamos incorporando los primeros bares, discotecas y eventos. Mientras tanto, consultá la guía de Halloween 2026 o sumá tu local."}
-</p>
-</div>
-<div className="tf-actions">
-<Link className="tf-btn" to="/halloween">
-{"Ver Halloween"}
-</Link>
-<Link className="tf-btn secondary" to="/para-locales/solicitud">
-{"Sumar mi local"}
-</Link>
-</div>
-</div>
-</section>);}
-
 export function ContactPage(){return (<section aria-labelledby="tf-contact-title" className="tf-page tf-new-page r4" data-page="contact">
 <div className="tf-wrap">
 <button className="tf-back" data-tf-return="" type="button">

@@ -1,4 +1,5 @@
 // src/lib/api.ts
+import { getConsentSnapshot } from "@/components/prelaunch/consent";
 import { API_URL } from "@/constants";
 
 export function getApiBase(): string {
@@ -14,6 +15,7 @@ function getUserAgent(): string | undefined {
 
 // 1) Registrar visita al perfil (una sola vez por carga)
 export async function trackProfileView(localId: string, metadata?: { source?: string; ip_address?: string }) {
+  if (!getConsentSnapshot().consent?.analytics) return;
   try {
     await fetch(`${getApiBase()}/events/profile_view`, {
       method: "POST",
@@ -45,6 +47,7 @@ export async function trackWhatsappClick(
   source?: string,
   metadata?: WhatsappClickMetadata
 ) {
+  if (!getConsentSnapshot().consent?.analytics) return;
   try {
     await fetch(`${getApiBase()}/events/whatsapp_click`, {
       method: "POST",
@@ -70,6 +73,7 @@ function isValidUUID(str: string): boolean {
 
 // 3) Abrir promo (con dedupe por sesión)
 export async function trackPromoOpen(localId: string, promoId: string, source?: string) {
+  if (!getConsentSnapshot().consent?.analytics) return;
   // Guard clause: validar que promoId sea UUID válido (backend requiere UUID)
   if (!promoId || !isValidUUID(promoId)) {
     if (import.meta.env.DEV) {

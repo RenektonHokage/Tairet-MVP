@@ -1,0 +1,77 @@
+# B2C de postlanzamiento · Bares y Discotecas
+
+`VERIFIED_REPOSITORY` · El HashRouter conecta Inicio, Asunción, ambos catálogos y el mapa con los perfiles existentes. Las rutas generales `/#/bares` y `/#/discotecas` admiten todas las ciudades. `/#/asuncion/bares` y `/#/asuncion/discotecas` filtran Asunción. `/#/explorar` comparte el catálogo y conserva búsqueda, tipo, filtros y orden en la URL. El mapa de Asunción conserva también la categoría y el pin seleccionado. Eventos y Halloween tienen sus rutas propias.
+
+## Qué se muestra
+
+- El listado público admite `discovery=1` para incorporar promociones vigentes, apertura a la hora de la consulta y medias de reseñas autorizadas. La lectura habitual conserva su formato. La búsqueda, los contadores, las tarjetas y los mapas parten de las filas publicadas. Los bares necesitan `is_published = true` y las discotecas `is_club_catalog_hidden = false`. Un local sin clasificación también está sujeto a esa regla.
+- «Abierto ahora» usa el horario estructurado, la fecha de apertura del tramo y las excepciones diarias en America/Asuncion. Un horario desconocido queda fuera del filtro. Asunción destaca hasta cuatro establecimientos publicados. De noche ordena primero los abiertos y completa los lugares disponibles con otras fichas. El título «Para esta noche» se usa cuando todos los destacados están abiertos y «Para explorar» cuando la selección es mixta. Las promociones usan los períodos de `promos`.
+- El perfil utiliza la galería del UUID persistido. Una ficha informativa ofrece su contacto confirmado y un apartado de promociones sólo cuando hay contenido vigente. Las reseñas y herramientas comerciales siguen la modalidad y las reglas de admisión de V1. Una adhesión posterior usa el mismo UUID y slug.
+- El mapa sitúa cada pin en las coordenadas del registro. El plano predeterminado es vectorial y se dibuja en Canvas a la resolución de la pantalla. Los nombres conservan su tamaño de lectura y cambia el detalle de calles, parques y edificios al acercar. Fuera de la zona cartografiada siguen disponibles el pin, sus indicaciones y, con configuración y consentimiento, el proveedor externo Mapbox GL JS.
+- Las ocho fotografías generales, la marca y las fuentes Inter y Barlow Condensed proceden del HTML aprobado. Las fotos de establecimientos siempre provienen de sus registros. Las utilizadas por el laboratorio pertenecen a su paquete de pruebas.
+
+## Interacción pública
+
+La carga inicial lenta muestra la marca TAIRET. Las navegaciones conservan la pantalla anterior mientras llega el módulo siguiente. Una línea discreta indica una espera prolongada. Los listados y los productos autorizados usan estados de carga parciales. La revalidación de una ficha abierta conserva su galería mientras se consulta y retira la ficha si el servidor informa su baja.
+
+En móvil, Inicio, Asunción, Mapa, Eventos e Información comparten una única barra. El footer de escritorio y sus grupos desplegables en Información móvil siguen la organización del sitio público. Hasta 760 px, Información reúne los grupos plegables. Desde 761 px, el pie se muestra en columnas, también en las páginas de zonas próximas. «Ver todos» abre la página de categorías de Asunción. Conserva el encabezado y la navegación inferior activos. En escritorio se vuelve con «Volver» junto al título y en móvil con la X. También funcionan Escape y Atrás. Las tarjetas de Asunción se recorren con puntos o deslizando. Con dos o más promociones vigentes, la fila se desplaza en bucle a 28 píxeles por segundo mientras esté visible, tanto en escritorio como en móvil. Una sola promoción permanece fija. Los lectores de pantalla y el recorrido con Tab encuentran cada promoción una vez. Se pueden recorrer deslizando o con el teclado. La fila mantiene el ritmo al pasar el mouse sobre las tarjetas. Se puede arrastrar con el mouse o deslizar con el dedo. La rotación continúa desde la posición elegida al soltar y se pausa mientras un enlace tenga foco. Respeta la preferencia de movimiento reducido.
+
+El mapa local admite rueda centrada en el cursor, arrastre, pinza y teclado. Durante un gesto reutiliza la cartografía ya dibujada mientras cubra la vista y vuelve a dibujarla a resolución nativa al terminar. Los botones de zoom se muestran en escritorio. En móvil la pinza permite acercar y alejar. La ruta Mapa aprovecha el alto disponible entre el encabezado y la barra inferior. La ampliación conserva la escala elegida. Las ubicaciones y la atribución cartográfica proceden de las mismas fuentes de la ficha.
+
+Al entrar a Asunción, las tarjetas aparecen en secuencia al llegar al área visible. La preferencia de movimiento reducido muestra directamente su contenido. La tarjeta «Asunción no duerme» de Inicio enlaza a la ciudad desde toda su superficie. La portada de Inicio rota sus tres fotografías cada tres segundos mientras sea visible. Inicio y Asunción priorizan la primera foto de la ruta y sirven variantes AVIF de las fotos aprobadas según el tamaño de pantalla, con WebP como alternativa. La transición espera a que la siguiente imagen esté decodificada. Al abrir un bar o una discoteca, una espera prolongada de datos muestra la marca. La foto principal tiene prioridad y su propio estado de carga y error. Los datos y el contacto se pueden consultar mientras la imagen se descarga.
+
+### Cartografía local
+
+Las 48 teselas de calles, áreas verdes y agua proceden del extracto OpenFreeMap `20261101_080013_pt` del HTML aprobado. Corresponden al nivel 14 de Web Mercator, columnas 5567–5574 y filas 9379–9384. A partir del nivel 15 se cargan por zona las huellas de edificios de 20 teselas locales del extracto `20261122_124456_pt`, columnas 5568–5572 y filas 9380–9383. El zoom de detalle llega al nivel 18. La cámara permite volver al establecimiento seleccionado. La vista general usa geometría simplificada para la escala de ciudad. Al llegar al nivel 14 se leen sólo los sectores visibles de calles, con sus coordenadas originales. Los nombres y sus anclajes son los mismos en ambas vistas.
+
+En móvil, los créditos se leen justo debajo del mapa. En escritorio aparecen al abrir el mapa y se pueden volver a consultar desde el botón de información. [Guía de atribución para mapas interactivos](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps)
+
+Los datos derivados conservan la licencia ODbL 1.0 y la atribución a OpenStreetMap, OpenMapTiles y OpenFreeMap. Las utilidades de preparación leen archivos locales y no se ejecutan en el navegador. [Licencia de los datos](https://www.openstreetmap.org/copyright) · [Esquema de OpenMapTiles](https://openmaptiles.org/docs/schema/) · [Preparación del plano](../../apps/web-b2c/scripts/prepare-asuncion-map.py) · [Preparación de edificios](../../apps/web-b2c/scripts/prepare-asuncion-buildings.mjs)
+
+## Incorporar los primeros establecimientos reales
+
+1. Preparar una ficha por local con la plantilla V1. Asignar UUID y slug estables, indicar `visibility: "hidden"`, cargar sólo medios y datos comerciales confirmados. Para Bares, asignar categorías a las fotos. Para Discotecas, usar portada, hero y carrusel. Verificar que las coordenadas y el WhatsApp pertenecen al establecimiento.
+2. En el entorno administrativo autorizado, ejecutar `validate`, `create --dry-run`, `create` y `verify` según el procedimiento V1. Si hay cambios editoriales, usar `update` sobre los mismos identificadores. Una promoción se vincula por `local_id`.
+3. Tras la autorización de publicación, pasar la ficha a `published` mediante `visibility`. Comprobar el listado, la búsqueda por nombre, el mapa cuando existan coordenadas, el perfil por slug y el contacto. Comprobar que un informativo carece de reseñas y de controles de compra o reserva. La adhesión y la habilitación comercial requieren decisiones independientes. [Plantilla](../../infra/sql/admin/informational_local.example.json) · [Comandos y conversión](LOCALES_INFORMATIVOS.md)
+
+## Retirar demostraciones al preparar el catálogo definitivo
+
+1. Antes de exponer el B2C rediseñado, inventariar los locales públicos de las dos verticales. Revisar también las discotecas visibles que quedaban fuera de la antigua lista editorial. TAIRET identifica expresamente cada demo por UUID, tipo y slug y aprueba la lista de retiro. El nombre, la modalidad y la pertenencia a aquella lista son insuficientes para decidirlo.
+2. Para una ficha informativa, verificar el manifiesto y utilizar `visibility` con `hidden`. Para un bar histórico, comprobar primero UUID y slug en la fila, y luego ejecutar el script existente con `local_id=<UUID>`, `expected=true` y `publish=false`. Exige exactamente una fila y devuelve su slug. [Retirada de Bares](../../infra/sql/admin/set_bar_publication.sql)
+3. Para una discoteca histórica visible, usar la siguiente transacción con el UUID y el slug aprobados como variables de psql. En el ensayo terminar con `ROLLBACK`. Para efectuar el retiro autorizado, repetir y confirmar con `COMMIT` después de verificar que `RETURNING` muestra exactamente la fila aprobada.
+
+```sql
+BEGIN;
+UPDATE public.locals
+SET is_club_catalog_hidden = true, updated_at = now()
+WHERE id = :'local_id'::uuid AND type = 'club' AND slug = :'slug'
+  AND is_club_catalog_hidden = false
+RETURNING id, slug, type, is_club_catalog_hidden;
+```
+
+4. Leer de nuevo el detalle por slug y comprobar HTTP 404. Comprobar ausencia en el listado público paginado, búsqueda, Asunción, recomendaciones, promociones agregadas, mapas y reseñas públicas. Comprobar que órdenes, reservas e historial siguen asociados al UUID. Inicio contiene accesos a categorías y carece de una lista fija de establecimientos.
+5. Para revertir una retirada autorizada, emplear el indicador de la vertical sobre la misma fila y el estado previo esperado. La publicación editorial, la atención de operaciones históricas y la deshabilitación de un circuito comercial son decisiones distintas. El contrato histórico de lectura directa de `access-catalog` de una discoteca operativa puede seguir devolviendo 200 después del retiro de su perfil. [Contrato de visibilidad](../../functions/api/tests/free-pass/catalog-visibility.cjs)
+
+`VERIFIED_RUNTIME` local · El laboratorio trabaja con aliases identificados como pruebas. La entrega aporta las comprobaciones HTTP/SQL, los recorridos en Chromium y las capturas. La publicación de datos reales, la retirada de demos en el destino y cualquier activación quedan pendientes de autorización.
+
+## Reproducir el recorrido local
+
+El laboratorio entregado arranca PostgreSQL, PostgREST y la API de este checkout en loopback. Abrir la vista compilada y ejecutar la suite con las rutas de la máquina. El último argumento es el ejecutable de Chromium o Chrome.
+
+```sh
+node apps/web-b2c/tests/postlaunch.browser.mjs http://127.0.0.1:43872 <directorio-lab> <evidencias> <playwright-core/index.mjs> <chromium>
+```
+
+La suite verifica las dos resoluciones, reproduce una interrupción de transporte, alterna la visibilidad de las diez fichas sintéticas del laboratorio con su ejecutor y restituye las ocho publicaciones iniciales. Recorre el formulario de reserva y el inicio del checkout local. La prueba termina antes del envío de cualquier solicitud comercial.
+
+Para repetir las pruebas de interacción contra la vista local compilada, usar el mismo módulo de Playwright y ejecutable de Chromium. El ensayo incluye carga inicial lenta, rotación y pausa, gestos táctiles, rueda, navegación persistente y footer en ambos formatos.
+
+```sh
+node apps/web-b2c/tests/public-interactions.browser.mjs http://127.0.0.1:43872 <evidencias> <playwright-core/index.mjs> <chromium>
+```
+
+El ensayo de cartografía y medios comprueba el detalle real al ampliar, la carga de portadas lentas o fallidas, las entradas escalonadas y la cadencia del hero con el mismo navegador local.
+
+```sh
+node apps/web-b2c/tests/cartography-media.browser.mjs http://127.0.0.1:43872 <evidencias> <playwright-core/index.mjs> <chromium>
+```

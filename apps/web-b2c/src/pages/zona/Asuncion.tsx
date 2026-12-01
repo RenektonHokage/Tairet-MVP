@@ -16,8 +16,8 @@ import promotionsImg from "@/assets/promotions.jpg";
 import BarsSection from "@/components/BarsSection";
 import { createZoneBars } from "@/lib/data/venues";
 import { promosAsuncion } from "@/lib/data/promos";
-import type { Club, ZonePromo, ZoneBar } from "@/lib/types";
-import { slugify } from "@/lib/slug";
+import type { PublicClub } from "@/lib/venueSelectors";
+import type { ZonePromo, ZoneBar } from "@/lib/types";
 import {
   getZoneCoverMaps,
   type AttributesBySlugMap,
@@ -73,7 +73,7 @@ function BarCard({
     </Card>;
 }
 export default function ZonaAsuncion() {
-  const [discotecas, setDiscotecas] = useState<Club[]>([]);
+  const [discotecas, setDiscotecas] = useState<PublicClub[]>([]);
   const [clubCoverBySlug, setClubCoverBySlug] = useState<CoverBySlugMap>(new Map());
   const [clubScheduleBySlug, setClubScheduleBySlug] = useState<TodayScheduleBySlugMap>(new Map());
   const [clubAttributesBySlug, setClubAttributesBySlug] = useState<AttributesBySlugMap>(new Map());
@@ -113,7 +113,7 @@ export default function ZonaAsuncion() {
     if (isLoadingCovers) return;
 
     const topClubImages = discotecas.map((item) => {
-      const clubSlug = slugify(item.name);
+      const clubSlug = item.slug;
       return clubCoverBySlug.get(clubSlug) || item.customImage;
     });
 
@@ -163,7 +163,7 @@ export default function ZonaAsuncion() {
                 options={{ dragFree: true, align: "start" }}
               >
                 {discotecas.map((item, index) => {
-                  const clubSlug = slugify(item.name);
+                  const clubSlug = item.slug;
                   const genres = clubAttributesBySlug.get(clubSlug) || item.genres;
                   const minAge = clubMinAgeBySlug.get(clubSlug) ?? null;
                   return (
@@ -215,7 +215,7 @@ export default function ZonaAsuncion() {
             }}>
               <CarouselContent className="-ml-6 [&>[role='group']]:pl-6">
                 {discotecas.map((item, index) => {
-                  const clubSlug = slugify(item.name);
+                  const clubSlug = item.slug;
                   const genres = clubAttributesBySlug.get(clubSlug) || item.genres;
                   const minAge = clubMinAgeBySlug.get(clubSlug) ?? null;
                   return (

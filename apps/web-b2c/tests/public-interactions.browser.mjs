@@ -1,0 +1,792 @@
+// Exercise the real, populated loopback preview. Input is restricted to local fixtures.
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [origin, output, playwrightModule, executablePath] =
+  process.argv.slice(2);
+assert.equal(new URL(origin).hostname, "127.0.0.1");
+const { chromium } = await import(pathToFileURL(playwrightModule).href);
+mkdirSync(output, { recursive: true });
+const browser = await chromium.launch({
+  executablePath,
+  args: ["--disable-background-networking"],
+});
+const results = [],
+  errors = [],
+  consoleErrors = [];
+const open = async (mobile, theme = "dark") => {
+  const context = await browser.newContext({
+    viewport: mobile
+      ? { width: 390, height: 844 }
+      : { width: 1440, height: 900 },
+    hasTouch: mobile,
+    isMobile: mobile,
+    colorScheme: theme,
+    reducedMotion: "no-preference",
+    serviceWorkers: "block",
+  });
+  await context.route("**/*", (route) => {
+    const u = new URL(route.request().url());
+    return ["data:", "blob:"].includes(u.protocol) || u.hostname === "127.0.0.1"
+      ? route.continue()
+      : route.abort();
+  });
+  await context.addInitScript((t) => {
+    localStorage.setItem("tairet-theme", t);
+    localStorage.setItem(
+      "tairet-privacy-v1",
+      JSON.stringify({
+        version: 2,
+        savedAt: Date.now(),
+        analytics: false,
+        external: false,
+      }),
+    );
+  }, theme);
+  const page = await context.newPage();
+  page.setDefaultTimeout(16000);
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  return { context, page };
+};
+const visit = (p, route) =>
+  p.goto(origin + "/#/" + route, { waitUntil: "domcontentloaded" });
+const shot = async (p, name) => {
+  await p.evaluate(() => document.fonts.ready);
+  await p.screenshot({
+    path: path.join(output, name + ".jpg"),
+    quality: 83,
+    animations: "disabled",
+  });
+};
+const nextPaint = (p) =>
+  p.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const promoOffset = (rail) => rail.evaluate(el =>
+  el.getBoundingClientRect().left - el.querySelector("a").getBoundingClientRect().left);
+const waitForPromoOffset = (page, min, max = Number.MAX_SAFE_INTEGER) =>
+  page.waitForFunction(([min, max]) => {
+    const rail = document.querySelector(".dis-promo-track");
+    const x = rail.getBoundingClientRect().left - rail.querySelector("a").getBoundingClientRect().left;
+    return x >= min && x <= max;
+  }, [min, max], { timeout: 2600 });
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+async function check(name, fn) {
+  await fn();
+  results.push(name);
+  console.log("PASS", name);
+}
+async function touch(cdp, type, points) {
+  await cdp.send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: points.map(([id, x, y]) => ({
+      id,
+      x,
+      y,
+      radiusX: 4,
+      radiusY: 4,
+    })),
+  });
+}
+async function swipe(cdp, x0, x1, y) {
+  await touch(cdp, "touchStart", [[1, x0, y]]);
+  for (let i = 1; i <= 8; i++) {
+    await touch(cdp, "touchMove", [[1, x0 + ((x1 - x0) * i) / 8, y]]);
+    await wait(20);
+  }
+  await touch(cdp, "touchEnd", []);
+}
+const matrix = (p) =>
+  p.locator(".dis-map-plane").evaluate((el) => {
+    const m = new DOMMatrix(getComputedStyle(el).transform);
+    return { scale: Number(el.style.getPropertyValue("--map-scale")), x: m.e, y: m.f };
+  });
+const dockShape = (p) =>
+  p.locator(".tairet-dock a").evaluateAll((links) =>
+    links.map((a) => ({
+      text: a.textContent.trim(),
+      width: a.getBoundingClientRect().width,
+      height: a.getBoundingClientRect().height,
+      icon: a.querySelector("svg").innerHTML,
+    })),
+  );
+try {
+  await check(
+    "Carga inicial con marca, transición lenta sin segundo splash y skeleton parcial",
+    async () => {
+      const { context, page } = await open(true, "light");
+      const boot = deferred(),
+        chunk = deferred(),
+        requested = deferred(),
+        sharedModule = deferred(),
+        sharedRequested = deferred(),
+        api = deferred();
+      try {
+        await page.route(
+          (url) =>
+            /\/assets\/index-[^/]+\.js$|\/src\/main\.tsx$/.test(url.pathname),
+          async (r) => {
+            await boot.promise;
+            await r.continue();
+          },
+        );
+        const navigation = page.goto(origin + "/#/inicio", {
+          waitUntil: "commit",
+        });
+        await navigation;
+        const mark = page.locator("#app-startup img");
+        await mark.waitFor();
+        await page.waitForFunction(
+          () => document.querySelector("#app-startup img")?.naturalWidth > 0,
+        );
+        await wait(380);
+        await shot(page, "carga-inicial-clara");
+        boot.resolve();
+        await page.locator(".cinema-gateway").waitFor();
+        assert.equal(await mark.isVisible(), false);
+        await page.route(
+          (url) =>
+            /\/(?:assets\/Eventos-[^/]+\.js|src\/pages\/Eventos\.tsx)$/.test(
+              url.pathname,
+            ),
+          async (r) => {
+            requested.resolve();
+            await chunk.promise;
+            await r.continue();
+          },
+        );
+        await page
+          .locator(".dock")
+          .getByRole("link", { name: "Eventos" })
+          .click();
+        await Promise.race([
+          requested.promise,
+          wait(6000).then(() => {
+            throw Error("No se solicitó el módulo de Eventos");
+          }),
+        ]);
+        await page.getByRole("status", { name: "Abriendo página" }).waitFor();
+        assert.equal(await mark.isVisible(), false);
+        assert.equal(await page.locator(".cinema-gateway").isVisible(), true);
+        chunk.resolve();
+        await page
+          .getByRole("status", { name: "Abriendo página" })
+          .waitFor({ state: "hidden" });
+        await page
+          .getByText("No hay eventos publicados.", { exact: true })
+          .waitFor();
+        await page.route("**/api/public/locals?*discovery=1*", async (r) => {
+          await api.promise;
+          await r.continue();
+        });
+        await page.route(
+          (url) =>
+            /\/(?:assets\/LinkedPage-[^/]+\.js|src\/components\/prelaunch\/LinkedPage\.tsx)$/.test(
+              url.pathname,
+            ),
+          async (route) => {
+            sharedRequested.resolve();
+            await sharedModule.promise;
+            await route.continue();
+          },
+        );
+        await page
+          .locator(".dock")
+          .getByRole("link", { name: "Asunción" })
+          .click();
+        await Promise.race([
+          sharedRequested.promise,
+          wait(6000).then(() => {
+            throw Error("No se solicitó el módulo de Asunción y Mapa");
+          }),
+        ]);
+        await page.locator(".dock").getByRole("link", { name: "Mapa" }).click();
+        await page.getByRole("status", { name: "Abriendo página" }).waitFor();
+        assert.ok(await page.locator(".dis-events").isVisible());
+        sharedModule.resolve();
+        await page.locator(".dis-map-heading").waitFor();
+        await page
+          .locator(".dock")
+          .getByRole("link", { name: "Asunción" })
+          .click();
+        await page.locator(".dis-city-skeletons").waitFor();
+        assert.equal(await mark.isVisible(), false);
+        await shot(page, "carga-parcial-ciudad");
+        api.resolve();
+        await page.locator(".dis-tonight-grid .dis-card").first().waitFor();
+        assert.equal(await page.locator(".dis-city-skeletons").count(), 0);
+      } finally {
+        boot.resolve();
+        chunk.resolve();
+        sharedModule.resolve();
+        api.resolve();
+        await context.close();
+      }
+    },
+  );
+  await check(
+    "Carga parcial de productos y revalidación de perfiles sin parpadeo",
+    async () => {
+      const { context, page } = await open(false);
+      const products = deferred(),
+        refresh = deferred(),
+        sent = deferred();
+      try {
+        const rows = await (
+          await fetch(origin + "/api/public/locals?discovery=1")
+        ).json();
+        const club = rows.find(
+          (v) => v.type === "club" && v.commercial_mode === "affiliated_active",
+        );
+        const bar = rows.find(
+          (v) => v.type === "bar" && v.commercial_mode === "informational",
+        );
+        assert.ok(club && bar);
+        await page.route(
+          (url) =>
+            url.pathname.endsWith("/" + club.slug + "/catalog") ||
+            url.pathname.endsWith("/" + club.slug + "/access-catalog"),
+          async (r) => {
+            await products.promise;
+            await r.continue();
+          },
+        );
+        await visit(page, "club/" + club.slug);
+        await page
+          .locator(".dis-profile")
+          .getByRole("heading", { name: club.name, exact: true })
+          .first()
+          .waitFor();
+        await page
+          .getByRole("status", { name: "Cargando opciones del local" })
+          .waitFor();
+        assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
+        products.resolve();
+        await page
+          .getByRole("button", { name: "Seleccionar", exact: true })
+          .first()
+          .waitFor();
+        await visit(page, "bar/" + bar.slug);
+        await page
+          .getByRole("button", { name: "Ampliar foto principal" })
+          .click();
+        const dialog = page.getByRole("dialog").last();
+        await dialog.waitFor();
+        await page.route(
+          (url) => url.pathname.endsWith("/" + bar.slug),
+          async (r) => {
+            sent.resolve();
+            await refresh.promise;
+            await r.continue();
+          },
+        );
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await Promise.race([
+          sent.promise,
+          wait(5000).then(() => {
+            throw Error("No hubo revalidación");
+          }),
+        ]);
+        assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
+        assert.ok(await dialog.isVisible());
+        refresh.resolve();
+      } finally {
+        products.resolve();
+        refresh.resolve();
+        await context.close();
+      }
+    },
+  );
+  for (const theme of ["dark", "light"])
+    await check(
+      "Navegación persistente, portada móvil y footer · " + theme,
+      async () => {
+        const { page, context } = await open(true, theme);
+        try {
+          await visit(page, "inicio");
+          const dock = page.locator(".dock");
+          await dock.waitFor();
+          const shape = await dockShape(page);
+          assert.deepEqual(
+            shape.map((x) => x.text),
+            ["Inicio", "Asunción", "Mapa", "Eventos", "Información"],
+          );
+          const node = await dock.elementHandle();
+          for (const [name, slug] of [
+            ["Asunción", "asuncion"],
+            ["Mapa", "mapa"],
+            ["Eventos", "eventos"],
+            ["Información", "informacion"],
+            ["Inicio", ""],
+          ]) {
+            await dock.getByRole("link", { name, exact: true }).click();
+            await page.waitForURL((url) => url.hash === "#/" + slug);
+            await page.waitForFunction(
+              (n) =>
+                document
+                  .querySelector(".dock [aria-current=page]")
+                  ?.textContent.trim() === n,
+              name,
+            );
+            assert.ok(
+              await node.evaluate(
+                (el) => el === document.querySelector(".dock"),
+              ),
+            );
+            assert.deepEqual(await dockShape(page), shape);
+            if (slug === "eventos") {
+              await page
+                .getByRole("heading", { name: "Eventos", exact: true })
+                .waitFor();
+              assert.equal(
+                await page.locator("footer.tf-footer").isVisible(),
+                false,
+              );
+              await shot(page, "eventos-" + theme);
+            }
+            if (slug === "informacion") {
+              const footer = page.locator("#tairet-footer");
+              await footer.scrollIntoViewIfNeeded();
+              assert.ok(await footer.isVisible());
+              await footer.locator("summary").first().click();
+              await footer
+                .getByRole("link", { name: "Asunción", exact: true })
+                .waitFor();
+              await page
+                .getByRole("button", { name: "Configurar cookies" })
+                .click();
+              await page
+                .getByRole("dialog", { name: "Elegí tus preferencias" })
+                .waitFor();
+              await page.keyboard.press("Escape");
+              await shot(page, "footer-movil-" + theme);
+            }
+          }
+          await page.locator(".gateway-in").evaluate((el) =>
+            window.scrollTo({
+              top: el.getBoundingClientRect().top + scrollY - 90,
+              behavior: "instant",
+            }),
+          );
+          await nextPaint(page);
+          const card = await page.locator(".gateway-in").boundingBox(),
+            photo = await page.locator(".gateway-in figure").boundingBox();
+          assert.ok(
+            photo.width / card.width > 0.4 && photo.width / card.width < 0.46,
+          );
+          assert.ok(card.height >= 175 && card.height <= 192);
+          await page
+            .getByText("Conocé lo que se viene para tu próxima noche.", {
+              exact: true,
+            })
+            .waitFor();
+          await page.locator(".flow-mobile-editorial").waitFor();
+          assert.equal(await page.locator(".flow-title").isVisible(), false);
+          await shot(page, "inicio-movil-" + theme);
+          const gateway = page.locator("a.gateway-in");
+          assert.equal(await gateway.getByRole("link").count(), 0);
+          for (const part of [".photo", "h2", ".gateway-link"]) {
+            await gateway.locator(part).tap();
+            await page.waitForURL(/#\/asuncion$/);
+            await page.locator(".dis-city-hero").waitFor();
+            await page.goBack();
+            await gateway.waitFor();
+          }
+          await gateway.focus();
+          await gateway.press("Enter");
+          await page.waitForURL(/#\/asuncion$/);
+          await page.goBack();
+          await gateway.waitFor();
+          await page
+            .getByRole("button", { name: "Encontrá tu próximo plan" })
+            .click();
+          await page.waitForFunction(
+            () => document.activeElement?.id === "que-te-pinta-esta-noche",
+          );
+          assert.equal(await page.locator("vite-error-overlay").count(), 0);
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+        } finally {
+          await context.close();
+        }
+      },
+    );
+  await check(
+    "Carruseles de establecimientos y promociones, gestos, foco y movimiento reducido",
+    async () => {
+      const { context, page } = await open(true);
+      try {
+        const cdp = await context.newCDPSession(page);
+        await visit(page, "asuncion");
+        const dots = page.locator(".dis-rail-dots button"),
+          cards = page.locator(".dis-tonight-grid a");
+        await dots.first().waitFor();
+        const n = await cards.count();
+        assert.ok(n > 1);
+        assert.equal(await dots.count(), n);
+        await dots.nth(n - 1).click();
+        await page.waitForFunction(
+          (i) =>
+            document
+              .querySelectorAll(".dis-rail-dots button")
+              [i]?.getAttribute("aria-current") === "true",
+          n - 1,
+        );
+        await dots.first().click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".dis-rail-dots button:first-child")
+              ?.getAttribute("aria-current") === "true",
+        );
+        await page.locator(".dis-tonight-grid").evaluate((e) =>
+          window.scrollTo({
+            top: e.getBoundingClientRect().top + scrollY - 150,
+            behavior: "instant",
+          }),
+        );
+        const settled = () =>
+          page.waitForFunction(() => {
+            const rail = document.querySelector(".dis-tonight-grid");
+            const i = Array.from(
+              document.querySelectorAll(".dis-rail-dots button"),
+            ).findIndex((button) => button.hasAttribute("aria-current"));
+            return (
+              i >= 0 &&
+              Math.abs(
+                rail.children[i].getBoundingClientRect().left -
+                  rail.getBoundingClientRect().left,
+              ) < 2
+            );
+          });
+        await settled();
+        const railbox = await cards.first().boundingBox();
+        await swipe(
+          cdp,
+          railbox.x + railbox.width * 0.84,
+          railbox.x + railbox.width * 0.16,
+          railbox.y + 70,
+        );
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector(".dis-rail-dots button:first-child")
+              ?.getAttribute("aria-current") !== "true",
+        );
+        await settled();
+        await shot(page, "asuncion-carruseles");
+        const promos = page.locator(".dis-promo-track");
+        await promos.scrollIntoViewIfNeeded();
+        const start = await promoOffset(promos);
+        await waitForPromoOffset(page, start + 12);
+        const moving = await promoOffset(promos);
+        await wait(650);
+        assert.ok(await promoOffset(promos) > moving + 6);
+        assert.ok(await promos.locator("[data-promo-copy]").count() > 0);
+        assert.equal(await page.locator(".dis-promos header button").count(), 0);
+        const links = promos.getByRole("link");
+        await links.first().focus();
+        await settled();
+        const paused = await promoOffset(promos);
+        await wait(850);
+        assert.ok(Math.abs(await promoOffset(promos) - paused) < 2);
+        await links.first().press("ArrowRight");
+        assert.ok(await links.nth(1).evaluate(el => el === document.activeElement));
+        await page.waitForFunction(() => {
+          const rail = document.querySelector(".dis-promo-track");
+          return Math.abs(document.activeElement.getBoundingClientRect().left - rail.getBoundingClientRect().left) < 2;
+        });
+        const moved = await promos.evaluate(el => el.scrollLeft);
+        const box = await promos.boundingBox();
+        await swipe(cdp, box.x + 40, box.x + box.width - 40, box.y + 40);
+        await page.waitForFunction(
+          x => document.querySelector(".dis-promo-track").scrollLeft < x - 40,
+          moved,
+        );
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await wait(420);
+        const reduced = await promoOffset(promos);
+        assert.equal(await promos.locator('[data-promo-copy]').count(), 0);
+        await wait(850);
+        assert.ok(
+          Math.abs((await promoOffset(promos)) - reduced) < 2,
+        );
+      } finally {
+        await context.close();
+      }
+    },
+  );
+  await check("Volver en su columna y promociones en bucle cuando todas caben en escritorio", async () => {
+    const { context, page } = await open(false);
+    try {
+      await page.setViewportSize({ width: 1920, height: 944 });
+      await visit(page, "asuncion/categorias");
+      const back = page.getByRole("button", { name: "Volver a Asunción", exact: true });
+      const title = page.locator(".dis-chooser h1");
+      assert.ok(Math.abs((await back.boundingBox()).x - (await title.boundingBox()).x) < 4);
+      const choices = page.locator(".dis-chooser-content a");
+      await choices.nth(1).hover();
+      await page.waitForFunction(() => {
+        const photo = document.querySelectorAll(".dis-chooser-backdrop")[1];
+        return photo?.complete && photo.naturalWidth > 0 && getComputedStyle(photo).opacity === "1";
+      });
+      assert.equal(await choices.nth(1).locator("strong").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41), 10);
+      await choices.first().focus();
+      await page.waitForFunction(() => document.querySelector(".dis-chooser-backdrop")?.hasAttribute("data-active"));
+      await back.click();
+      await page.waitForURL(url => url.hash === "#/asuncion");
+      const rail = page.getByRole("region", { name: "Promociones vigentes" });
+      await rail.scrollIntoViewIfNeeded();
+      await page.mouse.move(1, 1);
+      const offset = await promoOffset(rail);
+      await waitForPromoOffset(page, offset + 10);
+      const cycle = await rail.evaluate(el => el.querySelector("[data-promo-copy]").getBoundingClientRect().left - el.querySelector("a").getBoundingClientRect().left);
+      assert.ok(cycle < await rail.evaluate(el => el.clientWidth));
+      const bounds = await rail.boundingBox();
+      const x = bounds.x + bounds.width * 0.5, y = bounds.y + bounds.height * 0.5;
+      await page.mouse.move(x, y);
+      const hoverStart = await promoOffset(rail);
+      await waitForPromoOffset(page, hoverStart + 6);
+      // Slow, integer-pixel scrolling repeats a position across successive display frames.
+      const distances = await rail.evaluate(async el => {
+        const card = el.querySelector("a");
+        const samples = [];
+        for (let i = 0; i < 30; i++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          samples.push(card.getBoundingClientRect().left);
+        }
+        return samples.slice(1).map((x, i) => samples[i] - x);
+      });
+      assert.ok(distances.filter(dx => dx > 0.01).length >= distances.length * 0.8);
+      const beforeDrag = await promoOffset(rail);
+      await page.mouse.down();
+      await page.mouse.move(x - 160, y, { steps: 12 });
+      await page.mouse.up();
+      const afterDrag = await rail.evaluate(el => el.scrollLeft);
+      assert.ok(Math.abs(afterDrag - beforeDrag - 160) < 6);
+      assert.equal(new URL(page.url()).hash, "#/asuncion");
+      await waitForPromoOffset(page, afterDrag + 5);
+      const originals = rail.getByRole("link");
+      assert.equal(await originals.count(), await rail.locator("a:not([data-promo-copy])").count());
+      await rail.locator("[data-promo-copy]").first().evaluate(el => el.focus({ preventScroll: true }));
+      assert.ok(await originals.first().evaluate(el => el === document.activeElement));
+      await rail.evaluate((el, size) => {
+        el.scrollLeft = size - 12;
+        document.activeElement.blur();
+      }, cycle);
+      await waitForPromoOffset(page, 0, 40);
+      // A published offer can expire under the pointer during the periodic refresh.
+      await page.route("**/api/public/locals?*discovery=1*", async route => {
+        const response = await route.fetch();
+        const rows = await response.json();
+        const first = rows.find(venue => venue.promotions?.length);
+        await route.fulfill({response, json: rows.map(venue => ({
+          ...venue, promotions: venue.id === first.id ? venue.promotions.slice(0, 1) : [],
+        }))});
+      });
+      await page.mouse.move(bounds.x + 130, y);
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + 100, y, { steps: 4 });
+      await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+      await page.waitForFunction(() => document.querySelectorAll(".dis-promo-track a").length === 1);
+      await page.mouse.up();
+      assert.equal(new URL(page.url()).hash, "#/asuncion");
+    } finally { await context.close(); }
+  });
+  await check("Una sola apertura nocturna prioriza ese local y permite explorar los demás", async () => {
+    const { context, page } = await open(false);
+    try {
+      await page.clock.setFixedTime(new Date("2026-11-30T22:00:00-03:00"));
+      let openSlug;
+      await page.route("**/api/public/locals?*discovery=1*", async route => {
+        const response = await route.fetch();
+        const venues = await response.json();
+        openSlug = venues.find(v => v.type === "bar" && v.is_published)?.slug;
+        assert.ok(openSlug);
+        await route.fulfill({ response, json: venues.map(v => ({ ...v, is_open_now: v.slug === openSlug })) });
+      });
+      await visit(page, "asuncion");
+      const cards = page.locator(".dis-tonight-grid a");
+      await cards.nth(3).waitFor();
+      const urls = await cards.evaluateAll(links => links.map(a => a.hash));
+      assert.equal(new Set(urls).size, 4);
+      assert.equal(urls[0], "#/bar/" + openSlug);
+      assert.ok(urls.some(url => url.startsWith("#/club/")));
+      assert.ok(await page.locator(".dis-tonight").getByRole("heading", {name:"Para explorar"}).isVisible());
+    } finally { await context.close(); }
+  });
+  await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {
+    const { context, page } = await open(false);
+    try {
+      await visit(page, "informacion");
+      const footer = page.locator("#tairet-footer");
+      const group = footer.locator("details").first();
+      for (const width of [760, 761, 800, 860, 861]) {
+        await page.setViewportSize({ width, height: 900 });
+        await footer.waitFor();
+        await page.waitForFunction(w => document.querySelector("#tairet-footer details").open === (w > 760), width);
+        if (width === 760) {
+          const summary = group.locator("summary");
+          assert.ok((await summary.boundingBox()).height >= 44);
+          assert.notEqual(await summary.evaluate(el => getComputedStyle(el, "::after").display), "none");
+          await summary.click();
+          assert.ok(await group.getByRole("link", { name: "Asunción" }).isVisible());
+        }
+      }
+    } finally { await context.close(); }
+  });
+  for (const mobile of [false, true])
+    await check(
+      mobile
+        ? "Mapa táctil, pinza, arrastre y altura útil"
+        : "Mapa de escritorio, rueda anclada y arrastre",
+      async () => {
+        const { context, page } = await open(mobile);
+        try {
+          await visit(page, "mapa");
+          const map = page.locator(".dis-map-surface");
+          await map.waitFor();
+          await page.locator(".dis-pin").first().waitFor();
+          await nextPaint(page);
+          const box = await map.boundingBox(),
+            base = await matrix(page);
+          const x = box.x + box.width * 0.66,
+            y = box.y + box.height * 0.26;
+          if (mobile) {
+            const dock = await page.locator(".dock").boundingBox();
+            assert.ok(box.height >= 580);
+            const caption = await page.locator(".dis-mobile-map-credit").boundingBox();
+            assert.ok(Math.abs(box.y + box.height - caption.y) <= 2);
+            assert.ok(Math.abs(caption.y + caption.height - dock.y) <= 2);
+            const cdp = await context.newCDPSession(page);
+            const cx = box.x + box.width * 0.5;
+            await touch(cdp, "touchStart", [
+              [1, cx - 33, y],
+              [2, cx + 33, y],
+            ]);
+            for (let d = 35; d <= 64; d += 3) {
+              await touch(cdp, "touchMove", [
+                [1, cx - d, y + 5],
+                [2, cx + d, y + 5],
+              ]);
+              await wait(18);
+            }
+            const pinch = await matrix(page);
+            assert.ok(pinch.scale > base.scale * 1.65);
+            await touch(cdp, "touchEnd", [[2, cx + 62, y + 5]]);
+            await touch(cdp, "touchMove", [[1, cx - 37, y + 32]]);
+            await nextPaint(page);
+            await touch(cdp, "touchEnd", []);
+            const dragged = await matrix(page);
+            assert.ok(Math.abs(dragged.y - pinch.y) > 14);
+            assert.equal(await page.evaluate(() => window.scrollY), 0);
+          } else {
+            await page.mouse.move(x, y);
+            await page.mouse.wheel(0, -100);
+            await wait(400);
+            const zoom = await matrix(page);
+            assert.ok(
+              zoom.scale > base.scale * 1.08 && zoom.scale < base.scale * 1.32,
+            );
+            const px = x - box.x - 1,
+              py = y - box.y - 1;
+            assert.ok(
+              Math.abs(
+                (px - base.x) / base.scale - (px - zoom.x) / zoom.scale,
+              ) < 3,
+            );
+            assert.ok(
+              Math.abs(
+                (py - base.y) / base.scale - (py - zoom.y) / zoom.scale,
+              ) < 3,
+            );
+            await page.mouse.down();
+            await page.mouse.move(x + 38, y + 24, { steps: 8 });
+            await page.mouse.up();
+            await nextPaint(page);
+            assert.ok(Math.abs((await matrix(page)).x - zoom.x) > 25);
+          }
+          await page.getByRole("button", { name: "Restablecer mapa" }).click();
+          await wait(400);
+          assert.ok(Math.abs((await matrix(page)).scale - base.scale) < 0.005);
+          const before = await matrix(page);
+          if (mobile) {
+            assert.equal(await map.getByRole("button", { name: /^(Acercar|Alejar) mapa$/ }).count(), 0);
+            await map.press("=");
+          } else {
+            await map.getByRole("button", { name: "Acercar mapa" }).click();
+            assert.ok(await map.getByRole("button", { name: "Alejar mapa" }).isVisible());
+          }
+          await wait(400);
+          const after = await matrix(page);
+          assert.ok(
+            after.scale / before.scale > 1.16 &&
+              after.scale / before.scale < 1.25,
+          );
+          await page.getByRole("button", { name: "Ampliar mapa" }).click();
+          await page.getByRole("dialog", { name: "Mapa ampliado" }).waitFor();
+          await nextPaint(page);
+          const expandedScale = (await matrix(page)).scale;
+          assert.ok(Math.abs(expandedScale - after.scale) < 0.005, JSON.stringify({expandedScale, previousScale: after.scale}));
+          if (mobile) {
+            await page.setViewportSize({ width: 844, height: 390 });
+            const dialog = page.getByRole("dialog", { name: "Mapa ampliado" });
+            const caption = await dialog.locator(".dis-mobile-map-credit").boundingBox();
+            const modal = await dialog.boundingBox();
+            assert.ok(caption.y + caption.height <= Math.min(390, modal.y + modal.height) + 1);
+            await page.setViewportSize({ width: 390, height: 844 });
+          }
+          await page
+            .getByRole("button", { name: "Cerrar mapa ampliado" })
+            .click();
+          const pin = page.locator(".dis-pin").nth(1);
+          await pin.focus();
+          await pin.press("Enter");
+          assert.match(page.url(), /pin=/);
+          await shot(page, mobile ? "mapa-movil" : "mapa-escritorio");
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          if (!mobile) {
+            const footer = page.locator("#tairet-footer");
+            await footer.scrollIntoViewIfNeeded();
+            assert.equal(await footer.locator("details[open]").count(), 3);
+            await shot(page, "footer-escritorio");
+          }
+        } finally {
+          await context.close();
+        }
+      },
+    );
+  assert.deepEqual(errors, []);
+  assert.deepEqual(consoleErrors, []);
+  writeFileSync(
+    path.join(output, "resultado.json"),
+    JSON.stringify(
+      { checks: results, uncaught: errors, consoleErrors },
+      null,
+      2,
+    ),
+  );
+} finally {
+  await browser.close();
+}

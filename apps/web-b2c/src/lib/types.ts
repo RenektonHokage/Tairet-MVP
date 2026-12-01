@@ -147,8 +147,8 @@ export interface TicketType {
 export interface TableType {
   id: string;
   name: string;
-  capacity: number;
-  price: number;
+  capacity?: number;
+  price?: number;
   benefits?: string[];
   drinks?: string[];
 }

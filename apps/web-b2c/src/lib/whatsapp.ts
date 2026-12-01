@@ -71,8 +71,32 @@ export function buildWhatsAppReservationMessage(args: WhatsAppReservationArgs): 
   ].join("\n");
 }
 
+export function buildWhatsAppInquiryMessage(args: WhatsAppReservationArgs & { ticketType?: string }): string {
+  const venueName = clean(args.venueName) || (args.venueType === "club" ? "el club" : "el bar");
+  const ticket = clean(args.ticketType);
+  const table = clean(args.tableType) || clean(args.reservationPlace);
+  const request = ticket
+    ? `Quisiera consultar disponibilidad de entradas para ${venueName} (${ticket}).`
+    : `Quisiera reservar una mesa en ${venueName}${table ? " (" + table + ")" : ""}.`;
+  return [
+    "¡Hola! Vengo de TAIRET 👋",
+    request,
+    "",
+    "Nombre y apellido: [mi nombre]",
+    "Fecha: " + (clean(args.dateText) || "[día/mes]"),
+    "Hora: " + (clean(args.timeText) || "[hora de llegada]"),
+    (ticket ? "Cantidad de entradas: " : "Cantidad de personas: ") + (clean(args.peopleText) || "[cantidad]"),
+    "",
+    "¿Me confirman disponibilidad para esa fecha? ¡Gracias!",
+  ].join("\n");
+}
+
 export function buildWhatsAppUrl(phone: string, message: string): string {
   const normalizedPhone = normalizeWhatsAppNumber(phone);
   if (!normalizedPhone) return "";
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildPublicWhatsAppUrl(number: string | null | undefined, message: string): string | null {
+  return number && /^\+?[1-9]\d{7,14}$/.test(number) ? buildWhatsAppUrl(number, message) : null;
 }

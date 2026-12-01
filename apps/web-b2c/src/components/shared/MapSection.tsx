@@ -129,6 +129,7 @@ export interface MapSectionProps {
   longitude?: number | null;
   hours?: string[];
   phone?: string;
+  hideMissingPhone?: boolean;
   additionalInfo?: string[];
   todayScheduleLabel?: string | null;
   isEvent?: boolean;
@@ -147,6 +148,7 @@ const MapSection: React.FC<MapSectionProps> = ({
   longitude,
   hours = [],
   phone = "(021) 555-123",
+  hideMissingPhone = false,
   additionalInfo = [],
   todayScheduleLabel,
   isEvent = false,
@@ -180,6 +182,7 @@ const MapSection: React.FC<MapSectionProps> = ({
     ? `${zone} • ${effectiveCity}`
     : zone || effectiveCity || "Ubicación no disponible";
   const displayAddress = address?.trim() || null;
+  const showPhone = Boolean(phone) || !hideMissingPhone;
   const configuredOnly = venueType === "bar" || venueType === "club";
   const providedCoords = useMemo<Coordinates | null>(
     () =>
@@ -557,13 +560,15 @@ const MapSection: React.FC<MapSectionProps> = ({
                   </div>
                 </div>
                 
-                <div className="flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium text-foreground">Contacto</p>
-                    <p className="text-sm text-muted-foreground">{configuredOnly && !phone ? "Contacto no disponible" : phone}</p>
+                {showPhone && (
+                  <div className="flex items-start gap-3">
+                    <Phone className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-medium text-foreground">Contacto</p>
+                      <p className="text-sm text-muted-foreground">{configuredOnly && !phone ? "Contacto no disponible" : phone}</p>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
               
               <div className="pt-2 space-y-2">
@@ -571,10 +576,12 @@ const MapSection: React.FC<MapSectionProps> = ({
                   <Navigation className="w-4 h-4 mr-2" />
                   Cómo llegar
                 </Button>
-                <Button className="w-full" variant="outline" onClick={() => window.open(`tel:${phone}`)} disabled={configuredOnly && !phone}>
-                  <Phone className="w-4 h-4 mr-2" />
-                  {isEvent ? 'Llamar al local' : 'Llamar'}
-                </Button>
+                {showPhone && (
+                  <Button className="w-full" variant="outline" onClick={() => window.open(`tel:${phone}`)} disabled={configuredOnly && !phone}>
+                    <Phone className="w-4 h-4 mr-2" />
+                    {isEvent ? 'Llamar al local' : 'Llamar'}
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>

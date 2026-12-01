@@ -1,10 +1,12 @@
+import { HeaderSearch } from "../discovery/HeaderSearch";
+import approvedMark from "../../assets/postlaunch/tairet-mark.png";
 import { Link } from "react-router-dom";
 import tairetMark from "../../assets/tairet/tairet-mark.png";
 
-export function PublicHeader(){return (<header className="header">
+export function PublicHeader({guide=false, onOpenParty}:{guide?:boolean; onOpenParty?:() => void}){return (<header className="header">
 <div className="header-in">
 <Link aria-label="TAIRET, inicio" className="brand" to="/">
-<img alt="" src={tairetMark} />
+<img alt="" src={guide?tairetMark:approvedMark} />
 <span>
 {"TAIRET"}
 </span>
@@ -16,7 +18,7 @@ export function PublicHeader(){return (<header className="header">
 </svg>
 {" Inicio"}
 </Link>
-<form aria-label="Buscar en Asunción" className="catalog-search" role="search">
+{onOpenParty ? null : guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <circle cx="10.5" cy="10.5" r="7">
 </circle>
@@ -24,7 +26,7 @@ export function PublicHeader(){return (<header className="header">
 </path>
 </svg>
 <input aria-label="Buscar por zona, local o música" data-search-input="" name="q" placeholder="Buscar fiesta, música o zona…" type="search" />
-</form>
+</form> : <HeaderSearch />}
 <div className="header-actions">
 
 <button aria-label="Activar modo claro" className="icon-btn" data-theme-toggle="" type="button" aria-pressed="false">
@@ -39,19 +41,19 @@ export function PublicHeader(){return (<header className="header">
 </path>
 </svg>
 </button>
-<button className="header-join" data-tu-join="" type="button">
-{"Sumar mi local"}
+<button className="header-join" data-tu-join={onOpenParty ? undefined : ""} onClick={onOpenParty} type="button">
+{onOpenParty ? "Sumar mi fiesta" : "Sumar mi local"}
 </button>
 </div>
 </div>
 </header>);}
 
-export function PublicFooter(){return (<footer aria-label="Pie de página de TAIRET" className="tf-footer" id="tairet-footer">
+export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer aria-label="Pie de página de TAIRET" className="tf-footer" id="tairet-footer">
 <div className="tf-wrap">
 <div className="tf-footer-grid">
 <div className="tf-footer-about tf-reveal">
 <Link aria-label="TAIRET, inicio" className="tf-brand" to="/">
-<img alt="" height={35} src={tairetMark} width={35} />
+<img alt="" height={35} src={guide?tairetMark:approvedMark} width={35} />
 <span>
 {"TAIRET"}
 </span>
@@ -94,7 +96,7 @@ export function PublicFooter(){return (<footer aria-label="Pie de página de TAI
 <Link to="/asuncion">
 {"Asunción"}
 </Link>
-<Link to="/halloween">
+<Link to="/eventos">
 {"Eventos"}
 </Link>
 <Link to="/mapa">
@@ -166,56 +168,6 @@ export function PublicFooter(){return (<footer aria-label="Pie de página de TAI
 </div>
 </div>
 </footer>);}
-
-export function PublicDock(){return (<nav aria-label="Navegación inferior" className="dock">
-<Link data-nav="home" to="/">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z">
-</path>
-</svg>
-<span>
-{"Inicio"}
-</span>
-</Link>
-<Link data-nav="asuncion" to="/asuncion">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M3 21h18M5 21V8h7v13M12 21V3h7v18M8 11h1M8 15h1M15 7h1M15 11h1M15 15h1">
-</path>
-</svg>
-<span>
-{"Asunción"}
-</span>
-</Link>
-<Link data-nav="mapa" to="/mapa">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16">
-</path>
-</svg>
-<span>
-{"Mapa"}
-</span>
-</Link>
-<Link data-nav="halloween" to="/halloween">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Zm12 3v2m0 4v2">
-</path>
-</svg>
-<span>
-{"Eventos"}
-</span>
-</Link>
-<Link data-nav="informacion" to="/informacion">
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<circle cx="12" cy="12" r="9">
-</circle>
-<path d="M12 11v6m0-10v1">
-</path>
-</svg>
-<span>
-{"Información"}
-</span>
-</Link>
-</nav>);}
 
 export function ConsentBanner() {
   return <section id="r4-cookie-banner" className="r4-cookie-banner" aria-labelledby="cookie-banner-title">

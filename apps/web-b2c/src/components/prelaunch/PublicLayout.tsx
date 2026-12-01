@@ -2,29 +2,66 @@ import { useEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } fr
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
-import { ConsentBanner, ConsentDialog, PublicDock, PublicFooter, PublicHeader } from "./PublicChrome";
+import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
 import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
 import "./prelaunch.css";
 import "./global-typography.css";
+import "../discovery/discovery.css";
+import "../discovery/public-interactions.css";
 
-export function PublicLayout({ page, title, children }: { page: string; title: string; children: ReactNode }) {
+export function PublicLayout({ page, title, children, onOpenParty }: { page: string; title: string; children: ReactNode; onOpenParty?: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const searchNotice = useRef<HTMLDialogElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
   const { consent, persisted } = useConsentState();
   const location = useLocation();
   const navigate = useNavigate();
   const theme = resolvedTheme === "light" ? "light" : "dark";
+  const footerOnly = page === "footer";
+  const yearEnd = page === "fin-de-ano";
   const isGuide = page === "halloween";
+  const discovery = ["home","asuncion","mapa","catalogo","perfil","eventos","fin-de-ano"].includes(page);
 
   useEffect(() => {
+    if (footerOnly) return;
     const previous = document.title;
     const pageTitle = title + " — TAIRET";
     document.title = pageTitle;
     return () => { if (document.title === pageTitle) document.title = previous; };
-  }, [title]);
+  }, [title, footerOnly]);
+
+  useEffect(() => {
+    const shell = root.current;
+    const header = shell?.querySelector<HTMLElement>("header.header");
+    if (!shell || !header || theme !== "light" || !["home", "asuncion", "fin-de-ano"].includes(page)) return;
+
+    const compact = matchMedia("(max-width: 860px)");
+    let observer: IntersectionObserver | undefined;
+    const watchHero = () => {
+      observer?.disconnect();
+      const hero = shell.querySelector(compact.matches
+        ? ".cinema-hero, .ny-hero-artwork, .dis-city-hero"
+        : ".cinema-hero, .ny-hero-artwork");
+      const midpoint = header.offsetHeight / 2;
+      const rect = hero?.getBoundingClientRect();
+      header.toggleAttribute("data-on-photo", !!rect && rect.top <= midpoint && rect.bottom > midpoint);
+      if (!hero) return;
+      observer = new IntersectionObserver(([entry]) => {
+        header.toggleAttribute("data-on-photo", entry.isIntersecting && entry.boundingClientRect.top <= midpoint);
+      }, {
+        rootMargin: `-${midpoint}px 0px 0px`,
+      });
+      observer.observe(hero);
+    };
+    watchHero();
+    compact.addEventListener("change", watchHero);
+    return () => {
+      observer?.disconnect();
+      compact.removeEventListener("change", watchHero);
+      header.removeAttribute("data-on-photo");
+    };
+  }, [page, location.pathname, theme]);
 
   useEffect(() => {
     const el = root.current;
@@ -49,11 +86,6 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
         ? (compactSearch.matches ? "Buscar fiesta…" : "Buscar fiesta, música o zona…")
         : (compactSearch.matches ? "Buscar…" : "Buscar por zona, local o música…");
     };
-    const currentNav = isGuide ? "halloween" : ["home", "asuncion", "mapa"].includes(page) ? page : "informacion";
-    for (const link of el.querySelectorAll<HTMLElement>("[data-nav]")) {
-      if (link.dataset.nav === currentNav) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
     const stopEffects = setupVisualEffects(el, page);
     applyWidth();
     applyScroll();
@@ -74,7 +106,7 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
       compactSearch.removeEventListener("change", applyWidth);
       window.removeEventListener("scroll", applyScroll);
     };
-  }, [page, location.key, isGuide]);
+  }, [page, isGuide]);
 
   useEffect(() => {
     const el = root.current;
@@ -144,26 +176,17 @@ export function PublicLayout({ page, title, children }: { page: string; title: s
       if (q) params.set("q", q);
       else params.delete("q");
       navigate({ pathname: "/halloween", search: params.toString() });
-    } else if (q) searchNotice.current?.showModal();
+    }
   }
 
   return <MediaPreferences.Provider value={{ external: consent?.external === true, openPreferences }}>
-    <div ref={root} lang="es" className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
-      data-tf-page={!["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
-      <a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
-      <PublicHeader />
-      <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main>
-      <PublicFooter /><PublicDock />
-      <dialog ref={searchNotice} className="night-soon-dialog" aria-labelledby="search-notice-title">
-        <div className="dialog-in">
-          <div className="dialog-top"><h2 id="search-notice-title">Próximamente en TAIRET</h2>
-            <button className="icon-btn" aria-label="Cerrar aviso" onClick={() => searchNotice.current?.close()}>×</button>
-          </div>
-          <p>Estamos reuniendo los primeros locales y fiestas de Asunción. Mientras tanto, podés consultar la guía histórica de Halloween 2026.</p>
-          <div className="actions"><button className="button" onClick={() => { searchNotice.current?.close(); navigate("/halloween"); }}>Ver Halloween</button></div>
-        </div>
-      </dialog>
-      {!consent && <ConsentBanner />}
+    <div ref={root} lang="es" data-mobile-navigation={footerOnly ? undefined : ""} data-footer-only={footerOnly || undefined} className="prelaunch" data-concept="cinema" data-route={page} data-theme={theme} data-reference="rojo"
+      data-postlaunch={!isGuide || undefined} data-tf-page={!discovery && !["home", "asuncion", "halloween"].includes(page)} onClick={handleClick} onSubmit={handleSearch}>
+      {!footerOnly && <><a className="skip" href="#main" onClick={e => { e.preventDefault(); root.current?.querySelector<HTMLElement>("main")?.focus(); }}>Saltar al contenido</a>
+      <PublicHeader guide={isGuide} onOpenParty={onOpenParty} />
+      <main id="main" tabIndex={-1}><div className={"pl-" + page}>{children}</div></main></>}
+      {!yearEnd && <PublicFooter guide={isGuide} />}
+      {!footerOnly && !consent && <ConsentBanner />}
       <ConsentDialog />
       {!persisted && <p className="pl-storage-notice" role="status">La preferencia se aplica en esta visita. El navegador no permitió guardarla.</p>}
     </div>

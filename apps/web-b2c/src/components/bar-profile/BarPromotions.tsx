@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Calendar } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { trackPromoOpen } from '@/lib/api';
 import { BaseCarousel } from '@/components/BaseCarousel';
 
@@ -25,28 +26,29 @@ const PromoCard: React.FC<{ promo: Promotion; onClick: () => void }> = ({
   const promoValidity = promo.validity ?? promo.description;
 
   return (
-    <Card
-      className="overflow-hidden hover:shadow-lg transition-shadow duration-300 group cursor-pointer w-full"
-      onClick={onClick}
-    >
-      <div className="aspect-[4/3] relative overflow-hidden">
-        <img
-          src={promo.image}
-          alt={promo.title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        <div className="absolute bottom-4 left-4 right-4">
-          <h3 className="text-white font-semibold text-lg">{promo.title}</h3>
-          {promoValidity ? (
-            <div className="flex items-center gap-2 mt-2 text-white/80 text-sm">
-              <Calendar className="w-4 h-4" />
-              <span>{promoValidity}</span>
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </Card>
+    <Dialog>
+      <DialogTrigger asChild>
+        <button type="button" aria-label={"Ver promoción: " + promo.title}
+          className="w-full overflow-hidden rounded-xl border border-border text-left hover:shadow-lg transition-shadow group"
+          onClick={onClick}>
+          <span className="block aspect-[4/3] relative overflow-hidden">
+            <img src={promo.image} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-[center_35%]" />
+            <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+            <span className="absolute bottom-4 left-4 right-4">
+              <strong className="block text-white font-semibold text-lg">{promo.title}</strong>
+              {promoValidity && <span className="mt-2 flex items-start gap-2 text-sm text-white">
+                <Calendar size={16} className="shrink-0" aria-hidden="true" />{promoValidity}
+              </span>}
+            </span>
+          </span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className={promo.image && promo.image !== "/placeholder.svg" ? "dis-club-lightbox dis-promo-detail" : "max-w-sm"} aria-describedby={undefined}>
+        <DialogTitle className="text-lg">{promo.title}</DialogTitle>
+        {promoValidity && <p className="text-sm text-muted-foreground">{promoValidity}</p>}
+        {promo.image && promo.image !== "/placeholder.svg" && <img src={promo.image} alt={promo.title} />}
+      </DialogContent>
+    </Dialog>
   );
 };
 

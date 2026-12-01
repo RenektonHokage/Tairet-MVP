@@ -1,0 +1,1515 @@
+.ny-campaign {
+  scroll-behavior: smooth;
+}
+
+.ny-campaign button,
+.ny-campaign a,
+.ny-campaign input {
+  touch-action: manipulation;
+}
+
+.ny-campaign .launch-intro {
+  max-width: 1120px;
+  margin: auto;
+  padding: 62px 28px 66px;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 70px;
+  align-items: start;
+}
+
+.ny-campaign .launch-kicker {
+  font: 700 10px Arial;
+  letter-spacing: 2px;
+  color: #d7b77e;
+  text-transform: uppercase;
+}
+
+.ny-campaign .launch-intro h2 {
+  font: 700 clamp(28px,3vw,40px)/1.12 Arial;
+  letter-spacing: -1.2px;
+  max-width: 490px;
+  margin: 16px 0 0;
+}
+
+.ny-campaign .launch-intro p {
+  font: 400 15px/1.8 Arial;
+  color: #bcb3b8;
+  margin: 0 0 18px;
+}
+
+.ny-campaign .launch-footer {
+  padding: 28px clamp(24px,5vw,72px);
+  border-top: 1px solid #ffffff12;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  color: #9e949c;
+  font: 12px/1.6 Arial;
+}
+
+.ny-campaign .launch-footer strong {
+  display: block;
+  color: #f0e6e8;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+.ny-campaign .launch-footer nav {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.ny-campaign .launch-footer a,
+.ny-campaign .launch-footer button {
+  font: inherit;
+  color: #c9bec4;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ny-campaign #party-form-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(640px,calc(100% - 40px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #ffffff1b;
+  border-radius: 20px;
+  background: #20211e;
+  color: #f5eff1;
+  box-shadow: 0 35px 100px #0009;
+  overflow: auto;
+  font-family: Arial,sans-serif;
+}
+
+.ny-campaign #party-form-dialog::backdrop {
+  background: #060409ba;
+  backdrop-filter: blur(7px);
+}
+
+.ny-campaign .party-modal-head {
+  position: relative;
+  padding: 32px 68px 22px 32px;
+  border-bottom: 1px solid #ffffff0e;
+}
+
+.ny-campaign .party-modal-head h2 {
+  font: 700 32px/1.15 Arial;
+  letter-spacing: -1px;
+  margin: 9px 0 10px;
+}
+
+.ny-campaign .party-modal-head p {
+  font: 14px/1.65 Arial;
+  color: #b8aeb6;
+  margin: 0;
+}
+
+.ny-campaign .party-close {
+  position: absolute;
+  right: 20px;
+  top: 22px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #ffffff24;
+  background: #ffffff05;
+  color: #f3e9ee;
+  font: 24px Arial;
+  cursor: pointer;
+}
+
+.ny-campaign #party-form {
+  padding: 25px 32px 30px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 18px;
+}
+
+.ny-campaign #party-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  font: 600 12px/1.4 Arial;
+  color: #e4dbe1;
+}
+
+.ny-campaign #party-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  background: #171815;
+  color: #fff;
+  font: 14px Arial;
+  color-scheme: dark;
+}
+
+.ny-campaign #party-form input::placeholder {
+  color: #817680;
+}
+
+.ny-campaign #party-form input:focus {
+  outline: 2px solid #d5b47c;
+  outline-offset: 2px;
+  border-color: transparent;
+}
+
+.ny-campaign .party-full {
+  grid-column: 1/-1;
+}
+
+.ny-campaign .party-hint {
+  color: #998d96;
+  font: 11px/1.6 Arial;
+}
+
+.ny-campaign .party-submit {
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: #e3c28c;
+  color: white;
+  font: 700 14px Arial;
+  cursor: pointer;
+}
+
+.ny-campaign #party-review {
+  padding: 0 32px 30px;
+}
+
+.ny-campaign #party-review h3 {
+  font: 700 19px Arial;
+}
+
+.ny-campaign #party-review dl {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 10px;
+  font: 13px/1.5 Arial;
+}
+
+.ny-campaign #party-review dt {
+  color: #a99da6;
+}
+
+.ny-campaign #party-review dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ny-campaign #party-review p {
+  font: 13px/1.7 Arial;
+  color: #c5b9c1;
+}
+
+.ny-campaign #party-review a {
+  color: #e3c28c;
+}
+
+.ny-campaign .party-back {
+  border: 1px solid #ffffff30;
+  background: transparent;
+  color: white;
+  padding: 10px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ny-campaign a:focus-visible,
+.ny-campaign button:focus-visible {
+  outline: 2px solid #e3c28c;
+  outline-offset: 4px;
+}
+
+@media (max-width:860px) {
+  .ny-campaign .launch-intro {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 40px 24px;
+  }
+
+  .ny-campaign .launch-intro h2 {
+    max-width: 340px;
+  }
+
+  .ny-campaign .launch-footer {
+    flex-direction: column;
+    padding: 25px 24px;
+  }
+
+  .ny-campaign .launch-footer nav {
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+}
+
+@media (max-width:560px) {
+  .ny-campaign #party-form-dialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px;
+  }
+
+  .ny-campaign .party-modal-head {
+    padding: 25px 58px 20px 22px;
+  }
+
+  .ny-campaign .party-modal-head h2 {
+    font-size: 28px;
+  }
+
+  .ny-campaign #party-form {
+    grid-template-columns: 1fr;
+    padding: 22px;
+    gap: 18px;
+  }
+
+  .ny-campaign #party-review {
+    padding: 0 22px 24px;
+  }
+
+  .ny-campaign .party-full {
+    grid-column: auto;
+  }
+
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ny-campaign {
+    scroll-behavior: auto;
+  }
+
+}
+
+.ny-campaign #party-form[hidden],
+.ny-campaign #party-review[hidden] {
+  display: none !important;
+}
+
+.ny-campaign .party-announcement {
+  min-width: 0;
+}
+
+.ny-campaign .party-announcement-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font: 600 12px Arial;
+}
+
+.ny-campaign .party-announcement-top button {
+  border: 1px solid #ffffff30;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: transparent;
+  color: #d7c8d0;
+  font: 600 11px Arial;
+  cursor: pointer;
+}
+
+.ny-campaign .party-announcement-top button[aria-pressed="true"] {
+  color: #ffb4b8;
+  border-color: #f4717980;
+  background: #e3c28c19;
+}
+
+.ny-campaign #party-form-dialog {
+  width: min(700px,calc(100% - 32px));
+}
+
+.ny-campaign #party-form {
+  display: block;
+  padding-top: 22px;
+}
+
+.ny-campaign .party-modal-head {
+  padding-bottom: 20px;
+}
+
+.ny-campaign .party-progress {
+  display: flex;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.ny-campaign .party-progress>span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 11px Arial;
+  padding: 10px 8px;
+  border-top: 2px solid #ffffff1c;
+  color: #817681;
+}
+
+.ny-campaign .party-progress b {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ny-campaign .party-progress>span[aria-current="step"] {
+  border-color: #e3c28c;
+  color: #f4e6cc;
+}
+
+.ny-campaign .party-progress>span[data-complete="true"] {
+  border-color: #9c845b;
+  color: #d8ccba;
+}
+
+.ny-campaign .party-step-heading h3 {
+  font: 700 21px Arial;
+  margin: 0 0 6px;
+}
+
+.ny-campaign .party-step-heading p {
+  font: 13px/1.5 Arial;
+  color: #a99ba5;
+  margin: 0 0 22px;
+}
+
+.ny-campaign .party-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+}
+
+.ny-campaign #party-form select,
+.ny-campaign #party-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  background: #171815;
+  color: #f1e5ed;
+  font: 14px/1.4 Arial;
+  padding: 12px;
+  color-scheme: dark;
+}
+
+.ny-campaign #party-form select {
+  min-height: 48px;
+}
+
+.ny-campaign #party-form textarea {
+  resize: vertical;
+}
+
+.ny-campaign #party-form select:focus,
+.ny-campaign #party-form textarea:focus {
+  outline: 2px solid #d5b47c;
+  outline-offset: 2px;
+}
+
+.ny-campaign .party-more {
+  border-top: 1px solid #ffffff12;
+  padding-top: 12px;
+}
+
+.ny-campaign .party-more summary {
+  font: 12px Arial;
+  color: #b9a5b1;
+  cursor: pointer;
+  padding: 7px 0;
+}
+
+.ny-campaign .party-more .party-grid {
+  padding-top: 14px;
+}
+
+.ny-campaign .party-row-heading {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  font: 12px Arial;
+}
+
+.ny-campaign .party-row-heading span {
+  color: #998a95;
+  font-size: 10px;
+}
+
+.ny-campaign .party-repeat-row {
+  position: relative;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #ffffff03;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+}
+
+.ny-campaign .party-repeat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 13px;
+  font: 600 11px Arial;
+  color: #b9a5b1;
+}
+
+.ny-campaign .party-remove {
+  background: none;
+  border: 0;
+  color: #d6af89;
+  font: 11px Arial;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.ny-campaign .party-add {
+  border: 1px dashed #ffffff36;
+  border-radius: 8px;
+  background: transparent;
+  color: #e3cda5;
+  padding: 10px 13px;
+  font: 12px Arial;
+  cursor: pointer;
+}
+
+.ny-campaign .party-wizard-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff12;
+}
+
+.ny-campaign .party-wizard-nav .party-submit {
+  margin-left: auto;
+  padding: 0 24px;
+}
+
+.ny-campaign .party-wizard-nav>span {
+  color: #9b8c97;
+  font: 11px Arial;
+}
+
+.ny-campaign .party-wizard-note {
+  font: 11px/1.5 Arial;
+  color: #9a8c97;
+  margin: 13px 0 0;
+}
+
+.ny-campaign .party-step[hidden],
+.ny-campaign [data-condition][hidden],
+.ny-campaign #party-prev[hidden],
+.ny-campaign #party-material-reminder[hidden] {
+  display: none !important;
+}
+
+.ny-campaign #party-message-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #171815;
+  border-radius: 10px;
+  padding: 16px;
+  font: 12px/1.8 Arial;
+  color: #cbbac5;
+  max-height: 300px;
+  overflow: auto;
+}
+
+.ny-campaign #party-whatsapp-link {
+  display: inline-block;
+  padding: 13px 20px;
+  background: #e3c28c;
+  color: white;
+  border-radius: 999px;
+  font: 600 13px Arial;
+  text-decoration: none;
+}
+
+.ny-campaign #party-review h3 {
+  padding-top: 20px;
+}
+
+.ny-campaign #party-form .party-hint {
+  margin: 0;
+  line-height: 1.6;
+}
+
+@media (max-width:560px) {
+  .ny-campaign .party-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .ny-campaign #party-form .party-full {
+    grid-column: 1/-1;
+  }
+
+  .ny-campaign .party-progress {
+    gap: 3px;
+  }
+
+  .ny-campaign .party-progress>span {
+    padding: 8px 3px;
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .ny-campaign .party-progress b {
+    font-size: 9px;
+  }
+
+  .ny-campaign .party-modal-head {
+    padding: 22px 20px 15px;
+  }
+
+  .ny-campaign .party-modal-head h2 {
+    padding-right: 35px;
+  }
+
+  .ny-campaign .party-repeat-row {
+    padding: 13px;
+  }
+
+  .ny-campaign .party-wizard-nav {
+    gap: 9px;
+  }
+
+  .ny-campaign .party-wizard-nav .party-submit {
+    font-size: 12px;
+    padding: 0 17px;
+  }
+
+  .ny-campaign .party-wizard-nav>span {
+    font-size: 10px;
+  }
+
+  .ny-campaign #party-form-dialog {
+    width: calc(100% - 20px);
+  }
+
+}
+
+.ny-campaign {
+  --ny-bg: #101310;
+  --ny-paper: #181c18;
+  --ny-line: #353a32;
+  --ny-ink: #f8f6ee;
+  --ny-muted: #b8bcb1;
+  --ny-gold: #e5c99c;
+  --ny-gold-ink: #2f271b;
+  font-family: Inter,Arial,sans-serif;
+  color: var(--ny-ink);
+  background: var(--ny-bg);
+}
+
+.prelaunch[data-theme=light] .ny-campaign {
+  --ny-bg: #f7f4ed;
+  --ny-paper: #fffefa;
+  --ny-line: #e0dacf;
+  --ny-ink: #282b26;
+  --ny-muted: #646960;
+  --ny-gold: #e5c99c;
+  --ny-gold-ink: #302719;
+}
+
+.ny-campaign * {
+  box-sizing: border-box;
+}
+
+.ny-campaign button,
+.ny-campaign input,
+.ny-campaign select,
+.ny-campaign textarea {
+  font: inherit;
+}
+
+.ny-campaign button {
+  cursor: pointer;
+}
+
+.ny-campaign a {
+  color: inherit;
+}
+
+.ny-campaign button:focus-visible,
+.ny-campaign a:focus-visible,
+.ny-campaign input:focus-visible,
+.ny-campaign select:focus-visible {
+  outline: 2px solid #c8a86c;
+  outline-offset: 3px;
+}
+
+.ny-campaign [hidden] {
+  display: none !important;
+}
+
+.ny-campaign .ny-hero {
+  min-height: 600px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 70px 24px 76px;
+  color: #fff8e9;
+  background: #151611;
+}
+
+.ny-campaign .ny-hero:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-image: var(--ny-scene);
+  background-position: center;
+  background-size: cover;
+  filter: saturate(.78);
+}
+
+.ny-campaign .ny-hero:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(180deg,#12150fe0 0%,#13140e88 38%,#17160ed0 76%,#101310 100%),radial-gradient(ellipse at center,#16150c77,transparent 68%);
+}
+
+.ny-campaign .ny-lights {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 21% 18%,#dfb46c2c,transparent 23%),radial-gradient(ellipse at 85% 28%,#deb77828,transparent 25%);
+}
+
+.ny-campaign .ny-hero-inner {
+  width: min(900px,100%);
+}
+
+.ny-campaign .ny-hero h1 {
+  font: 500 clamp(66px,10vw,154px)/.78 'Cormorant Garamond',Georgia,serif;
+  letter-spacing: -.067em;
+  margin: 0 auto 24px;
+  text-shadow: 0 5px 40px #0008;
+  color: #f8e8c8;
+  text-wrap: balance;
+}
+
+.ny-campaign .ny-hero h1 em {
+  font-weight: 400;
+  font-style: italic;
+}
+
+.ny-campaign .ny-desc {
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 600px;
+  margin: 0 auto;
+  color: #f4ede0;
+}
+
+.ny-campaign .ny-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 32px;
+}
+
+.ny-campaign .ny-btn {
+  min-height: 48px;
+  padding: 13px 24px;
+  border: 1px solid var(--ny-line);
+  border-radius: 100px;
+  background: var(--ny-paper);
+  color: var(--ny-ink);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  transition: transform .15s,border-color .15s;
+}
+
+.ny-campaign .ny-btn:hover {
+  border-color: #c7a974;
+  transform: translateY(-1px);
+}
+
+.ny-campaign .ny-primary {
+  background: #e5c99c;
+  color: #2f271b;
+  border-color: #e5c99c;
+}
+
+.ny-campaign .ny-hero .ny-primary {
+  min-width: 236px;
+  justify-content: space-between;
+}
+
+.ny-campaign .ny-hero .ny-secondary {
+  background: #17181255;
+  border-color: #e5c99c55;
+  color: #fff9ec;
+}
+
+.ny-campaign .ny-intro {
+  padding: 65px 0 76px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 70px;
+  align-items: center;
+}
+
+.ny-campaign .ny-intro h2 {
+  font: 500 clamp(34px,5vw,62px)/.98 'Cormorant Garamond',Georgia,serif;
+  margin: 10px 0 14px;
+  letter-spacing: -.035em;
+}
+
+.ny-campaign .ny-intro p {
+  color: var(--ny-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 0 0 18px;
+}
+
+.ny-campaign #party-form-dialog {
+  background: var(--ny-paper) !important;
+  color: var(--ny-ink) !important;
+  border-color: var(--ny-line) !important;
+}
+
+.ny-campaign #party-form input,
+.ny-campaign #party-form select,
+.ny-campaign #party-form textarea,
+.ny-campaign #party-message-preview {
+  background: var(--ny-bg) !important;
+  color: var(--ny-ink) !important;
+  border-color: var(--ny-line) !important;
+}
+
+.prelaunch[data-theme=light] .ny-campaign #party-form input,
+.prelaunch[data-theme=light] .ny-campaign #party-form select,
+.prelaunch[data-theme=light] .ny-campaign #party-form textarea {
+  color-scheme: light;
+}
+
+.ny-campaign .party-modal-head,
+.ny-campaign .party-wizard-nav,
+.ny-campaign .party-more,
+.ny-campaign .party-repeat-row {
+  border-color: var(--ny-line) !important;
+}
+
+.ny-campaign #party-form label,
+.ny-campaign .party-close,
+.ny-campaign .party-back {
+  color: var(--ny-ink) !important;
+}
+
+.ny-campaign .party-close,
+.ny-campaign .party-back,
+.ny-campaign .party-add {
+  border-color: var(--ny-line) !important;
+}
+
+.ny-campaign .party-add,
+.ny-campaign .party-remove,
+.ny-campaign .party-announcement-top button {
+  color: var(--ny-ink) !important;
+}
+
+.ny-campaign .party-step-heading p,
+.ny-campaign .party-hint,
+.ny-campaign .party-progress>span,
+.ny-campaign .party-wizard-note,
+.ny-campaign .party-row-heading span,
+.ny-campaign .party-more summary,
+.ny-campaign .party-wizard-nav>span,
+.ny-campaign #party-review p {
+  color: var(--ny-muted) !important;
+}
+
+.ny-campaign .party-progress>span[aria-current=step] {
+  color: var(--ny-ink) !important;
+  border-color: #bda06e !important;
+}
+
+.ny-campaign .party-submit,
+.ny-campaign #party-whatsapp-link {
+  color: #302719 !important;
+  background: #e5c99c !important;
+}
+
+.ny-campaign .launch-kicker {
+  color: #b69866 !important;
+}
+
+@media (max-width:900px) {
+  .ny-campaign .ny-hero {
+    min-height: 540px;
+  }
+
+  .ny-campaign .ny-intro {
+    gap: 30px;
+  }
+
+}
+
+@media (max-width:600px) {
+  .ny-campaign .ny-hero {
+    min-height: 0;
+    padding: 66px 20px 55px;
+  }
+
+  .ny-campaign .ny-hero h1 {
+    font-size: clamp(62px,16vw,100px);
+    line-height: .84;
+    margin-bottom: 22px;
+  }
+
+  .ny-campaign .ny-desc {
+    font-size: 14px;
+  }
+
+  .ny-campaign .ny-actions {
+    gap: 10px;
+    margin-top: 23px;
+    flex-direction: column;
+  }
+
+  .ny-campaign .ny-hero .ny-btn {
+    width: min(300px,100%);
+    min-height: 46px;
+  }
+
+  .ny-campaign .ny-intro {
+    padding: 38px 0 44px;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+}
+
+.ny-campaign .ny-hero {
+  padding-top: 138px;
+  min-height: 695px;
+}
+
+.ny-campaign .ny-hero:after {
+  background: linear-gradient(180deg,#12150fd8 0%,#13140e89 40%,#17160ebd 79%,#101310 100%),radial-gradient(ellipse at center,#16150caa,transparent 75%);
+}
+
+.ny-campaign .ny-lights {
+  background: radial-gradient(ellipse at 15% 18%,#dfb46c33,transparent 24%),radial-gradient(ellipse at 85% 28%,#deb77822,transparent 27%);
+}
+
+@media (max-width:900px) {
+  .ny-campaign .ny-hero {
+    min-height: 625px;
+    padding-top: 125px;
+  }
+
+}
+
+@media (max-width:600px) {
+  .ny-campaign .ny-hero {
+    min-height: 0;
+    padding-top: 116px;
+    padding-bottom: 46px;
+  }
+
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ny-campaign * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+}
+
+.ny-campaign .launch-intro {
+  color: var(--ny-ink);
+}
+
+.ny-campaign .launch-intro p {
+  color: var(--ny-muted);
+}
+
+.ny-campaign .launch-footer {
+  border-top-color: var(--ny-line);
+  color: var(--ny-muted);
+}
+
+.ny-campaign .launch-footer strong,
+.ny-campaign .launch-footer a,
+.ny-campaign .launch-footer button {
+  color: var(--ny-ink);
+}
+
+.prelaunch[data-theme=light] .ny-campaign .launch-kicker {
+  color: #806336 !important;
+}
+
+.ny-campaign .party-progress>span[data-complete=true] {
+  border-color: #9c845b !important;
+}
+
+.ny-campaign .party-announcement-top button[aria-pressed=true] {
+  color: var(--ny-ink) !important;
+  background: rgba(189,160,110,.15) !important;
+  border-color: #bda06e !important;
+}
+
+.ny-campaign .party-repeat-head,
+.ny-campaign #party-form .party-hint {
+  color: var(--ny-muted) !important;
+}
+
+.ny-campaign .party-wizard-nav {
+  flex-wrap: wrap;
+}
+
+.ny-campaign .party-modal-head {
+  box-sizing: border-box;
+}
+
+.ny-campaign .party-step-heading h3:focus {
+  outline: none;
+}
+
+.ny-campaign .ny-hero.ny-hero-artwork {
+  --art-gold: #e5c99c;
+  --art-ink: #fff5e5;
+  display: grid;
+  min-height: 0;
+  padding: 148px 24px 53px;
+  background: #141512;
+  text-align: center;
+  color: var(--art-ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-inner {
+  width: min(1200px,100%);
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  margin: 0 auto;
+  position: relative;
+}
+
+.ny-campaign .ny-hero-artwork h1.ny-art-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-frame {
+  position: relative;
+  width: min(900px,100%,95svh);
+  aspect-ratio: 1448/820;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
+  filter: drop-shadow(0 18px 24px #0006);
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-image {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  top: -10.9756098%;
+  left: 0;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-copy {
+  width: min(640px,100%);
+  margin: 7px auto 0;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-location {
+  font: 650 10px/1.5 var(--ui,Arial,sans-serif);
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: #ecd9b8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 13px;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-location i {
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ny-campaign .ny-hero-artwork .ny-desc {
+  font-size: 15px;
+  color: #f4ede0;
+  line-height: 1.6;
+  max-width: 580px;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+
+.ny-campaign .ny-hero-artwork .ny-actions {
+  margin-top: 22px;
+  gap: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ny-campaign .ny-hero-artwork .ny-btn {
+  font: 650 13px/1.4 var(--ui,Arial,sans-serif);
+  min-height: 47px;
+  padding: 12px 20px;
+  border-radius: 5px;
+  gap: 22px;
+  white-space: normal;
+  max-width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.ny-campaign .ny-hero-artwork .ny-primary {
+  background: #e5c99c;
+  color: #292218;
+  border-color: #e5c99c;
+  min-width: 218px;
+  justify-content: space-between;
+}
+
+.ny-campaign .ny-hero-artwork .ny-primary:hover {
+  background: #f1dcb7;
+  color: #292218;
+}
+
+.ny-campaign .ny-hero-artwork .ny-secondary {
+  background: #11130f44;
+  border-color: #f1dcb766;
+  color: #fff5e5;
+}
+
+.ny-campaign .ny-hero-artwork .ny-btn:focus-visible {
+  outline: 2px solid #e5c99c;
+  outline-offset: 3px;
+}
+
+.ny-campaign .ny-hero-artwork[data-ny-layout="01"]:before {
+  background-position: center 47%;
+  filter: saturate(.77) brightness(.87);
+}
+
+.ny-campaign .ny-hero-artwork[data-ny-layout="01"]:after {
+  background: linear-gradient(180deg,#101310f2 0%,#11141191 25%,#10120ec2 67%,#101310 100%),radial-gradient(ellipse at 50% 47%,#11120d33 0%,#10131099 83%);
+}
+
+@media (max-width:900px) {
+  .ny-campaign .ny-hero.ny-hero-artwork {
+    padding: 136px 24px 46px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-frame {
+    width: min(790px,100%,96svh);
+  }
+
+}
+
+@media (max-width:600px) {
+  .ny-campaign .ny-hero.ny-hero-artwork {
+    padding: 132px 15px 37px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-inner {
+    width: 100%;
+    gap: 0;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-frame {
+    width: 100%;
+    max-width: none;
+    filter: drop-shadow(0 10px 14px #0005);
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-copy {
+    margin-top: 10px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-location {
+    font-size: 9px;
+    letter-spacing: .10em;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-desc {
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 320px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-actions {
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 18px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-btn {
+    width: min(300px,100%);
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-secondary {
+    min-height: 42px;
+  }
+
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ny-campaign .ny-hero-artwork * {
+    transition: none !important;
+  }
+
+}
+
+.ny-campaign .ny-hero.ny-hero-artwork[data-ny-layout="01"] {
+  padding-top: var(--header);
+  padding-bottom: 32px;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-inner {
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  width: min(1200px,100%);
+}
+
+.ny-campaign .ny-hero-artwork .ny-art-inner,
+.ny-campaign .ny-hero-artwork .ny-art-frame,
+.ny-campaign .ny-hero-artwork .ny-art-copy {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width:900px) {
+  .ny-campaign .ny-hero.ny-hero-artwork[data-ny-layout="01"] {
+    padding-bottom: 24px;
+  }
+
+}
+
+@media (max-width:600px) {
+  .ny-campaign .ny-hero.ny-hero-artwork[data-ny-layout="01"] {
+    padding-bottom: 22px;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-inner {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ny-campaign .ny-hero-artwork .ny-art-frame {
+    width: 100%;
+    max-width: 100%;
+  }
+
+}
+
+.ny-campaign #ny-intro.launch-intro {
+  display: block;
+  width: min(1180px,calc(100% - 64px));
+  max-width: none;
+  margin: 0 auto;
+  padding: 25px 0 65px;
+  color: var(--ny-ink);
+  --iv-accent: #c7a66d;
+  --iv-border: var(--ny-line);
+  --iv-muted: var(--ny-muted);
+}
+
+.prelaunch[data-theme=light] .ny-campaign #ny-intro {
+  --iv-accent: #866533;
+  --iv-border: #ddd5c6;
+  --iv-muted: #60645a;
+}
+
+.ny-campaign #ny-intro select {
+  border: 1px solid var(--iv-border);
+  border-radius: 5px;
+  color: var(--ny-ink);
+  background: var(--ny-paper);
+  min-height: 37px;
+  padding: 8px 10px;
+  font: 600 12px/1.3 var(--ui,Arial,sans-serif);
+  max-width: 100%;
+}
+
+.ny-campaign #ny-intro .iv-variant {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ny-campaign #ny-intro .iv-variant[hidden] {
+  display: none !important;
+}
+
+.ny-campaign #ny-intro .iv-variant h2 {
+  margin: 0;
+  max-width: none;
+  color: var(--ny-ink);
+  font: 400 clamp(36px,4.2vw,60px)/1.04 Georgia,'Times New Roman',serif;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+
+.ny-campaign #ny-intro .iv-variant h2 em {
+  font-weight: 400;
+  color: var(--iv-accent);
+}
+
+.ny-campaign #ny-intro .iv-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 11px 17px;
+  font: 650 13px/1.3 var(--ui,Arial,sans-serif);
+  text-align: left;
+  white-space: normal;
+  max-width: 100%;
+  transition: background .18s ease,transform .18s ease;
+}
+
+.ny-campaign #ny-intro .iv-action svg {
+  flex: none;
+}
+
+.ny-campaign #ny-intro .iv-action:hover {
+  transform: translateY(-1px);
+}
+
+.ny-campaign #ny-intro .iv-primary {
+  background: #e5c99c;
+  color: #302719;
+  border-color: #e5c99c;
+}
+
+.ny-campaign #ny-intro .iv-primary:hover {
+  background: #f0dcb8;
+}
+
+.ny-campaign #ny-intro .iv-invite {
+  display: grid;
+  grid-template-columns: 96px minmax(0,1fr) minmax(205px,.65fr);
+  gap: clamp(16px,3vw,46px);
+  align-items: center;
+  border: 1px solid var(--iv-border);
+  padding: clamp(25px,4vw,48px);
+  background: color-mix(in srgb,var(--ny-paper) 85%,var(--iv-accent) 3%);
+  position: relative;
+  overflow: hidden;
+}
+
+.ny-campaign #ny-intro .iv-invite:before,
+.ny-campaign #ny-intro .iv-invite:after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--ny-bg);
+  border: 1px solid var(--iv-border);
+  border-radius: 50%;
+  top: calc(50% - 8px);
+}
+
+.ny-campaign #ny-intro .iv-invite:before {
+  left: -9px;
+}
+
+.ny-campaign #ny-intro .iv-invite:after {
+  right: -9px;
+}
+
+.ny-campaign #ny-intro .iv-invite-mark {
+  display: grid;
+  justify-items: center;
+  gap: 17px;
+  text-align: center;
+  color: var(--iv-accent);
+  font: 700 10px/1.55 var(--ui,Arial,sans-serif);
+  letter-spacing: 1.4px;
+  border-right: 1px dashed var(--iv-border);
+  padding-right: 14px;
+  align-self: stretch;
+  align-content: center;
+}
+
+.ny-campaign #ny-intro .iv-03 p {
+  font: 400 14px/1.75 var(--ui, Arial, sans-serif);
+  color: var(--iv-muted);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.ny-campaign #ny-intro .iv-03 h2 {
+  font-size: clamp(30px,3.3vw,48px);
+  margin-bottom: 15px;
+}
+
+.ny-campaign #ny-intro .iv-invite-cta {
+  display: grid;
+  gap: 13px;
+  justify-items: start;
+}
+
+.ny-campaign #ny-intro .iv-invite-cta>span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--iv-muted);
+}
+
+@media (max-width:900px) {
+  .ny-campaign #ny-intro.launch-intro {
+    width: calc(100% - 48px);
+    padding-bottom: 45px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite {
+    grid-template-columns: 70px minmax(0,1fr);
+    gap: 24px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite-cta {
+    grid-column: 2;
+  }
+
+}
+
+@media (max-width:600px) {
+  .ny-campaign #ny-intro.launch-intro {
+    width: calc(100% - 40px);
+    padding: 20px 0 37px;
+  }
+
+  .ny-campaign #ny-intro select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ny-campaign #ny-intro .iv-variant h2 {
+    font-size: clamp(34px,9vw,46px);
+  }
+
+  .ny-campaign #ny-intro .iv-03 p {
+    margin-bottom: 18px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 23px 19px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite-mark {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    border-right: 0;
+    border-bottom: 1px dashed var(--iv-border);
+    padding: 0 0 14px;
+    gap: 10px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite-mark svg {
+    width: 25px;
+    height: 25px;
+  }
+
+  .ny-campaign #ny-intro .iv-invite-cta {
+    gap: 8px;
+  }
+
+  .ny-campaign #ny-intro .iv-variant .iv-action {
+    min-height: 44px;
+  }
+
+}
+
+.ny-campaign #ny-intro .iv-invite-mark .iv-tairet-logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex: none;
+}
+
+.prelaunch[data-theme=light] .ny-campaign #ny-intro .iv-invite-mark .iv-tairet-logo {
+  filter: invert(1);
+}
+
+@media (max-width:600px) {
+  .ny-campaign #ny-intro .iv-invite-mark .iv-tairet-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+}
+
+.prelaunch[data-postlaunch][data-route="fin-de-ano"] {
+  padding-top: 0 !important;
+}
+.prelaunch[data-postlaunch][data-route="fin-de-ano"][data-concept][data-theme] > header.header .header-actions .header-join {
+  display: inline-flex !important;
+}
+.ny-campaign .ny-hero { --ny-scene: url("../../assets/prelaunch/scene-discoteca.webp"); }
+.ny-campaign .party-step[hidden], .ny-campaign dialog:not([open]) { display: none; }
+html:has(#party-form-dialog[open]) { overflow: hidden; }

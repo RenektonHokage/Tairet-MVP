@@ -2,6 +2,12 @@
 
 **Bares V1 está publicado. B-01, B-02 y B-03 pasaron un ensayo externo privado con una reserva y tres correos. El primer piloto con un establecimiento real sigue pendiente.**
 
+## Locales informativos V1 · candidato local
+
+`VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)
+
+`VERIFIED_RUNTIME` local, 29/11/2026. El bar publicado conservó su ficha, WhatsApp y promoción vigente. La API rechazó la reserva y la reseña. La URL directa de reserva volvió al perfil en escritorio y móvil. La simulación de adhesión conservó la URL, el contenido y las promociones.
+
 ## Producto, código y Git
 
 `VERIFIED_REPOSITORY`. `4c40aa34498d8aee3ef7b9282bddb9cb0f98772a` integró los tres bloques, presentes en `main` al corte `b5a23f4`. El alta es asistida por TAIRET. El bar conserva su perfil, fotos, horarios, promociones y métricas y decide si acepta cada solicitud. La gestión cotidiana se hace desde el panel.
@@ -27,3 +33,7 @@ Los resultados constan en `ensayo_privado_20261104/RESULTADO_ENSAYO_PRIVADO_BARE
 `VERIFIED_RUNTIME` **en producción, 19/11**, según las lecturas archivadas de publicación. El ledger registró `050_add_bar_publication` con versión `20261119033453` y `051_add_bar_reservation_cancel_reason` con versión `20261119033525`. Los hashes del SQL registrado coinciden con los archivos de Git. El cierre vinculó API, panel y B2C con `4c40aa3` y consignó HTTP 200 en sus comprobaciones. Las lecturas están archivadas en **Diagnosticar alcance comercial de Bares**, turno `01a1f1d8-c3dd-72b3-a3a2-ed0cd7335f43`, lecturas de ledger 03:35 y 03:36 UTC. [050](../../infra/sql/migrations/050_add_bar_publication.sql) · [051](../../infra/sql/migrations/051_add_bar_reservation_cancel_reason.sql)
 
 El catálogo productivo devolvió 200 con **cero bares publicados** en ese cierre y en la comprobación posterior de la [portada B2C](../CONTEXT_INDEX.md). La gestión quedó publicada y ningún establecimiento se habilitó en esas operaciones. Con el catálogo vacío quedó pendiente comprobar una ficha pública real en producción. El piloto requiere un bar real habilitado, un operador y una reserva comercial acreditada. Ese recorrido y la recepción de correos de clientes reales en producción siguen `UNKNOWN`. La última revisión publicada de los servicios que consta en el corte es la del [cierre del 20/11](../discotecas/CURRENT_STATE.md).
+
+## B2C de postlanzamiento · candidato local
+
+`VERIFIED_REPOSITORY` · Las tarjetas y el perfil comparten los datos de horarios, atributos y medios del bar. La reserva conserva su formulario cuando la modalidad y el horario lo permiten. La carga de establecimientos reales y el retiro de demostraciones requieren autorización. [Recorrido público y operación editorial](../bars/POSTLANZAMIENTO_B2C.md)

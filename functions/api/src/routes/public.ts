@@ -10,8 +10,9 @@ import {
   type OpeningHoursV1,
   validateOpeningHoursV1,
 } from "../services/openingHours";
+import { evaluateReservationSchedule } from "../services/barReservationSchedule";
 import { logger } from "../utils/logger";
-import { NOT_HIDDEN_FROM_CATALOG, PUBLIC_LOCAL_FILTER } from "../services/localPublication";
+import { allowsCommercialTools, NOT_HIDDEN_FROM_CATALOG, PUBLIC_LOCAL_FILTER, REVIEWABLE_LOCAL_FILTER } from "../services/localPublication";
 
 export const publicRouter = Router();
 
@@ -21,6 +22,7 @@ const slugSchema = z.string().min(1).max(100).regex(/^[a-z0-9-]+$/);
 // Schema para validar parámetros de listado
 const listLocalsQuerySchema = z.object({
   type: z.enum(["bar", "club"]).optional(),
+  discovery: z.literal("1").optional(),
   limit: z.coerce.number().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -40,6 +42,41 @@ function resolveTodayScheduleState(
   const { isOpenToday, todayHours } = applyDailyOverride(baseIsOpenToday, baseTodayHours, dailyIsOpen);
 
   return { openingHours, isOpenToday, todayHours };
+}
+
+// Five bounded counts per venue give an exact average without transferring comments
+// or individual ratings. Keep the same publication and review gates as GET /reviews.
+async function discoveryRatings(ids: string[]) {
+  const ratings = new Map<string, number>();
+  if (!ids.length) return ratings;
+  const { data, error } = await supabase.from("locals")
+    .select("id,one:reviews(count),two:reviews(count),three:reviews(count),four:reviews(count),five:reviews(count)")
+    .in("id", ids).or(PUBLIC_LOCAL_FILTER).match(NOT_HIDDEN_FROM_CATALOG).or(REVIEWABLE_LOCAL_FILTER)
+    .eq("one.rating", 1).eq("two.rating", 2).eq("three.rating", 3).eq("four.rating", 4).eq("five.rating", 5);
+  if (error) {
+    logger.warn("Discovery ratings unavailable", { error: error.message });
+    return ratings;
+  }
+  for (const row of data ?? []) {
+    const counts = [row.one, row.two, row.three, row.four, row.five].map(group => group[0]?.count ?? 0);
+    const total = counts.reduce((n, count) => n + count, 0);
+    if (total) ratings.set(row.id, Number((counts.reduce((n, count, index) => n + count * (index + 1), 0) / total).toFixed(1)));
+  }
+  return ratings;
+}
+
+// Only the dates of ranges that contain the current instant can open a venue.
+async function discoveryOverrides(ids: string[], dates: string[]) {
+  const result = new Map<string, boolean>();
+  if (!ids.length) return result;
+  const { data, error } = await supabase.from("local_daily_ops").select("local_id, day, is_open")
+    .in("local_id", ids).in("day", dates);
+  if (error) {
+    logger.warn("Discovery schedule overrides unavailable", { error: error.message });
+    return null;
+  }
+  for (const row of data ?? []) result.set(row.day + "/" + row.local_id, row.is_open);
+  return result;
 }
 
 async function fetchDailyOverrides(
@@ -92,17 +129,26 @@ publicRouter.get("/locals", async (req, res) => {
       });
     }
 
-    const { type, limit, offset } = queryResult.data;
-
-    // Query base
-    let query = supabase
-      .from("locals")
-      .select("id, slug, name, type, location, city, latitude, longitude, gallery, attributes, min_age, opening_hours, is_published")
+    const { type, limit, offset, discovery } = queryResult.data;
+    const now = new Date();
+    const columns = "id, slug, name, type, location, city, latitude, longitude, gallery, attributes, min_age, opening_hours, is_published, commercial_mode" as const;
+    const discoveryColumns = `${columns}, promotions:promos(id,title,description,image_url,start_date,end_date)` as const;
+    const table = supabase.from("locals");
+    let query = (discovery ? table.select(discoveryColumns) : table.select(columns))
       .or(PUBLIC_LOCAL_FILTER)
       .match(NOT_HIDDEN_FROM_CATALOG)
       .order("name", { ascending: true })
       .order("id", { ascending: true })
       .range(offset, offset + limit - 1);
+
+    if (discovery) {
+      const at = now.toISOString(), child = { referencedTable: "promotions" };
+      query = query.eq("promotions.is_active", true)
+        .or(`start_date.is.null,start_date.lte.${at}`, child)
+        .or(`end_date.is.null,end_date.gte.${at}`, child)
+        .order("sort_order", { ...child, ascending: true }).order("id", { ...child, ascending: true })
+        .limit(20, child);
+    }
 
     // Filtrar por tipo si se especifica
     if (type) {
@@ -119,18 +165,30 @@ publicRouter.get("/locals", async (req, res) => {
       });
     }
 
-    const operationalDate = computeOperationalDate();
+    const operationalDate = computeOperationalDate(now);
     const localIds = (locals ?? [])
       .map((local) => (typeof local.id === "string" ? local.id : null))
       .filter((localId): localId is string => localId !== null);
 
-    const dailyOverrides = await fetchDailyOverrides(localIds, operationalDate, "/public/locals");
+    const schedules = new Map((discovery ? locals ?? [] : []).map(local =>
+      [local.id, evaluateReservationSchedule(local.opening_hours, now)] as const));
+    const dates = new Set([operationalDate]);
+    for (const schedule of schedules.values()) if (schedule.ok) schedule.openingDates.forEach(d => dates.add(d));
+    const [overrides, ratings] = discovery ? await Promise.all([
+      discoveryOverrides(localIds, [...dates]),
+      discoveryRatings((locals ?? []).filter(l => l.commercial_mode !== "informational").map(l => l.id)),
+    ]) : [null, null];
+    const dailyOverrides = discovery ? null : await fetchDailyOverrides(localIds, operationalDate, "/public/locals");
 
     // Transformar respuesta: extraer cover_url de gallery, normalizar attributes + horarios de hoy
     const result = (locals || []).map((local) => {
       const gallery = Array.isArray(local.gallery) ? local.gallery : [];
       const coverItem = gallery.find((g: { kind?: string }) => g.kind === "cover");
-      const dailyIsOpen = dailyOverrides.get(local.id);
+      const dailyIsOpen = dailyOverrides?.get(local.id) ?? overrides?.get(operationalDate + "/" + local.id);
+      const schedule = schedules.get(local.id);
+      const openNow = !schedule || !overrides ? null : schedule.ok
+        ? schedule.openingDates.some(day => overrides.get(day + "/" + local.id) !== false)
+        : schedule.code === "SCHEDULE_UNAVAILABLE" ? null : false;
       const { isOpenToday, todayHours } = resolveTodayScheduleState(
         local.opening_hours,
         operationalDate,
@@ -140,6 +198,7 @@ publicRouter.get("/locals", async (req, res) => {
       return {
         id: local.id,
         slug: local.slug,
+        commercial_mode: local.commercial_mode,
         name: local.name,
         type: local.type,
         ...(local.type === "bar" ? { is_published: local.is_published === true } : {}),
@@ -148,6 +207,8 @@ publicRouter.get("/locals", async (req, res) => {
         latitude: typeof local.latitude === "number" ? local.latitude : null,
         longitude: typeof local.longitude === "number" ? local.longitude : null,
         cover_url: coverItem?.url || null,
+        ...(local.commercial_mode !== "informational" && ratings?.has(local.id) ? { average_rating: ratings.get(local.id) } : {}),
+        ...(discovery ? { is_open_now: openNow, promotions: "promotions" in local ? local.promotions : [] } : {}),
         attributes: Array.isArray(local.attributes) ? local.attributes : [],
         min_age: typeof local.min_age === "number" ? local.min_age : null,
         is_open_today: isOpenToday,
@@ -190,7 +251,7 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
     // Buscar local por slug
     const { data: local, error } = await supabase
       .from("locals")
-      .select("id, slug, name, address, location, city, latitude, longitude, hours, opening_hours, additional_info, phone, whatsapp, ticket_price, type, gallery, attributes, min_age, is_published")
+      .select("id, slug, name, address, location, city, latitude, longitude, hours, opening_hours, additional_info, phone, whatsapp, ticket_price, type, gallery, attributes, min_age, is_published, commercial_mode, description")
       .eq("slug", validSlug)
       .or(PUBLIC_LOCAL_FILTER)
       .match(NOT_HIDDEN_FROM_CATALOG)
@@ -257,7 +318,9 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
     return res.status(200).json({
       id: local.id,
       slug: local.slug,
+      commercial_mode: local.commercial_mode,
       name: local.name,
+      ...(local.commercial_mode != null ? { description: local.description || null } : {}),
       address: local.address || null,
       location: local.location || null,
       city: local.city || null,
@@ -324,7 +387,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
     // Buscar local por slug y verificar que sea club
     const { data: local, error: localError } = await supabase
       .from("locals")
-      .select("id, type")
+      .select("id, type, commercial_mode")
       .eq("slug", validSlug)
       .match(NOT_HIDDEN_FROM_CATALOG)
       .single();
@@ -344,6 +407,9 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
     }
 
     // Verificar que sea club
+    if (!allowsCommercialTools(local.commercial_mode)) {
+      return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Catálogo no disponible." });
+    }
     if (local.type !== "club") {
       return res.status(400).json({
         error: "NOT_A_CLUB",
@@ -421,6 +487,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
  * No reemplaza el catálogo legacy de /catalog.
  */
 publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const { slug } = req.params;
 
@@ -436,7 +503,7 @@ publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
 
     const { data: local, error: localError } = await supabase
       .from("locals")
-      .select("id, type")
+      .select("id, type, commercial_mode")
       .eq("slug", validSlug)
       .single();
 
@@ -458,6 +525,9 @@ publicRouter.get("/locals/by-slug/:slug/access-catalog", async (req, res) => {
       });
     }
 
+    if (!allowsCommercialTools(local.commercial_mode)) {
+      return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Catálogo no disponible." });
+    }
     if (local.type !== "club") {
       return res.status(400).json({
         error: "NOT_A_CLUB",
