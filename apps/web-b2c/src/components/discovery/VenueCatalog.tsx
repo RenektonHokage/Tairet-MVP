@@ -15,6 +15,7 @@ import { PublicLayout } from "../prelaunch/PublicLayout";
 import {
   categoryFeaturedVenue,
   categoryName,
+  editorialCandidates,
   hoursLabel,
   inAsuncion,
   matchesQuery,
@@ -387,7 +388,7 @@ export default function VenueCatalog({
           <div className="dis-wide">
             <CatalogHero
               kind={kind}
-              venues={venues}
+              venues={kind === "club" ? editorialCandidates(venues) : venues}
               pending={query.isPending}
             />
           </div>

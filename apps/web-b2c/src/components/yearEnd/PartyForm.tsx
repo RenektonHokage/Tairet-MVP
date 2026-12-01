@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type MouseEvent, type RefObject } from "react";
+import { X } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { publicContact } from "../prelaunch/publicContact";
 import { OfferRows } from "./OfferRows";
@@ -78,7 +79,9 @@ export function PartyForm({ dialog }: { dialog: RefObject<HTMLDialogElement> }) 
       <div className="party-modal-head">
         <span className="launch-kicker">Para organizadores</span>
         <h2 id="party-title">Sumá tu fiesta.</h2>
-        <button aria-label="Cerrar formulario" className="party-close" type="button" onClick={() => dialog.current?.close()}>×</button>
+        <button aria-label="Cerrar formulario" className="party-close" type="button" onClick={() => dialog.current?.close()}>
+          <X size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
         <div aria-label="Pasos del formulario" className="party-progress">
           <span aria-current={step === 0 ? "step" : undefined} data-complete={step > 0}>
             1

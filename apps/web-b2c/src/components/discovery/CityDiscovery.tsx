@@ -7,6 +7,7 @@ import {
   categoryFeaturedVenue,
   categoryName,
   categoryUrl,
+  editorialCandidates,
   inAsuncion,
   usePublishedVenues,
   venueUrl,
@@ -76,6 +77,8 @@ const cityClock = new Intl.DateTimeFormat("en", {
   hour: "2-digit",
   hourCycle: "h23",
 });
+
+const openFirst = (a: Venue, b: Venue) => Number(b.is_open_now === true) - Number(a.is_open_now === true);
 
 function CategoryChooser({
   venues,
@@ -201,9 +204,7 @@ export function CityDiscovery({
   const hour = Number(cityClock.format(Date.now()));
   const tonight =
     hour >= 18 || hour < 6 ? venues.filter((v) => v.is_open_now === true) : [];
-  const recommendations = [...venues].sort(
-    (a, b) => Number(b.is_open_now === true) - Number(a.is_open_now === true),
-  );
+  const recommendations = [...venues].sort(openFirst);
   const mixed = (["club", "bar"] as const).flatMap((kind) =>
     recommendations.filter((v) => v.type === kind).slice(0, 2),
   );
@@ -211,10 +212,9 @@ export function CityDiscovery({
     ...mixed,
     ...recommendations.filter((v) => !mixed.includes(v)),
   ];
-  if (tonight.length) {
-    ranked.sort((a, b) => Number(b.is_open_now === true) - Number(a.is_open_now === true));
-  }
-  const featured = ranked.slice(0, 4);
+  if (tonight.length) ranked.sort(openFirst);
+  const featured = editorialCandidates(ranked).slice(0, 4);
+  if (tonight.length) featured.sort(openFirst);
   const allOpenTonight = tonight.length > 0 && featured.every((venue) => venue.is_open_now === true);
   const showCards = !mapOnly && !categories;
   const cards = useSnapRail(showCards ? featured.length : 0);
@@ -314,7 +314,7 @@ export function CityDiscovery({
                     loading={query.isPending}
                     error={query.isError}
                     retry={() => void query.refetch()}
-                    empty="Todavía no hay locales publicados en Asunción."
+                    empty={venues.length ? "Todavía no hay locales destacados en Asunción." : "Todavía no hay locales publicados en Asunción."}
                   />
                 )}
               </section>

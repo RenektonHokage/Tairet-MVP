@@ -16,6 +16,13 @@ const featuredSlug: Record<Kind, string> = { bar: "kilkenny", club: "ce-la-vie" 
 export function categoryFeaturedVenue(kind: Kind, venues: Venue[]) {
   return venues.find((venue) => venue.type === kind && venue.slug === featuredSlug[kind]);
 }
+
+// This selection feeds editorial cards only. Catalog results and map pins use all published venues.
+export function editorialCandidates(venues: Venue[]) {
+  const wynwood = venues.find((venue) => venue.slug === "wynwood-asuncion");
+  const others = venues.filter((venue) => venue.slug !== "constitucion" && venue !== wynwood);
+  return wynwood ? [wynwood, ...others] : others;
+}
 export const singular = { bar: "bar", club: "discoteca" } as const;
 export const categoryUrl = (kind: Kind) =>
   "/asuncion/" + categoryName[kind].toLowerCase();
