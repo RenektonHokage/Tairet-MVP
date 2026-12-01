@@ -10,7 +10,7 @@ import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { Button } from "@/components/ui/button";
 import PurchaseSelector from "@/components/shared/PurchaseSelector";
-import ClubPromotions from "@/components/club-profile/ClubPromotions";
+import VenuePromotions from "@/components/shared/VenuePromotions";
 import ReviewsSection from "@/components/shared/ReviewsSection";
 import {
   allowsCommercialTools,
@@ -87,9 +87,7 @@ const ClubProfile = () => {
   const venueDisplayName = local.name;
   const notes = clubProfileNotes(local.additional_info ?? []);
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
-  const apiPromotions = (local.promotions ?? []).map(p => ({
-    id: p.id, title: p.title, image: p.image_url ?? "/placeholder.svg", validity: p.description?.trim() || undefined,
-  }));
+  const apiPromotions = local.promotions ?? [];
 
   const purchaseTickets = [
     ...((catalog?.tickets ?? [])
@@ -160,7 +158,7 @@ const ClubProfile = () => {
 
         {/* Promociones vigentes del local */}
         {localId && apiPromotions.length > 0 && (
-          <ClubPromotions 
+          <VenuePromotions kind="club"
             promotions={apiPromotions}
             localId={localId} 
           />

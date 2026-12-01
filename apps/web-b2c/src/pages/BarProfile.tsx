@@ -11,7 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ArrowUpRight, FileText, Grid3X3, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import BarPromotions from "@/components/bar-profile/BarPromotions";
+import VenuePromotions from "@/components/shared/VenuePromotions";
 import BarReviews from "@/components/bar-profile/BarReviews";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import { allowsCommercialTools, getLocalBySlug, type LocalInfo } from "@/lib/locals";
@@ -92,7 +92,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
       </button>
     );
   }
-  const apiPromotions = (local.promotions ?? []).map(promo => ({ id: promo.id, title: promo.title, image: promo.image_url || "/placeholder.svg", description: promo.description?.trim() || undefined }));
+  const apiPromotions = local.promotions ?? [];
   return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
@@ -131,7 +131,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
 
         {/* Promociones vigentes de la API */}
         {localId && apiPromotions.length > 0 && (
-          <BarPromotions
+          <VenuePromotions kind="bar"
             promotions={apiPromotions}
             localId={localId}
           />

@@ -313,52 +313,59 @@ html:has(.prelaunch[data-postlaunch]) {
   display: flex;
   gap: inherit;
 }
-.prelaunch .dis-promo {
-  flex: 0 0 min(430px, 88%);
-  min-height: 128px;
-  scroll-snap-align: start;
+.prelaunch .dis-promo,
+.prelaunch .dis-profile-promo {
   display: flex;
   align-items: center;
-  gap: 16px;
-  background: var(--panel);
-  border: 1px solid var(--edge);
-  padding-right: 16px;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.prelaunch .dis-promo img {
-  height: 132px;
-  width: 34%;
-  object-fit: cover;
-}
-.prelaunch .dis-promo > span {
-  flex: 1;
-  padding: 10px 0;
+  gap: 0;
   min-width: 0;
-}
-.prelaunch .dis-promo > span:first-child {
-  padding-inline-start: 16px;
-}
-.prelaunch .dis-promo small {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  font-size: 9px;
-  color: var(--sub);
-}
-.prelaunch .dis-promo strong {
-  display: block;
-  font: 700 26px/0.99 var(--display);
-  margin: 8px 0;
-}
-.prelaunch .dis-promo span span {
-  font-size: 11px;
-  color: var(--sub);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  border: 1px solid var(--edge, hsl(var(--border)));
+  border-radius: 12px;
+  background: var(--panel, hsl(var(--card)));
+  color: inherit;
+  text-align: left;
 }
+.prelaunch .dis-promo {
+  position: relative;
+  flex: 0 0 min(430px, 88%);
+  height: 134px;
+  scroll-snap-align: start;
+  padding-inline-end: 16px;
+}
+.prelaunch .dis-profile-promo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.prelaunch :is(.dis-promo, .dis-profile-promo) .dis-promo-art {
+  flex: none;
+  width: auto;
+  height: auto;
+  max-width: 57%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.prelaunch .dis-promo-copy {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 10px clamp(12px, 1.25vw, 22px);
+}
+.prelaunch .dis-promo-copy strong {
+  display: block;
+  font: 700 26px/1.04 var(--display);
+  overflow-wrap: anywhere;
+}
+.prelaunch .dis-promo-copy small {
+  color: var(--sub, hsl(var(--muted-foreground)));
+  font: 500 12px/1.45 var(--ui);
+}
+.prelaunch .dis-profile-promo .dis-promo-copy strong {
+  font: 650 clamp(16px, 1.5vw, 23px)/1.2 var(--ui);
+}
+.prelaunch .dis-promo > svg { flex: none; }
 
 .prelaunch .dis-catalog-hero {
   display: grid;
@@ -919,6 +926,16 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-map-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; left:0; top:0; }
+.prelaunch .dis-pin-leader {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: #51515b;
+  box-shadow: 0 0 0 1px #ffffffa6;
+  pointer-events: none;
+}
 .prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
 /* The cartography has a small painted margin for camera movement between detailed frames. */
 .prelaunch .dis-vector-map {
@@ -1391,9 +1408,6 @@ html:has(.prelaunch[data-postlaunch]) {
   }
   .prelaunch .dis-promo {
     min-height: 110px;
-  }
-  .prelaunch .dis-promo img {
-    height: 112px;
   }
   .prelaunch .dis-location-grid {
     grid-template-columns: 1fr;

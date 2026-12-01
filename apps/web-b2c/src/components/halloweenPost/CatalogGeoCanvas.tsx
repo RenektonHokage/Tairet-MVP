@@ -5,7 +5,7 @@ import { Minus, Plus, RotateCcw } from "lucide-react";
 import type { Map, Marker } from "mapbox-gl";
 import type { VerifiedVenuePin } from "./verifiedVenuePins";
 
-export interface MapPoint { id:string; title:string; pin:Pick<VerifiedVenuePin, "venue" | "latitude" | "longitude"> }
+export interface MapPoint { id:string; title:string; offset?:[number,number]; pin:Pick<VerifiedVenuePin, "venue" | "latitude" | "longitude"> }
 export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=false,label="Mapa interactivo de fiestas en Asunción"}:{points:readonly MapPoint[];selectedId?:string;onSelect:(id:string)=>void;label?:string;directGestures?:boolean}) {
  const {external,openPreferences}=useMediaPreferences();
  const available=Boolean(import.meta.env.VITE_MAPBOX_TOKEN);
@@ -17,7 +17,7 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=fals
  select.current=onSelect;currentPoints.current=points;
  const theme=resolvedTheme==="light"?"light":"dark";
  // Public catalog polling may create new objects without changing the map data.
- const pointKey=JSON.stringify(points.map(({id,title,pin})=>[id,title,pin.venue,pin.latitude,pin.longitude]));
+ const pointKey=JSON.stringify(points.map(({id,title,pin,offset})=>[id,title,pin.venue,pin.latitude,pin.longitude,offset]));
  const reset=()=>{
   const target=map.current,items=currentPoints.current;
   if(!target||!items.length)return;
@@ -59,7 +59,7 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=fals
     svg.append(shape,center);button.appendChild(svg);
     const label=document.createElement("span");label.textContent=point.pin.venue;button.appendChild(label);
     button.addEventListener("click",()=>select.current(point.id));
-    return {id:point.id,button,marker:new gl.Marker({element:button}).setLngLat([point.pin.longitude,point.pin.latitude]).addTo(instance!)};
+    return {id:point.id,button,marker:new gl.Marker({element:button,offset:point.offset}).setLngLat([point.pin.longitude,point.pin.latitude]).addTo(instance!)};
    });
   }).catch(()=>{if(!disposed)setError(true);});
   return()=>{disposed=true;resize?.disconnect();markers.current.forEach(m=>m.marker.remove());markers.current=[];instance?.remove();map.current=null;};
