@@ -75,12 +75,21 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
     <>
       {items.map((item, index) => {
         const [name, price, ...benefits] = item.split(" · ");
-        const drinkGroups = ["Con alcohol", "Sin alcohol"].map(label => {
-          const prefix = label + ": ";
-          const entries = benefits.filter(line => line.startsWith(prefix));
-          return prefix + (entries.map(line => line.slice(prefix.length)).join(" · ") || "No especificado");
-        });
-        const detailLines = benefits.filter(line => !/^(Con alcohol|Sin alcohol): /.test(line)).concat(drinkGroups);
+        const detailLines: string[] = [];
+        const drinks = new Map<string, string[]>();
+        for (const benefit of benefits) {
+          const line = benefit.trim();
+          const group = /^(?:bebidas\s+)?(con|sin) alcohol\s*:\s*(.*)$/i.exec(line);
+          if (!group) {
+            if (line) detailLines.push(line);
+            continue;
+          }
+          const value = group[2].trim();
+          if (!value || /^(?:no especificad[oa]s?|por confirmar)\.?$/i.test(value)) continue;
+          const label = group[1].toLowerCase() === "con" ? "Con alcohol" : "Sin alcohol";
+          drinks.set(label, [...(drinks.get(label) ?? []), value]);
+        }
+        for (const [label, values] of drinks) detailLines.push(label + ": " + values.join(" · "));
         const access = benefits
           .find((b) => /^Accesos: \d+$/.test(b))
           ?.split(": ")[1];

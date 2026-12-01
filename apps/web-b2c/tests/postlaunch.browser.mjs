@@ -535,11 +535,21 @@ try {
         const record = await response.json();
         await route.fulfill({ response, json: { ...record, additional_info: [
           "Entradas: Tarifa de referencia · Gs. 80.000", "Mesas: Mesa de referencia · Gs. 100.000",
+          "Mesas: Crédito en barra · Gs. 200.000 · Consumición: Gs. 150.000",
+          "Mesas: Mesa limonada · Gs. 100.000 · Sin alcohol: Jarra de limonada",
         ] } });
       });
       await go(page, routeFor(active));
       await page.getByText("Tarifa de referencia", {exact:true}).waitFor();
       await page.getByText("Mesa de referencia", {exact:true}).waitFor();
+      const table = name => page.locator("article.dis-offer-table").filter({has:page.getByRole("heading",{name,exact:true})});
+      assert.equal(await table("Mesa de referencia").locator("details").count(), 0);
+      const credit = table("Crédito en barra");
+      await credit.locator("summary").click();
+      assert.deepEqual(await credit.locator("details strong").allTextContents(), ["Consumición"]);
+      const lemonade = table("Mesa limonada");
+      await lemonade.locator("summary").click();
+      assert.deepEqual(await lemonade.locator("details strong").allTextContents(), ["Sin alcohol"]);
       const paid = page.getByRole("button", {name:/^Agregar /}).first();
       await paid.waitFor();
       await page.route(detail + "/catalog", route => route.fulfill({status:503, json:{error:"unavailable"}}));
