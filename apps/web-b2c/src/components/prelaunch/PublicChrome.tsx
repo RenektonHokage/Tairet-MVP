@@ -171,14 +171,12 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 
 export function ConsentBanner() {
   return <section id="r4-cookie-banner" className="r4-cookie-banner" aria-labelledby="cookie-banner-title">
-    <div className="cookie-intro">
-      <h2 id="cookie-banner-title">Tus preferencias de cookies</h2>
-      <p>Usamos almacenamiento necesario para recordar tus elecciones. Vos decidís si permitís videos, mapas externos y estadísticas de uso.</p>
-    </div>
+    <h2 id="cookie-banner-title">Cookies</h2>
+    <button className="cookie-customize" data-r4-preferences aria-haspopup="dialog" type="button">Personalizar</button>
+    <p>Usamos cookies necesarias. Vos elegís si activás contenido externo y estadísticas.</p>
     <div className="r4-cookie-actions">
       <button className="tf-btn secondary" data-r4-cookie-reject type="button">Solo necesarias</button>
-      <button className="tf-btn secondary" data-r4-cookie-accept type="button">Aceptar opcionales</button>
-      <button className="cookie-customize" data-r4-preferences type="button">Personalizar</button>
+      <button className="tf-btn secondary" data-r4-cookie-accept type="button">Aceptar todas</button>
     </div>
   </section>;
 }
@@ -187,36 +185,36 @@ export function ConsentDialog() {
   return <dialog id="r4-cookie-dialog" className="r4-cookie-dialog" aria-labelledby="r4-cookie-title" aria-describedby="r4-cookie-description">
     <div className="r4-cookie-inner">
       <div className="r4-cookie-head">
-        <h2 id="r4-cookie-title">Elegí tus preferencias</h2>
+        <h2 id="r4-cookie-title">Preferencias de cookies</h2>
         <button type="button" className="r4-cookie-close" data-r4-cookie-close aria-label="Cerrar preferencias">
           <svg aria-hidden="true" className="icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>
       </div>
-      <p id="r4-cookie-description">Podés sumar tu local y preparar tu consulta con solo las necesarias.</p>
+      <p id="r4-cookie-description">Elegí qué querés activar en este navegador.</p>
       <div className="r4-cookie-category">
-        <div><strong>Necesarias</strong><p>Guardan tu elección y la apariencia que elegís para el sitio.</p></div>
+        <div><strong>Necesarias</strong><p>Recuerdan tus preferencias y el tema del sitio.</p></div>
         <span className="r4-fixed">Siempre activas</span>
       </div>
-      <div className="r4-cookie-category">
-        <div><strong id="r4-external-label">Videos y mapas externos</strong>
-          <p id="r4-external-description">Al cargarlos, sus proveedores pueden recibir tu dirección IP.</p></div>
-        <label className="r4-cookie-switch">
+      <label className="r4-cookie-category">
+        <span><strong id="r4-external-label">Videos y mapas externos</strong>
+          <span className="cookie-help" id="r4-external-description">Al abrirlos, el proveedor puede recibir tu dirección IP.</span></span>
+        <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-external-toggle" aria-labelledby="r4-external-label" aria-describedby="r4-external-description" />
           <span aria-hidden="true" />
-        </label>
-      </div>
-      <div className="r4-cookie-category">
-        <div><strong id="r4-analytics-label">Estadísticas de uso</strong>
-          <p id="r4-analytics-description">Recordamos si permitís la analítica opcional de TAIRET.</p></div>
-        <label className="r4-cookie-switch">
+        </span>
+      </label>
+      <label className="r4-cookie-category">
+        <span><strong id="r4-analytics-label">Estadísticas de uso</strong>
+          <span className="cookie-help" id="r4-analytics-description">Ayudan a TAIRET a entender qué secciones se visitan.</span></span>
+        <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
           <span aria-hidden="true" />
-        </label>
-      </div>
+        </span>
+      </label>
       <div className="r4-cookie-actions">
         <button type="button" className="tf-btn" data-r4-cookie-save>Guardar mi elección</button>
       </div>
-      <p className="r4-cookie-last">Podés cambiar tu elección desde Información. <Link to="/legal/cookies">Política de cookies</Link></p>
+      <p className="r4-cookie-last">Podés cambiarlo desde Información. <Link to="/legal/cookies" data-r4-cookie-close>Política de cookies</Link></p>
     </div>
   </dialog>;
 }

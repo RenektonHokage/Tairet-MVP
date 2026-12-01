@@ -21,10 +21,14 @@ export default function ClubGallery({
   const isMobile = useIsMobile();
   const ordered = [...gallery].sort((a, b) => a.order - b.order);
   const carousel = ordered.filter((image) => image.kind === "carousel");
+  const cardCover = ordered.find((image) => image.kind === "cover");
   const cover =
     ordered.find((image) => image.kind === "hero") ??
     carousel[0] ??
-    ordered.find((image) => image.kind === "cover");
+    cardCover;
+  // A logo-hd hero and its cover are two sizes of the same artwork.
+  const responsiveLogo = cover?.kind === "hero" && cover.id === "logo-hd";
+  const heroUrl = (responsiveLogo && isMobile ? cardCover?.url : undefined) ?? cover?.url;
   const photos = cover
     ? [cover, ...carousel.filter((image) => image.url !== cover.url)].map(
         (image, i) => ({
@@ -33,9 +37,9 @@ export default function ClubGallery({
         }),
       )
     : [];
-  if (cover?.kind === "cover") {
+  if (cover && heroUrl && (cover.kind === "cover" || (responsiveLogo && !carousel.length))) {
     return <section className="relative overflow-hidden rounded-lg" aria-label="Galería de la discoteca">
-      <ProfileImage primary src={cover.url} alt={"Logo de " + name}
+      <ProfileImage primary src={heroUrl} alt={"Logo de " + name}
         className="w-full aspect-video md:h-[500px] lg:h-[600px] object-cover" />
       <small className="absolute bottom-4 left-4 rounded-md bg-black/70 px-3 py-1 text-white">Galería pendiente</small>
     </section>;
@@ -47,7 +51,9 @@ export default function ClubGallery({
           {isMobile ? (
             <TouchSlideGallery
               key={cover.url}
-              images={photos}
+              images={photos.map((photo, index) => index === 0 && responsiveLogo && heroUrl
+                ? { ...photo, src: heroUrl, alt: "Logo de " + name }
+                : photo)}
               hideSlideButton
             />
           ) : (
