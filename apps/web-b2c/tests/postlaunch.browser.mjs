@@ -196,8 +196,13 @@ try {
         await profile(page, club);
         assert.doesNotMatch(
           await page.locator(".dis-profile").innerText(),
-          /promoci[oó]|promos|reseñ|free pass|entradas y mesas|local adherido/i,
+          /promoci[oó]|promos|reseñ|free pass|local adherido/i,
         );
+        for (const title of ["Entradas", "Mesas"]) {
+          const section = page.getByRole("region", { name: title, exact: true });
+          assert.ok(await section.getByRole("heading", { name: title, exact: true }).isVisible());
+          assert.equal(await section.getByRole("button").count(), 0);
+        }
         assert.deepEqual(
           reqs.filter((x) =>
             /\/api\/(?:reviews|reservations|orders|payments)(?:\/|$)|\/(?:access-catalog|catalog)$/.test(
@@ -208,7 +213,7 @@ try {
         );
         assert.equal(
           await page
-            .getByRole("link", { name: "Contactar por WhatsApp" })
+            .locator(".dis-location").getByRole("link", { name: "Preparar consulta" })
             .count(),
           1,
         );
@@ -419,6 +424,83 @@ try {
     await context.close();
   }
 
+  await check("Las dos plantillas conservan sus apartados cuando faltan datos", async () => {
+    const { context, page } = await makeContext(1440, 900);
+    try {
+      for (const venue of [bar, club]) {
+        await page.route("**/public/locals/by-slug/" + venue.slug, async route => {
+          const response = await route.fetch();
+          const source = await response.json();
+          await route.fulfill({ response, json: {
+            ...source, description: null, gallery: [], attributes: [], additional_info: [],
+            address: null, phone: null, whatsapp: null, opening_hours: null, hours: [],
+            latitude: null, longitude: null, promotions: [], ticket_price: 0, is_open_today: null, today_hours: null,
+          } });
+        });
+        await go(page, routeFor(venue));
+        await profile(page, venue);
+        const view = page.locator(".dis-profile");
+        for (const text of ["Descripción pendiente de confirmar.", "Dirección pendiente de confirmar.",
+          "Horarios pendientes de confirmar.", "Contacto pendiente de confirmar.", "Información adicional pendiente de confirmar."]) {
+          assert.equal(await view.getByText(text, { exact: true }).count(), 1);
+        }
+        if (venue.type === "bar") {
+          assert.equal(await view.locator(".dis-bar-gallery button").count(), 5);
+          assert.equal(await view.getByText("Información de reservas pendiente de confirmar.").count(), 1);
+        } else {
+          for (const name of ["entradas", "mesas"]) {
+            assert.equal(await view.getByText("Información de " + name + " pendiente de confirmar.").count(), 1);
+          }
+        }
+      }
+    } finally { await context.close(); }
+  });
+  await check("La foto de discoteca admite una descripción larga en móvil y escritorio", async () => {
+    const { context, page } = await makeContext(320, 780);
+    try {
+      await page.route("**/public/locals/by-slug/" + club.slug, async route => {
+        const response = await route.fetch();
+        const record = await response.json();
+        await route.fulfill({response, json: {...record, description: "Descripción extensa del establecimiento. ".repeat(85)}});
+      });
+      await go(page, routeFor(club));
+      await profile(page, club);
+      for (const width of [320, 1200]) {
+        await page.setViewportSize({width, height:780});
+        await page.waitForFunction(() => {
+          const title = document.querySelector(".dis-profile header h1");
+          const photo = title?.closest("section")?.querySelector("img.profile-image");
+          if (!photo?.naturalWidth) return false;
+          const hero = photo.getBoundingClientRect(), identity = title.closest("header").getBoundingClientRect();
+          return identity.top >= hero.top - 1 && identity.bottom <= hero.bottom + 1;
+        });
+      }
+    } finally { await context.close(); }
+  });
+  await check("Precios de referencia y catálogo operativo comparten sus apartados", async () => {
+    const { page, context } = await makeContext(1440, 900);
+    try {
+      const detail = "**/public/locals/by-slug/" + active.slug;
+      await page.route(detail, async route => {
+        const response = await route.fetch();
+        const record = await response.json();
+        await route.fulfill({ response, json: { ...record, additional_info: [
+          "Entradas: Tarifa de referencia · Gs. 80.000", "Mesas: Mesa de referencia · Gs. 100.000",
+        ] } });
+      });
+      await go(page, routeFor(active));
+      await page.getByText("Tarifa de referencia", {exact:true}).waitFor();
+      await page.getByText("Mesa de referencia", {exact:true}).waitFor();
+      const paid = page.getByRole("button", {name:/^Agregar /}).first();
+      await paid.waitFor();
+      await page.route(detail + "/catalog", route => route.fulfill({status:503, json:{error:"unavailable"}}));
+      await page.reload();
+      await page.getByText(/La disponibilidad de mesas no se pudo cargar/).waitFor();
+      await page.getByText(/No se pudo consultar la disponibilidad completa de entradas/).waitFor();
+      await paid.click();
+      await page.locator("[data-purchase-summary]").waitFor();
+    } finally { await context.close(); }
+  });
   await check("Error de transporte, carga pendiente y reintento", async () => {
     const { page, context } = await makeContext(1440, 900);
     let fail = true,

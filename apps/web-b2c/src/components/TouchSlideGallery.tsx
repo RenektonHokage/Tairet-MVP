@@ -67,12 +67,13 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
         <CarouselContent className="-ml-2 md:-ml-4">
           {/* Main image */}
           <CarouselItem className="pl-2 md:pl-4">
-            <Card className="overflow-hidden bg-black aspect-video">
-              <div className={overlayContent ? "profile-cover-captioned relative w-full h-full" : "relative w-full h-full"}>
+            <Card className={overlayContent ? "overflow-hidden bg-black" : "overflow-hidden bg-black aspect-video"}>
+              <div className={overlayContent ? "profile-cover-captioned relative grid w-full items-end" : "relative w-full h-full"}>
+                {overlayContent && <div className="col-start-1 row-start-1 w-full aspect-video" aria-hidden="true" />}
                 <ProfileImage primary onSettled={markHeroSettled}
                   src={images[0].src}
                   alt={images[0]?.alt || "Imagen principal"} 
-                  className="w-full h-full object-cover select-none"
+                  className={(overlayContent ? "absolute inset-0 " : "") + "w-full h-full object-cover select-none"}
                   draggable={false}
                 />
                 <div className="absolute inset-0 bg-black/20" />

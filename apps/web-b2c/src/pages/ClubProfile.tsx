@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
-import { DirectContact, ProfileBack, ProfilePortrait } from "@/components/discovery/ProfileActions";
+import ProfileIdentity from "@/components/discovery/ProfileIdentity";
+import ClubEditorialOffers, { ClubOfferRows, clubProfileNotes } from "@/components/club-profile/ClubEditorialOffers";
+import { ProfileBack } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
@@ -89,20 +91,12 @@ const ClubProfile = () => {
   const { local, catalog, accessCatalog, loadingCatalog } = current;
   const informational = local.commercial_mode === "informational";
   const commercial = allowsCommercialTools(local.commercial_mode);
-  const affiliated = local.commercial_mode === "affiliated" || local.commercial_mode === "affiliated_active";
   const localId = local.id;
   const venueDisplayName = local.name;
   const localTodayScheduleLabel = getDetailTodayScheduleLabelApiFirst(local);
-  const localAdditionalInfo = local.additional_info ?? [];
+  const notes = clubProfileNotes(local.additional_info ?? []);
+  const localAdditionalInfo = notes.additional;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
-  const tags = [...new Set([
-    ...(affiliated ? ["Local adherido"] : []),
-    ...(local.min_age != null ? [`+${local.min_age}`] : []),
-    ...(local.attributes ?? []),
-  ])];
-  const tagBadges = tags.map(tag => (
-    <span key={tag} className="border border-current/30 rounded-full px-3 py-1">{tag}</span>
-  ));
   const apiPromotions = (local.promotions ?? []).map(p => ({
     id: p.id, title: p.title, image: p.image_url ?? "/placeholder.svg", validity: p.description?.trim() || undefined,
   }));
@@ -156,6 +150,12 @@ const ClubProfile = () => {
     }));
   const hasLoadedPurchaseCatalogs = catalog !== null || accessCatalog !== null;
   const hasProducts = purchaseTickets.length > 0 || purchaseTables.length > 0;
+  const showOffers = commercial && hasLoadedPurchaseCatalogs;
+  const incompleteTickets = commercial && (!catalog || !accessCatalog);
+  const unavailableTables = commercial && !catalog;
+  const ticketNotes = notes.tickets.length || !local.ticket_price ? notes.tickets
+    : ["Entrada general · Desde Gs. " + local.ticket_price.toLocaleString("es-PY")];
+  const identity = <ProfileIdentity local={local} overlay={galleryImages.length > 0} />;
 
   return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
@@ -164,12 +164,11 @@ const ClubProfile = () => {
         <ProfileBack local={local}/>
         
         {/* Galería del local */}
-        <section className="w-full relative">
+        <section className={"w-full relative" + (!isMobile && galleryImages.length ? " grid items-end min-h-[400px] sm:min-h-[500px] lg:min-h-[600px]" : "")}>
           {galleryImages.length === 0 ? (
             /* Placeholder when no images */
-            <div className="w-full h-[400px] sm:h-[500px] lg:h-[600px] bg-muted rounded-lg flex flex-col items-center justify-center">
-              <h2 className="text-2xl font-bold mb-2">{venueDisplayName}</h2>
-              <div className="flex flex-wrap justify-center gap-2 text-sm mb-2">{tagBadges}</div>
+            <div className="w-full min-h-[400px] sm:min-h-[500px] lg:min-h-[600px] bg-muted rounded-lg flex flex-col items-center justify-center">
+              {identity}
               <p className="text-muted-foreground text-sm text-center px-4">
                 Fotos no disponibles por el momento
               </p>
@@ -179,11 +178,8 @@ const ClubProfile = () => {
               images={mobileGalleryImages}
               hideSlideButton={true}
               overlayContent={
-                <div className="absolute bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent w-full p-4 rounded-b-lg">
-                  <h2 className="text-white text-xl font-bold mb-2"><ProfilePortrait local={local} hero={heroImage} />{venueDisplayName}</h2>
-                  <div className="flex flex-wrap gap-2 text-white/90 text-sm mb-2">
-                    {tagBadges}
-                  </div>
+                <div className="relative col-start-1 row-start-1 min-w-0 bg-gradient-to-t from-black/80 to-transparent w-full p-4 rounded-b-lg">
+                  {identity}
                   <p className="text-white/90 text-sm mb-1 flex items-center gap-2">
                     <Clock size={16} />
                     {localTodayScheduleLabel}
@@ -199,13 +195,10 @@ const ClubProfile = () => {
             />
           ) : (
             <>
-              <ProfileImage primary src={heroImage} alt={`Galería de ${venueDisplayName}`} className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg" />
-              <div className="absolute bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent w-full p-6 sm:p-8 rounded-b-lg">
-                <h2 className="text-white text-2xl sm:text-3xl font-bold mb-2"><ProfilePortrait local={local} hero={heroImage} />{venueDisplayName}</h2>
-                <div className="flex flex-wrap gap-2 sm:gap-3 text-white/90 text-sm sm:text-base mb-2">
-                  {tagBadges}
-                </div>
-                <p className="text-white/90 text-sm sm:text-base mb-1 flex items-center gap-2">
+              <ProfileImage primary src={heroImage} alt={`Galería de ${venueDisplayName}`} className="absolute inset-0 w-full h-full object-cover rounded-lg" />
+              <div className="relative min-w-0 bg-gradient-to-t from-black/80 to-transparent w-full p-6 sm:p-8 sm:pr-48 rounded-b-lg">
+                {identity}
+                <p className="text-white/90 text-sm sm:text-base mb-1 pr-12 flex items-center gap-2">
                   <Clock size={16} />
                   {localTodayScheduleLabel}
                 </p>
@@ -271,36 +264,21 @@ const ClubProfile = () => {
           )}
         </section>
 
-        {local.description && <p>{local.description}</p>}
-        {(!commercial || (!loadingCatalog && !hasProducts)) && <DirectContact local={local} />}
-        {commercial && loadingCatalog && <div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}
-
-        {/* Tickets and Table Reservations - DB-first ONLY (sin mocks) */}
-        {commercial && localId && hasLoadedPurchaseCatalogs && hasProducts && (
-          <PurchaseSelector 
-            tickets={purchaseTickets}
-            tables={purchaseTables}
-            mode="both" 
-            title="" 
-            subtitle="" 
-            onCheckout={() => {}} 
-            contactInfo={contactInfo} 
-            localId={localId} 
-            venueName={venueDisplayName}
-          />
-        )}
-        
-        {/* Mensaje cuando el catálogo no está disponible */}
-        {commercial && localId && !loadingCatalog && !hasLoadedPurchaseCatalogs && (
-          <section className="w-full py-8 text-center">
-            <div className="bg-muted/50 rounded-lg p-6">
-              <p className="text-muted-foreground">
-                Catálogo de entradas y mesas no disponible en este momento.
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                Por favor, intenta más tarde o contacta al local directamente.
-              </p>
-            </div>
+        {commercial && loadingCatalog ? (
+          <div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>
+        ) : (
+          <section className="space-y-6" aria-label="Entradas y mesas">
+            {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
+            {showOffers && hasProducts && (
+              <PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
+                ticketInformation={<>
+                  {incompleteTickets && <p role="status">No se pudo consultar la disponibilidad completa de entradas.</p>}
+                  <ClubOfferRows items={notes.tickets} />
+                </>}
+                tableInformation={<ClubOfferRows items={notes.tables} />}
+                title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} />
+            )}
+            {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
           </section>
         )}
 
@@ -313,7 +291,7 @@ const ClubProfile = () => {
         )}
 
         {/* Ubicación y contacto configurados */}
-        <ProfileLocation local={local}/>
+        <ProfileLocation local={local} additional={notes.additional}/>
 
         {/* Reviews */}
         {!informational && <ReviewsSection venueId={localId} venueType="club" highlights={[]} />}

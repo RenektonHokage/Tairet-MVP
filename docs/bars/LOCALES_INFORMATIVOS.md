@@ -37,7 +37,11 @@ pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absolu
 
 Para preparar el catálogo definitivo y retirar demostraciones de las superficies públicas, seguir el [procedimiento de postlanzamiento](POSTLANZAMIENTO_B2C.md).
 
-En una ficha informativa, la portada también puede usarse como imagen de perfil junto al nombre. Para usar un logo, cargarlo como `cover` y elegir una foto distinta para `hero`. En bares, una carta original con `kind: "menu"` y `path` terminado en `.pdf` se abre desde el enlace al documento. Las imágenes de la misma categoría se muestran en la galería.
+La cabecera de cada ficha combina la imagen `cover`, el nombre, las etiquetas y la descripción. Para usar un logo, cargarlo como `cover` y elegir la foto de ambiente como `hero`.
+
+En bares, la galería mantiene Comida, Interior, Carta y Tragos. La carta original con `kind: "menu"` y `path` terminado en `.pdf` se abre dentro de Carta. Después vienen Reservas, las promociones vigentes cuando existan y Ubicación. En discotecas, la galería precede a Entradas y Mesas, seguidas por las promociones vigentes y Ubicación. Ambas plantillas reúnen Dirección, Horarios, Contacto e Información adicional en Ubicación. Un campo pendiente se indica en su propia sección.
+
+Para una ficha informativa de discoteca, el cargador admite notas editoriales en `additional_info`. Las que comienzan con «Entradas:» o «Mesas:» se presentan bajo ese título. Cada nota puede contener un nombre, un precio de referencia y beneficios separados por « · ». Las demás notas se muestran en Información adicional. Una nota describe condiciones facilitadas por el local. Las acciones de compra o reserva siguen dependiendo del catálogo operativo y la habilitación comercial.
 
 ## Adhesión posterior
 

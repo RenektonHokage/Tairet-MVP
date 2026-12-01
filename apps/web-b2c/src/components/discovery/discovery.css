@@ -433,8 +433,7 @@ html:has(.prelaunch[data-postlaunch]) {
   align-items: center;
   gap: 7px;
 }
-.prelaunch .discovery .dis-primary,
-.prelaunch .dis-contact a {
+.prelaunch .discovery .dis-primary {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -1117,34 +1116,12 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-profile p {
   color: inherit;
 }
-.prelaunch .dis-contact {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 30px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.prelaunch .dis-contact small {
-  text-transform: uppercase;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.05em;
-}
-.prelaunch .dis-contact h2,
 .prelaunch .dis-location > h2 {
   font-size: 26px;
   font-weight: 700;
   margin: 8px 0 0;
 }
-.prelaunch .dis-contact a {
-  background: var(--ink);
-  color: var(--bg);
-  border-radius: 9px;
-  gap: 8px;
-}
+.prelaunch .dis-reservation .dis-profile-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 8px; background: var(--ink); color: var(--bg); }
 .prelaunch .dis-location-grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
@@ -1197,6 +1174,9 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-location-box ul {
   list-style: disc;
   padding-left: 17px;
+}
+.prelaunch .dis-location-box .dis-contact-number {
+  display: inline; border: 0; margin: 0; color: inherit; text-decoration: underline;
 }
 .prelaunch .dis-map-compact {
   border: 0;
@@ -1418,14 +1398,7 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-location-grid {
     grid-template-columns: 1fr;
   }
-  .prelaunch .dis-contact {
-    align-items: start;
-    flex-direction: column;
-    padding: 24px;
-  }
-  .prelaunch .dis-contact a {
-    width: 100%;
-  }
+  .prelaunch .dis-reservation .dis-profile-action { width: 100%; }
 }
 @media (max-width: 560px) {
   .prelaunch .dis-results {

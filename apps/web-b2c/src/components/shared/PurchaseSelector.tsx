@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Users, ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +28,9 @@ const PurchaseSelector = ({
   contactInfo,
   localId,
   venueName,
-}: PurchaseSelectorProps) => {
+  ticketInformation,
+  tableInformation,
+}: PurchaseSelectorProps & { ticketInformation?: ReactNode; tableInformation?: ReactNode }) => {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [openCollapsibles, setOpenCollapsibles] = useState<Record<string, boolean>>({});
   const [showCheckout, setShowCheckout] = useState(false);
@@ -232,6 +234,7 @@ const PurchaseSelector = ({
                       </Collapsible>}
                   </CardHeader>
                 </Card>)}
+              {ticketInformation}
             </div>
           </div>}
 
@@ -328,6 +331,7 @@ const PurchaseSelector = ({
                       </Collapsible>}
                   </CardHeader>
                 </Card>)}
+              {tableInformation}
             </div>
           </div>}
       </div>
