@@ -8,6 +8,7 @@ import {
   getAttributesAllowlist, validateGalleryItems,
 } from "../src/services/localProfile";
 
+const editorialMinAges: readonly number[] = [...MIN_AGES, 19];
 const shortText = z.string().trim().min(1).max(120);
 const mediaUrl = z.string().url().refine(value => {
   const url = new URL(value);
@@ -48,7 +49,7 @@ const profile = z.object({
     version: z.literal(1), timezone: z.literal("America/Asuncion"),
     days: z.record(openingDay),
   }).strict().nullable().optional(),
-  min_age: z.number().int().refine(v => MIN_AGES.some(age => age === v)).nullable().optional(),
+  min_age: z.number().int().refine(v => editorialMinAges.includes(v)).nullable().optional(),
   phone: z.string().trim().max(40).regex(/^\+?[\d ()-]+$/).refine(value => value.replace(/\D/g, "").length >= 6).nullable().optional(),
   whatsapp: z.string().regex(/^\+?[1-9]\d{7,14}$/, "Usar el WhatsApp confirmado con código de país").nullable().optional(),
   gallery: z.array(galleryItem).max(MAX_GALLERY_ITEMS).optional(), promotions: z.array(promo).optional(),

@@ -251,47 +251,13 @@
     padding-bottom: 0;
   }
   .prelaunch .discovery .dis-promo {
-    position: relative;
     flex-basis: min(82%, 360px);
-    display: grid;
-    grid-template-columns: 30% minmax(0, 1fr);
-    align-items: stretch;
-    min-height: 116px;
-    gap: 0;
+    height: 116px;
     padding: 0;
     border-radius: 0 20px 20px 0;
   }
-  .prelaunch .discovery .dis-promo:not(:has(> img)) {
-    grid-template-columns: 1fr;
-  }
-  .prelaunch .discovery .dis-promo img {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 30%;
-    height: 100%;
-  }
-  .prelaunch .discovery .dis-promo:has(> img) > span {
-    grid-column: 2;
-  }
-  .prelaunch .discovery .dis-promo > span {
-    align-self: center;
-    padding: 9px 12px;
-  }
-  .prelaunch .discovery .dis-promo > svg {
-    display: none;
-  }
-  .prelaunch .dis-promo strong {
-    font-size: 23px;
-  }
-  .prelaunch .dis-promo small::before {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #b99061;
-    margin-right: 7px;
-  }
+  .prelaunch .discovery .dis-promo > svg { display: none; }
+  .prelaunch .dis-promo .dis-promo-copy strong { font-size: 23px; }
   .prelaunch .dis-promos h2 {
     font-size: 31px;
   }

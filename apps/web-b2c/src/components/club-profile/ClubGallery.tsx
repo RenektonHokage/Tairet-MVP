@@ -33,6 +33,13 @@ export default function ClubGallery({
         }),
       )
     : [];
+  if (cover?.kind === "cover") {
+    return <section className="relative overflow-hidden rounded-lg" aria-label="Galería de la discoteca">
+      <ProfileImage primary src={cover.url} alt={"Logo de " + name}
+        className="w-full aspect-video md:h-[500px] lg:h-[600px] object-cover" />
+      <small className="absolute bottom-4 left-4 rounded-md bg-black/70 px-3 py-1 text-white">Galería pendiente</small>
+    </section>;
+  }
   return (
     <section className="w-full relative" aria-label="Galería de la discoteca">
       {cover ? (

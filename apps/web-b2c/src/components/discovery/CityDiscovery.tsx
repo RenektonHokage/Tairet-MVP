@@ -11,7 +11,8 @@ import {
   venueUrl,
   type Venue,
 } from "@/lib/publicDiscovery";
-import { VenueCard, VenuePhoto, CatalogStatus } from "./VenueCard";
+import { VenueCard, CatalogStatus } from "./VenueCard";
+import { PromoSummary } from "./PromoSummary";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import { cityCover } from "../prelaunch/coverPhotos";
 
@@ -58,15 +59,8 @@ function CityPromos({ venues }: { venues: Venue[] }) {
               state={{ from: "/asuncion" }}
               to={venueUrl(venue)}
             >
-              {promo.image_url && <VenuePhoto src={promo.image_url} alt="" />}
-              <span>
-                <small>Promoción</small>
-                <strong>{promo.title}</strong>
-                <span>
-                  {venue.name}
-                  {promo.description ? " · " + promo.description : ""}
-                </span>
-              </span>
+              <PromoSummary promo={promo} />
+              <span className="sr-only">en {venue.name}</span>
               <ArrowRight size={16} />
             </Link>
           ))}
