@@ -10,10 +10,17 @@ export function clubProfileNotes(info: string[]) {
   const tickets: string[] = [],
     tables: string[] = [],
     additional: string[] = [];
+  let previousWasTable = false;
   for (const line of info) {
+    const extra = /^Beneficio de mesa:\s*(.+)$/i.exec(line.trim());
+    if (previousWasTable && extra) {
+      tables[tables.length - 1] += " · " + extra[1];
+      continue;
+    }
     const match = /^(entradas|mesas):\s*(.+)$/i.exec(line.trim());
-    if (!match) additional.push(line);
-    else
+    previousWasTable = match?.[1].toLowerCase() === "mesas";
+    if (!match && !extra) additional.push(line);
+    else if (match)
       (match[1].toLowerCase() === "entradas" ? tickets : tables).push(match[2]);
   }
   return { tickets, tables, additional };
@@ -56,6 +63,8 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
           ...(ticket ? { ticketType: name } : { tableType: name }),
         });
         const url = buildPublicWhatsAppUrl(local.whatsapp, message);
+        const phone = local.phone?.replace(/[ ()-]/g, "");
+        const call = !url && phone && /^\+?[1-9]\d{7,14}$/.test(phone) ? "tel:" + phone : null;
         return (
           <article
             className={
@@ -87,6 +96,9 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
                   Consultar <ArrowUpRight size={15} aria-hidden="true" />
                 </a>
               )}
+              {call && <a href={call} aria-label={"Llamar para consultar " + name}>
+                Llamar <ArrowUpRight size={15} aria-hidden="true" />
+              </a>}
             </div>
             {benefits.length > 0 && (
               <details className="dis-offer-benefits">

@@ -25,7 +25,8 @@ export const getCover = (gallery: LocalGalleryItem[]): LocalGalleryItem | null =
  * Obtiene la imagen hero (imagen principal del perfil, solo bar) de la galería
  */
 export const getHero = (gallery: LocalGalleryItem[]): LocalGalleryItem | null =>
-  gallery.find((g) => g.kind === "hero") || null;
+  gallery.find((g) => g.kind === "hero") ??
+  gallery.find((g) => g.kind === "cover" && g.id === "logo-portada") ?? null;
 
 export const isMenuDocument = (item: LocalGalleryItem) =>
   item.kind === "menu" && /\.pdf$/i.test(item.path);
