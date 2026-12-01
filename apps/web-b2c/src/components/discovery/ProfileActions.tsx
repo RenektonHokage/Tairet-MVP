@@ -3,6 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { LocalInfo } from "@/lib/locals";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { categoryName, categoryUrl, inAsuncion } from "@/lib/publicDiscovery";
+import { getCover } from "@/lib/gallery";
+
+export function ProfilePortrait({ local, hero }: { local: LocalInfo; hero?: string | null }) {
+  const cover = getCover(local.gallery);
+  if (local.commercial_mode !== "informational" || !cover || cover.url === hero) return null;
+  return <img src={cover.url} alt="" width={52} height={52} className="mr-3 inline-block h-12 w-12 rounded-lg object-cover align-middle" />;
+}
 
 export function ProfileBack({ local }: { local: LocalInfo }) {
   const { state } = useLocation(),

@@ -37,6 +37,8 @@ pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absolu
 
 Para preparar el catálogo definitivo y retirar demostraciones de las superficies públicas, seguir el [procedimiento de postlanzamiento](POSTLANZAMIENTO_B2C.md).
 
+En una ficha informativa, la portada también puede usarse como imagen de perfil junto al nombre. Para usar un logo, cargarlo como `cover` y elegir una foto distinta para `hero`. En bares, una carta original con `kind: "menu"` y `path` terminado en `.pdf` se abre desde el enlace al documento. Las imágenes de la misma categoría se muestran en la galería.
+
 ## Adhesión posterior
 
 El cambio administrativo de `informational` a `affiliated` se hace sobre el mismo registro. Tras acreditar el contrato, el administrador puede ejecutar este cambio condicional en una transacción y revisar que devuelva exactamente una fila antes de confirmarla.

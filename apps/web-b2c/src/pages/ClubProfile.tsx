@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
-import { DirectContact, ProfileBack } from "@/components/discovery/ProfileActions";
+import { DirectContact, ProfileBack, ProfilePortrait } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
@@ -180,7 +180,7 @@ const ClubProfile = () => {
               hideSlideButton={true}
               overlayContent={
                 <div className="absolute bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent w-full p-4 rounded-b-lg">
-                  <h2 className="text-white text-xl font-bold mb-2">{venueDisplayName}</h2>
+                  <h2 className="text-white text-xl font-bold mb-2"><ProfilePortrait local={local} hero={heroImage} />{venueDisplayName}</h2>
                   <div className="flex flex-wrap gap-2 text-white/90 text-sm mb-2">
                     {tagBadges}
                   </div>
@@ -201,7 +201,7 @@ const ClubProfile = () => {
             <>
               <ProfileImage primary src={heroImage} alt={`Galería de ${venueDisplayName}`} className="w-full h-[400px] sm:h-[500px] lg:h-[600px] object-cover rounded-lg" />
               <div className="absolute bottom-0 left-0 bg-gradient-to-t from-black/80 to-transparent w-full p-6 sm:p-8 rounded-b-lg">
-                <h2 className="text-white text-2xl sm:text-3xl font-bold mb-2">{venueDisplayName}</h2>
+                <h2 className="text-white text-2xl sm:text-3xl font-bold mb-2"><ProfilePortrait local={local} hero={heroImage} />{venueDisplayName}</h2>
                 <div className="flex flex-wrap gap-2 sm:gap-3 text-white/90 text-sm sm:text-base mb-2">
                   {tagBadges}
                 </div>

@@ -27,12 +27,15 @@ export const getCover = (gallery: LocalGalleryItem[]): LocalGalleryItem | null =
 export const getHero = (gallery: LocalGalleryItem[]): LocalGalleryItem | null =>
   gallery.find((g) => g.kind === "hero") || null;
 
+export const isMenuDocument = (item: LocalGalleryItem) =>
+  item.kind === "menu" && /\.pdf$/i.test(item.path);
+
 /**
  * Obtiene todas las imágenes de galería de bar EXCLUYENDO cover.
  * Incluye: hero, food, menu, drinks, interior
  */
 export const getBarGalleryImages = (gallery: LocalGalleryItem[]): LocalGalleryItem[] =>
-  sortByOrder(gallery.filter((g) => g.kind !== "cover"));
+  sortByOrder(gallery.filter((g) => g.kind !== "cover" && !isMenuDocument(g)));
 
 /**
  * Obtiene imágenes de una categoría específica (bar).
@@ -42,7 +45,7 @@ export const getBarGalleryImages = (gallery: LocalGalleryItem[]): LocalGalleryIt
 export const getBarCategory = (
   gallery: LocalGalleryItem[],
   kind: GalleryKind
-): LocalGalleryItem[] => sortByOrder(gallery.filter((g) => g.kind === kind));
+): LocalGalleryItem[] => sortByOrder(gallery.filter((g) => g.kind === kind && !isMenuDocument(g)));
 
 /**
  * Obtiene imágenes del carrusel de club (solo kind="carousel").

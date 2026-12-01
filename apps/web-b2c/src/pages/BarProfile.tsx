@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
-import { DirectContact, ProfileBack } from "@/components/discovery/ProfileActions";
+import { DirectContact, ProfileBack, ProfilePortrait } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ProfileImage from "@/components/shared/ProfileImage";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
@@ -17,7 +17,7 @@ import BarReviews from "@/components/bar-profile/BarReviews";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import { allowsCommercialTools, getLocalBySlug, type LocalInfo } from "@/lib/locals";
 import { hasReservationSchedule } from "@/lib/barReservationTime";
-import { getHero, getBarGalleryImages, getBarCategory } from "@/lib/gallery";
+import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
 
 const categoryToKind = { Comida: "food", Interior: "interior", Carta: "menu", Tragos: "drinks" } as const;
 type Category = keyof typeof categoryToKind;
@@ -64,6 +64,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const galleryImages = getBarGalleryImages(local.gallery);
+  const menus = local.gallery.filter(isMenuDocument);
   const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
   const heroImage = hero ? { src: hero.url, alt: venueDisplayName } : null;
   const getCategoryImages = (category: Category) => getBarCategory(local.gallery, categoryToKind[category])
@@ -78,13 +79,18 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <ProfileBack local={local}/>
 
         <header className="space-y-3">
-          <h1 className="text-2xl sm:text-3xl font-bold">{venueDisplayName}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold"><ProfilePortrait local={local} hero={heroImage?.src} />{venueDisplayName}</h1>
           <div className="flex flex-wrap gap-2">
             {affiliated && <Badge variant="secondary">Local adherido</Badge>}
             {(local.attributes ?? []).map(attribute => <Badge key={attribute} variant="secondary">{attribute}</Badge>)}
             {local.min_age != null && <Badge variant="secondary">+{local.min_age}</Badge>}
           </div>
           {local.description && <p>{local.description}</p>}
+          {menus.map((menu, i) => (
+            <a key={menu.id} href={menu.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4">
+              {menus.length === 1 ? "Ver carta completa (PDF)" : `Ver carta ${i + 1} (PDF)`}
+            </a>
+          ))}
         </header>
 
         {/* Galería configurada desde B2B; cover se reserva para el listado. */}
