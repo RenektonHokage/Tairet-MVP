@@ -8,7 +8,7 @@ import {
   getAttributesAllowlist, validateGalleryItems,
 } from "../src/services/localProfile";
 
-const editorialMinAges: readonly number[] = [...MIN_AGES, 19];
+const editorialMinAges: readonly number[] = [...MIN_AGES, 19, 20];
 const shortText = z.string().trim().min(1).max(120);
 const mediaUrl = z.string().url().refine(value => {
   const url = new URL(value);
