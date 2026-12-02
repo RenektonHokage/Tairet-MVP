@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
   DEFAULT_CLUB_SCHEDULE,
   getDetailTodayScheduleLabel,
@@ -100,13 +100,17 @@ export async function readPublishedVenues(
   }
 }
 
+export const discoveryQuery = queryOptions({
+  queryKey: ["public", "locals", "discovery"],
+  queryFn: ({ signal }) => readPublishedVenues(signal),
+  staleTime: 45_000,
+  retry: 1,
+});
+
 export function usePublishedVenues(enabled = true) {
   return useQuery({
-    queryKey: ["public", "locals", "discovery"],
-    queryFn: ({ signal }) => readPublishedVenues(signal),
+    ...discoveryQuery,
     enabled,
-    staleTime: 0,
-    retry: 1,
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   });

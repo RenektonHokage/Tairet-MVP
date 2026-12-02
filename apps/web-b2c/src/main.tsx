@@ -1,13 +1,20 @@
-import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
-import { resolvePublicEntry } from './components/prelaunch/publicPaths'
-import { preloadEntryCover } from './components/prelaunch/coverPhotos'
-import { prepareMeasurement } from './components/prelaunch/analyticsRuntime'
-import './index.css'
+import { venuePath } from "./components/prelaunch/publicPaths";
+import { analyticsPage, publicLocation } from "./components/prelaunch/analyticsCatalog";
 
-prepareMeasurement();
-const publicEntry = resolvePublicEntry(window.location);
-if (publicEntry) window.history.replaceState(window.history.state, "", publicEntry);
-
-preloadEntryCover(window.location.hash);
-createRoot(document.getElementById("root")!).render(<App />);
+// The root also hosts private HashRouter callbacks. Inspect the public address before loading React.
+const url = new URL(location.href);
+const route = url.origin === "https://tairet.com.py" ? publicLocation(url) : null;
+if (route && (analyticsPage(route.path, null) || venuePath.test(route.path))) {
+  url.hostname = "www.tairet.com.py";
+  location.replace(url.href);
+} else {
+  void import("./render").catch(() => {
+    const notice = document.getElementById("app-startup");
+    if (!notice) return;
+    const retry = document.createElement("button");
+    retry.textContent = "Reintentar";
+    retry.onclick = () => location.reload();
+    notice.style.pointerEvents = "auto";
+    notice.replaceChildren("No pudimos cargar TAIRET. ", retry);
+  });
+}

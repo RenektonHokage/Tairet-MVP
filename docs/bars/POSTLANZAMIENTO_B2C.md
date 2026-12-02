@@ -1,5 +1,7 @@
 # B2C de postlanzamiento · Bares y Discotecas
 
+`VERIFIED_RUNTIME` local · 02/12/2026. La candidata sobre `b5dc54d` conserva las fotos originales para ampliar y sirve miniaturas proporcionales por ancho de pantalla y densidad. El listado y el detalle informativo pueden reutilizarse durante 45 segundos. El detalle se revalida al recuperar el foco y las funciones comerciales requieren un detalle vigente. La convocatoria conserva la película original e incorpora versiones transparentes de 864 y 1280 píxeles. Las pantallas de carga respetan el movimiento reducido. [Medición pública y dominio canónico](MEDICION_B2C.md)
+
 `VERIFIED_REPOSITORY` · El HashRouter conecta Inicio, Asunción, ambos catálogos y el mapa con los perfiles existentes. Las rutas generales `/#/bares` y `/#/discotecas` admiten todas las ciudades. `/#/asuncion/bares` y `/#/asuncion/discotecas` filtran Asunción. `/#/explorar` comparte el catálogo y conserva búsqueda, tipo, filtros y orden en la URL. El mapa de Asunción conserva también la categoría y el pin seleccionado. Eventos y Halloween tienen sus rutas propias.
 
 ## Qué se muestra

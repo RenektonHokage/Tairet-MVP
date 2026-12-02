@@ -116,6 +116,7 @@ function CatalogHero({
                     : clubScene
               }
               alt={feature?.name ?? ""}
+              sizes="(max-width: 860px) 1px, 58vw"
               priority
             />
           )}
@@ -139,7 +140,7 @@ function CatalogHero({
               {shortlist.map((v) => (
                 <Link key={v.id} to={venueUrl(v)} state={{ from }}>
                   <div>
-                    <VenuePhoto src={v.cover_url} alt="" />
+                    <VenuePhoto sizes="(max-width: 860px) 29vw, 1px" src={v.cover_url} alt="" />
                   </div>
                   <strong>{v.name}</strong>
                 </Link>

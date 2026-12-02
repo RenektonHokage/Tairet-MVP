@@ -1,5 +1,11 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+## Estado al 2 de diciembre de 2026
+
+`VERIFIED_RUNTIME` producción. Los dos dominios servían `b5dc54d` y respondían 200 en la raíz. Los permisos independientes habilitaban GA4 y Meta únicamente en `www.tairet.com.py`. La lectura agregada de los doce locales a las 12:54 UTC devolvió cinco vistas propias, cero clics en WhatsApp y cero aperturas de promociones. La recepción en las cuentas externas sigue pendiente de confirmación.
+
+`VERIFIED_RUNTIME` laboratorio. La candidata dirige los ingresos públicos al dominio canónico y preserva las UTM. Las rutas físicas de ficha y convocatoria usan 308. Para reconocer los enlaces públicos en el fragmento de la raíz se utiliza el navegador. Ese salto puede perder el referente externo si el enlace carece de UTM. Sin Navigation API, los proveedores externos permanecen apagados. El enlace editorial «Reservar» registra el UUID del local y la ubicación del botón con permiso estadístico. Una segunda apertura de la misma promoción durante el primer registro conserva la deduplicación propia por sesión.
+
 La candidata se puede publicar con ambos proveedores apagados. Los permisos de estadísticas, publicidad y medios externos son independientes. Las métricas propias conservan sus tres endpoints y la deduplicación existente.
 
 ## Consentimiento anterior

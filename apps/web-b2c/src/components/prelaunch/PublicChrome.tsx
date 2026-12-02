@@ -174,8 +174,10 @@ export function ConsentBanner({ reviewStatistics = false }: { reviewStatistics?:
     <h2 id="cookie-banner-title">Cookies</h2>
     <button className="cookie-customize" data-r4-preferences aria-haspopup="dialog" type="button">Personalizar</button>
     <p>{reviewStatistics
-      ? "Tu elección anterior cubre las estadísticas propias de TAIRET. Elegí si también permitís Google Analytics 4 o Meta Pixel."
-      : "Vos elegís si activás contenido externo, estadísticas con Google Analytics 4 y publicidad con Meta Pixel."}</p>
+      ? "Tu elección anterior cubre las estadísticas propias de TAIRET. Volvé a elegir si permitís Google Analytics 4 o Meta Pixel."
+      : "Vos elegís qué cookies opcionales activar."}{" "}
+      <Link to="/legal/cookies">Conocé más en nuestra política de cookies</Link>.
+    </p>
     <div className="r4-cookie-actions">
       <button className="tf-btn secondary" data-r4-cookie-reject type="button">Solo necesarias</button>
       <button className="tf-btn secondary" data-r4-cookie-accept type="button">Aceptar todas</button>
@@ -184,7 +186,7 @@ export function ConsentBanner({ reviewStatistics = false }: { reviewStatistics?:
 }
 
 export function ConsentDialog() {
-  return <dialog id="r4-cookie-dialog" className="r4-cookie-dialog" aria-labelledby="r4-cookie-title" aria-describedby="r4-cookie-description">
+  return <dialog id="r4-cookie-dialog" className="r4-cookie-dialog" aria-labelledby="r4-cookie-title">
     <div className="r4-cookie-inner">
       <div className="r4-cookie-head">
         <h2 id="r4-cookie-title">Preferencias de cookies</h2>
@@ -192,39 +194,38 @@ export function ConsentDialog() {
           <svg aria-hidden="true" className="icon" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>
       </div>
-      <p id="r4-cookie-description">Elegí qué querés activar en este navegador.</p>
       <div className="r4-cookie-category">
-        <div><strong>Necesarias</strong><p>Recuerdan tus preferencias y el tema del sitio.</p></div>
+        <strong>Necesarias</strong>
         <span className="r4-fixed">Siempre activas</span>
       </div>
       <label className="r4-cookie-category">
-        <span><strong id="r4-external-label">Videos y mapas externos</strong>
-          <span className="cookie-help" id="r4-external-description">Al abrirlos, el proveedor puede recibir tu dirección IP.</span></span>
+        <span><strong id="r4-external-label">Contenido externo</strong>
+          <span className="cookie-help" id="r4-external-description">Videos y mapas.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-external-toggle" aria-labelledby="r4-external-label" aria-describedby="r4-external-description" />
           <span aria-hidden="true" />
         </span>
       </label>
       <label className="r4-cookie-category">
-        <span><strong id="r4-analytics-label">Estadísticas de uso</strong>
-          <span className="cookie-help" id="r4-analytics-description">TAIRET y Google Analytics 4 miden visitas, procedencia y acciones en páginas públicas.</span></span>
+        <span><strong id="r4-analytics-label">Estadísticas</strong>
+          <span className="cookie-help" id="r4-analytics-description">TAIRET y Google Analytics 4.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
           <span aria-hidden="true" />
         </span>
       </label>
       <label className="r4-cookie-category">
-        <span><strong id="r4-advertising-label">Publicidad (Meta Pixel)</strong>
-          <span className="cookie-help" id="r4-advertising-description">Permite a Meta medir la respuesta a nuestras campañas.</span></span>
+        <span><strong id="r4-advertising-label">Publicidad</strong>
+          <span className="cookie-help" id="r4-advertising-description">Meta Pixel.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-advertising-toggle" aria-labelledby="r4-advertising-label" aria-describedby="r4-advertising-description" />
           <span aria-hidden="true" />
         </span>
       </label>
       <div className="r4-cookie-actions">
+        <Link to="/legal/cookies" data-r4-cookie-close>Política de cookies</Link>
         <button type="button" className="tf-btn" data-r4-cookie-save>Guardar mi elección</button>
       </div>
-      <p className="r4-cookie-last">Podés cambiarlo desde Información. <Link to="/legal/cookies" data-r4-cookie-close>Política de cookies</Link></p>
     </div>
   </dialog>;
 }

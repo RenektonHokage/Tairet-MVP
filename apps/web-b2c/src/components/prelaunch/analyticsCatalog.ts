@@ -1,3 +1,4 @@
+import { venuePath } from "./publicPaths";
 // Public page and campaign allowlists adapted from the accepted B3 analytics catalog.
 export const GA4_ID = "G-L5DRMC7Z1F";
 export const META_ID = "943439322075982";
@@ -59,7 +60,8 @@ export function analyticsPage(path: string, profile: PublicProfile | null): Publ
 
 // Read the real document and the hash, including before main.tsx normalizes a public bookmark.
 export function publicDocument(pathname: string) {
-  return pages.has(canonicalPath(pathname.replace(/\/index\.html$/, "/")));
+  const path = canonicalPath(pathname.replace(/\/index\.html$/, "/"));
+  return pages.has(path) || venuePath.test(path);
 }
 export function publicLocation(url: URL) {
   const physical = canonicalPath(url.pathname.replace(/\/index\.html$/, "/"));
@@ -68,6 +70,7 @@ export function publicLocation(url: URL) {
   if (raw.includes("#")) return null;
   const split = raw.indexOf("?");
   const path = raw ? canonicalPath(split < 0 ? raw : raw.slice(0, split)) : physical;
+  if (venuePath.test(physical) && path !== physical) return null;
   const params = new URLSearchParams(url.search);
   if (split >= 0) new URLSearchParams(raw.slice(split + 1)).forEach((v, k) => params.append(k, v));
   // Unknown keys can belong to login/payment callbacks on otherwise public entry URLs.

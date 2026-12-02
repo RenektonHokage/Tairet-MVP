@@ -108,7 +108,7 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
             </div>
             <div className="dis-offer-action">
               {price && <OfferPrice value={price} />}
-              <ReservationLink placement="club_table" whatsapp={local.whatsapp} context={name + " en " + local.name}
+              <ReservationLink localId={local.id} placement="club_table" whatsapp={local.whatsapp} context={name + " en " + local.name}
                 message={buildWhatsAppInquiryMessage({venueType: "club", venueName: local.name, tableType: name})} />
             </div>
             {detailLines.length > 0 && (

@@ -18,10 +18,12 @@ function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
   }
   function schedule() {
     stop();
-    if (!visible || document.hidden || motion.matches) return;
+    if (!visible || document.hidden || motion.matches || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     const run = generation;
     const transitionAt = performance.now() + HERO_INTERVAL_MS;
     timer = window.setTimeout(async () => {
+      try { await images[active].decode(); } catch { /* Rotate past an unavailable scene. */ }
+      if (run !== generation) return;
       const index = candidate;
       candidate = (candidate + 1) % images.length;
       const next = images[index];
@@ -44,7 +46,7 @@ function rotateHomeScenes(root: HTMLElement, motion: MediaQueryList) {
         active = index;
         schedule();
       }, Math.max(0, transitionAt - performance.now()));
-    }, 700);
+    }, HERO_INTERVAL_MS / 2);
   }
   function sync() {
     candidate = (active + 1) % images.length;

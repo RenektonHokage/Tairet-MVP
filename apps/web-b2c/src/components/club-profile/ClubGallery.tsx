@@ -1,3 +1,4 @@
+import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { Grid3X3 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { LocalGalleryItem } from "@/lib/locals";
@@ -88,6 +89,8 @@ export default function ClubGallery({
                         aria-label={"Ampliar " + photo.alt.toLowerCase()}
                       >
                         <img
+                          onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(photo.src)}
+                          sizes="(max-width: 600px) 45vw, 275px"
                           src={photo.src}
                           alt=""
                           className="w-full h-full object-cover"

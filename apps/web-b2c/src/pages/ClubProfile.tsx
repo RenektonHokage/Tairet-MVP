@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { Navigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
 import ClubEditorialOffers, { ClubOfferRows, clubProfileNotes } from "@/components/club-profile/ClubEditorialOffers";
@@ -9,78 +9,54 @@ import ClubGallery from "@/components/club-profile/ClubGallery";
 import ProfileSkeleton from "@/components/shared/ProfileSkeleton";
 import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { Button } from "@/components/ui/button";
-import PurchaseSelector from "@/components/shared/PurchaseSelector";
 import VenuePromotions from "@/components/shared/VenuePromotions";
-import ReviewsSection from "@/components/shared/ReviewsSection";
 import {
   allowsCommercialTools,
   getClubAccessCatalog,
-  getLocalBySlug,
   getClubCatalog,
   type ClubAccessCatalog,
   type ClubCatalog,
   type LocalInfo,
 } from "@/lib/locals";
+import { usePublicProfile } from "@/hooks/usePublicProfile";
 import { parseBenefits } from "@/lib/parseBenefits";
+
+const PurchaseSelector = lazy(() => import("@/components/shared/PurchaseSelector"));
+const ReviewsSection = lazy(() => import("@/components/shared/ReviewsSection"));
 
 interface ClubProfileData {
   local: LocalInfo;
   catalog: ClubCatalog | null;
   accessCatalog: ClubAccessCatalog | null;
-  loadingCatalog: boolean;
+  fetchedAt: number;
 }
 
 const ClubProfile = () => {
-  const navigate = useNavigate();
   const clubId = useParams().clubId?.trim();
-  const [failed,setFailed] = useState(false);
-  const [attempt,setAttempt] = useState(0);
-  const [profile, setProfile] = useState<ClubProfileData | null>(null);
-
-  useEffect(() => { setFailed(false); }, [clubId]);
+  const query = usePublicProfile(clubId);
+  const local = query.data?.type === "club" ? query.data : null;
+  const [products, setProducts] = useState<ClubProfileData | null>(null);
+  const verifiedCommercial = local && allowsCommercialTools(local.commercial_mode) && query.fetchStatus === "idle" && !query.isError ? local : null;
   useEffect(() => {
-    const refresh = () => setAttempt(value => value + 1);
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, []);
-  useEffect(() => {
+    if (!verifiedCommercial || !clubId) return;
     let active = true;
-    async function loadProfile() {
-      const local = clubId ? await getLocalBySlug(clubId) : null;
-      if (!active) return;
-      if (!clubId || local?.type !== "club") {
-        setProfile(null);
-        navigate("/404", { replace: true });
-        return;
-      }
-
-      setFailed(false);
-      if (!allowsCommercialTools(local.commercial_mode)) {
-        setProfile({ local, catalog: null, accessCatalog: null, loadingCatalog: false });
-        return;
-      }
-      // Keep the editorial profile usable while the admitted product reads complete.
-      setProfile(previous => previous?.local.id === local.id && previous.local.commercial_mode === local.commercial_mode
-        ? { ...previous, local }
-        : { local, catalog: null, accessCatalog: null, loadingCatalog: true });
-      const [catalog, accessCatalog] = await Promise.all([
-        getClubCatalog(clubId).catch(() => null),
-        getClubAccessCatalog(clubId).catch(() => null),
-      ]);
-      if (active) setProfile({ local, catalog, accessCatalog, loadingCatalog: false });
-    }
-    void loadProfile().catch(() => {
-      if (active) setFailed(true);
+    void Promise.all([
+      getClubCatalog(clubId).catch(() => null),
+      getClubAccessCatalog(clubId).catch(() => null),
+    ]).then(([catalog, accessCatalog]) => {
+      if (active) setProducts({ local: verifiedCommercial, catalog, accessCatalog, fetchedAt: query.dataUpdatedAt });
     });
     return () => { active = false; };
-  }, [clubId, navigate, attempt]);
+  }, [verifiedCommercial, clubId, query.dataUpdatedAt]);
 
-  const current = profile && profile.local.slug === clubId ? profile : null;
-  useProfileViewOnce(current?.local.id);
-  if (failed) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={()=>setAttempt(n=>n+1)}>Reintentar</Button></div></PublicLayout>;
-  if (!current) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
-
-  const { local, catalog, accessCatalog, loadingCatalog } = current;
+  useProfileViewOnce(local?.id);
+  if (query.isError) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={() => void query.refetch()}>Reintentar</Button></div></PublicLayout>;
+  if (query.isPending || (query.fetchStatus !== "idle" && local?.commercial_mode !== "informational")) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
+  if (!local) return <Navigate to="/404" replace />;
+  const current = verifiedCommercial && products?.local === verifiedCommercial && products.fetchedAt === query.dataUpdatedAt ? products : null;
+  const catalog = current?.catalog ?? null;
+  const accessCatalog = current?.accessCatalog ?? null;
+  const loadingCatalog = !!verifiedCommercial && !current;
   const informational = local.commercial_mode === "informational";
   const commercial = allowsCommercialTools(local.commercial_mode);
   const localId = local.id;
@@ -144,13 +120,13 @@ const ClubProfile = () => {
           <section className="space-y-6" aria-label="Entradas y mesas">
             {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
             {showOffers && hasProducts && (
-              <PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
+              <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}><PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
                 ticketInformation={<>
                   {incompleteTickets && <p role="status">No se pudo consultar la disponibilidad completa de entradas.</p>}
                   <ClubOfferRows local={local} title="Entradas" items={notes.tickets} />
                 </>}
                 tableInformation={<ClubOfferRows local={local} title="Mesas" items={notes.tables} />}
-                title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} />
+                title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} /></Suspense>
             )}
             {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers local={local} title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
           </section>
@@ -168,7 +144,7 @@ const ClubProfile = () => {
         <ProfileLocation local={local} additional={notes.additional}/>
 
         {/* Reviews */}
-        {!informational && <ReviewsSection venueId={localId} venueType="club" highlights={[]} />}
+        {!informational && <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}><ReviewsSection venueId={localId} venueType="club" highlights={[]} /></Suspense>}
       </div>
     </div></PublicLayout>;
 };

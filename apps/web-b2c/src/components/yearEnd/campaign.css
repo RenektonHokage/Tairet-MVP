@@ -1518,5 +1518,9 @@
   display: inline-flex !important;
 }
 .ny-campaign .ny-hero { --ny-scene: url("../../assets/prelaunch/scene-discoteca.webp"); }
+@supports (background-image: image-set(linear-gradient(black, black) 1x)) {
+.ny-campaign .ny-hero { --ny-scene: image-set(url("../../assets/prelaunch/responsive/scene-discoteca.avif") type("image/avif"), url("../../assets/prelaunch/scene-discoteca.webp") type("image/webp")); }
+@media (max-width: 600px) { .ny-campaign .ny-hero { --ny-scene: image-set(url("../../assets/prelaunch/responsive/scene-discoteca-movil.avif") type("image/avif"), url("../../assets/prelaunch/scene-discoteca.webp") type("image/webp")); } }
+}
 .ny-campaign .party-step[hidden], .ny-campaign dialog:not([open]) { display: none; }
 html:has(#party-form-dialog[open]) { overflow: hidden; }

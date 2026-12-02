@@ -232,7 +232,7 @@ function MapCanvas({
             state={{ from: location.pathname + location.search }}
           >
             <div className="dis-map-thumb">
-              <VenuePhoto src={current.venue.cover_url} alt="" />
+              <VenuePhoto sizes="80px" src={current.venue.cover_url} alt="" />
             </div>
             <div>
               <small>

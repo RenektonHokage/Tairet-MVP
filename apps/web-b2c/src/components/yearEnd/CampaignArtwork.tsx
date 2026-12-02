@@ -30,7 +30,11 @@ export function CampaignArtwork() {
       }
       if (!visible || document.hidden) { video.pause(); return; }
       if (!video.canPlayType('video/webm; codecs="vp9"')) { setFailed(true); return; }
-      if (!video.hasAttribute("src")) video.src = videoUrl;
+      if (!video.hasAttribute("src")) {
+        const pixels = video.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+        const width = pixels <= 864 ? 864 : pixels <= 1280 ? 1280 : null;
+        video.src = width && !remote ? videoUrl.replace("convocatoria.webm", "convocatoria-" + width + ".webm") : videoUrl;
+      }
       video.play().catch((error: DOMException) => {
         if (active && attempt === pending && error.name !== "AbortError") setFailed(true);
       });

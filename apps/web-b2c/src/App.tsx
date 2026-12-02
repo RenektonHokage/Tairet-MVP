@@ -1,7 +1,6 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
+import Notifications from "./components/layout/Notifications";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { lazyPage, RouteSurface, RouteProgress } from "./components/layout/RouteLoading";
 import { HashRouter, Navigate, Routes, Route } from "react-router-dom";
@@ -13,7 +12,8 @@ import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
 
-const queryClient = new QueryClient();
+import { publicQueryClient } from "@/lib/publicQueryClient";
+
 const Index = lazyPage(() => import("./pages/Index"));
 const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
 const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
@@ -50,14 +50,13 @@ const PurchaseConfirmation = lazyPage(() => import("./pages/PurchaseConfirmation
 const ReservaForm = lazyPage(() => import("./pages/ReservaForm"));
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
+  <QueryClientProvider client={publicQueryClient}>
     <ThemeProvider attribute="class" defaultTheme="dark" storageKey="tairet-theme">
       <CartProvider>
         <AuthProvider>
           <TooltipProvider>
-          <Toaster />
-          <Sonner />
           <HashRouter future={{ v7_startTransition: true }}>
+          <Notifications />
           <ScrollToTop />
           <Suspense fallback={null}>
             <RouteSurface>

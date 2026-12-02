@@ -94,29 +94,33 @@
 }
 
 .prelaunch #r4-cookie-banner {
-  left: 50%; right: auto; transform: translateX(-50%);
-  width: min(800px, calc(100% - 24px)); padding: 10px 16px 14px;
-  display: grid; grid-template-columns: auto 1fr auto;
-  grid-template-areas: "title settings actions" "copy copy actions";
-  align-items: center; gap: 0 14px; border-radius: 12px;
+  left: 50%; right: auto; transform: translateX(-50%); width: min(840px, calc(100% - 24px));
+  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "copy actions" "settings actions";
+  align-items: center; padding: 12px 18px 8px; gap: 0 20px; border-radius: 12px;
 }
-.prelaunch #r4-cookie-banner h2 { grid-area: title; margin: 0; font: 650 16px/1.3 var(--ui); letter-spacing: 0; }
-.prelaunch #r4-cookie-banner p { grid-area: copy; margin: 0; font: 400 13px/1.4 var(--ui); }
-.prelaunch #r4-cookie-banner .cookie-customize {
-  grid-area: settings; justify-self: start; min-height: 44px;
-  color: var(--ink); font: 550 12px/1.3 var(--ui); text-decoration: underline; text-underline-offset: 3px;
-}
-.prelaunch #r4-cookie-banner .r4-cookie-actions {
-  grid-area: actions; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: auto;
-}
-.prelaunch #r4-cookie-banner .tf-btn { min-height: 44px; padding: 8px 12px; font-size: 12px; border-radius: 6px; }
+.prelaunch #cookie-banner-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.prelaunch #r4-cookie-banner p { grid-area: copy; margin: 0; font: 400 13px/1.45 var(--ui); }
+.prelaunch #r4-cookie-banner p a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.prelaunch #r4-cookie-banner .cookie-customize { grid-area: settings; justify-self: start; min-height: 44px; padding-inline: 2px; color: var(--ink); font: 550 12px/1.3 var(--ui); text-decoration: underline; text-underline-offset: 3px; }
+.prelaunch #r4-cookie-banner .r4-cookie-actions { grid-area: actions; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; width: auto; }
+.prelaunch #r4-cookie-banner .tf-btn { min-height: 44px; padding: 7px 10px; font-size: 12px; border-radius: 6px; }
+.prelaunch #r4-cookie-dialog { width: min(430px, calc(100% - 24px)); max-height: calc(100dvh - 24px); border-radius: 14px; }
+.prelaunch #r4-cookie-dialog .r4-cookie-inner { padding: 16px 22px 20px; }
+.prelaunch #r4-cookie-dialog .r4-cookie-head { align-items: center; gap: 8px; margin: 0 0 6px; }
+.prelaunch #r4-cookie-dialog h2 { max-width: none; font-size: clamp(19px, 4.5vw, 22px); }
+.prelaunch #r4-cookie-dialog .r4-cookie-close { min-width: 44px; min-height: 44px; padding: 0; border-color: transparent; }
+.prelaunch #r4-cookie-dialog .r4-cookie-category { align-items: center; min-height: 48px; padding: 8px 0; gap: 12px; }
+.prelaunch #r4-cookie-dialog label.r4-cookie-category { cursor: pointer; }
+.prelaunch #r4-cookie-dialog .cookie-help { display: block; color: var(--muted); font: 400 12px/1.35 var(--ui); }
+.prelaunch #r4-cookie-dialog .r4-cookie-switch { margin: 0; }
+.prelaunch #r4-cookie-dialog .r4-cookie-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; }
+.prelaunch #r4-cookie-dialog .r4-cookie-actions a { min-height: 44px; display: inline-flex; align-items: center; font-size: 12px; }
+.prelaunch #r4-cookie-dialog .tf-btn { min-height: 44px; margin: 0; padding: 9px 16px; border-radius: 6px; }
 @media (max-width: 760px) {
-  .prelaunch #r4-cookie-banner {
-    grid-template-columns: 1fr auto; grid-template-areas: "title settings" "copy copy" "actions actions";
-    padding: 0 14px 12px;
-  }
-  .prelaunch #r4-cookie-banner .r4-cookie-actions { margin-top: 10px; }
+  .prelaunch #r4-cookie-banner { grid-template-columns: auto 1fr; grid-template-areas: "copy copy" "settings actions"; padding: 12px; gap: 7px 8px; }
+  .prelaunch #r4-cookie-banner .r4-cookie-actions { justify-self: stretch; }
 }
+@media (max-width: 359px) { .prelaunch #r4-cookie-banner .tf-btn { white-space: normal; padding-inline: 4px; } }
 
 /* B6: contain the local-contact modal without changing other dialogs. */
 .prelaunch .pl-asuncion #owner-dialog .dialog-head { align-items:flex-start; gap:16px; padding:24px 24px 16px; }
@@ -521,14 +525,6 @@
 .prelaunch .proposal-field { display: grid; gap: 7px; }
 .prelaunch .public-inquiry form > h2:not(:first-child) { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
 .prelaunch .public-inquiry .field-hint { color: var(--muted); font-size: 14px; }
-.prelaunch #r4-cookie-dialog .r4-cookie-actions { justify-content: flex-start; }
-.prelaunch #r4-cookie-dialog .r4-cookie-close { min-width: 44px; min-height: 44px; }
-.prelaunch #r4-cookie-dialog .r4-cookie-head { align-items: center; margin-bottom: 4px; }
-.prelaunch #r4-cookie-dialog h2 { max-width: none; font-size: 22px; }
-.prelaunch #r4-cookie-dialog .r4-cookie-category { align-items: center; padding: 14px 0; }
-.prelaunch #r4-cookie-dialog label.r4-cookie-category { cursor: pointer; }
-.prelaunch #r4-cookie-dialog .cookie-help { display: block; margin-top: 4px; color: var(--muted); font: 400 12px/1.5 var(--ui); }
-.prelaunch #r4-cookie-dialog .r4-cookie-switch { margin: 0; }
 @media (max-width: 760px) {
   .prelaunch .proposal-options { grid-template-columns: 1fr; gap: 0; }
   .prelaunch .tf-page .proposal-options a { grid-template-columns: 82px 1fr auto; gap: 13px; padding: 14px 0; }

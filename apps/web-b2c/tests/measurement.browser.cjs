@@ -503,8 +503,10 @@ async function actions() {
   assert.deepEqual(ownResults[0], ownResults[2]);
   assert.deepEqual(
     ownResults[0].map((e) => e.endpoint),
-    ["/events/profile_view", "/events/promo_open"],
+    ["/events/profile_view", "/events/whatsapp_click", "/events/promo_open"],
   );
+  assert.deepEqual(Object.keys(ownResults[0][1].data).sort(), ["local_id", "source"]);
+  assert.equal(ownResults[0][1].data.source, "bar_reservation");
 }
 async function ownParity() {
   const payloads = [];

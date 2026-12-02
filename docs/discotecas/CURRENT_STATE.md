@@ -1,5 +1,7 @@
 # Discotecas · Estado al 20/11/2026
 
+`VERIFIED_RUNTIME` · El B2C publicado en `b5dc54d` expone seis discotecas informativas. El 02/12/2026 quedó en revisión local la optimización del B2C público y del detalle por slug. [Alcance de la candidata](../bars/POSTLANZAMIENTO_B2C.md)
+
 **Free Pass V1 pasó su ensayo controlado en producción el 20/11.** El club sintético se retiró del catálogo y el panel conservó la orden usada y su historial. Las entradas pagadas de Discotecas tienen un cierre distinto, con Bancard Staging.
 
 ## Locales informativos V1 · candidato local

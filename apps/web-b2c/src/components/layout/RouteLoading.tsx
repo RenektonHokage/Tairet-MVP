@@ -54,6 +54,7 @@ export function RouteSurface({ children }: { children: ReactNode }) {
   const { pathname, key } = useLocation();
   // A shared lazy module can serve several destinations while the previous page stays visible.
   useLayoutEffect(() => {
+    document.getElementById("app-startup")?.remove();
     displayedPath = pathname;
     notify();
   }, [pathname, key]);

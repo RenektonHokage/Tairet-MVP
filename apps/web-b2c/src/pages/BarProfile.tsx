@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
+import { lazy, Suspense, useState, useRef } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
@@ -12,11 +13,13 @@ import { ArrowUpRight, FileText, Grid3X3, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import VenuePromotions from "@/components/shared/VenuePromotions";
-import BarReviews from "@/components/bar-profile/BarReviews";
 import BarReservation from "@/components/bar-profile/BarReservation";
-import { allowsCommercialTools, getLocalBySlug, type LocalInfo } from "@/lib/locals";
+import { allowsCommercialTools } from "@/lib/locals";
+import { usePublicProfile } from "@/hooks/usePublicProfile";
 import { hasReservationSchedule } from "@/lib/barReservationTime";
 import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
+
+const BarReviews = lazy(() => import("@/components/bar-profile/BarReviews"));
 
 const categoryToKind = { Comida: "food", Interior: "interior", Carta: "menu", Tragos: "drinks" } as const;
 type Category = keyof typeof categoryToKind;
@@ -29,36 +32,17 @@ const menuDocumentLabels = new Map([
 
 function BarProfileContent({ slug }: { slug?: string }) {
   const isMobile = useIsMobile();
-  const [local, setLocal] = useState<LocalInfo | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const query = usePublicProfile(slug);
+  const local = query.data?.type === "bar" && query.data.is_published ? query.data : null;
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
   const [showGalleryMenu, setShowGalleryMenu] = useState(false);
   const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    getLocalBySlug(slug ?? "").then(result => {
-      if (active) {
-        setFailed(false);
-        setLocal(result?.type === "bar" && result.is_published === true ? result : null);
-      }
-    }).catch(() => {
-      if (active) setFailed(true);
-    }).finally(() => {
-      if (active) setIsLoading(false);
-    });
-    const refresh = () => setAttempt(value => value + 1);
-    window.addEventListener("focus", refresh);
-    return () => { active = false; window.removeEventListener("focus", refresh); };
-  }, [slug, attempt]);
-
   useProfileViewOnce(local?.id);
 
-  if (isLoading) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><ProfileSkeleton venue="bar" /></div></PublicLayout>;
-  if (failed) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><div className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => setAttempt(value => value + 1)}>Reintentar</Button></div></div></PublicLayout>;
+  if (query.isPending || (query.fetchStatus !== "idle" && local?.commercial_mode !== "informational")) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><ProfileSkeleton venue="bar" /></div></PublicLayout>;
+  if (query.isError) return <PublicLayout page="perfil" title="Bar"><div className="dis-profile"><div className="mx-auto max-w-screen-2xl p-6 space-y-4"><p>No se pudo cargar el perfil del bar.</p><Button onClick={() => void query.refetch()}>Reintentar</Button></div></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
 
   const informational = local.commercial_mode === "informational";
@@ -83,7 +67,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
       <button key={category} type="button"
         onClick={() => { setShowGalleryMenu(false); setSelectedCategory(category); }}
         className="relative min-h-24 overflow-hidden rounded-xl bg-muted">
-        {photo && <ProfileImage src={photo.src} alt="" className={"absolute inset-0 w-full h-full object-cover" + (category === "Carta" ? " object-top" : "")} />}
+        {photo && <ProfileImage sizes="(max-width: 767px) 140px, (min-width: 1536px) 360px, 24vw" src={photo.src} alt="" className={"absolute inset-0 w-full h-full object-cover" + (category === "Carta" ? " object-top" : "")} />}
         <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
         <span className="absolute bottom-3 left-3 text-left text-white">
           <strong className="block">{category}</strong>
@@ -118,7 +102,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
             <div className="dis-bar-gallery" data-categories={4}>
               <button type="button" disabled={!heroImage} aria-label={heroImage ? "Ampliar foto principal" : "Foto principal pendiente"}
                 onClick={() => setSelectedImage(heroImage)} className="col-span-2 row-span-2 relative overflow-hidden rounded-xl bg-muted">
-                {heroImage ? <ProfileImage primary src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-cover object-[center_60%]" />
+                {heroImage ? <ProfileImage primary sizes="(min-width: 1536px) 730px, 48vw" src={heroImage.src} alt={heroImage.alt} className="absolute inset-0 h-full w-full object-cover object-[center_60%]" />
                   : <span>Foto principal pendiente.</span>}
               </button>
               {categoryTitles.map(categoryButton)}
@@ -141,7 +125,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <ProfileLocation local={local}/>
 
         {/* Reviews */}
-        {!informational && <BarReviews venueId={localId} />}
+        {!informational && <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}><BarReviews venueId={localId} /></Suspense>}
       </div>
 
       {/* Mobile Gallery Menu Dialog */}
@@ -183,7 +167,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                         menuTrigger.current = event.currentTarget;
                         setSelectedImage(image);
                       }}>
-                      <img src={image.src} alt="" decoding="async" />
+                      <img onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(image.src)} sizes="(max-width: 600px) 45vw, 275px" src={image.src} alt="" decoding="async" loading="lazy" />
                       <span>Sección {index + 1}<ZoomIn size={16} aria-hidden="true" /></span>
                     </button>
                   ))}
@@ -196,7 +180,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                 <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)} key={image.src}
                   className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
                   onClick={() => setSelectedImage(image)}>
-                  <img src={image.src} alt={image.alt} className="w-full h-full object-cover" />
+                  <img onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(image.src)} sizes="(max-width: 600px) 45vw, 275px" src={image.src} alt={image.alt} className="w-full h-full object-cover" decoding="async" loading="lazy" />
                 </button>
               ))}
             </div>

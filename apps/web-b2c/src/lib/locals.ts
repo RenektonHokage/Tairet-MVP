@@ -601,9 +601,6 @@ export async function getLocalsList(
       `${getApiBase()}/public/locals?${params.toString()}`,
       {
         method: "GET", signal: options.signal,
-        headers: {
-          "Content-Type": "application/json",
-        },
       }
     );
 
@@ -663,17 +660,14 @@ export function buildTodayScheduleBySlug(locals: LocalListItem[]): Map<string, s
  * @returns Información del local o null si no existe
  * @throws Error si la petición falla (excepto 404)
  */
-export async function getLocalBySlug(slug: string): Promise<LocalInfo | null> {
+export async function getLocalBySlug(slug: string, signal?: AbortSignal): Promise<LocalInfo | null> {
   if (!slug || !slug.trim()) {
     throw new Error("Slug requerido");
   }
 
   try {
     const response = await fetch(`${getApiBase()}/public/locals/by-slug/${encodeURIComponent(slug.trim())}`, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      method: "GET", signal,
     });
 
     if (response.status === 404) {

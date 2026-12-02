@@ -1,3 +1,4 @@
+import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { Clock } from "lucide-react";
 import { useLayoutEffect } from "react";
 import { observePublicProfile } from "../prelaunch/analyticsRuntime";
@@ -29,6 +30,8 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
       <h1 className="flex items-center gap-3 text-2xl sm:text-3xl font-bold">
         {cover && (
           <img
+            onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(cover.url)}
+            sizes="48px"
             src={cover.url}
             alt=""
             width={48}

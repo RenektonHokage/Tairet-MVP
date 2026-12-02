@@ -101,7 +101,7 @@ export default function ProfileLocation({
                 <Navigation size={16} /> Cómo llegar
               </a>
             )}
-            <ReservationLink placement="profile_location" whatsapp={local.whatsapp} context={"en " + local.name}
+            <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} context={"en " + local.name}
               message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
           </div>
           <aside className="dis-location-box">

@@ -1,5 +1,7 @@
 # Bares · Estado al 20/11/2026
 
+`VERIFIED_RUNTIME` · El B2C publicado en `b5dc54d` expone seis bares informativos. El 02/12/2026 quedó en revisión local la optimización del B2C público y del detalle por slug. [Alcance de la candidata](../bars/POSTLANZAMIENTO_B2C.md)
+
 **Bares V1 está publicado. B-01, B-02 y B-03 pasaron un ensayo externo privado con una reserva y tres correos. El primer piloto con un establecimiento real sigue pendiente.**
 
 ## Locales informativos V1 · candidato local

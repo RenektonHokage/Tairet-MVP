@@ -1,0 +1,68 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/bar/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/club/:slug",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/:asset",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/venue-previews/:asset",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:section(bar|club)/:slug",
+      "has": [
+        {
+          "type": "host",
+          "value": "tairet.com.py"
+        }
+      ],
+      "destination": "https://www.tairet.com.py/:section/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/:section(inicio|asuncion|bares|discotecas|mapa|fin-de-ano)",
+      "has": [
+        {
+          "type": "host",
+          "value": "tairet.com.py"
+        }
+      ],
+      "destination": "https://www.tairet.com.py/:section",
+      "permanent": true
+    },
+    {
+      "source": "/asuncion/:section(bares|discotecas|categorias)",
+      "has": [
+        {
+          "type": "host",
+          "value": "tairet.com.py"
+        }
+      ],
+      "destination": "https://www.tairet.com.py/asuncion/:section",
+      "permanent": true
+    }
+  ]
+}

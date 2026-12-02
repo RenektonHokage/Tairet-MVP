@@ -108,7 +108,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   </Button>
                 </>
               ) : (
-                <ReservationLink placement="bar_reservation" whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
+                <ReservationLink localId={localId} placement="bar_reservation" whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
                   message={buildWhatsAppInquiryMessage({venueType: "bar", venueName})} />
               )}
             </div>

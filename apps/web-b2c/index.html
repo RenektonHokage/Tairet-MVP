@@ -30,28 +30,52 @@
       content="Descubrí bares, discotecas y eventos en Paraguay. Reservá mesas, conseguí entradas y hacé check-in con QR en Asunción, San Ber y CDE."
     />
     <meta name="twitter:image" content="https://www.tairet.com.py/tairet-mark.png" />
-    <style>
-      #app-startup { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; pointer-events: none; background: #0b0d0f; }
-      #app-startup img { width: 139px; max-width: 45vw; height: auto; mix-blend-mode: screen; filter: contrast(1.35); animation: startup-appear 160ms ease 180ms both, startup-breathe 1700ms ease-in-out 340ms infinite alternate; }
-      html[data-boot-light] #app-startup { background: #fff; }
-      html[data-boot-light] #app-startup img { filter: invert(1) contrast(1.35); mix-blend-mode: multiply; }
-      #root:has([data-app-page]) + #app-startup { display: none; }
-      @keyframes startup-appear { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes startup-breathe { from { transform: scale(1); } to { transform: scale(1.025); } }
-      @media (prefers-reduced-motion: reduce) { #app-startup img { animation: startup-appear 1ms step-end 180ms both; } }
-    </style>
+
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/postlaunch/barlow-condensed-bold.woff2" media="not all" crossorigin data-public-font />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/postlaunch/inter.woff2" media="not all" crossorigin data-public-font />
+    <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="home-compact" href="/src/assets/prelaunch/responsive/scene-discoteca-movil.avif" />
+    <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="home-wide" href="/src/assets/prelaunch/responsive/scene-discoteca.avif" />
+    <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-compact" href="/src/assets/prelaunch/responsive/asuncion-noche-movil.avif" />
+    <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-wide" href="/src/assets/prelaunch/responsive/asuncion-noche.avif" />
     <script>
+      const bootPath = (location.hash.startsWith("#/") ? location.hash.slice(1) : location.pathname).split(/[?#]/)[0].replace(/\/(?:index\.html)?$/, "");
+      const cover = !bootPath || bootPath === "/inicio" ? "home" : bootPath === "/asuncion" ? "city" : "";
+      if (location.hostname !== "tairet.com.py" && (!bootPath || /^\/(?:inicio|asuncion|bares|discotecas|mapa|bar|club|fin-de-ano)(?:\/|$)/.test(bootPath))) document.querySelectorAll("[data-public-font]").forEach(link => { link.media = "all"; });
+      if (cover && location.hostname !== "tairet.com.py") {
+        const compact = matchMedia(cover === "home" ? "(max-width: 560px) and (orientation: portrait)" : "(max-width: 560px)").matches;
+        document.querySelector('[data-entry-cover="' + cover + (compact ? '-compact' : '-wide') + '"]').media = "all";
+      }
       try {
         const theme = localStorage.getItem("tairet-theme");
         if (theme === "light" || (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.setAttribute("data-boot-light", "");
       } catch {}
     </script>
+    <style>
+      #app-startup { --base: #0b0d0f; --surface: #191c1f; --line: #292d31; --ink: #f7f7f5; position: fixed; inset: 0; z-index: 20; padding: clamp(16px,4vw,52px); background: var(--base); color: var(--ink); pointer-events: none; }
+      html[data-boot-light] #app-startup { --base: #fff; --surface: #f2f3f4; --line: #e4e6e8; --ink: #161819; }
+      #app-startup > div { max-width: 1280px; margin: auto; }
+      .boot-head { display: flex; align-items: center; gap: 7vw; height: 44px; }
+      .boot-head img { display: block; width: 104px; height: auto; mix-blend-mode: screen; }
+      html[data-boot-light] .boot-head img { filter: invert(1); mix-blend-mode: multiply; }
+      .boot-head i { display: block; width: min(46vw,480px); height: 30px; border-radius: 30px; border: 1px solid var(--line); }
+      .boot-surface { position: relative; overflow: hidden; margin-top: clamp(20px,4vw,46px); padding: clamp(20px,5vw,68px); min-height: clamp(132px,32svh,300px); box-sizing: border-box; display: grid; align-content: end; gap: 12px; border-radius: 12px; background: var(--surface); }
+      .boot-surface i,.boot-row i { display: block; background: var(--line); border-radius: 5px; }
+      .boot-surface i:first-child { width: 38%; height: clamp(22px,5vw,44px); }
+      .boot-surface i:last-child { width: 54%; height: 10px; }
+      .boot-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 20px; }
+      .boot-row i { aspect-ratio: 2.4; background: var(--surface); }
+      #root:has([data-app-page]) + #app-startup { display: none; }
+      @media (prefers-reduced-motion:no-preference) {
+        .boot-head img { animation: boot-mark 1.6s ease-in-out infinite alternate; }
+        @keyframes boot-mark { from { opacity: .6; } to { opacity: 1; } }
+      }
+    </style>
   </head>
 
   <body>
     <div id="root"></div>
     <div id="app-startup" role="status" aria-label="Cargando TAIRET">
-      <img src="/src/assets/postlaunch/tairet-wordmark.png" width="139" height="57" alt="" />
+      <div aria-hidden="true"><div class="boot-head"><img src="/src/assets/postlaunch/tairet-wordmark.png" width="139" height="57" alt="" /><i></i></div><div class="boot-surface"><i></i><i></i></div><div class="boot-row"><i></i><i></i><i></i></div></div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

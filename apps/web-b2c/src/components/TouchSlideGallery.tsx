@@ -107,7 +107,7 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
             <CarouselItem key={index} className="pl-2 md:pl-4">
               <Card className="overflow-hidden bg-black aspect-video">
                 <div className="relative w-full h-full">
-                  {(heroSettled || currentSlide === index + 1) && <ProfileImage
+                  {(currentSlide === index + 1 || (heroSettled && Math.abs(currentSlide - (index + 1)) <= 1)) && <ProfileImage
                     src={image.src} 
                     alt={image.alt} 
                     className="w-full h-full object-cover select-none"

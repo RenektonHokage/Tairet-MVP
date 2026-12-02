@@ -23,7 +23,7 @@ export function useVenueEntrance(
       if (animate) {
         card.style.setProperty(
           "--venue-delay",
-          Math.min(position, 3) * 68 + "ms",
+          Math.min(position, 3) * 22 + "ms",
         );
         card.dataset.entrance = "entering";
       } else {

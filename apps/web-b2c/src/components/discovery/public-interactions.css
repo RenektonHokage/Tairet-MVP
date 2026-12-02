@@ -7,11 +7,8 @@
   .prelaunch[data-postlaunch] main > div {
     animation: tairet-page-in 170ms ease-out;
   }
-  .prelaunch [data-entrance="waiting"] {
-    opacity: 0;
-  }
   .prelaunch [data-entrance="entering"] {
-    animation: tairet-venue-in 460ms cubic-bezier(0.18, 0.75, 0.24, 1)
+    animation: tairet-venue-in 220ms cubic-bezier(0.18, 0.75, 0.24, 1)
       var(--venue-delay, 0ms) backwards;
   }
   .prelaunch [data-entrance]:focus-visible {
@@ -19,7 +16,7 @@
     animation: none;
   }
   .prelaunch .dis-city-hero > div {
-    animation: tairet-city-in 380ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+    animation: tairet-city-in 200ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
   }
   .prelaunch .dis-filter-sheet[open] {
     animation: tairet-sheet-in 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -45,8 +42,8 @@
   }
   @keyframes tairet-venue-in {
     from {
-      opacity: 0;
-      transform: translate3d(0, 18px, 0);
+      opacity: .78;
+      transform: translate3d(0, 5px, 0);
     }
     to {
       opacity: 1;
@@ -55,8 +52,8 @@
   }
   @keyframes tairet-city-in {
     from {
-      opacity: 0.25;
-      transform: translateY(9px);
+      opacity: .86;
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
@@ -411,8 +408,7 @@
   opacity: 0;
 }
 .prelaunch .profile-photo-wait,
-.prelaunch .profile-photo-error,
-.dis-profile-skeleton .profile-skeleton-hero {
+.prelaunch .profile-photo-error {
   display: grid;
   place-content: center;
   justify-items: center;
@@ -437,34 +433,15 @@
     500 12px/1.35 Inter,
     sans-serif;
 }
-.prelaunch .dis-profile .profile-loading-mark {
-  display: block;
-  width: 104px;
-  height: auto;
-  mix-blend-mode: screen;
-  filter: contrast(1.4);
-}
-.prelaunch[data-theme="light"] .dis-profile .profile-loading-mark {
-  mix-blend-mode: multiply;
-  filter: invert(1) contrast(1.4);
-}
-.prelaunch .profile-loading-caption {
-  font:
-    500 12px/1.4 Inter,
-    sans-serif;
-  color: var(--muted);
-}
 @media (prefers-reduced-motion: no-preference) {
   .prelaunch .dis-profile .profile-image[data-photo-state="ready"] {
-    animation: tairet-photo-in 280ms ease-out;
+    animation: tairet-photo-in 150ms ease-out;
   }
-  .prelaunch .profile-photo-primary .profile-loading-mark,
-  .prelaunch .profile-skeleton-hero .profile-loading-mark {
-    animation: tairet-photo-wait 1350ms ease-in-out 150ms infinite alternate;
-  }
+  .prelaunch .profile-photo-wait { overflow: hidden; }
+  .prelaunch .profile-photo-wait::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 28%, color-mix(in srgb, var(--ink) 5%, transparent) 50%, transparent 72%); transform: translateX(-100%); animation: tairet-photo-wait 1.55s ease-in-out infinite; }
   @keyframes tairet-photo-in {
     from {
-      opacity: 0.15;
+      opacity: .84;
     }
     to {
       opacity: 1;
@@ -472,10 +449,10 @@
   }
   @keyframes tairet-photo-wait {
     from {
-      opacity: 0.45;
+      transform: translateX(-100%);
     }
     to {
-      opacity: 0.86;
+      transform: translateX(100%);
     }
   }
 }
@@ -515,3 +492,47 @@
   .prelaunch .dis-promo-track[data-dragging],
   .prelaunch .dis-promo-track[data-dragging] a { cursor: grabbing; }
 }
+
+.venue-skeleton { --block: var(--surface); --detail: var(--line); display: grid; justify-items: start; gap: 12px; }
+.venue-skeleton i { display: block; border-radius: 5px; background: var(--detail); }
+.venue-skeleton .vs-back { width: 100px; height: 10px; margin: 10px 0 20px; }
+.venue-skeleton .vs-name { display: flex; gap: 15px; align-items: center; height: 48px; }
+.venue-skeleton .vs-name i:first-child { width: 48px; height: 48px; border-radius: 12px; background: var(--block); }
+.venue-skeleton .vs-name i:last-child { width: clamp(100px, 24vw, 190px); height: 22px; }
+.venue-skeleton .vs-tags { display: flex; gap: 8px; }
+.venue-skeleton .vs-tags i { width: 52px; height: 18px; border-radius: 20px; background: var(--block); }
+.venue-skeleton .vs-description { width: min(70%, 390px); height: 12px; }
+.venue-skeleton .vs-gallery { width: 100%; margin-top: 18px; display: grid; grid-template: repeat(2,1fr) / repeat(4,1fr); gap: 12px; height: clamp(330px,35vw,500px); }
+.venue-skeleton .vs-gallery i { background: var(--block); border-radius: 12px; }
+.venue-skeleton .vs-gallery i:first-child { grid-area: 1 / 1 / 3 / 3; display: grid; place-items: center; background: linear-gradient(115deg,var(--block),color-mix(in srgb,var(--ink) 6%,var(--block))); }
+.venue-skeleton .vs-brand { position: relative; padding-bottom: 6px; }
+.venue-skeleton .vs-brand img { display: block; width: 86px; height: auto; opacity: .72; mix-blend-mode: screen; }
+.prelaunch[data-theme="light"] .venue-skeleton .vs-brand img { mix-blend-mode: multiply; filter: invert(1); }
+.venue-skeleton .vs-brand::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 1px; background: var(--ink); opacity: .38; transform: scaleX(.5); }
+.venue-skeleton[data-kind="club"] .vs-gallery { height: 500px; }
+.venue-skeleton[data-kind="club"] .vs-gallery i:first-child { grid-column: 1/-1; }
+.venue-skeleton[data-kind="club"] .vs-gallery i:not(:first-child) { display: none; }
+.venue-skeleton .vs-next { box-sizing: border-box; width: 100%; margin-top: 12px; padding: 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.venue-skeleton .vs-next div { flex: 1; }
+.venue-skeleton .vs-next div i:first-child { width: min(155px,80%); height: 17px; }
+.venue-skeleton .vs-next div i:last-child { width: min(240px,66%); height: 10px; margin-top: 12px; }
+.venue-skeleton .vs-next > i { width: 64px; height: 26px; border-radius: 24px; background: var(--block); }
+@media(min-width:1024px) { .venue-skeleton[data-kind="club"] .vs-gallery { height:600px; } }
+@media(max-width:767px) {
+  .venue-skeleton .vs-gallery,.venue-skeleton[data-kind="club"] .vs-gallery { display:block; height:auto; aspect-ratio:4/3; margin-top:12px; }
+  .venue-skeleton[data-kind="club"] .vs-gallery { aspect-ratio:16/9; }
+  .venue-skeleton .vs-gallery i:first-child { height:100%; }
+  .venue-skeleton .vs-gallery i:not(:first-child) { display:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .venue-skeleton .vs-brand::after { animation: tairet-brand-line 1.55s ease-in-out infinite alternate; }
+  @keyframes tairet-brand-line { from { opacity:.2; transform:scaleX(.25); } to { opacity:.65; transform:scaleX(1); } }
+}
+
+@media (max-width: 860px) {
+  .prelaunch .dis-venue-skeletons:not(.dis-city-skeletons) .dis-card-skeleton { position: relative; min-height: 280px; overflow: hidden; border-radius: 17px; background: var(--panel); }
+  .prelaunch .dis-venue-skeletons:not(.dis-city-skeletons) .dis-card-skeleton i { display: none; }
+  .prelaunch .dis-venue-skeletons:not(.dis-city-skeletons) .dis-card-skeleton :is(b,em) { position: absolute; left: 16px; bottom: 44px; background: var(--line); }
+  .prelaunch .dis-venue-skeletons:not(.dis-city-skeletons) .dis-card-skeleton em { bottom: 20px; }
+}
+@media (max-width: 560px) { .prelaunch .dis-venue-skeletons:not(.dis-city-skeletons) { grid-template-columns: 1fr; } }

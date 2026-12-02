@@ -1,3 +1,4 @@
+import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { ArrowRight, Clock, Star, Image as ImageIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -11,13 +12,18 @@ export function VenuePhoto({
   src,
   alt,
   priority = false,
+  sizes = "(max-width: 700px) 90vw, (max-width: 1000px) 44vw, 25vw",
 }: {
   src?: string | null;
   alt: string;
   priority?: boolean;
+  sizes?: string;
 }) {
   return src ? (
     <img
+      onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(src)}
+      sizes={sizes}
+      {...{ fetchpriority: priority ? "high" : "auto" }}
       src={src}
       alt={alt}
       loading={priority ? "eager" : "lazy"}
@@ -37,9 +43,11 @@ export function VenuePhoto({
 export function VenueCard({
   venue,
   city = false,
+  priority = false,
 }: {
   venue: Venue;
   city?: boolean;
+  priority?: boolean;
 }) {
   const location = useLocation();
   const schedule = hoursLabel(venue);
@@ -50,7 +58,7 @@ export function VenueCard({
       state={{ from: location.pathname + location.search }}
     >
       <div className="dis-card-img">
-        <VenuePhoto src={venue.cover_url} alt={venue.name} />
+        <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
       </div>
       <div className="dis-card-copy">
         <div className="dis-card-name">

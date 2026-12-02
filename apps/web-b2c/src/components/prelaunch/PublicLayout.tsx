@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
 import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
+import { warmPublicRoute } from "@/lib/publicQueryClient";
 import { providerEnabled } from "./analyticsCatalog";
 import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
@@ -151,6 +152,10 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
     }
     const control = target.closest("button, a");
     if (!control) return;
+    if (control instanceof HTMLAnchorElement && control.origin === window.location.origin && control.hash.startsWith("#/") &&
+        !control.target && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      warmPublicRoute(control.hash);
+    }
     if (control.matches("[data-tu-join], [data-open-owner]")) navigate("/para-locales/solicitud");
     else if (control.hasAttribute("data-tf-return")) {
       if (location.key === "default") navigate("/");

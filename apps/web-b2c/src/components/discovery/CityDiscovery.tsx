@@ -1,3 +1,4 @@
+import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -136,9 +137,12 @@ function CategoryChooser({
               key={kind}
               className="dis-chooser-backdrop"
               alt=""
+              srcSet={venueSrcSet(covers[kind])}
+              sizes="100vw"
               src={covers[kind]}
               data-active={active === kind ? "" : undefined}
               onError={({ currentTarget }) => {
+                if (retryVenueOriginal(currentTarget)) return;
                 const fallback = kind === "bar" ? barPhoto : clubPhoto;
                 if (currentTarget.getAttribute("src") !== fallback)
                   currentTarget.src = fallback;
@@ -282,8 +286,8 @@ export function CityDiscovery({
                       ref={cards.rail}
                       id="city-featured-cards"
                     >
-                      {featured.map((v) => (
-                        <VenueCard venue={v} city key={v.id} />
+                      {featured.map((v, i) => (
+                        <VenueCard priority={i === 0} venue={v} city key={v.id} />
                       ))}
                     </div>
                     {featured.length > 1 && cards.overflow && (

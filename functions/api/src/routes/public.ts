@@ -284,18 +284,22 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
       });
     }
 
-    // Fetch active promotions within date window
-    // Filter: is_active=true AND (start_date IS NULL OR start_date <= now) AND (end_date IS NULL OR end_date >= now)
-    const now = new Date().toISOString();
-    const { data: promotions, error: promosError } = await supabase
-      .from("promos")
-      .select("id, title, description, image_url, start_date, end_date")
-      .eq("local_id", local.id)
-      .eq("is_active", true)
-      .or(`start_date.is.null,start_date.lte.${now}`)
-      .or(`end_date.is.null,end_date.gte.${now}`)
-      .order("sort_order", { ascending: true })
-      .limit(20);
+    // Both reads depend on the verified public venue, not on one another.
+    const now = new Date();
+    const at = now.toISOString();
+    const operationalDate = computeOperationalDate(now);
+    const [{ data: promotions, error: promosError }, dailyOverrides] = await Promise.all([
+      supabase
+        .from("promos")
+        .select("id, title, description, image_url, start_date, end_date")
+        .eq("local_id", local.id)
+        .eq("is_active", true)
+        .or(`start_date.is.null,start_date.lte.${at}`)
+        .or(`end_date.is.null,end_date.gte.${at}`)
+        .order("sort_order", { ascending: true })
+        .limit(20),
+      fetchDailyOverrides([local.id], operationalDate, "/public/locals/by-slug/:slug"),
+    ]);
 
     if (promosError) {
       logger.error("Error fetching promotions for local", {
@@ -305,8 +309,6 @@ publicRouter.get("/locals/by-slug/:slug", async (req, res) => {
       // Don't fail the request, just return empty promotions
     }
 
-    const operationalDate = computeOperationalDate();
-    const dailyOverrides = await fetchDailyOverrides([local.id], operationalDate, "/public/locals/by-slug/:slug");
     const dailyIsOpen = dailyOverrides.get(local.id);
     const { openingHours, isOpenToday, todayHours } = resolveTodayScheduleState(
       local.opening_hours,

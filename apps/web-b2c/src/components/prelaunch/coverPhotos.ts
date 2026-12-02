@@ -13,23 +13,3 @@ export const cityCover = {
   wide: cityWide, compact: cityCompact, original: cityOriginal,
   media: "(max-width: 560px)",
 };
-
-export function preloadEntryCover(hash: string) {
-  const path = hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "");
-  const cover = path === "" || path === "/inicio" ? homeCover : path === "/asuncion" ? cityCover : undefined;
-  if (!cover) return;
-
-  // Use the same native format selection as the rendered picture while its route loads.
-  const picture = document.createElement("picture");
-  const compact = document.createElement("source");
-  compact.type = "image/avif";
-  compact.media = cover.media;
-  compact.srcset = cover.compact;
-  const wide = document.createElement("source");
-  wide.type = "image/avif";
-  wide.srcset = cover.wide;
-  const image = new Image();
-  image.fetchPriority = "high";
-  picture.append(compact, wide, image);
-  image.src = cover.original;
-}

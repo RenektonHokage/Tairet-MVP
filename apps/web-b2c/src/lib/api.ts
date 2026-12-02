@@ -54,7 +54,7 @@ export async function trackWhatsappClick(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         local_id: localId,
-        phone: phone ?? null,
+        phone,
         source: source ?? "b2c_web",
         metadata: metadata ?? undefined,
       }),
@@ -70,6 +70,8 @@ function isValidUUID(str: string): boolean {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   return uuidRegex.test(str);
 }
+
+const pendingPromoOpens = new Set<string>();
 
 // 3) Abrir promo (con dedupe por sesión)
 export async function trackPromoOpen(localId: string, promoId: string, source?: string) {
@@ -109,6 +111,8 @@ export async function trackPromoOpen(localId: string, promoId: string, source?: 
     }
   }
 
+  if (pendingPromoOpens.has(sessionKey)) return;
+  pendingPromoOpens.add(sessionKey);
   try {
     const response = await fetch(`${getApiBase()}/events/promo_open`, {
       method: "POST",
@@ -134,6 +138,8 @@ export async function trackPromoOpen(localId: string, promoId: string, source?: 
   } catch (e) {
     // Fire-and-forget: no bloquear UI
     console.warn("promo_open tracking failed", e);
+  } finally {
+    pendingPromoOpens.delete(sessionKey);
   }
 }
 
