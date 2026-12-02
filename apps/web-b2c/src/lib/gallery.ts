@@ -29,7 +29,11 @@ export const getHero = (gallery: LocalGalleryItem[]): LocalGalleryItem | null =>
   gallery.find((g) => g.kind === "cover" && g.id === "logo-portada") ?? null;
 
 export const isMenuDocument = (item: LocalGalleryItem) =>
-  item.kind === "menu" && /\.pdf$/i.test(item.path);
+  item.kind === "menu" && (
+    /\.pdf$/i.test(item.path) ||
+    (["carta-digital", "carta-comidas", "carta-tragos"].includes(item.id) &&
+      item.path === item.url && /^https:\/\//i.test(item.url))
+  );
 
 /**
  * Obtiene todas las imágenes de galería de bar EXCLUYENDO cover.

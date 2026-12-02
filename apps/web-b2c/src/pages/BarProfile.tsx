@@ -26,6 +26,7 @@ type Category = keyof typeof categoryToKind;
 const categoryTitles = Object.keys(categoryToKind) as Category[];
 
 const menuDocumentLabels = new Map([
+  ["carta-digital", "Ver carta digital"],
   ["carta-comidas", "Ver carta de comidas (PDF)"],
   ["carta-tragos", "Ver carta de tragos (PDF)"],
 ]);

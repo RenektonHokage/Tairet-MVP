@@ -23,7 +23,12 @@ export default function VenuePromotions({ promotions, localId, kind }: {
       <DialogContent className={promo.image_url ? "dis-club-lightbox dis-promo-detail" : "max-w-sm"} aria-describedby={undefined}>
         <DialogTitle className="text-lg">{promo.title}</DialogTitle>
         {timing && <p className="text-sm text-muted-foreground">{timing}</p>}
-        {promo.image_url && <img src={promo.image_url} alt={promo.title} />}
+        {promo.image_url ? <img src={promo.image_url} alt={promo.title} /> :
+          promo.description?.split("\n").map(line => line.trim()).filter(line => line && !timing.includes(line)).map(line =>
+            /^https:\/\/\S+$/.test(line)
+              ? <a key={line} href={line} target="_blank" rel="noopener noreferrer" className="underline">Ver bases y condiciones</a>
+              : <p key={line} className="text-sm">{line}</p>
+          )}
       </DialogContent>
     </Dialog>;
   });
