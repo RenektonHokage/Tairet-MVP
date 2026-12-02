@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { harness, QA, KEY, unsafe, decoded } = require("./measurement-harness.cjs");
+const { runPixelChecks } = require("./measurement-meta.cjs");
 const [dist, assets, evidence, playwrightModule, executablePath, group] = process.argv.slice(2);
 const { chromium } = require(playwrightModule);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -25,7 +26,7 @@ async function until(check, description, timeout = 8500) {
 async function test(label, options, run) {
   const h = await harness(browser, { dist, assets, ...options });
   try {
-    await run(h);
+    const observation = await run(h);
     assert.deepEqual(h.errors, []);
     assert.deepEqual(h.missing, []);
     assert.deepEqual(h.unexpected, []);
@@ -58,6 +59,7 @@ async function test(label, options, run) {
         .map((r) => r.vendor),
       own: h.own.map((r) => r.endpoint),
       mode: options.pixelFixture ? "pixel stub + official GA4" : "official SDKs (intercepted)",
+      ...(observation ? { observation } : {}),
     });
     console.log("PASS", label);
   } catch (error) {
@@ -546,14 +548,20 @@ async function ownParity() {
   fs.mkdirSync(evidence, { recursive: true });
   browser = await chromium.launch({
     executablePath,
+    headless: group !== "meta",
     args: [
       "--disable-background-networking",
       "--disable-component-update",
       "--host-resolver-rules=MAP * ~NOTFOUND",
+      ...(["meta", "meta-headless"].includes(group) ? ["--start-minimized"] : []),
     ],
   });
   try {
-    await { consent, routing, actions, acquisition, ownParity }[group]();
+    if (group === "meta" || group === "meta-headless") {
+      await runPixelChecks({ test, choice, until, pref, localActions, yearEnd, headlessControl: group === "meta-headless" });
+    } else {
+      await { consent, routing, actions, acquisition, ownParity }[group]();
+    }
   } finally {
     await browser.close();
     fs.writeFileSync(path.join(evidence, group + ".json"), JSON.stringify(result, null, 2));

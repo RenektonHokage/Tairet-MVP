@@ -47,13 +47,14 @@ export function clearMeasurementCookies(provider: Provider) {
 
 // A disposable document keeps vendor history/click listeners off the app and its forms.
 // Preserve first-party cookie semantics; present only a canonical URL and no document referrer.
-export function createTransport(provider: Provider) {
+export function createTransport(provider: Provider, pixelAllowed: () => boolean) {
   let frame: HTMLIFrameElement | null = null;
   let win: TagWindow | null = null;
   let replaceLocation: ((data: unknown, unused: string, url?: string | URL | null) => void) | undefined;
   let timer: number | undefined;
   let script: HTMLScriptElement | null = null;
   let initialized = false;
+  let removeConfigListeners: (() => void) | undefined;
 
   function setPage(page: PublicPage) {
     if (!win) return;
@@ -63,6 +64,7 @@ export function createTransport(provider: Provider) {
 
   function stop() {
     clearTimeout(timer);
+    removeConfigListeners?.();
     if (script) {
       script.onload = null;
       script.onerror = null;
@@ -79,6 +81,32 @@ export function createTransport(provider: Provider) {
       script = null;
       initialized = false;
     }
+  }
+
+  function configurePixel(tag: TagWindow, el: HTMLIFrameElement, ready: () => void, failed: () => void) {
+    const expected = "https://connect.facebook.net/signals/config/" + META_ID;
+    const onConfig = (event: Event) => {
+      const source = event.target as HTMLScriptElement | null;
+      if (frame !== el || source?.tagName !== "SCRIPT" || source.src.split("?")[0] !== expected) return;
+      removeConfigListeners?.();
+      if (!pixelAllowed()) return;
+      clearTimeout(timer);
+      if (event.type === "error") failed();
+      else ready();
+    };
+    // The SDK installs its per-pixel configuration asynchronously after init.
+    tag.document.addEventListener("load", onConfig, true);
+    tag.document.addEventListener("error", onConfig, true);
+    removeConfigListeners = () => {
+      tag.document.removeEventListener("load", onConfig, true);
+      tag.document.removeEventListener("error", onConfig, true);
+      removeConfigListeners = undefined;
+    };
+    const fbq = tag.fbq!;
+    fbq("set", "autoConfig", false, META_ID);
+    fbq("consent", "grant");
+    initialized = true;
+    fbq("init", META_ID);
   }
 
   function load(page: PublicPage, ready: () => void, failed: () => void) {
@@ -102,7 +130,7 @@ export function createTransport(provider: Provider) {
     frame = el;
     timer = window.setTimeout(failed, 8000);
     el.onload = () => {
-      if (frame !== el) return;
+      if (frame !== el || (!google && !pixelAllowed())) return;
       try {
         win = el.contentWindow as TagWindow | null;
         if (!win || !win.document.body || win.location.pathname !== "/tairet-measurement.html") {
@@ -143,8 +171,16 @@ export function createTransport(provider: Provider) {
           : "https://connect.facebook.net/en_US/fbevents.js";
         script.onerror = failed;
         script.onload = () => {
-          clearTimeout(timer);
-          if (frame === el) ready();
+          if (google) {
+            clearTimeout(timer);
+            if (frame === el) ready();
+          } else if (frame === el && pixelAllowed()) {
+            try {
+              configurePixel(tag, el, ready, failed);
+            } catch {
+              failed();
+            }
+          }
         };
         tag.document.head.append(script);
       } catch {
@@ -196,11 +232,6 @@ export function createTransport(provider: Provider) {
       gtag("event", "page_view", { ...page, ...context.campaign, ...fields(context), send_to: GA4_ID });
     } else {
       const fbq = win.fbq!;
-      if (!initialized) {
-        fbq("set", "autoConfig", false, META_ID);
-        fbq("consent", "grant");
-        fbq("init", META_ID);
-      }
       fbq("trackSingle", META_ID, "PageView", fields(context));
       if (context.page.profile) fbq("trackSingle", META_ID, "ViewContent", fields(context));
     }
@@ -215,5 +246,52 @@ export function createTransport(provider: Provider) {
       win.fbq!("trackSingleCustom", META_ID, metaEvents[name], { ...fields(context), ...params });
     }
   }
-  return { load, stop, view, event };
+  const transport = { load, stop, view, event };
+  if (provider !== "meta") return transport;
+
+  // Before the configuration arrives, fbq applies the current document URL to every
+  // queued command. Hold only validated public pages/actions here to preserve their origin.
+  type Entry = { page: PublicPage; action?: Action };
+  const pending: Entry[] = [];
+  let configured = false;
+  function deliver(item: Entry) {
+    if (!pixelAllowed()) return;
+    const context = { page: item.page, referrer: "", campaign: {} };
+    if (item.action) {
+      setPage(item.page);
+      event(context, item.action);
+    } else view(context);
+  }
+  function record(item: Entry) {
+    if (configured) deliver(item);
+    else if (pending.length < 20) pending.push(item);
+  }
+  return {
+    load(page, accept, failed) {
+      load(
+        page,
+        () => {
+          configured = true;
+          try {
+            for (const item of pending.splice(0)) deliver(item);
+          } catch {
+            failed();
+          }
+        },
+        failed,
+      );
+      // Accept public activity from the first rendered view, including while the SDK downloads.
+      // The engine invalidates this callback if starting the transport failed synchronously.
+      accept();
+    },
+    stop() {
+      configured = false;
+      pending.length = 0;
+      stop();
+    },
+    view: ({ page }) => record({ page }),
+    event: ({ page }, action) => {
+      if (action.name !== "convocation_step") record({ page, action });
+    },
+  } satisfies typeof transport;
 }

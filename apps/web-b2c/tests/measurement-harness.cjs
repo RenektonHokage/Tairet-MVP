@@ -72,6 +72,7 @@ async function harness(
     choice,
     block = false,
     delay = 0,
+    pixelConfigDelay = 0,
     referrer = "",
     origin = QA,
     pixelFixture = false,
@@ -169,7 +170,7 @@ async function harness(
       path: url.pathname,
       url: req.url(),
       body,
-      referer: headers.referer || "",
+      referer: (vendor === "meta" ? await req.headerValue("referer") : headers.referer) || "",
       topUrl,
       time: Date.now(),
     };
@@ -187,13 +188,23 @@ async function harness(
           contentType: "text/javascript",
           body: `
         window.qaPixel = [];
-        window.fbq.callMethod = (...args) => window.qaPixel.push(args);
+        window.fbq.callMethod = (...args) => {
+          window.qaPixel.push(args);
+          if (args[0] === "init") {
+            const config = document.createElement("script");
+            config.src = "https://connect.facebook.net/signals/config/" + args[1];
+            document.head.append(config);
+          }
+        };
         for (const args of window.fbq.queue.splice(0)) window.fbq.callMethod(...args);`,
         });
       return asset(vendor === "ga4" ? "google-sdk.js" : "meta-sdk.js", "text/javascript");
     }
-    if (host === "connect.facebook.net" && url.pathname === "/signals/config/" + meta)
+    if (host === "connect.facebook.net" && url.pathname === "/signals/config/" + meta) {
+      if (pixelConfigDelay) await new Promise((resolve) => setTimeout(resolve, pixelConfigDelay));
+      if (pixelFixture) return route.fulfill({ contentType: "text/javascript", body: "/* local Pixel fixture */" });
       return asset("meta-config.js", "text/javascript");
+    }
     if (host === "connect.facebook.net" && /^\/signals\/plugins\/[a-z0-9_-]+$/i.test(url.pathname))
       return asset("plugin-" + path.basename(url.pathname) + ".js", "text/javascript");
     // Official tags also send diagnostics. Their payloads, referer and top-level route

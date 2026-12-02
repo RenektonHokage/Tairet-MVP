@@ -11,6 +11,7 @@ import {
   type Action,
   type Placement,
   type Provider,
+  type PublicPage,
   type PublicProfile,
 } from "./analyticsCatalog";
 import { CONSENT_TTL, getConsentSnapshot, subscribeConsent, type Consent } from "./consent";
@@ -59,20 +60,18 @@ export function prepareMeasurement() {
     };
   }
   for (const provider of active) {
-    const engine = createAnalytics(
-      createTransport(provider),
-      () => {
-        if (navigationCut || !permitted(provider, getConsentSnapshot().consent)) return null;
-        const route = publicLocation(new URL(location.href));
-        if (!route) return null;
-        const page = analyticsPage(route.path, profile);
-        if (rendered === route.path && page) return page;
-        // Keep the clean vendor document for a known public transition. Only the rendered detail
-        // can emit the profile view. No SDK is started for a pending or unknown venue.
-        return page || publishedPaths.has(route.path) ? "pending" : null;
-      },
-      () => entry,
-    );
+    const currentPage = (): PublicPage | "pending" | null => {
+      if (navigationCut || !permitted(provider, getConsentSnapshot().consent)) return null;
+      const route = publicLocation(new URL(location.href));
+      if (!route) return null;
+      const page = analyticsPage(route.path, profile);
+      if (rendered === route.path && page) return page;
+      // Keep the clean vendor document for a known public transition. Only the rendered detail
+      // can emit the profile view. No SDK is started for a pending or unknown venue.
+      return page || publishedPaths.has(route.path) ? "pending" : null;
+    };
+    const transport = createTransport(provider, () => currentPage() !== null);
+    const engine = createAnalytics(transport, currentPage, () => entry);
     engines.set(provider, engine);
   }
   // A HashRouter push can change history without a hashchange, before React commits a lazy route.

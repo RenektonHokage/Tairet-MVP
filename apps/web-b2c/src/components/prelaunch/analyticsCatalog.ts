@@ -143,8 +143,6 @@ export function providerEnabled(provider: Provider) {
     location.origin !== measurementOrigin
   )
     return false;
-  // Release hold: the official Pixel processed commands in QA but its collection payload could not be verified.
-  if (provider === "meta" && import.meta.env.MODE !== "measurement-qa") return false;
   const approved =
     provider === "ga4"
       ? import.meta.env.VITE_GA4_ENABLED === "true" &&
