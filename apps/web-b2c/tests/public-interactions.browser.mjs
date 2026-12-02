@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 const [origin, output, playwrightModule, executablePath] =
   process.argv.slice(2);
+const informationalOnly = process.argv[6] === "--informational-only";
 assert.equal(new URL(origin).hostname, "127.0.0.1");
 const { chromium } = await import(pathToFileURL(playwrightModule).href);
 mkdirSync(output, { recursive: true });
@@ -238,6 +239,7 @@ try {
     },
   );
   await check(
+    informationalOnly ? "Revalidación de perfiles informativos sin parpadeo" :
     "Carga parcial de productos y revalidación de perfiles sin parpadeo",
     async () => {
       const { context, page } = await open(false);
@@ -254,31 +256,37 @@ try {
         const bar = rows.find(
           (v) => v.type === "bar" && v.commercial_mode === "informational",
         );
-        assert.ok(club && bar);
-        await page.route(
-          (url) =>
-            url.pathname.endsWith("/" + club.slug + "/catalog") ||
-            url.pathname.endsWith("/" + club.slug + "/access-catalog"),
-          async (r) => {
-            await products.promise;
-            await r.continue();
-          },
-        );
-        await visit(page, "club/" + club.slug);
-        await page
-          .locator(".dis-profile")
-          .getByRole("heading", { name: club.name, exact: true })
-          .first()
-          .waitFor();
-        await page
-          .getByRole("status", { name: "Cargando opciones del local" })
-          .waitFor();
-        assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
-        products.resolve();
-        await page
-          .getByRole("button", { name: "Seleccionar", exact: true })
-          .first()
-          .waitFor();
+        assert.ok(bar);
+        if (informationalOnly) {
+          assert.ok(rows.every(row => row.commercial_mode === "informational"));
+          console.log("Catálogo informativo: se comprueba la revalidación pública del bar.");
+        } else {
+          assert.ok(club, "El ensayo de productos requiere un club adherido en el fixture");
+          await page.route(
+            (url) =>
+              url.pathname.endsWith("/" + club.slug + "/catalog") ||
+              url.pathname.endsWith("/" + club.slug + "/access-catalog"),
+            async (r) => {
+              await products.promise;
+              await r.continue();
+            },
+          );
+          await visit(page, "club/" + club.slug);
+          await page
+            .locator(".dis-profile")
+            .getByRole("heading", { name: club.name, exact: true })
+            .first()
+            .waitFor();
+          await page
+            .getByRole("status", { name: "Cargando opciones del local" })
+            .waitFor();
+          assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
+          products.resolve();
+          await page
+            .getByRole("button", { name: "Seleccionar", exact: true })
+            .first()
+            .waitFor();
+        }
         await visit(page, "bar/" + bar.slug);
         await page
           .getByRole("button", { name: "Ampliar foto principal" })
@@ -293,7 +301,7 @@ try {
             await r.continue();
           },
         );
-        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
         await Promise.race([
           sent.promise,
           wait(5000).then(() => {
@@ -369,7 +377,7 @@ try {
                 .getByRole("button", { name: "Configurar cookies" })
                 .click();
               await page
-                .getByRole("dialog", { name: "Elegí tus preferencias" })
+                .getByRole("dialog", { name: "Preferencias de cookies" })
                 .waitFor();
               await page.keyboard.press("Escape");
               await shot(page, "footer-movil-" + theme);
@@ -537,6 +545,17 @@ try {
     const { context, page } = await open(false);
     try {
       await page.setViewportSize({ width: 1920, height: 944 });
+      let offerLimit = 3;
+      await page.route("**/api/public/locals?*discovery=1*", async route => {
+        const response = await route.fetch(), rows = await response.json();
+        let remaining = offerLimit;
+        const limited = rows.map(venue => {
+          const promotions = (venue.promotions ?? []).slice(0, remaining);
+          remaining -= promotions.length;
+          return { ...venue, promotions };
+        });
+        await route.fulfill({ response, json: limited });
+      });
       await visit(page, "asuncion/categorias");
       const back = page.getByRole("button", { name: "Volver a Asunción", exact: true });
       const title = page.locator(".dis-chooser h1");
@@ -593,43 +612,45 @@ try {
       }, cycle);
       await waitForPromoOffset(page, 0, 40);
       // A published offer can expire under the pointer during the periodic refresh.
-      await page.route("**/api/public/locals?*discovery=1*", async route => {
-        const response = await route.fetch();
-        const rows = await response.json();
-        const first = rows.find(venue => venue.promotions?.length);
-        await route.fulfill({response, json: rows.map(venue => ({
-          ...venue, promotions: venue.id === first.id ? venue.promotions.slice(0, 1) : [],
-        }))});
-      });
+      offerLimit = 1;
       await page.mouse.move(bounds.x + 130, y);
       await page.mouse.down();
       await page.mouse.move(bounds.x + 100, y, { steps: 4 });
-      await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+      await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now()) + 61_000));
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", {bubbles: true})));
       await page.waitForFunction(() => document.querySelectorAll(".dis-promo-track a").length === 1);
       await page.mouse.up();
       assert.equal(new URL(page.url()).hash, "#/asuncion");
     } finally { await context.close(); }
   });
-  await check("Una sola apertura nocturna prioriza ese local y permite explorar los demás", async () => {
+  await check("Asunción conserva sus cuatro destacados aunque un suplente sea el único abierto", async () => {
     const { context, page } = await open(false);
     try {
       await page.clock.setFixedTime(new Date("2026-11-30T22:00:00-03:00"));
-      let openSlug;
+      // Present real catalog rows under the editorial slugs, out of order, even in a demo fixture.
+      const order = ["wynwood-asuncion", "mala-vecina", "ce-la-vie", "koape-rooftop"];
+      const paths = ["#/club/wynwood-asuncion", "#/bar/mala-vecina", "#/club/ce-la-vie", "#/bar/koape-rooftop"];
+      let published = true;
       await page.route("**/api/public/locals?*discovery=1*", async route => {
-        const response = await route.fetch();
-        const venues = await response.json();
-        openSlug = venues.find(v => v.type === "bar" && v.is_published)?.slug;
-        assert.ok(openSlug);
-        await route.fulfill({ response, json: venues.map(v => ({ ...v, is_open_now: v.slug === openSlug })) });
+        const response = await route.fetch(), venues = await response.json();
+        const bar = venues.find(v => v.type === "bar" && v.is_published), club = venues.find(v => v.type === "club");
+        assert.ok(bar && club);
+        const selected = order.map((slug, i) => ({
+          ...(i % 2 ? bar : club), slug, id: "00000000-0000-4000-8000-00000000000" + i,
+          is_open_now: false, promotions: [],
+        }));
+        await route.fulfill({ response, json: [{ ...bar, slug: "suplente", is_open_now: true }, ...selected.reverse().filter(v => published || v.slug !== "mala-vecina")] });
       });
       await visit(page, "asuncion");
       const cards = page.locator(".dis-tonight-grid a");
       await cards.nth(3).waitFor();
-      const urls = await cards.evaluateAll(links => links.map(a => a.hash));
-      assert.equal(new Set(urls).size, 4);
-      assert.equal(urls[0], "#/bar/" + openSlug);
-      assert.ok(urls.some(url => url.startsWith("#/club/")));
+      assert.deepEqual(await cards.evaluateAll(links => links.map(a => a.hash)), paths);
       assert.ok(await page.locator(".dis-tonight").getByRole("heading", {name:"Para explorar"}).isVisible());
+      published = false;
+      await page.reload();
+      await cards.nth(3).waitFor();
+      assert.deepEqual(await cards.evaluateAll(links => links.map(a => a.hash)),
+        [paths[0], paths[2], paths[3], "#/bar/suplente"]);
     } finally { await context.close(); }
   });
   await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {

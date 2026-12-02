@@ -41,7 +41,8 @@ export function publicPageEntries(): Plugin {
             const link = document.createElement("link");
             const script = file.endsWith(".js");
             link.rel = script ? "modulepreload" : "preload";
-            if (script) link.crossOrigin = ""; else link.as = "style";
+            link.crossOrigin = "";
+            if (!script) link.as = "style";
             link.href = "/" + file;
             document.head.append(link);
           });

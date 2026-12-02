@@ -81,6 +81,20 @@ const cityClock = new Intl.DateTimeFormat("en", {
 
 const openFirst = (a: Venue, b: Venue) => Number(b.is_open_now === true) - Number(a.is_open_now === true);
 
+const citySelection = ["wynwood-asuncion", "mala-vecina", "ce-la-vie", "koape-rooftop"];
+
+function cityFeaturedVenues(venues: Venue[], isNight: boolean): Venue[] {
+  const selected = citySelection.map(slug => venues.find(venue => venue.slug === slug))
+    .filter((venue): venue is Venue => venue !== undefined);
+  if (selected.length === citySelection.length) return selected;
+
+  const remaining = venues.filter(venue => !selected.includes(venue)).sort(openFirst);
+  const mixed = (["club", "bar"] as const).flatMap(kind => remaining.filter(v => v.type === kind).slice(0, 2));
+  const fallback = editorialCandidates([...mixed, ...remaining.filter(venue => !mixed.includes(venue))]);
+  if (isNight) fallback.sort(openFirst);
+  return selected.concat(fallback.slice(0, citySelection.length - selected.length));
+}
+
 function CategoryChooser({
   venues,
   loading,
@@ -205,22 +219,11 @@ export function CityDiscovery({
     wasChoosing.current = categories;
   }, [categories]);
   const venues = (query.isError ? [] : (query.data ?? [])).filter(inAsuncion);
-  const hour = Number(cityClock.format(Date.now()));
-  const tonight =
-    hour >= 18 || hour < 6 ? venues.filter((v) => v.is_open_now === true) : [];
-  const recommendations = [...venues].sort(openFirst);
-  const mixed = (["club", "bar"] as const).flatMap((kind) =>
-    recommendations.filter((v) => v.type === kind).slice(0, 2),
-  );
-  const ranked = [
-    ...mixed,
-    ...recommendations.filter((v) => !mixed.includes(v)),
-  ];
-  if (tonight.length) ranked.sort(openFirst);
-  const featured = editorialCandidates(ranked).slice(0, 4);
-  if (tonight.length) featured.sort(openFirst);
-  const allOpenTonight = tonight.length > 0 && featured.every((venue) => venue.is_open_now === true);
   const showCards = !mapOnly && !categories;
+  const hour = Number(cityClock.format(Date.now()));
+  const isNight = hour >= 18 || hour < 6;
+  const featured = showCards ? cityFeaturedVenues(venues, isNight) : [];
+  const allOpenTonight = isNight && featured.length > 0 && featured.every((venue) => venue.is_open_now === true);
   const cards = useSnapRail(showCards ? featured.length : 0);
   useVenueEntrance(
     cards.rail,

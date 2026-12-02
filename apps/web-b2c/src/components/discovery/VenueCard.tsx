@@ -12,16 +12,18 @@ export function VenuePhoto({
   src,
   alt,
   priority = false,
+  crop,
   sizes = "(max-width: 700px) 90vw, (max-width: 1000px) 44vw, 25vw",
 }: {
   src?: string | null;
   alt: string;
   priority?: boolean;
   sizes?: string;
+  crop?: "square";
 }) {
   return src ? (
     <img
-      onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(src)}
+      onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(src, crop)}
       sizes={sizes}
       {...{ fetchpriority: priority ? "high" : "auto" }}
       src={src}

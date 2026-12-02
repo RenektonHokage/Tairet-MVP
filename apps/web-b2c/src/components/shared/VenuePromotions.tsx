@@ -17,7 +17,7 @@ export default function VenuePromotions({ promotions, localId, kind }: {
       <DialogTrigger asChild>
         <button type="button" className="dis-profile-promo" aria-label={"Ver promoción: " + promo.title}
           onClick={() => { if (localId && promo.id) void trackPromoOpen(localId, promo.id, kind + "_promo_card"); }}>
-          <PromoSummary promo={promo} />
+          <PromoSummary promo={promo} sizes="(min-width: 1477px) 96px, (min-width: 1231px) 6.5vw, 80px" />
         </button>
       </DialogTrigger>
       <DialogContent className={promo.image_url ? "dis-club-lightbox dis-promo-detail" : "max-w-sm"} aria-describedby={undefined}>
@@ -35,8 +35,8 @@ export default function VenuePromotions({ promotions, localId, kind }: {
   return <section className="space-y-4 sm:space-y-6">
     <h2 className="text-xl sm:text-2xl font-bold text-foreground">{kind === "bar" ? "Promos del bar" : "Promos del local"}</h2>
     {isMobile || cards.length > 3 ? (
-      <BaseCarousel className="scrollbar-hide" containerClassName="gap-4 md:gap-6"
-        slideClassName="!basis-[280px] sm:!basis-[300px] md:!basis-[calc(33.333%-16px)]"
+      <BaseCarousel className="scrollbar-hide" containerClassName="gap-4 md:gap-5"
+        slideClassName="!basis-[min(86%,288px)] sm:!basis-[clamp(272px,25vw,336px)]"
         options={{ dragFree: true, align: "start" }}>{cards}</BaseCarousel>
     ) : <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">{cards}</div>}
   </section>;
