@@ -7,6 +7,7 @@ type DayKey = (typeof DAY_KEYS)[number];
 export interface OpeningHoursRange {
   start: string;
   end: string;
+  start_day_offset?: 1;
 }
 
 export interface OpeningHoursDayConfig {
@@ -149,10 +150,11 @@ function normalizeDayConfig(input: unknown, dayKey: DayKey, errors: string[]): O
       continue;
     }
 
-    ranges.push({
-      start: normalizedStart,
-      end: normalizedEnd,
-    });
+    const range: OpeningHoursRange = { start: normalizedStart, end: normalizedEnd };
+    if (rangeSource.start_day_offset === 1 && normalizedStart === "00:00") {
+      range.start_day_offset = 1;
+    }
+    ranges.push(range);
   }
 
   if (closed) {

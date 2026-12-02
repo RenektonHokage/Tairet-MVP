@@ -30,7 +30,9 @@ const promo = z.object({
   "La promoción termina antes de comenzar");
 const openingDay = z.object({
   closed: z.boolean(),
-  ranges: z.array(z.object({ start: z.string(), end: z.string() }).strict()),
+  ranges: z.array(z.object({
+    start: z.string(), end: z.string(), start_day_offset: z.literal(1).optional(),
+  }).strict()),
 }).strict();
 
 const profile = z.object({
@@ -68,6 +70,11 @@ export function parseProfile(input: unknown) {
     throw new Error("Indicar ambas coordenadas juntas");
   }
   if (data.opening_hours != null) {
+    for (const day of Object.values(data.opening_hours.days)) {
+      if (day.ranges.some(r => r.start_day_offset === 1 && (day.closed || data.type !== "club" || r.start !== "00:00"))) {
+        throw new Error("El inicio en el día siguiente requiere una discoteca y una apertura a las 00:00");
+      }
+    }
     const checked = validateOpeningHoursV1(data.opening_hours);
     if (!checked.ok) throw new Error(checked.errors.join(", "));
     data.opening_hours.days = checked.value.days;

@@ -21,6 +21,23 @@ test("overnight uses opening date while Monday early opening is its own civil da
   assert.deepEqual(matchingOpeningDates(hours,new Date("2026-11-07T05:00:00Z")),[]);
   assert.deepEqual(matchingOpeningDates(hours,new Date("2026-11-07T23:00:00Z")),["2026-11-07"]);
 });
+test("midnight in a club listing belongs to the advertised night; reservations use the civil opening date", () => {
+  const schedule = {...hours, days: {...hours.days, fri: {closed: false, ranges: [{start: "00:00", end: "06:00", start_day_offset: 1 as const}]}}};
+  const clubAt = (localTime: string) => evaluateReservationSchedule(schedule, new Date(localTime + "-03:00"), "informational-club");
+  assert.equal(clubAt("2026-12-04T01:00").ok, false);
+  assert.equal(clubAt("2026-12-04T23:59").ok, false);
+  for (const time of ["00:00", "05:59"]) {
+    assert.deepEqual(clubAt("2026-12-05T" + time), {ok: true, openingDates: ["2026-12-04"]});
+  }
+  assert.equal(clubAt("2026-12-05T06:00").ok, false);
+  const unmarked = {...schedule, days: {...schedule.days, fri: {closed: false, ranges: [{start: "00:00", end: "06:00"}]}}};
+  assert.deepEqual(evaluateReservationSchedule(unmarked, new Date("2026-12-04T01:00-03:00"), "informational-club"),
+    {ok: true, openingDates: ["2026-12-04"]});
+  assert.equal(evaluateReservationSchedule(unmarked, new Date("2026-12-05T01:00-03:00"), "informational-club").ok, false);
+  assert.deepEqual(matchingOpeningDates(schedule, new Date("2026-12-04T01:00-03:00")), ["2026-12-04"]);
+  assert.deepEqual(matchingOpeningDates(schedule, new Date("2026-12-05T01:00-03:00")), []);
+});
+
 test("multiple/overlapping ranges retain every eligible opening date",()=>{
   const overlapping={...hours,days:{...hours.days,sat:{closed:false,ranges:[{start:"00:00",end:"03:00"},{start:"20:00",end:"23:00"}]}}};
   assert.deepEqual(matchingOpeningDates(overlapping,new Date("2026-11-07T04:00:00Z")),["2026-11-06","2026-11-07"]);

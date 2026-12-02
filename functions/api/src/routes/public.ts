@@ -170,8 +170,11 @@ publicRouter.get("/locals", async (req, res) => {
       .map((local) => (typeof local.id === "string" ? local.id : null))
       .filter((localId): localId is string => localId !== null);
 
-    const schedules = new Map((discovery ? locals ?? [] : []).map(local =>
-      [local.id, evaluateReservationSchedule(local.opening_hours, now)] as const));
+    const schedules = new Map((discovery ? locals ?? [] : []).map(local => {
+      const scheduleType = local.type === "club" && local.commercial_mode === "informational"
+        ? "informational-club" : "civil";
+      return [local.id, evaluateReservationSchedule(local.opening_hours, now, scheduleType)] as const;
+    }));
     const dates = new Set([operationalDate]);
     for (const schedule of schedules.values()) if (schedule.ok) schedule.openingDates.forEach(d => dates.add(d));
     const [overrides, ratings] = discovery ? await Promise.all([
