@@ -8,6 +8,7 @@ import { ThemeProvider } from "next-themes";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 import PublicDock from "./components/layout/PublicDock";
+import PublicDocument from "./components/layout/PublicDocument";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
@@ -56,6 +57,7 @@ const App = () => (
         <AuthProvider>
           <TooltipProvider>
           <HashRouter future={{ v7_startTransition: true }}>
+          <PublicDocument>
           <Notifications />
           <ScrollToTop />
           <Suspense fallback={null}>
@@ -123,6 +125,7 @@ const App = () => (
           </Suspense>
           <RouteProgress />
           <PublicDock />
+          </PublicDocument>
         </HashRouter>
           </TooltipProvider>
         </AuthProvider>

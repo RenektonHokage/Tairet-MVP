@@ -15,10 +15,15 @@ export const venuePath = /^\/(bar|club)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const partyPath = /^\/halloween\/fiesta\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Resolve a public bookmark before the existing HashRouter reads the location. */
-export function resolvePublicEntry({ pathname, search, hash }: { pathname: string; search: string; hash: string }): string | undefined {
+export function resolvePublicEntry({ pathname, search, hash }: { pathname: string; search: string; hash: string }, keepDocumentPath = false): string | undefined {
   const path = pathname.replace(/\/(?:index\.html)?$/, "");
   if (!publicPaths.has(path) && !partyPath.test(path) && !venuePath.test(path)) return;
   if (venuePath.test(path) && hash && hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "") !== path) return;
-  if (hash.startsWith("#/")) return "/" + search + hash;
-  return "/#" + (path === "/inicio" ? "/" : path) + search + hash;
+  const route = path === "/inicio" ? "/" : path;
+  const hashPath = hash.startsWith("#/") ? hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "") || "/" : route;
+  // Keep prerendered pages on their clean document. Live profiles use the root hash so
+  // their next navigation never temporarily looks like a different route on a venue document.
+  const documentPath = keepDocumentPath && !venuePath.test(path) && hashPath === route ? route : "/";
+  if (hash.startsWith("#/")) return documentPath + search + hash;
+  return documentPath + "#" + route + search + hash;
 }

@@ -6,7 +6,7 @@ import { prepareMeasurement } from "./components/prelaunch/analyticsRuntime";
 import "./index.css";
 
 prepareMeasurement();
-const publicEntry = resolvePublicEntry(window.location);
+const publicEntry = resolvePublicEntry(window.location, true);
 if (publicEntry) window.history.replaceState(window.history.state, "", publicEntry);
 warmPublicRoute(location.hash);
 createRoot(document.getElementById("root")!).render(<App />);

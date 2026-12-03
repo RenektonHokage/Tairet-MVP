@@ -81,7 +81,7 @@ async function scenario(browser, name, run) {
     });
     await context.addCookies([{ name: "fixture", value: "not-for-release-probe", url: QA }]);
     const heading = (text) => page.getByRole("heading", { name: text, exact: true }).first().waitFor();
-    const toEvents = () => page.locator('.tairet-dock a[href="#/eventos"]').click();
+    const toEvents = () => page.locator('.tairet-dock').getByRole('link', { name: 'Eventos', exact: true }).click();
     const signal = () => page.evaluate(() => window.dispatchEvent(new Event("vite:preloadError")));
     await run({ ...h, heading, state, toEvents, signal });
     assert.equal(state.writes, 0);
@@ -177,7 +177,7 @@ async function scenario(browser, name, run) {
       assert.equal(await name.inputValue(), "Borrador QA");
       assert(await name.isVisible()); assert.equal(state.documents, 1); assert.equal(state.probes, 0);
       await page.getByRole("button", { name: "Cerrar checkout" }).click();
-      await page.locator('.tairet-dock a[href="#/eventos"]').click();
+      await page.locator('.tairet-dock').getByRole('link', { name: 'Eventos', exact: true }).click();
       await heading("Eventos"); await until(() => state.documents === 2, "recovery after leaving checkout");
     });
     await scenario(browser, "unavailable external map preserves the local map controls", async ({ go, page, state }) => {

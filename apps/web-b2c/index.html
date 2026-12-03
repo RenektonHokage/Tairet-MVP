@@ -3,32 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tairet | Bares, discotecas y eventos en Paraguay</title>
-    <meta
-      name="description"
-      content="Descubrí bares, discotecas y eventos en Paraguay. Reservá mesas, conseguí entradas y hacé check-in con QR en Asunción, San Ber y CDE."
-    />
-    <meta name="author" content="Tairet" />
-    <link rel="canonical" href="https://www.tairet.com.py" />
+    <!-- public-page-head -->
+    <meta name="author" content="TAIRET" />
     <link rel="icon" type="image/png" sizes="48x48" href="/tairet-icon-48.png" />
     <link rel="apple-touch-icon" href="/tairet-mark.png" />
 
-    <meta property="og:title" content="Tairet | Bares, discotecas y eventos en Paraguay" />
-    <meta
-      property="og:description"
-      content="Descubrí bares, discotecas y eventos en Paraguay. Reservá mesas, conseguí entradas y hacé check-in con QR en Asunción, San Ber y CDE."
-    />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.tairet.com.py" />
     <meta property="og:image" content="https://www.tairet.com.py/tairet-mark.png" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@tairetpy" />
-    <meta name="twitter:title" content="Tairet | Bares, discotecas y eventos en Paraguay" />
-    <meta
-      name="twitter:description"
-      content="Descubrí bares, discotecas y eventos en Paraguay. Reservá mesas, conseguí entradas y hacé check-in con QR en Asunción, San Ber y CDE."
-    />
     <meta name="twitter:image" content="https://www.tairet.com.py/tairet-mark.png" />
 
     <link rel="preload" as="font" type="font/woff2" href="/src/assets/postlaunch/barlow-condensed-bold.woff2" media="not all" crossorigin data-public-font />
@@ -88,13 +72,15 @@
         @keyframes boot-mark { from { opacity: .6; } to { opacity: 1; } }
       }
     </style>
+    <noscript><style>#app-startup { display: none; }</style></noscript>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root"><!-- public-page-summary --></div>
     <div id="app-startup" role="status" aria-label="Cargando TAIRET">
       <div aria-hidden="true"><div class="boot-head"><img src="/src/assets/postlaunch/tairet-wordmark.png" width="139" height="57" alt="" /><i></i></div><div class="boot-surface"><i></i><i></i></div><div class="boot-row"><i></i><i></i><i></i></div></div>
     </div>
+    <script>document.querySelector("#root > main")?.setAttribute("inert", "");</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

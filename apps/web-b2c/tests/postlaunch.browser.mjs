@@ -74,7 +74,7 @@ const go = (page, route) =>
   page.goto(origin + "/#" + route, { waitUntil: "domcontentloaded" });
 const at = (page, route) => page.waitForURL((url) => url.hash === "#" + route);
 const button = (p, name) => p.getByRole("button", { name, exact: true });
-const card = (p, v) => p.locator('.dis-results a[href="#' + routeFor(v) + '"]');
+const card = (p, v) => p.locator('.dis-results a[href$="' + routeFor(v) + '"]');
 const listCount = (p, n) =>
   p.waitForFunction(
     (expected) =>
@@ -129,7 +129,7 @@ try {
       device + " · Inicio, categorías, perfil, galería y contacto",
       async () => {
         await go(page, "/inicio");
-        await page.locator('.cinema-copy a[href="#/asuncion"]').click();
+        await page.locator('.cinema-copy a[href$="/asuncion"]').click();
         await at(page, "/asuncion");
         await page.locator(".dis-tonight .dis-card").first().waitFor();
         await page.getByRole("link", { name: "Ver todos", exact: true }).click();
@@ -232,7 +232,7 @@ try {
       });
       await search.fill("orbita");
       await page
-        .locator('.search-options a[href="#' + routeFor(club) + '"]')
+        .locator('.search-options a[href$="' + routeFor(club) + '"]')
         .click();
       await profile(page, club);
       await page.locator(".dis-profile-back").click();

@@ -106,7 +106,7 @@ const ClubProfile = () => {
   const ticketNotes = notes.tickets.length || !local.ticket_price ? notes.tickets
     : ["Entrada general · Desde Gs. " + local.ticket_price.toLocaleString("es-PY")];
 
-  return <PublicLayout page="perfil" title={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
+  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">

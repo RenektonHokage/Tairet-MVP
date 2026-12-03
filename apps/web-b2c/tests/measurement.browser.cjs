@@ -284,7 +284,7 @@ async function routing() {
       await wait(240);
       assert.equal(views(h).length, 5);
       const atNavigation = await h.page
-        .locator('a[href="#/eventos"]')
+        .locator('a[href$="/eventos"]')
         .first()
         .evaluate(
           (link) =>

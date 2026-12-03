@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.tairet.com.py/</loc>
-  </url>
+  <url><loc>https://www.tairet.com.py/</loc></url>
+  <url><loc>https://www.tairet.com.py/asuncion</loc></url>
+  <url><loc>https://www.tairet.com.py/bares</loc></url>
+  <url><loc>https://www.tairet.com.py/discotecas</loc></url>
+  <url><loc>https://www.tairet.com.py/fin-de-ano</loc></url>
+  <url><loc>https://www.tairet.com.py/eventos</loc></url>
+  <url><loc>https://www.tairet.com.py/asuncion/bares</loc></url>
+  <url><loc>https://www.tairet.com.py/asuncion/discotecas</loc></url>
 </urlset>

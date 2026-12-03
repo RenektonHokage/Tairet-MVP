@@ -8,7 +8,7 @@ const answers = [
   ["general", "¿Necesito una cuenta para explorar?", "No necesitás crear una cuenta para consultar la información pública, seguir un enlace o conocer una propuesta."],
   ["general", "¿Explorar el hub tiene costo?", "No cobramos por consultar la información del hub. El costo de una entrada, mesa o consumo corresponde a la propuesta y modalidad informadas por el local u organizador."],
   ["eventos", "¿TAIRET organiza las fiestas que publica?", "Publicar una fiesta no convierte a TAIRET en su organizador. La ficha debe identificar a quien organiza la fecha y el lugar donde se realiza."],
-  ["eventos", "¿Puedo comprar una entrada directamente acá?", "La portada está en prelanzamiento. En la guía de Halloween 2026 encontrás las condiciones históricas de cada fiesta."],
+  ["eventos", "¿Puedo comprar una entrada directamente acá?", "Consultá la ficha de la fecha que te interesa. Allí se indican las opciones de acceso disponibles y el canal de venta, cuando corresponde."],
   ["eventos", "¿Tengo que dejar mis datos para abrir una ticketera?", "No. No hace falta completar un formulario para ir a una ticketera externa ni para consultar información sobre venta en puerta."],
   ["eventos", "¿Consultar una mesa por WhatsApp la reserva?", "No. Es una consulta. El local u organizador debe confirmar disponibilidad, precio y condiciones antes de considerar la mesa reservada."],
   ["eventos", "¿Dónde consulto por una entrada comprada fuera de TAIRET?", "En la ticketera o con el vendedor con el que realizaste la compra. Conservá el comprobante. TAIRET puede ayudarte a identificar el canal publicado, pero no puede confirmar una operación que no gestionó."],

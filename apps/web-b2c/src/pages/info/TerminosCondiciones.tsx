@@ -25,7 +25,7 @@ const TerminosCondiciones = () => {
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-3">
             Tairet es una plataforma digital que conecta a usuarios con bares, boliches y 
-            organizadores de eventos nocturnos en Paraguay. Durante el prelanzamiento podés consultar la guía histórica y contactar al equipo. Las condiciones de reservas y compras aplican cuando el servicio correspondiente esté habilitado.
+            organizadores de eventos nocturnos en Paraguay. Podés consultar los locales y eventos publicados y contactar al equipo. Las condiciones de reservas y compras aplican cuando el servicio correspondiente esté habilitado.
           </p>
           <p className="text-muted-foreground leading-relaxed">
             <strong>Importante:</strong> Tairet no es el organizador de los eventos ni el dueño 

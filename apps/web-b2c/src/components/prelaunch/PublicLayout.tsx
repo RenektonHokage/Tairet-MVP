@@ -4,6 +4,8 @@ import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
 import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
 import { warmPublicRoute } from "@/lib/publicQueryClient";
+import { publicSeo } from "@/lib/publicSeo";
+import { updatePageHead } from "@/lib/publicPageHead";
 import { providerEnabled } from "./analyticsCatalog";
 import { setupVisualEffects } from "./visualEffects";
 import "./approved-shell.css";
@@ -12,7 +14,7 @@ import "./global-typography.css";
 import "../discovery/discovery.css";
 import "../discovery/public-interactions.css";
 
-export function PublicLayout({ page, title, children, onOpenParty }: { page: string; title: string; children: ReactNode; onOpenParty?: () => void }) {
+export function PublicLayout({ page, title, children, onOpenParty, venueName }: { page: string; title: string; children: ReactNode; onOpenParty?: () => void; venueName?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
@@ -27,11 +29,14 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
 
   useEffect(() => {
     if (footerOnly) return;
-    const previous = document.title;
-    const pageTitle = title + " — TAIRET";
-    document.title = pageTitle;
-    return () => { if (document.title === pageTitle) document.title = previous; };
-  }, [title, footerOnly]);
+    const detailName = isGuide ? title : venueName;
+    const seo = publicSeo(location.pathname, detailName);
+    if (detailName && seo) updatePageHead(seo);
+    if (!seo) {
+      updatePageHead();
+      document.title = title + " — TAIRET";
+    }
+  }, [location.pathname, title, venueName, isGuide, footerOnly]);
 
   useEffect(() => {
     const shell = root.current;
@@ -152,9 +157,9 @@ export function PublicLayout({ page, title, children, onOpenParty }: { page: str
     }
     const control = target.closest("button, a");
     if (!control) return;
-    if (control instanceof HTMLAnchorElement && control.origin === window.location.origin && control.hash.startsWith("#/") &&
+    if (control instanceof HTMLAnchorElement && control.origin === window.location.origin && (!control.hash || control.hash.startsWith("#/")) &&
         !control.target && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-      warmPublicRoute(control.hash);
+      warmPublicRoute(control.hash || "#" + control.pathname + control.search);
     }
     if (control.matches("[data-tu-join], [data-open-owner]")) navigate("/para-locales/solicitud");
     else if (control.hasAttribute("data-tf-return")) {

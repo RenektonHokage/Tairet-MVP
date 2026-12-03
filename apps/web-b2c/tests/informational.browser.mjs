@@ -47,7 +47,7 @@ try {
       ["bar",fixtures.bar,"Bar de prueba Centro","bares"],["club",fixtures.club,"Club de prueba Centro","discotecas"]
     ]) {
       await page.goto(origin + "/#/" + catalog);
-      const card = page.locator('.dis-results a[href="#/' + type + '/' + slug + '"]').first();
+      const card = page.locator('.dis-results a[href$="/' + type + '/' + slug + '"]').first();
       await card.waitFor();
       assert.equal(await card.locator('[aria-label="Valoración"], .lucide-star').count(),0);
       await card.click();
@@ -88,7 +88,7 @@ try {
     await page.getByRole("heading",{name:"Bar de prueba Centro",exact:true}).waitFor();
     assert.equal(await page.locator("form input[name=firstName]").count(),0);
     await page.goto(origin + "/#/explorar?type=club");
-    await page.locator('a[href="#/club/' + fixtures.club + '"]').first().waitFor();
+    await page.locator('a[href$="/club/' + fixtures.club + '"]').first().waitFor();
     if (device === "desktop") {
       const zoneSlugs = await page.evaluate(async () => {
         const { getPublicClubSelection } = await import("/src/lib/venueSelectors.ts");
@@ -115,8 +115,8 @@ try {
       });
       await page.goto(origin + "/#/discotecas");
       await page.reload();
-      await page.locator('a[href="#/club/' + fixtures.club + '"]').first().waitFor();
-      await page.locator('.dis-results a[href="#/club/unclassified-99"]').waitFor();
+      await page.locator('a[href$="/club/' + fixtures.club + '"]').first().waitFor();
+      await page.locator('.dis-results a[href$="/club/unclassified-99"]').waitFor();
       console.log("PASS real navbar search and Asunción zone selector; classified club after 100 fixture rows");
     }
     const forbidden = requests.filter(p => /\/api\/(reviews|reservations|orders|payments)(\/|$)|\/(access-catalog|catalog)$/.test(p));

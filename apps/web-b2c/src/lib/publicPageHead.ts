@@ -1,0 +1,37 @@
+import type { PublicSeo } from "./publicSeo";
+
+export function updatePageHead(page?: PublicSeo) {
+  document.title = page?.title ?? "TAIRET";
+  function meta(attribute: "name" | "property", key: string, value?: string) {
+    let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+    if (!value) {
+      element?.remove();
+      return;
+    }
+    if (!element) {
+      element = document.createElement("meta");
+      element.setAttribute(attribute, key);
+      document.head.append(element);
+    }
+    element.content = value;
+  }
+  meta("name", "description", page?.description);
+  meta("name", "robots", page?.archived ? "noindex, follow" : undefined);
+  meta("property", "og:title", page?.title);
+  meta("property", "og:description", page?.description);
+  meta("property", "og:url", page?.canonical);
+  meta("name", "twitter:title", page?.title);
+  meta("name", "twitter:description", page?.description);
+
+  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (page) {
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.append(canonical);
+    }
+    canonical.href = page.canonical;
+  } else {
+    canonical?.remove();
+  }
+}

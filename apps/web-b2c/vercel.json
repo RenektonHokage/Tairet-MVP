@@ -3,14 +3,26 @@
   "rewrites": [
     {
       "source": "/bar/:slug",
-      "destination": "/index.html"
+      "destination": "/venue-entry.html"
     },
     {
       "source": "/club/:slug",
-      "destination": "/index.html"
+      "destination": "/venue-entry.html"
     }
   ],
   "headers": [
+    {
+      "source": "/halloween",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
+      "source": "/halloween/index.html",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
+      "source": "/halloween/fiesta/:path*",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
     {
       "source": "/assets/:asset",
       "headers": [

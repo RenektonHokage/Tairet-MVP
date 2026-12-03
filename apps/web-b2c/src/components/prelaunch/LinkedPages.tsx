@@ -309,7 +309,7 @@ export function OrganizerPage(){return (<section aria-labelledby="tf-organizers-
 {"con toda la información."}
 </h1>
 <p>
-{"Estamos preparando una página por evento para reunir fecha, lugar, entradas y contacto. El público encuentra los detalles sin tener que reconstruirlos entre publicaciones."}
+{"Cada evento publicado tiene una ficha con la fecha, el lugar y las opciones de acceso disponibles."}
 </p>
 <Link className="tf-btn" to="/para-locales/solicitud?tipo=evento">
 {"Consultar por mi evento"}
@@ -399,7 +399,7 @@ export function OrganizerPage(){return (<section aria-labelledby="tf-organizers-
 <p>
 {"El evento tiene su ficha y sus canales de consulta. Las herramientas para bares y discotecas siguen en páginas independientes."}
 </p>
-<Link to="/halloween">
+<Link to="/eventos">
 {"Ver el apartado de eventos"}
 </Link>
 </div>

@@ -1,0 +1,66 @@
+import { venuePath } from "../components/prelaunch/publicPaths";
+
+export const siteOrigin = "https://www.tairet.com.py";
+const homeHeading = "Bares, discotecas y eventos en Paraguay";
+const homeDescription = "Descubrí bares, discotecas, eventos y promociones en Paraguay. Próximamente, reservá mesas, conseguí Free Pass y comprá tus entradas.";
+
+const sections: Record<string, [string, string]> = {
+  "/": [homeHeading, homeDescription],
+  "/asuncion": ["Asunción no duerme", "Descubrí bares, discotecas y promociones en Asunción. Explorá el mapa y consultá horarios y ubicaciones para planear tu salida."],
+  "/bares": ["Bares en Paraguay", "Explorá bares de Paraguay y consultá su ubicación, horarios, carta y promociones disponibles."],
+  "/discotecas": ["Discotecas en Paraguay", "Descubrí discotecas en Paraguay. Consultá música, ubicación, horarios y condiciones de ingreso de cada local."],
+  "/fin-de-ano": ["Fin de Año 2026 en Paraguay", "¿Organizás una fiesta de Navidad o Año Nuevo en Paraguay? Presentá tu propuesta para la guía de Fin de Año 2026 de TAIRET."],
+  "/eventos": ["Eventos en Paraguay", "Consultá los eventos publicados en TAIRET y abrí cada ficha para ver la fecha, el lugar y las opciones de acceso disponibles."],
+  "/asuncion/bares": ["Bares en Asunción", "Encontrá bares en Asunción y consultá sus cartas, horarios y ubicaciones."],
+  "/asuncion/discotecas": ["Discotecas en Asunción", "Explorá discotecas en Asunción y consultá música, horarios y condiciones de ingreso."],
+  "/asuncion/categorias": ["Categorías de Asunción", "Elegí bares o discotecas para explorar los locales de Asunción."],
+  "/mapa": ["Mapa de bares y discotecas", "Ubicá en el mapa los bares y discotecas publicados en TAIRET."],
+  "/contacto": ["Contacto", "Contactá al equipo de TAIRET por consultas, correcciones de información o solicitudes de privacidad."],
+  "/informacion": ["Información de TAIRET", "Conocé el servicio, encontrá ayuda y consultá las políticas de TAIRET."],
+  "/sobre/que-es-tairet": ["Qué es TAIRET", "Conocé la guía que conecta a quienes buscan dónde salir con bares, discotecas y organizadores de eventos de Paraguay."],
+  "/sobre/como-funciona": ["Cómo funciona TAIRET", "Conocé cómo consultar locales, promociones y eventos, y cómo presentar tu local o tu fiesta."],
+  "/sobre/preguntas-frecuentes": ["Preguntas frecuentes", "Encontrá respuestas sobre los locales, los eventos, los canales de acceso y la privacidad en TAIRET."],
+  "/para-locales/publica-tu-local": ["Publicá tu local", "Conocé cómo presentar tu bar, discoteca o evento al equipo de TAIRET."],
+  "/para-locales/bares": ["TAIRET para bares", "Consultá la propuesta de TAIRET para bares y cómo solicitar la incorporación de tu local."],
+  "/para-locales/discotecas": ["TAIRET para discotecas", "Conocé la propuesta de TAIRET para discotecas y cómo presentar tu local."],
+  "/para-locales/organizadores": ["TAIRET para organizadores", "Conocé cómo presentar tu evento y publicar la información de cada fecha en TAIRET."],
+  "/para-locales/solicitud": ["Sumá tu local o evento", "Prepará tu consulta de incorporación para el equipo de TAIRET."],
+  "/legal/terminos-condiciones": ["Términos y condiciones", "Consultá las condiciones de uso de TAIRET."],
+  "/legal/politica-privacidad": ["Política de privacidad", "Consultá cómo TAIRET trata tus datos y cómo ejercer tus derechos."],
+  "/legal/cookies": ["Cookies y preferencias", "Consultá qué cookies utiliza TAIRET y cómo administrar tus preferencias."],
+};
+
+export const discoveryLinks = [
+  ["/", "Inicio"], ["/asuncion", "Asunción"], ["/bares", "Bares"], ["/discotecas", "Discotecas"],
+  ["/fin-de-ano", "Fin de Año 2026"], ["/eventos", "Eventos"],
+] as const;
+
+export type PublicSeo = {
+  title: string;
+  heading: string;
+  description: string;
+  canonical: string;
+  archived: boolean;
+};
+
+export function publicSeo(pathname: string, profileName?: string): PublicSeo | undefined {
+  const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
+  const path = entry === "/inicio" ? "/" : entry === "/zona/asuncion" ? "/asuncion" : entry;
+  const canonical = siteOrigin + path;
+  const section = sections[path];
+  if (section) {
+    const [heading, description] = section;
+    const title = path === "/" ? "TAIRET | " + heading : heading + " | TAIRET";
+    return { heading, title, description, canonical, archived: false };
+  }
+  if (path === "/halloween" || /^\/halloween\/fiesta\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) {
+    const heading = path === "/halloween" ? "Halloween 2026" : profileName || "Fiesta de Halloween 2026";
+    return { heading, title: heading + " | Archivo de TAIRET", canonical, archived: true,
+      description: "Archivo de Halloween 2026 en Paraguay. La edición finalizó. Los horarios, precios y condiciones publicados corresponden a esa fecha." };
+  }
+  if (venuePath.test(path) && profileName) {
+    const kind = path.startsWith("/bar/") ? "bar" : "discoteca";
+    return { heading: profileName, title: profileName + " | TAIRET", canonical, archived: false,
+      description: "Consultá la ubicación, los horarios y la información de " + profileName + " en su perfil de " + kind + " en TAIRET." };
+  }
+}

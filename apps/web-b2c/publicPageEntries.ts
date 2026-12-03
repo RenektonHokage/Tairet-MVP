@@ -1,13 +1,50 @@
 import type { Plugin } from "vite";
 import { octoberPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
+import { discoveryLinks, publicSeo, type PublicSeo } from "./src/lib/publicSeo";
 
-// The static host has no SPA rewrite. Give the original bookmarks real HTML entry points.
+function escapeHtml(text: string) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+const navigation = discoveryLinks.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join("");
+
+function renderPage(template: string, page?: PublicSeo) {
+  let head = "<title>TAIRET</title>";
+  let summary = "";
+  if (page) {
+    const title = escapeHtml(page.title);
+    const description = escapeHtml(page.description);
+    const canonical = escapeHtml(page.canonical);
+    head = `<title>${title}</title>
+    <meta name="description" content="${description}">
+    <link rel="canonical" href="${canonical}">
+    <meta property="og:title" content="${title}">
+    <meta property="og:description" content="${description}">
+    <meta property="og:url" content="${canonical}">
+    <meta name="twitter:title" content="${title}">
+    <meta name="twitter:description" content="${description}">`;
+    if (page.archived) head += '\n    <meta name="robots" content="noindex, follow">';
+    summary = `<main><h1>${escapeHtml(page.heading)}</h1><p>${description}</p><nav aria-label="Explorar TAIRET"><ul>${navigation}</ul></nav></main>`;
+  }
+  return template.replace("<!-- public-page-head -->", () => head)
+    .replace("<!-- public-page-summary -->", () => summary);
+}
+
 export function publicPageEntries(): Plugin {
-  const paths = new Set<string>([...octoberPaths, ...program.events.map(event => "/halloween/fiesta/" + event.slug)]);
+  const archive = new Map(program.events.map(event => ["/halloween/fiesta/" + event.slug, event.name]));
+  const paths = new Set<string>([...octoberPaths, ...archive.keys()]);
 
   return {
     name: "tairet-public-page-entries",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html, context) {
+        if (!context.server) return;
+        const path = (context.originalUrl ?? context.path).split(/[?#]/, 1)[0].replace(/\/(?:index\.html)?$/, "") || "/";
+        return renderPage(html, publicSeo(path, archive.get(path)));
+      },
+    },
     generateBundle: {
       order: "post",
       handler(_options, bundle) {
@@ -47,9 +84,14 @@ export function publicPageEntries(): Plugin {
             document.head.append(link);
           });
         </script>`;
-        index.source = String(index.source).replace("</head>", warm + "</head>");
+        const template = String(index.source).replace("</head>", warm + "</head>");
+        index.source = renderPage(template, publicSeo("/"));
+        // Venue data is live. A deep link must not declare the home page as its canonical before it loads.
+        this.emitFile({ type: "asset", fileName: "venue-entry.html", source: renderPage(template) });
         for (const path of paths) {
-          this.emitFile({ type: "asset", fileName: path.slice(1) + "/index.html", source: index.source });
+          const page = publicSeo(path, archive.get(path));
+          if (!page) this.error("Faltan metadatos públicos para " + path);
+          this.emitFile({ type: "asset", fileName: path.slice(1) + "/index.html", source: renderPage(template, page) });
         }
       },
     },

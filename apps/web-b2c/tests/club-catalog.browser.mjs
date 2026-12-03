@@ -41,7 +41,7 @@ export async function withCatalogBrowser({ base, dir, playwrightModule, executab
       try {
         for (const route of ["/discotecas", "/explorar?type=club", "/zona/asuncion"]) {
           await page.goto(origin + "/#" + route);
-          const card = slug => page.locator('a[href="#/club/' + slug + '"]');
+          const card = slug => page.locator('a[href$="/club/' + slug + '"]');
           await card(controlSlug).first().waitFor({ state: "attached" });
           assert.equal((await card(trialSlug).count()) > 0, !hidden, "Club card membership on " + route);
           if (route === "/discotecas") {
@@ -74,11 +74,11 @@ export async function withCatalogBrowser({ base, dir, playwrightModule, executab
             return request.fulfill({ json: repeatPage || !Number(params.get("offset")) ? first : overlap });
           });
           await page.goto(origin + "/#/discotecas");
-          await page.locator('a[href="#/club/' + trialSlug + '"]').first().waitFor();
+          await page.locator('a[href$="/club/' + trialSlug + '"]').first().waitFor();
           repeatPage = true;
           await page.reload();
           await page.getByText("No encontramos discotecas con esos filtros", { exact: true }).waitFor();
-          assert.equal(await page.locator('a[href^="#/club/"]').count(), 0);
+          assert.equal(await page.locator('a:is([href^="/club/"], [href^="#/club/"])').count(), 0);
           checkedPagination = true;
           console.log("PASS browser pagination (HTTP fixtures): overlapping pages retain members; repeated full page stops");
         }
