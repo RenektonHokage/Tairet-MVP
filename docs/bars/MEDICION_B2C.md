@@ -1,8 +1,18 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+## Vercel Web Analytics
+
+La web pública de `www.tairet.com.py` usa el script oficial del proyecto para contar una vista por navegación. Comparte la categoría **Estadísticas**. Las elecciones anteriores que nombraban a TAIRET y Google mantienen su alcance. Vercel se incorpora cuando el visitante guarda una elección con el aviso que lo nombra. Puede hacerlo desde **Configurar cookies**.
+
+El script se carga después de renderizar una página pública y al disponer de tiempo en el navegador. Cada vista contiene la ruta canónica y la versión del script. El catálogo de rutas públicas admite las fichas cuando su identidad está resuelta. Los cambios de filtros conservan la vista actual. La revocación retira el documento de medición y descarta su cola. El historial de vistas anteriores sigue en el mismo proyecto de Vercel.
+
+`VERIFIED_RUNTIME` · El 2 de diciembre de 2026, la prueba aislada con el script oficial comprobó navegación, vuelta atrás, datos privados, rechazo, revocación entre pestañas y bloqueo de la etiqueta. El colector se interceptó en el equipo. La recepción de visitas reales se consulta en el [panel del proyecto](https://vercel.com/renekton-hokages-projects/tairet-mvp-web-b2c/analytics).
+
 ## Estado al 2 de diciembre de 2026
 
-`VERIFIED_RUNTIME` producción. Los dos dominios servían `b5dc54d` y respondían 200 en la raíz. Los permisos independientes habilitaban GA4 y Meta únicamente en `www.tairet.com.py`. La lectura agregada de los doce locales a las 12:54 UTC devolvió cinco vistas propias, cero clics en WhatsApp y cero aperturas de promociones. La recepción en las cuentas externas sigue pendiente de confirmación.
+`VERIFIED_RUNTIME` producción. Los dos dominios servían `b5dc54d` y respondían 200 en la raíz. Los permisos independientes habilitaban GA4 y Meta únicamente en `www.tairet.com.py`. La lectura agregada de los doce locales a las 12:54 UTC devolvió cinco vistas propias, cero clics en WhatsApp y cero aperturas de promociones.
+
+`REPORTED` · Ese día el titular confirmó cinco usuarios activos en GA4. La captura del Administrador de eventos del píxel `943439322075982` acredita 118 PageView, 14 ViewContent, un WhatsAppClick y un ConvocationOpen recibidos por navegador.
 
 `VERIFIED_RUNTIME` laboratorio. La candidata dirige los ingresos públicos al dominio canónico y preserva las UTM. Las rutas físicas de ficha y convocatoria usan 308. Para reconocer los enlaces públicos en el fragmento de la raíz se utiliza el navegador. Ese salto puede perder el referente externo si el enlace carece de UTM. Sin Navigation API, los proveedores externos permanecen apagados. El enlace editorial «Reservar» registra el UUID del local y la ubicación del botón con permiso estadístico. Una segunda apertura de la misma promoción durante el primer registro conserva la deduplicación propia por sesión.
 

@@ -174,7 +174,7 @@ export function ConsentBanner({ reviewStatistics = false }: { reviewStatistics?:
     <h2 id="cookie-banner-title">Cookies</h2>
     <button className="cookie-customize" data-r4-preferences aria-haspopup="dialog" type="button">Personalizar</button>
     <p>{reviewStatistics
-      ? "Tu elección anterior cubre las estadísticas propias de TAIRET. Volvé a elegir si permitís Google Analytics 4 o Meta Pixel."
+      ? "Tu elección anterior cubre las estadísticas propias de TAIRET. Podés revisar los proveedores de estadísticas y el permiso de publicidad."
       : "Vos elegís qué cookies opcionales activar."}{" "}
       <Link to="/legal/cookies">Conocé más en nuestra política de cookies</Link>.
     </p>
@@ -208,7 +208,7 @@ export function ConsentDialog() {
       </label>
       <label className="r4-cookie-category">
         <span><strong id="r4-analytics-label">Estadísticas</strong>
-          <span className="cookie-help" id="r4-analytics-description">TAIRET y Google Analytics 4.</span></span>
+          <span className="cookie-help" id="r4-analytics-description">TAIRET, Google Analytics 4 y Vercel Web Analytics.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
           <span aria-hidden="true" />

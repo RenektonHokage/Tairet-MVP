@@ -121,6 +121,8 @@ async function harness(
       });
     };
     if (url.origin === origin) {
+      // Other provider suites keep the optional Web Analytics script blocked.
+      if (url.pathname.startsWith("/_vercel/insights/")) return route.abort();
       if (holdEvents && /\/Eventos-[^/]+\.js$/.test(url.pathname))
         await new Promise((resolve) => setTimeout(resolve, 1300));
       if (url.pathname.startsWith("/api/")) {
