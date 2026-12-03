@@ -1,4 +1,5 @@
 import {
+  Component,
   lazy,
   useLayoutEffect,
   useSyncExternalStore,
@@ -60,9 +61,36 @@ export function RouteSurface({ children }: { children: ReactNode }) {
   }, [pathname, key]);
   return (
     <div data-app-page={pathname} style={{ display: "contents" }}>
-      {children}
+      <RouteErrorBoundary pathname={pathname}>{children}</RouteErrorBoundary>
     </div>
   );
+}
+
+type RouteBoundaryProps = { pathname: string; children: ReactNode };
+type RouteBoundaryState = { pathname: string; failed: boolean };
+
+class RouteErrorBoundary extends Component<RouteBoundaryProps, RouteBoundaryState> {
+  state: RouteBoundaryState = { pathname: this.props.pathname, failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  static getDerivedStateFromProps({ pathname }: RouteBoundaryProps, state: RouteBoundaryState) {
+    return pathname === state.pathname ? null : { pathname, failed: false };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    // React.lazy caches a rejected import. Reload the current URL only on request.
+    return (
+      <main className="grid min-h-[70svh] place-content-center gap-4 px-6 text-center">
+        <h1 role="alert" className="text-xl font-semibold">No pudimos abrir esta página.</h1>
+        <button type="button" className="mx-auto rounded-full border px-5 py-2 font-medium"
+          onClick={() => window.location.reload()}>Reintentar</button>
+      </main>
+    );
+  }
 }
 
 export function RouteProgress() {
@@ -73,11 +101,12 @@ export function RouteProgress() {
   );
   return pending ? (
     <div
-      className="tairet-route-progress"
+      className="pointer-events-none fixed right-4 top-3 z-50 rounded-full border bg-background px-3 py-1 text-sm font-medium text-foreground shadow-sm"
       role="status"
       aria-label="Abriendo página"
     >
-      <span />
+      <div className="tairet-route-progress" aria-hidden="true"><span /></div>
+      Abriendo página…
     </div>
   ) : null;
 }
