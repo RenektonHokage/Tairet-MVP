@@ -1,7 +1,8 @@
 import { allowsCommercialTools } from "../services/localPublication";
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { ZodError } from "zod";
-import { createOrderSchema } from "../schemas/orders";
+import { freePassErrors } from "../services/clubFreePass";
+import { createOrderSchema, type OrderCreate } from "../schemas/orders";
 import { supabase } from "../services/supabase";
 import { logger } from "../utils/logger";
 import { sendOrderConfirmationEmail } from "../services/emails";
@@ -25,6 +26,58 @@ interface OrderItemSnapshot {
   name: string;
   price: number;
   qty: number;
+}
+
+const receiptFields = "id, checkin_token, quantity, total_amount, currency, status, payment_method, created_at, intended_date";
+
+interface OrderReceipt {
+  id: string;
+  checkin_token: string;
+  quantity: number;
+  total_amount: number;
+  currency: string;
+  status: string;
+  payment_method: string | null;
+  created_at: string;
+  intended_date: string | null;
+}
+
+function confirmOrder(req: Request, res: Response, validated: OrderCreate, data: OrderReceipt) {
+  void recordOperationalActivity({
+    localId: validated.local_id,
+    entityType: "order",
+    entityId: data.id,
+    eventType: "order_created",
+    actorType: "customer",
+    message: "Entrada creada",
+    metadata: {
+      status: data.status,
+      quantity: data.quantity,
+      intended_date: data.intended_date,
+      payment_method: data.payment_method,
+    },
+    requestId: getRequestId(req),
+  });
+
+  // Enviar email de confirmación (best-effort, no bloquea compra)
+  if (validated.customer_email && data.checkin_token) {
+    sendOrderConfirmationEmail({
+      email: validated.customer_email,
+      name: validated.customer_name || "Cliente",
+      orderId: data.id,
+      checkinToken: data.checkin_token,
+      quantity: data.quantity,
+      totalAmount: data.total_amount,
+    }).catch((emailErr) => {
+      // Log sin exponer PII (no loguear cedula ni token completo)
+      logger.warn("Failed to send order confirmation email", {
+        orderId: data.id,
+        error: emailErr instanceof Error ? emailErr.message : String(emailErr),
+      });
+    });
+  }
+
+  return res.status(201).json(data);
 }
 
 // POST /orders
@@ -52,6 +105,11 @@ ordersRouter.post("/", async (req, res, next) => {
     }
 
     const isClubOrder = local.type === "club";
+    const isClubFreePass = isClubOrder && validated.payment_method === "free_pass";
+    if (isClubFreePass && !validated.intended_date) {
+      const { status, ...body } = freePassErrors.FP004;
+      return res.status(status).json(body);
+    }
     let validFrom: string | null = null;
     let validTo: string | null = null;
     let validWindowKey: string | null = null;
@@ -72,11 +130,13 @@ ordersRouter.post("/", async (req, res, next) => {
         });
       }
 
-      const nightWindow = await getNightWindow(validated.intended_date);
       intendedDate = validated.intended_date;
-      validFrom = nightWindow.validFrom;
-      validTo = nightWindow.validTo;
-      validWindowKey = nightWindow.windowKey;
+      if (!isClubFreePass) {
+        const nightWindow = await getNightWindow(intendedDate);
+        validFrom = nightWindow.validFrom;
+        validTo = nightWindow.validTo;
+        validWindowKey = nightWindow.windowKey;
+      }
     } else if (isClubOrder && validated.valid_window) {
       const weekendWindow = await getWeekendWindow(validated.valid_window, now);
       validFrom = weekendWindow.validFrom;
@@ -130,6 +190,21 @@ ordersRouter.post("/", async (req, res, next) => {
       });
     }
 
+    if (isClubFreePass) {
+      const { data, error } = await supabase.rpc("issue_club_free_pass", { p_order: validated })
+        .select(receiptFields).single<OrderReceipt>();
+      if (error) {
+        const refusal = freePassErrors[error.code];
+        if (refusal) {
+          const { status, ...body } = refusal;
+          return res.status(status).json(body);
+        }
+        logger.error("Free Pass issuance failed", { code: error.code });
+        return res.status(500).json({ error: "No se pudo confirmar la emisión del Free Pass." });
+      }
+      return confirmOrder(req, res, validated, data);
+    }
+
     // Variables para el snapshot y total calculado
     let itemsSnapshot: OrderItemSnapshot[] = [];
     let calculatedTotal = validated.total_amount;
@@ -142,7 +217,7 @@ ordersRouter.post("/", async (req, res, next) => {
       // Buscar los ticket_types en DB
       const { data: ticketTypes, error: ticketError } = await supabase
         .from("ticket_types")
-        .select("id, name, price, local_id, is_active")
+        .select("id, name, price, local_id, is_active, is_free_pass")
         .in("id", ticketTypeIds);
 
       if (ticketError) {
@@ -169,6 +244,9 @@ ordersRouter.post("/", async (req, res, next) => {
           });
         }
 
+        if (isClubOrder && ticketType.is_free_pass) {
+          return res.status(400).json({ error: "Usá la solicitud individual para el Free Pass." });
+        }
         if (!ticketType.is_active) {
           return res.status(400).json({
             error: `La entrada "${ticketType.name}" ya no está disponible`,
@@ -218,6 +296,10 @@ ordersRouter.post("/", async (req, res, next) => {
       totalQuantity = qty;
     }
 
+    if (isClubOrder && calculatedTotal === 0) {
+      // The individual issuance path above handles every zero-value club order.
+      return res.status(400).json({ error: "Solicitá el Free Pass individual correspondiente al local." });
+    }
     if (validated.payment_method === "free_pass" && calculatedTotal !== 0) {
       return res.status(400).json({ error: "El importe final de un Free Pass debe ser cero" });
     }
@@ -246,7 +328,7 @@ ordersRouter.post("/", async (req, res, next) => {
         valid_window_key: validWindowKey,
         is_window_legacy: isWindowLegacy,
       })
-      .select("id, checkin_token, quantity, total_amount, currency, status, payment_method, created_at, intended_date")
+      .select(receiptFields)
       .single();
 
     if (error) {
@@ -254,51 +336,7 @@ ordersRouter.post("/", async (req, res, next) => {
       return res.status(400).json({ error: error.message });
     }
 
-    void recordOperationalActivity({
-      localId: validated.local_id,
-      entityType: "order",
-      entityId: data.id,
-      eventType: "order_created",
-      actorType: "customer",
-      message: "Entrada creada",
-      metadata: {
-        status: data.status,
-        quantity: data.quantity,
-        intended_date: data.intended_date,
-        payment_method: data.payment_method,
-      },
-      requestId: getRequestId(req),
-    });
-
-    // Enviar email de confirmación (best-effort, no bloquea compra)
-    if (validated.customer_email && data.checkin_token) {
-      sendOrderConfirmationEmail({
-        email: validated.customer_email,
-        name: validated.customer_name || "Cliente",
-        orderId: data.id,
-        checkinToken: data.checkin_token,
-        quantity: data.quantity,
-        totalAmount: data.total_amount,
-      }).catch((emailErr) => {
-        // Log sin exponer PII (no loguear cedula ni token completo)
-        logger.warn("Failed to send order confirmation email", {
-          orderId: data.id,
-          error: emailErr instanceof Error ? emailErr.message : String(emailErr),
-        });
-      });
-    }
-
-    res.status(201).json({
-      id: data.id,
-      checkin_token: data.checkin_token,
-      quantity: data.quantity,
-      total_amount: data.total_amount,
-      currency: data.currency,
-      status: data.status,
-      payment_method: data.payment_method,
-      created_at: data.created_at,
-      intended_date: data.intended_date,
-    });
+    return confirmOrder(req, res, validated, data);
   } catch (error) {
     if (error instanceof ZodError) {
       return res.status(400).json({ error: error.flatten() });

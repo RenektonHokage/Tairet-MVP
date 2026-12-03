@@ -1,37 +1,53 @@
 # Events · Preparación comercial y alta administrativa
 
-Decisión del propietario del **27/11/2026, Asunción**. El estado vigente y los hitos aceptados se mantienen en [CURRENT_STATE.md](CURRENT_STATE.md). Este documento describe el procedimiento; no concede autorización de ejecución.
+Decisión comercial del propietario del **27/11/2026, Asunción**, con preparación de certificación actualizada al **03/12/2026**. El estado vigente y los hitos aceptados se mantienen en [CURRENT_STATE.md](CURRENT_STATE.md). Este documento describe el procedimiento; no concede autorización de ejecución.
 
 ## Modalidad y alcance
 
 - Las **ventas** de Events usarán exclusivamente **Bancard Pago Ocasional**. No se ofrecerán cobros por transferencia externa ni se desarrollará el modelo comercial anterior de Ibiza.
 - Las funciones históricas de Access se conservan. La decisión comercial no elimina contratos compartidos ni cambia la autoridad financiera.
 - Las cortesías no se presentan como ventas. Su operación y eventual interfaz se evaluarán al revisar la UI/UX del propietario; no se activa su emisión por este documento.
-- El propietario conserva la UI/UX. El mandato V2 incluye funciones locales del panel, permisos y pruebas de entrega con proveedor inerte.
-- El primer lote corrigió el destino del login y la lectura de Actividad desde Access. El lote V2 añade tres migraciones locales. Su publicación y cualquier acción bancaria o de correo real requieren autorización posterior.
+- El propietario aceptó la UI/UX del panel R2.2 y del perfil R1.1. Su publicación técnica está registrada en el cierre del 03/12; las pruebas locales y los ensayos externos aceptados conservan su alcance y no se repiten por rutina.
+- El primer lote corrigió el destino del login y la lectura de Actividad desde Access. V2 y sus sucesoras quedaron incorporadas en `9cf684c5`. La certificación, las operaciones bancarias, el correo real y la apertura comercial requieren su alcance y autorización propios.
 - Se preservan R5 cerrado, receptor histórico Staging, retención del correo histórico y único worker Local/Events. Su continuidad aceptada vence el 26/12/2026 a las 13:25:50 de Asunción, con freno USD 12 y máximo USD 15, sin renovación automática.
 
 ## Certificación de Pago ocasional
 
-`REPORTED` La captura del Portal aportada por el propietario muestra permisos de Staging, creación, confirmación al comercio y consulta de confirmación acreditados. Claves, Logo, Cliente de prueba y Rollback aparecen pendientes. También pide información de contacto. No se repiten los checks aceptados por rutina.
+### Estado disponible y límite de la preparación
 
-### Lectura guiada del Portal
+`REPORTED` El checklist anterior mostraba permisos de Staging, creación, confirmación al comercio y consulta acreditados; Claves, Logo, Cliente de prueba y Rollback aparecían pendientes y se pedía información de contacto. **Ese antecedente no describe el checklist actual.** En la respuesta del incidente **#5129693**, fechada el 01/12 y aportada en captura, Bancard informa haber marcado Logo, Clave pública y privada, Cliente de prueba ejecutado, Recibimos pedido de confirmación del comercio y Catastro de tarjeta. Esta última mención no agrega Pago con token al alcance.
 
-1. Seleccionar **TAIRET (2) → Staging → Pago ocasional** y cotejar los pendientes actuales.
-2. En **Claves**, leer instrucciones y avisos. No regenerar ni sustituir el par por la X del checklist. No copiar claves al informe, repositorio o conversación.
-3. En **Perfil de aplicación**, identificar el campo de logo, sus requisitos y los campos de contacto. Preparar la imagen y los datos reales del responsable. Conservar la URL de confirmación histórica; cualquier guardado debe tener sus campos y alcance previamente definidos.
-4. En **Cliente de prueba → Pago ocasional**, leer el procedimiento y las acciones disponibles. Detenerse antes de una acción que cree un proceso, cobre o revierta. Comprobar si ofrece un mecanismo oficial para el rollback antes de plantear un ejecutor propio.
-5. Antes de **Solicitar certificación**, fijar una URL accesible y el recorrido que Bancard podrá probar. No enviar una URL cuyo checkout siga cerrado ni considerar la solicitud un trámite sin efecto: el proveedor realizará compras de prueba según el manual.
+`REPORTED` El 03/12 el propietario informa HTTP 500 al abrir la configuración vPOS de TAIRET (2), desde hace varias horas, y un ticket por ese error ya enviado, cuyo número no consta aquí. `UNKNOWN` El marcado efectivo, los pendientes residuales, el estado de «Solicitar certificación» y la causa del error no están verificados. El 500 del Portal no acredita una caída de la API bancaria. La preparación documental y contractual puede continuar; no se autorizan operaciones ni cambios productivos para eludir esa falta de lectura.
 
-`UNKNOWN` La acción exacta que acredita Claves y Cliente de prueba no está establecida por la captura. El nombre del apartado del Portal no se equipara al campo JSON `test_client`. La lectura privada pendiente debe resolver esos dos detalles, no una nueva auditoría general.
+Bancard sitúa su observación sobre `test_client` en «Single buy Rollback» sin identificar la referencia. No se atribuye esa observación a todas las compras de TAIRET. El [constructor de Single Buy](../../functions/api/src/services/bancardSingleBuy.ts) enumera los campos y omite `test_client`; también lo omite la fuente identificada para el ensayo del 24/11. Se reutiliza `261124000000005`, 5.000 PYG, S/00 y callback HTTP 200 con `{"status":"success"}`. La evidencia del código no se presenta como captura íntegra de la petición bancaria. [Procedencia y límites](CURRENT_STATE.md#certificación-preparación-local-y-portal-no-disponible--03122026)
+
+El cliente oficial del 27/11, referencia `904702` con `test_client: true` según el propietario, conserva su diagnóstico aceptado de sujeto sin intento en Tairet. No se crean órdenes retrospectivas, no se modifica el receptor y no se repite el cliente para obtener un acuse artificial. El nombre «Cliente de prueba ejecutado» del checklist y el campo JSON `test_client` son hechos distintos.
+
+### Preparación que no depende del Portal
+
+1. Conservar los recibos aceptados del 24/11 y la respuesta #5129693. Usarlos para un eventual cotejo manual de las casillas ya demostradas, sin nuevas compras, consultas, reentregas ni reapertura de R5.
+2. Preparar el mecanismo acotado de rollback y el recorrido del certificador como propuestas, identificando las restricciones existentes. No implementar un módulo de devoluciones, retirar controles o crear infraestructura por esta preparación.
+3. Mantener pendiente la comprobación privada acordada sobre la posible exposición de la clave antes de cualquier operación futura. La marca administrativa «Claves» no resuelve la custodia; tampoco autoriza regenerar o sustituir el par. No registrar claves ni tokens en informes, repositorio o conversación.
+4. Incorporar el cierre documental sobre el `main` vigente, conservando las publicaciones posteriores del B2C. Esta preparación no autoriza commit remoto, push ni despliegue.
+
+### Reanudación cuando la configuración vuelva a estar disponible
+
+1. Leer **TAIRET (2) → Staging → Pago ocasional**, incluido el pie de la pantalla y el botón de certificación. Cotejar las marcas informadas por Soporte, los requisitos residuales y cualquier aviso de contacto. No repetir el cliente oficial ni regenerar claves.
+2. Si queda pendiente una casilla de creación o confirmación ya demostrada, presentar el caso del 24/11 a la verificación manual ofrecida por Bancard. No convertir la ausencia de marca en motivo automático para repetir el E2E.
+3. Si «Recibir rollback» continúa pendiente y no existe evidencia aceptable ya conservada, concretar una autorización nueva para el único caso elegible necesario. Si aparece ya acreditado, no ejecutar una reversa adicional por rutina.
+4. Completar los datos administrativos residuales únicamente con un alcance de guardado definido. Conservar el callback histórico. Solicitar certificación sólo después de preparar su acceso y autorizar las pruebas que realizará el proveedor.
 
 ### Reversa pendiente y autorización posterior
 
-El manual original **v1.25.1**, pp. 51–56, describe `POST /vpos/api/0.3/single_buy/rollback`. La p. 53 exige un rollback manual exitoso de una transacción aprobada y advierte que `test_client` no marca el check. La ventana documentada es el mismo día, antes de cuponada; las compras históricas no se eligen por rutina para esta prueba.
+El manual original **v1.25.1**, pp. 51–56, describe `POST /vpos/api/0.3/single_buy/rollback`. La p. 53 exige un rollback manual exitoso de una **transacción aprobada** para marcar «Recibir rollback». El pedido debe **omitir `test_client`**, no sustituirlo por `false`. Staging y ese campo no son equivalentes. Cancelar un proceso sin pago y recibir `PaymentNotFoundError` no acredita el caso aprobado que exige la casilla.
 
-No se identificó un ejecutor de reversa bancaria integrado en el producto revisado. El reconocimiento de `AlreadyRollbackedError` en la consulta y el rollback de un deployment son cosas distintas. Primero se debe verificar el mecanismo del Portal o del cliente oficial.
+La ventana documentada es el mismo día y antes de cuponada. Al 03/12, las referencias del 24/11 y 27/11 no se seleccionan para una reversa automática ni se consultan de nuevo sólo para insistir con ellas. Esto no afirma que se haya leído su estado actual de cuponada. Tampoco hay evidencia disponible de un rollback exitoso sin `test_client` que permita dar el requisito por cumplido mientras no se relea el checklist.
 
-Antes de ejecutar se definirá: operación elegible, ambiente y comercio, importe, mecanismo de compra/reversa, número máximo de despachos, tratamiento de resultado ambiguo, ventana atendida, efectos sobre entradas/correo y costo. Si falta una compra aprobada elegible, una nueva compra Staging y su reversa cubrirían un requisito nuevo; requieren autorización expresa. No se generan compras, reversas ni reintentos automáticos a partir de esta guía.
+No se identificó un ejecutor de reversa bancaria integrado en el código revisado. `AlreadyRollbackedError` en una consulta es clasificación de respuesta; el rollback de un deployment es recuperación operativa. El mecanismo puntual futuro debe quedar identificado y comprobado localmente si requiere implementación, sin ampliar el producto a un sistema de reembolsos.
+
+La autorización futura, si el requisito persiste, deberá concretar operación elegible, comercio, ambiente, importe, ejecutor, límites de despachos, ventana, costos y tratamiento de acuse incierto. Una compra Staging aprobada y su reversa el mismo día sólo se proponen si falta un caso elegible. No se reutilizan los cupos ni las ventanas agotadas de ensayos anteriores. Un resultado incierto no habilita repetición automática ni una consulta bancaria adicional por esta guía.
+
+Antes de ejecutar se deberá disponer qué ocurrirá con la orden de prueba, sus accesos, stock y correo. El rollback bancario no se equipara automáticamente a anulación de entradas o reposición de cupos. Se preservan las autoridades canónicas, los efectos históricos y la retención; no se fabrican estados financieros. Un `status: success` de rollback acredita el acuse descrito por el manual y debe correlacionarse con su referencia y el resultado en Portal; no demuestra por sí solo una liquidación bancaria final.
 
 La p. 77 del manual establece: completar checks → solicitar certificación con URL/acceso → revisión y compras de prueba del proveedor → habilitación de Producción. No exige un evento comercial contratado. La concesión final corresponde a Bancard.
 
@@ -39,7 +55,9 @@ La p. 77 del manual establece: completar checks → solicitar certificación con
 
 `VERIFIED_REPOSITORY` [bancardCallbackProfile.ts](../../functions/api/src/services/bancardCallbackProfile.ts) vincula cada proceso a un perfil. `historical_staging` conserva el receptor y rechaza nuevas compras; `commercial_production` exige claves, ambiente y origen coherentes. No se debe quitar ese binding o sobrescribir claves para habilitar una prueba.
 
-La futura autorización de certificación/apertura debe definir el recorrido transaccional y la continuidad del receptor histórico con la infraestructura existente. No se presupone que el deployment actual admita simultáneamente ambos perfiles. No se reabre R5 ni se crea infraestructura en este lote.
+La preparación debe definir una URL y un recorrido utilizables por el certificador, manteniendo el receptor histórico y el sujeto autorizado. No se presume que el deployment actual admita simultáneamente ambos perfiles ni que una URL con checkout cerrado sirva para realizar las pruebas. Si hace falta una adaptación acotada, se presentará su diferencia concreta antes de ejecutarla; no se retira el binding ni se modifica Access Core por conveniencia de certificación.
+
+La solicitud formal puede desencadenar compras del proveedor y necesita autorización expresa. No se presupone su cantidad, franja o modalidad de acceso; tampoco se promete que una sola compra para rollback complete toda la certificación. Esta preparación no reabre R5, habilita ventas, envía solicitudes, crea infraestructura ni concede gasto nuevo. La habilitación comercial posterior conserva una decisión independiente.
 
 ## Ficha de alta del primer evento
 
@@ -183,10 +201,12 @@ Las migraciones citadas identifican contratos existentes. Este procedimiento no 
 
 ## Publicación técnica de la integración del 02/12
 
+`VERIFIED_RUNTIME` Esta secuencia se ejecutó el 03/12/2026 para `9cf684c5`. Los deployments, el ledger y el estado comercial vigente están en [el cierre de publicación](CURRENT_STATE.md#publicación-técnica-del-panel-y-el-perfil--03122026). El procedimiento que sigue conserva las precondiciones del corte anterior.
+
 El panel R2.2 y el perfil público R1.1 están aceptados. El expediente local `EV_INTEGRACION_PUBLICACION_20261202_8e921` vincula el commit integrado a los SHA del despacho y a sus recibos. Antes de solicitar la ejecución, revalidar el ref remoto, los destinos, los controles de promoción, la vía de recuperación y el margen de publicación. Los acumulados y el plazo del worker se conservan desde sus T0 originales.
 
 1. Preparar la recuperación de cada componente y un respaldo legible del corte. Contener los despliegues automáticos y las promociones antes de cualquier push que los active. Preservar cambios pendientes ajenos. Mantener el ingreso comercial cerrado y cero ediciones publicadas.
-2. Verificar en Tairet-DB las 23 filas esperadas, v1.6.3 y 060, los permisos de lectura de locales, la retención administrativa y la autoridad canónica. El único despacho futuro instala 057, 058, 059, 061, 062, 063 y 064 en una transacción. El ledger conserva los originales y añade una fila por fuente. Ante un acuse incierto, identificar primero la sesión y releer el ledger y los objetos desde una conexión nueva. Tras el COMMIT, verificar caché y firmas de PostgREST.
+2. Verificar en Tairet-DB las 23 filas esperadas, v1.6.3 y 060, los permisos de lectura de locales, la retención administrativa y la autoridad canónica. El procedimiento contempla un único despacho para instalar 057, 058, 059, 061, 062, 063 y 064 en una transacción. El ledger conserva los originales y añade una fila por fuente. Ante un acuse incierto, identificar primero la sesión y releer el ledger y los objetos desde una conexión nueva. Tras el COMMIT, verificar caché y firmas de PostgREST.
 3. Antes de exponer los reenvíos, drenar los ciclos y sustituir el consumidor en **el mismo servicio worker**. Verificar una sola réplica efectiva y la firma de cuatro argumentos de la 059. Conservar retenciones, acuses y obligaciones en curso. Reemplazar luego la API por la revisión integrada con `historical_staging`, el correo general de Bares habilitado y el envío legacy directo de Access deshabilitado. Publicar el panel y el B2C después de la verificación de la API.
 4. Comprobar en lectura los aliases, el acceso Owner/Staff, catálogo vacío de Events, locales informativos, convocatoria y estado del único consumidor. Restaurar los automatismos previos registrados. Si ya existen obligaciones de reenvío, la recuperación mantiene esquema y consumidor compatibles o contiene las admisiones hasta restituirlos. Conservar la primera entrega y el historial de Local y Events.
 

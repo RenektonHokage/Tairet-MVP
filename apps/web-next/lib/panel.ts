@@ -239,6 +239,8 @@ async function getAuthHeadersForDelete(): Promise<HeadersInit> {
 // ============================================================
 
 export interface CatalogTicket {
+  is_free_pass?: boolean;
+  free_pass_nightly_limit?: number | null;
   id: string;
   name: string;
   price: number;
@@ -262,17 +264,29 @@ export interface CatalogTable {
 }
 
 export interface CreateTicketInput {
+  is_free_pass?: true;
+  free_pass_nightly_limit?: number | null;
+  is_active?: boolean;
   name: string;
   price: number;
   description?: string;
 }
 
 export interface UpdateTicketInput {
+  is_free_pass?: true;
+  free_pass_nightly_limit?: number | null;
   name?: string;
   price?: number;
   description?: string;
   is_active?: boolean;
   sort_order?: number;
+}
+
+export function getFreePassNight(date?: string) {
+  const query = date === undefined ? "" : "?intended_date=" + encodeURIComponent(date);
+  return apiGetWithAuth<{ intended_date: string; issued: number; remaining: number | null }>(
+    "/panel/catalog/free-pass/night" + query
+  );
 }
 
 export interface CreateTableInput {

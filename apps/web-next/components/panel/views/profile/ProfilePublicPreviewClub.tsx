@@ -52,7 +52,6 @@ type TablePreview = {
 };
 
 const DEFAULT_TICKET_PLACEHOLDERS: TicketPreview[] = [
-  { id: "placeholder-free", name: "Entrada free", price: 0, description: null },
   { id: "placeholder-general", name: "Entrada general", price: 50000, description: null },
 ];
 
@@ -112,7 +111,7 @@ export function ProfilePublicPreviewClub({
   }
 
   const activeTickets: TicketPreview[] = tickets
-    .filter((ticket) => ticket.is_active)
+    .filter((ticket) => ticket.is_active && (ticket.price > 0 || ticket.is_free_pass !== false))
     .slice(0, 3)
     .map((ticket) => ({
       id: ticket.id,

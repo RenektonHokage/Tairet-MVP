@@ -12,7 +12,7 @@ const { withPostgres, until } = require("./postgres-fixture.cjs");
 const { installTransport, literal: q } = require("./transport.cjs");
 
 const root = path.resolve(__dirname, "../../../..");
-const locals = { club: randomUUID(), other: randomUUID() };
+const locals = { club: randomUUID(), other: randomUUID(), secondClub: randomUUID() };
 const free = randomUUID(), paid = randomUUID();
 const buyer = { customer_name: "Test", customer_last_name: "Fixture", customer_email: "buyer@example.invalid",
   customer_phone: "0000000000", customer_document: "0000000" };
@@ -21,9 +21,10 @@ async function seed(sql) {
   // The canonical legacy tables and migrations are loaded into this process's new cluster only.
   const schema = fs.readFileSync(path.join(schemaDir, "schema.sql"), "utf8");
   assert.ok(schema.includes("-- Tabla: payment_events"));
-  await sql(schema.split("-- Tabla: payment_events")[0] + "\nCREATE ROLE anon; CREATE ROLE authenticated;");
+  await sql(schema.split("-- Tabla: payment_events")[0] + "\nCREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;");
   for (const file of ["006_create_catalog_tables.sql", "007_money_bigint.sql", "011_add_orders_valid_window.sql",
-    "012_add_orders_intended_date_night_window.sql", "025_create_operational_activity_events.sql"]) {
+    "012_add_orders_intended_date_night_window.sql", "020_harden_orders_data_api.sql", "023_harden_catalog_types_data_api.sql",
+    "025_create_operational_activity_events.sql"]) {
     await sql(fs.readFileSync(path.join(schemaDir, "migrations", file), "utf8"));
   }
   await sql("ALTER TABLE locals ADD COLUMN is_published boolean DEFAULT false;" +
@@ -43,16 +44,31 @@ async function seed(sql) {
     "CREATE TRIGGER observe_use BEFORE UPDATE OF used_at ON orders FOR EACH ROW EXECUTE FUNCTION observe_use();");
 }
 
-async function verify({ sql, holdOrder, dir }) {
+async function verify({ sql, holdOrder, holdTicket, dir }) {
   await seed(sql);
+  const individual = require("./individual-issuance.cjs");
+  const history = await individual.seedHistory(sql, locals, paid);
+  await sql(fs.readFileSync(path.join(schemaDir, "migrations/056_individual_club_free_pass.sql"), "utf8"));
+  await sql("GRANT SELECT ON locals, ticket_types, orders TO service_role;" +
+    "GRANT UPDATE ON ticket_types TO service_role; GRANT INSERT ON orders TO service_role;");
+  await history.assertIntact();
+  await sql("UPDATE ticket_types SET is_free_pass=true WHERE id=" + q(free));
   const t = installTransport(sql, locals);
   process.env.EMAIL_ENABLED = "false";
   delete process.env.RESEND_API_KEY;
   delete process.env.CLUB_VALID_WINDOW_CUTOFF_ISO;
   const { logger } = require("../../src/utils/logger");
-  let mailStubs = 0;
-  mock.method(logger, "info", msg => { if (msg === "[EMAIL STUB]") mailStubs++; });
-  mock.method(logger, "warn", () => {});
+  let mailStubs = 0, mailFailures = 0, failNextMail = false;
+  mock.method(logger, "info", msg => {
+    if (msg === "[EMAIL STUB]") {
+      mailStubs++;
+      if (failNextMail) {
+        failNextMail = false;
+        throw Error("synthetic mail delivery failure");
+      }
+    }
+  });
+  mock.method(logger, "warn", msg => { if (msg === "Failed to send order confirmation email") mailFailures++; });
   mock.method(logger, "error", () => {});
   const qr = mock.method(require("qrcode"), "toBuffer"); // call through the real confirmation helper
   const app = express();
@@ -70,7 +86,13 @@ async function verify({ sql, holdOrder, dir }) {
       assert.ok(process.argv[3] && process.argv[4], "Browser cases require Playwright and a browser executable");
       const { verifyBrowser } = await import(pathToFileURL(path.join(root, "apps/web-b2c/tests/free-pass.browser.mjs")).href);
       const before = mailStubs;
-      await verifyBrowser({ api: base, dir, playwrightModule: process.argv[3], executablePath: process.argv[4] });
+      const browser = { api: base, dir, playwrightModule: process.argv[3], executablePath: process.argv[4] };
+      await verifyBrowser({ ...browser, setActive: active => sql("UPDATE ticket_types SET is_active=" + q(active) + " WHERE id=" + q(free)),
+        setLimit: limit => sql("UPDATE ticket_types SET free_pass_nightly_limit=" + q(limit) + " WHERE id=" + q(free)) });
+      if (process.env.FREE_PASS_TEST_PANEL_URL) {
+        const { verifyPanelBrowser } = await import("./panel-browser.mjs");
+        await verifyPanelBrowser({ ...browser, panel: process.env.FREE_PASS_TEST_PANEL_URL, actors: t.actors, date: history.dates[7] });
+      }
       await until(() => mailStubs === before + 1, "Free Pass confirmation with mail disabled");
       console.log("PASS FP-05: the browser receipt came from a real order with mail disabled");
     }
@@ -84,7 +106,7 @@ async function verify({ sql, holdOrder, dir }) {
       }, body: body && JSON.stringify(body) });
       return { status: response.status, data: await response.json() };
     }
-    const payload = { local_id: locals.club, quantity: 1, payment_method: "free_pass", total_amount: 0, ...buyer };
+    const payload = { local_id: locals.club, intended_date: history.today, quantity: 1, payment_method: "free_pass", total_amount: 0, ...buyer };
     const item = (ticket, quantity = 1) => ({ ticket_type_id: ticket, quantity });
     const issue = body => request("/orders", "POST", body);
     const count = async table => Number(await sql("SELECT count(*) FROM " + table + ";"));
@@ -94,21 +116,24 @@ async function verify({ sql, holdOrder, dir }) {
       assert.match(invalid.data.error, /Free Pass/);
       assert.ok(!("checkin_token" in invalid.data));
     }
-    assert.deepEqual([t.counters.inserts, t.counters.activities, qr.mock.callCount(), await count("orders")], [0, 0, 0, 0]);
+    assert.deepEqual([t.counters.inserts, t.counters.activities, qr.mock.callCount(), await count("orders")], [0, 0, 0, history.size]);
     console.log("PASS FP-01: positive catalog total stopped before insert, credential, activity and mail");
 
-    for (const [fields, quantity] of [[{ items: [item(free, 2)] }, 2], [{ quantity: 3 }, 3], [{ quantity: 4, items: [] }, 4]]) {
-      const issued = await issue({ ...payload, ...fields });
+    for (const [index, fields] of [[0, { items: [item(free)] }], [1, {}], [2, { items: [] }]]) {
+      const issued = await issue({ ...payload, ...fields, customer_document: "forms-" + index });
       assert.equal(issued.status, 201);
       assert.ok(typeof issued.data.checkin_token === "string" && issued.data.checkin_token.length === 36);
-      assert.deepEqual([issued.data.total_amount, issued.data.quantity, issued.data.status], [0, quantity, "paid"]);
-      const snapshot = JSON.parse(await sql("SELECT items FROM orders WHERE id=" + q(issued.data.id) + ";"));
-      assert.equal(snapshot[0].ticket_type_id, fields.items?.length ? free : null);
+      assert.deepEqual([issued.data.total_amount, issued.data.quantity, issued.data.status], [0, 1, "paid"]);
+      const snapshot = JSON.parse(await sql("SELECT items FROM orders WHERE id=" + q(issued.data.id)));
+      assert.equal(snapshot[0].ticket_type_id, free);
     }
     await until(async () => mailStubs === 3 && await count("operational_activity_events") === 3, "creation activity and stub mail");
-    const pending = await issue({ local_id: locals.club, quantity: 1, total_amount: 50000, items: [item(paid)] });
-    assert.deepEqual([pending.status, pending.data.status, pending.data.total_amount], [201, "pending", 50000]);
-    console.log("PASS FP-01/03: free catalog, both legacy fallbacks, existing quantities and pending non-free order");
+    const pending = await issue({ local_id: locals.club, quantity: 2, total_amount: 100000, items: [item(paid, 2)] });
+    assert.deepEqual([pending.status, pending.data.status, pending.data.quantity, pending.data.total_amount], [201, "pending", 2, 100000]);
+    console.log("PASS individual Free Pass in all three formats; existing paid-order quantity preserved");
+    await individual.verify({ sql, holdTicket, locals, free, paid, request, actors: t.actors, payload, history,
+      mailCount: () => mailStubs, qrCount: () => qr.mock.callCount(),
+      failMail: () => { failNextMail = true; }, mailFailures: () => mailFailures });
 
     async function pass(status = "paid", flag = "") {
       const id = randomUUID();

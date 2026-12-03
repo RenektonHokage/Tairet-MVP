@@ -4,6 +4,12 @@
 
 **Free Pass V1 pasó su ensayo controlado en producción el 20/11.** El club sintético se retiró del catálogo y el panel conservó la orden usada y su historial. Las entradas pagadas de Discotecas tienen un cierre distinto, con Bancard Staging.
 
+## Free Pass individual · integración local del 03/12/2026
+
+`VERIFIED_REPOSITORY`. La candidata individual `af16899` se integró localmente sobre `212b8d93`. La 056 conserva la emisión individual por cédula, local y noche, y el cupo de cada noche. La API comprueba la modalidad comercial antes de emitir u ofrecer disponibilidad. El panel del propietario separa el Free Pass de los cuatro tipos ordinarios y sus dos lugares activos. La publicación de esta versión y la designación de tickets preexistentes quedan pendientes de autorización.
+
+`REPORTED`. El propietario dio por publicados el sitio informativo, navegación, rendimiento, SEO, medición y la integración técnica de Events. El ensayo productivo del 20/11 corresponde al Free Pass anterior. [Estado de Events](../events/CURRENT_STATE.md)
+
 ## Locales informativos V1 · candidato local
 
 `VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)

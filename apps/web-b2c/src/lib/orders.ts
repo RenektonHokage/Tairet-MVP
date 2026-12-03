@@ -53,7 +53,7 @@ export interface CreateOrderPayload {
   total_amount: number;
   currency?: string;
   payment_method: "free_pass";
-  intended_date?: string;
+  intended_date: string;
   customer_email: string;
   customer_name: string;
   customer_last_name: string;
@@ -66,13 +66,16 @@ export interface CreateOrderPayload {
  * Crea una orden (free_pass para MVP)
  */
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
-  const response = await fetch(`${getApiBase()}/orders`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBase()}/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error("Se interrumpió la conexión. No se pudo confirmar si se emitió tu Free Pass.");
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({ error: response.statusText }));

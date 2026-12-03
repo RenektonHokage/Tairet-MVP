@@ -17,10 +17,11 @@ function installTransport(sql, locals) {
   process.env.SUPABASE_SERVICE_ROLE = "free-pass-test-only";
   const users = new Map();
   const actors = {};
-  for (const [role, local] of [["owner", locals.club], ["staff", locals.club], ["viewer", locals.club], ["other", locals.other]]) {
+  for (const [role, local] of [["owner", locals.club], ["staff", locals.club], ["viewer", locals.club], ["other", locals.other],
+    ...(locals.secondClub ? [["secondOwner", locals.secondClub]] : [])]) {
     const bearer = randomUUID();
     actors[role] = bearer;
-    users.set(bearer, { id: randomUUID(), local_id: local, role: role === "other" ? "staff" : role });
+    users.set(bearer, { id: randomUUID(), local_id: local, role: role === "other" ? "staff" : role === "secondOwner" ? "owner" : role });
   }
   const counters = { inserts: 0, activities: 0 };
   const faults = { failReloadAfterZero: false };
@@ -43,9 +44,26 @@ function installTransport(sql, locals) {
     let rows;
     if (name === "panel_users") {
       const user = [...users.values()].find(u => params.get("auth_user_id") === "eq." + u.id);
-      rows = user ? [{ ...user, auth_user_id: user.id, email: "operator@example.invalid" }] : [];
+      assert.match(params.get("select") || "", /locals!inner\(id\)/);
+      assert.equal(params.get("locals.or"), "(commercial_mode.is.null,commercial_mode.eq.affiliated_active)");
+      const allowed = user && await sql("SELECT EXISTS (SELECT 1 FROM locals WHERE id=" + literal(user.local_id) +
+        " AND (commercial_mode IS NULL OR commercial_mode='affiliated_active'))") === "t";
+      rows = allowed ? [{ ...user, auth_user_id: user.id, email: "operator@example.invalid", locals: { id: user.local_id } }] : [];
     } else if (["local_daily_ops", "promos", "access_ticket_types"].includes(name) && method === "GET") {
       rows = []; // No schedule overrides, promotions or Access Core tickets in this fixture.
+    } else if (name === "rpc/issue_club_free_pass" || name === "rpc/club_free_pass_night") {
+      const issuing = name === "rpc/issue_club_free_pass";
+      const args = issuing ? [body.p_order] : [body.p_local_id, body.p_date, body.p_public];
+      const columns = params.get("select");
+      const projection = columns && columns !== "*" ? columns.split(",").map(c => identifier(c.trim())).join(",") : "*";
+      // New psql connection per request. The migration implements all issuance decisions.
+      const query = "SELECT " + projection + " FROM " + identifier(name.slice(4)) + "(" + args.map(literal).join(",") + ")";
+      try {
+        rows = JSON.parse(await sql("SET ROLE service_role; WITH r AS (" + query + ") SELECT coalesce(json_agg(r),'[]') FROM r;",
+          issuing ? "freepass-issue" : "freepass-night"));
+      } catch (e) {
+        return error(e.code || "XX000", 400);
+      }
     } else if (name === "rpc/get_night_window") {
       rows = JSON.parse(await sql("SELECT json_agg(w) FROM get_night_window(" + literal(body.intended_date) + ") w;"));
     } else {
@@ -60,6 +78,8 @@ function installTransport(sql, locals) {
         if (column === "or") {
           assert.equal(term, "(type.eq.club,and(type.eq.bar,is_published.eq.true))");
           filters.push("(type = 'club' OR (type = 'bar' AND is_published = true))");
+        } else if (term.startsWith("cs.")) {
+          filters.push(identifier(column) + " @> " + literal(term.slice(3)) + "::jsonb");
         } else if (term.startsWith("eq.")) {
           filters.push(identifier(column) + " = " + literal(term.slice(3)));
         } else if (term === "is.null") {
@@ -74,6 +94,10 @@ function installTransport(sql, locals) {
       const where = filters.length ? " WHERE " + filters.join(" AND ") : "";
       const table = identifier(name);
       let query;
+      if (method === "HEAD") {
+        const count = await sql("SELECT count(*) FROM " + table + where);
+        return new Response(null, { status: 200, headers: { "content-range": "0-0/" + count } });
+      }
       if (method === "GET") {
         query = "SELECT " + projection + " FROM " + table + where;
         if (params.has("order")) {
@@ -91,13 +115,19 @@ function installTransport(sql, locals) {
           assert.match(amount, /^\d+$/);
           query += " " + key + " " + amount;
         }
+      } else if (method === "PATCH" && name === "ticket_types") {
+        const assignments = Object.entries(body).map(([k,v]) => identifier(k) + "=" + literal(v));
+        query = "UPDATE " + table + " SET " + assignments.join(",") + where + " RETURNING " + projection;
+      } else if (method === "DELETE" && name === "ticket_types") {
+        query = "DELETE FROM " + table + where + " RETURNING " + projection;
       } else if (method === "PATCH" && name === "orders") {
         assert.deepEqual(Object.keys(body), ["used_at"]);
         query = "UPDATE orders SET used_at=" + literal(body.used_at) + where + " RETURNING " + projection;
       } else {
         assert.equal(method, "POST");
-        assert.ok(name === "orders" || name === "operational_activity_events");
-        counters[name === "orders" ? "inserts" : "activities"]++;
+        assert.ok(["orders", "operational_activity_events", "ticket_types"].includes(name));
+        if (name === "orders") counters.inserts++;
+        if (name === "operational_activity_events") counters.activities++;
         const keys = Object.keys(body);
         query = "INSERT INTO " + table + " (" + keys.map(identifier).join(",") + ") VALUES (" +
           keys.map(k => literal(body[k])).join(",") + ") RETURNING " + projection;
@@ -105,8 +135,8 @@ function installTransport(sql, locals) {
       try {
         rows = JSON.parse(await sql("WITH r AS (" + query + ") SELECT coalesce(json_agg(r),'[]') FROM r;",
           method === "PATCH" ? "freepass-consume" : "freepass-data"));
-      } catch {
-        return error("XX000");
+      } catch (e) {
+        return error(e.code || "XX000");
       }
       if (method === "PATCH" && rows.length === 0 && faults.failReloadAfterZero) {
         faults.failReloadAfterZero = false;

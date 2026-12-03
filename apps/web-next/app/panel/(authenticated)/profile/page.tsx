@@ -1,5 +1,7 @@
 "use client";
 
+import { FreePassSettings } from "@/components/panel/FreePassSettings";
+
 import { useState, useEffect, useRef, type FormEvent, type ChangeEvent } from "react";
 import { usePanelContext } from "@/lib/panelContext";
 import { getPanelDemoProfileData } from "@/lib/panel-demo/profile";
@@ -719,7 +721,7 @@ export default function ProfilePage() {
           name,
           price: priceNum,
           description: newTicketData.description.trim() || null,
-          is_active: activeTicketsCount < MAX_ACTIVE_TICKETS,
+          is_active: canActivateMoreTickets,
           sort_order:
             catalogTickets.reduce(
               (maxSortOrder, ticket) => Math.max(maxSortOrder, ticket.sort_order),
@@ -738,6 +740,7 @@ export default function ProfilePage() {
       const newTicket = await createCatalogTicket({
         name,
         price: priceNum,
+        is_active: canActivateMoreTickets,
         description: newTicketData.description.trim() || undefined,
       });
       setCatalogTickets([...catalogTickets, newTicket]);
@@ -935,9 +938,12 @@ export default function ProfilePage() {
   };
 
   // Computed: contadores para tickets
-  const activeTicketsCount = catalogTickets.filter((t) => t.is_active).length;
+  const manageFreePass = canEdit && !isDemoProfile;
+  const regularTickets = catalogTickets.filter(ticket => !ticket.is_free_pass);
+  const listedTickets = manageFreePass ? regularTickets : catalogTickets;
+  const activeTicketsCount = regularTickets.filter(ticket => ticket.is_active).length;
   const activeTablesCount = catalogTables.filter((t) => t.is_active).length;
-  const canAddMoreTickets = catalogTickets.length < MAX_TICKET_TYPES;
+  const canAddMoreTickets = regularTickets.length < MAX_TICKET_TYPES;
   const canActivateMoreTickets = activeTicketsCount < MAX_ACTIVE_TICKETS;
 
   // Helper para formatear precio
@@ -2763,6 +2769,13 @@ export default function ProfilePage() {
             </div>
           ) : (
             <div className="space-y-8">
+              {manageFreePass && (
+                <FreePassSettings tickets={catalogTickets} onSaved={saved =>
+                  setCatalogTickets(previous => previous.some(row => row.id === saved.id)
+                    ? previous.map(row => row.id === saved.id ? saved : row)
+                    : [...previous, saved])
+                } />
+              )}
               {/* ===== ENTRADAS ===== */}
               <div className="space-y-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -2775,8 +2788,8 @@ export default function ProfilePage() {
                         Entradas
                       </h3>
                       <p className="text-sm text-neutral-500">
-                        {catalogTickets.length}/{MAX_TICKET_TYPES} creadas ·{" "}
-                        {activeTicketsCount}/{MAX_ACTIVE_TICKETS} activas
+                        {regularTickets.length}/{MAX_TICKET_TYPES} creadas ·{" "}
+                        {activeTicketsCount}/{MAX_ACTIVE_TICKETS} activas · Free Pass aparte
                       </p>
                     </div>
                   </div>
@@ -2795,7 +2808,7 @@ export default function ProfilePage() {
                       title={
                         canAddMoreTickets
                           ? undefined
-                          : `Máximo ${MAX_TICKET_TYPES} entradas`
+                          : `Máximo ${MAX_TICKET_TYPES} entradas además del Free Pass`
                       }
                     >
                       + Nueva entrada
@@ -2804,9 +2817,9 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Lista de tickets */}
-                {catalogTickets.length > 0 ? (
+                {listedTickets.length > 0 ? (
                   <div className="space-y-3">
-                    {catalogTickets.map((ticket) => {
+                    {listedTickets.map((ticket) => {
                       const isBenefitsOpen = Boolean(
                         openTicketBenefits[ticket.id],
                       );
@@ -2896,7 +2909,7 @@ export default function ProfilePage() {
                                   }
                                   title={
                                     !ticket.is_active && !canActivateMoreTickets
-                                      ? `Máximo ${MAX_ACTIVE_TICKETS} activas`
+                                      ? `Máximo ${MAX_ACTIVE_TICKETS} activas además del Free Pass`
                                       : undefined
                                   }
                                   className={`rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 ${
@@ -2930,7 +2943,7 @@ export default function ProfilePage() {
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-5 py-8 text-center text-sm text-neutral-500">
-                    No hay entradas configuradas
+                    {catalogTickets.length ? "No hay otras entradas configuradas" : "No hay entradas configuradas"}
                   </div>
                 )}
 
@@ -3136,7 +3149,9 @@ export default function ProfilePage() {
                     Nueva entrada
                   </h3>
                   <p className="text-sm text-neutral-500">
-                    Configurá un nuevo tipo de entrada para tu local.
+                    {canActivateMoreTickets
+                      ? "Configurá un nuevo tipo de entrada para tu local."
+                      : `Ya tenés ${MAX_ACTIVE_TICKETS} entradas activas además del Free Pass. La nueva se creará desactivada.`}
                   </p>
                 </div>
                 <button
@@ -3227,7 +3242,7 @@ export default function ProfilePage() {
                   disabled={savingTicket}
                   className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {savingTicket ? "Guardando..." : "Crear entrada"}
+                  {savingTicket ? "Guardando..." : canActivateMoreTickets ? "Crear entrada" : "Crear entrada desactivada"}
                 </button>
               </div>
             </div>

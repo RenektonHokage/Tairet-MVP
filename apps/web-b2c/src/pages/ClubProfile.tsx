@@ -66,9 +66,9 @@ const ClubProfile = () => {
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const apiPromotions = local.promotions ?? [];
 
+  const freePassTickets = (catalog?.tickets ?? []).filter(ticket => ticket.is_free_pass);
   const purchaseTickets = [
-    ...((catalog?.tickets ?? [])
-      .filter((ticket) => ticket.price <= 0)
+    ...(freePassTickets
       .sort((a, b) => a.price - b.price)
       .map((ticket) => ({
         id: ticket.id,
@@ -119,6 +119,7 @@ const ClubProfile = () => {
           <div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>
         ) : (
           <section className="space-y-6" aria-label="Entradas y mesas">
+            {catalog && freePassTickets.length === 0 && <p className="text-sm text-muted-foreground">El Free Pass está desactivado.</p>}
             {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
             {showOffers && hasProducts && (
               <LazySection pending={<div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}

@@ -1,3 +1,5 @@
+import { getAsuncionOperationalDateString } from "../services/weekendWindow";
+import { getFreePassNight } from "../services/clubFreePass";
 import { Router } from "express";
 import { panelAuth } from "../middlewares/panelAuth";
 import { requireRole } from "../middlewares/requireRole";
@@ -6,9 +8,15 @@ import { logger } from "../utils/logger";
 
 export const panelCatalogRouter = Router();
 
+const ticketFields = "id, name, price, description, is_active, sort_order, created_at, updated_at, is_free_pass, free_pass_nightly_limit";
+
 const MAX_TICKET_TYPES = 4;
 const MAX_ACTIVE_TICKETS = 2;
 const MAX_TABLE_TYPES = 6;
+
+function validNightlyLimit(value: unknown): boolean {
+  return value === null || (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647);
+}
 
 async function verifyClubOnly(localId: string): Promise<{ isClub: boolean; error?: string }> {
   const { data: local, error } = await supabase
@@ -43,20 +51,39 @@ async function hasTicketSales(localId: string, ticketId: string): Promise<boolea
   return (count ?? 0) > 0;
 }
 
-async function countActiveTickets(localId: string): Promise<number> {
-  const { count, error } = await supabase
+async function countRegularTickets(localId: string, activeOnly = false): Promise<number> {
+  let query = supabase
     .from("ticket_types")
     .select("id", { count: "exact", head: true })
     .eq("local_id", localId)
-    .eq("is_active", true);
+    .eq("is_free_pass", false);
+  if (activeOnly) query = query.eq("is_active", true);
 
-  if (error) {
-    logger.error("Error counting active tickets", { error: error.message });
-    return 0;
+  const { count, error } = await query;
+  if (error || count === null) {
+    logger.error("Error counting regular tickets", { error: error?.message });
+    throw new Error("Error al verificar el límite de entradas");
   }
-
-  return count ?? 0;
+  return count;
 }
+
+panelCatalogRouter.get("/free-pass/night", panelAuth, requireRole(["owner"]), async (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!req.panelUser) return res.status(401).json({ error: "Unauthorized" });
+  const date = req.query.intended_date ?? getAsuncionOperationalDateString();
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+    return res.status(400).json({ error: "Noche inválida." });
+  }
+  try {
+    const { data, error } = await getFreePassNight(req.panelUser.localId, date, false);
+    if (error) throw error;
+    if (!data) return res.status(403).json({ error: "El Free Pass es exclusivo de discotecas." });
+    return res.json({ ...data, intended_date: date });
+  } catch (error) {
+    next(error);
+  }
+});
 
 panelCatalogRouter.get(
   "/tickets",
@@ -75,7 +102,7 @@ panelCatalogRouter.get(
 
       const { data: tickets, error } = await supabase
         .from("ticket_types")
-        .select("id, name, price, description, is_active, sort_order, created_at, updated_at")
+        .select(ticketFields)
         .eq("local_id", req.panelUser.localId)
         .order("price", { ascending: true })
         .order("sort_order", { ascending: true });
@@ -112,31 +139,21 @@ panelCatalogRouter.post(
         return res.status(403).json({ error: clubError });
       }
 
-      const { count, error: countError } = await supabase
-        .from("ticket_types")
-        .select("id", { count: "exact", head: true })
-        .eq("local_id", req.panelUser.localId);
-
-      if (countError) {
-        logger.error("Error counting ticket types", { error: countError.message });
-        return res.status(500).json({ error: "Error al verificar límite" });
+      const { name, price, description, is_active, is_free_pass = false, free_pass_nightly_limit } = req.body;
+      if (typeof is_free_pass !== "boolean" || (is_free_pass && price !== 0)) {
+        return res.status(400).json({ error: "El precio del Free Pass es fijo en ₲0." });
       }
-
-      if ((count ?? 0) >= MAX_TICKET_TYPES) {
-        return res.status(400).json({
-          error: `Máximo ${MAX_TICKET_TYPES} tipos de entrada permitidos. Elimina uno existente si necesitas agregar otro.`,
-        });
+      if (free_pass_nightly_limit !== undefined && (!is_free_pass || !validNightlyLimit(free_pass_nightly_limit))) {
+        return res.status(400).json({ error: "Cupo de Free Pass inválido." });
       }
-
-      const { name, price, description, is_active } = req.body;
       const willBeActive = is_active !== false;
 
-      if (willBeActive) {
-        const activeCount = await countActiveTickets(req.panelUser.localId);
-        if (activeCount >= MAX_ACTIVE_TICKETS) {
-          return res.status(400).json({
-            error: `Máximo ${MAX_ACTIVE_TICKETS} entradas activas simultáneamente. Desactiva una antes de crear otra activa.`,
-          });
+      if (!is_free_pass) {
+        if (await countRegularTickets(req.panelUser.localId) >= MAX_TICKET_TYPES) {
+          return res.status(400).json({ error: `Máximo ${MAX_TICKET_TYPES} tipos de entrada además del Free Pass.` });
+        }
+        if (willBeActive && await countRegularTickets(req.panelUser.localId, true) >= MAX_ACTIVE_TICKETS) {
+          return res.status(400).json({ error: `Máximo ${MAX_ACTIVE_TICKETS} entradas activas además del Free Pass.` });
         }
       }
 
@@ -170,14 +187,19 @@ panelCatalogRouter.post(
           local_id: req.panelUser.localId,
           name: name.trim(),
           price: priceNum,
+          is_free_pass,
+          free_pass_nightly_limit: free_pass_nightly_limit ?? null,
           description: descTrimmed || null,
           is_active: willBeActive,
           sort_order: nextOrder,
         })
-        .select("id, name, price, description, is_active, sort_order, created_at, updated_at")
+        .select(ticketFields)
         .single();
 
       if (insertError) {
+        if (is_free_pass && insertError.code === "23505") {
+          return res.status(409).json({ error: "Este local ya tiene un Free Pass designado." });
+        }
         logger.error("Error creating ticket type", { error: insertError.message });
         return res.status(500).json({ error: "Error al crear entrada" });
       }
@@ -209,7 +231,7 @@ panelCatalogRouter.patch(
 
       const { data: existing, error: fetchError } = await supabase
         .from("ticket_types")
-        .select("id, local_id, is_active")
+        .select("id, local_id, is_active, price, is_free_pass")
         .eq("id", id)
         .single();
 
@@ -222,6 +244,17 @@ panelCatalogRouter.patch(
       }
 
       const { name, price, description, is_active, sort_order } = req.body;
+      const { is_free_pass, free_pass_nightly_limit } = req.body;
+      if (is_free_pass !== undefined && (is_free_pass !== true || Number(existing.price) !== 0)) {
+        return res.status(400).json({ error: "Solo se puede designar una entrada existente de precio cero." });
+      }
+      const designated = existing.is_free_pass || is_free_pass === true;
+      if (designated && price !== undefined) {
+        return res.status(400).json({ error: "El precio del Free Pass es fijo en ₲0." });
+      }
+      if (free_pass_nightly_limit !== undefined && (!designated || !validNightlyLimit(free_pass_nightly_limit))) {
+        return res.status(400).json({ error: "El cupo debe ser ilimitado o un entero mayor o igual a cero." });
+      }
       const wantsToChangeName = name !== undefined;
       const wantsToChangePrice = price !== undefined;
 
@@ -235,6 +268,9 @@ panelCatalogRouter.patch(
       }
 
       const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() };
+
+      if (is_free_pass === true) updateData.is_free_pass = true;
+      if (free_pass_nightly_limit !== undefined) updateData.free_pass_nightly_limit = free_pass_nightly_limit;
 
       if (wantsToChangeName) {
         if (typeof name !== "string" || name.trim().length < 2 || name.trim().length > 100) {
@@ -264,11 +300,11 @@ panelCatalogRouter.patch(
           return res.status(400).json({ error: "is_active debe ser un booleano" });
         }
 
-        if (is_active === true && existing.is_active === false) {
-          const activeCount = await countActiveTickets(req.panelUser.localId);
+        if (!designated && is_active === true && existing.is_active === false) {
+          const activeCount = await countRegularTickets(req.panelUser.localId, true);
           if (activeCount >= MAX_ACTIVE_TICKETS) {
             return res.status(400).json({
-              error: `Máximo ${MAX_ACTIVE_TICKETS} entradas activas simultáneamente. Desactiva una antes de activar otra.`,
+              error: `Máximo ${MAX_ACTIVE_TICKETS} entradas activas además del Free Pass.`,
             });
           }
         }
@@ -288,10 +324,15 @@ panelCatalogRouter.patch(
         .from("ticket_types")
         .update(updateData)
         .eq("id", id)
-        .select("id, name, price, description, is_active, sort_order, created_at, updated_at")
+        .eq("local_id", req.panelUser.localId)
+        .eq("is_free_pass", existing.is_free_pass)
+        .select(ticketFields)
         .single();
 
       if (updateError) {
+        if (updateError.code === "23505" || updateError.code === "23514" || updateError.code === "PGRST116") {
+          return res.status(409).json({ error: "La configuración cambió. Volvé a consultar el Free Pass del local." });
+        }
         logger.error("Error updating ticket type", { error: updateError.message });
         return res.status(500).json({ error: "Error al actualizar entrada" });
       }
@@ -323,7 +364,7 @@ panelCatalogRouter.delete(
 
       const { data: existing, error: fetchError } = await supabase
         .from("ticket_types")
-        .select("id, local_id, name")
+        .select("id, local_id, name, is_free_pass")
         .eq("id", id)
         .single();
 
@@ -335,6 +376,9 @@ panelCatalogRouter.delete(
         return res.status(403).json({ error: "No tienes permiso para eliminar esta entrada" });
       }
 
+      if (existing.is_free_pass) {
+        return res.status(409).json({ error: "El Free Pass se puede desactivar y conserva su configuración." });
+      }
       const sales = await hasTicketSales(req.panelUser.localId, id);
       if (sales) {
         return res.status(409).json({
@@ -346,9 +390,13 @@ panelCatalogRouter.delete(
         .from("ticket_types")
         .delete()
         .eq("id", id)
-        .eq("local_id", req.panelUser.localId);
+        .eq("local_id", req.panelUser.localId)
+        .eq("is_free_pass", false)
+        .select("id")
+        .single();
 
       if (deleteError) {
+        if (deleteError.code === "PGRST116") return res.status(409).json({ error: "La entrada cambió." });
         logger.error("Error deleting ticket type", { error: deleteError.message });
         return res.status(500).json({ error: "Error al eliminar entrada" });
       }

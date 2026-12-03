@@ -1,3 +1,4 @@
+import { getFreePassNight, validFreePassDate } from "../services/clubFreePass";
 import { Router } from "express";
 import { z } from "zod";
 import { supabase } from "../services/supabase";
@@ -367,6 +368,33 @@ publicRouter.get("/orders", (_req, res) => {
   });
 });
 
+publicRouter.get("/locals/:id/free-pass", async (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  const date = req.query.intended_date;
+  if (!z.string().uuid().safeParse(req.params.id).success || !validFreePassDate(date)) {
+    return res.status(400).json({ error: "Local o noche inválidos." });
+  }
+  try {
+    const { data: local, error: localError } = await supabase.from("locals")
+      .select("commercial_mode")
+      .eq("id", req.params.id)
+      .eq("type", "club")
+      .match(NOT_HIDDEN_FROM_CATALOG)
+      .maybeSingle();
+    if (localError) throw localError;
+    if (!local || !allowsCommercialTools(local.commercial_mode)) {
+      return res.status(404).json({ error: "LOCAL_NOT_FOUND", message: "Catálogo no disponible." });
+    }
+    const { data, error } = await getFreePassNight(req.params.id, date, true);
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: "Local no encontrado." });
+    const { is_active, remaining, valid_from, valid_to } = data;
+    return res.json({ is_active, remaining, valid_from, valid_to });
+  } catch (error) {
+    next(error);
+  }
+});
+
 /**
  * GET /public/locals/by-slug/:slug/catalog
  * Endpoint público para obtener el catálogo de un club (tickets y mesas).
@@ -425,7 +453,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
     // Obtener tickets activos (ordenados por precio ASC)
     const { data: tickets, error: ticketsError } = await supabase
       .from("ticket_types")
-      .select("id, name, price, description, sort_order")
+      .select("id, name, price, description, sort_order, is_free_pass")
       .eq("local_id", local.id)
       .eq("is_active", true)
       .order("price", { ascending: true })
@@ -462,6 +490,7 @@ publicRouter.get("/locals/by-slug/:slug/catalog", async (req, res) => {
       name: t.name,
       price: Number(t.price),
       description: t.description || null,
+      is_free_pass: t.is_free_pass,
     }));
 
     const formattedTables = (tables || []).map((t) => ({

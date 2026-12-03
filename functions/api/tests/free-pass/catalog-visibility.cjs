@@ -19,7 +19,7 @@ const visibility = "052_add_club_catalog_visibility.sql";
 async function verify({ sql, dir }) {
   const schema = readFileSync(path.join(schemaDir, "schema.sql"), "utf8");
   assert.ok(schema.includes("-- Tabla: payment_events"));
-  await sql(schema.split("-- Tabla: payment_events")[0] + "\nCREATE ROLE anon; CREATE ROLE authenticated;");
+  await sql(schema.split("-- Tabla: payment_events")[0] + "\nCREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;");
   for (const file of ["006_create_catalog_tables.sql", "007_money_bigint.sql", "011_add_orders_valid_window.sql",
     "012_add_orders_intended_date_night_window.sql", "021_harden_locals_data_api.sql",
     "025_create_operational_activity_events.sql", "050_add_bar_publication.sql"]) {
@@ -56,10 +56,12 @@ async function verify({ sql, dir }) {
 
   await sql(migration("060_local_commercial_mode.sql"));
   await addLocal(trial, "club", false); // no value supplied for the new flag
+  await sql(migration("056_individual_club_free_pass.sql"));
+  await sql("GRANT SELECT ON locals, ticket_types, orders TO service_role");
   const ticket = randomUUID(), order = randomUUID(), created = randomUUID(), used = randomUUID();
   const document = "LAB-" + randomUUID().slice(0, 8);
   const stamp = "2025-03-12T00:23:45.678Z";
-  await sql("INSERT INTO ticket_types(id,local_id,name,price) VALUES (" + q(ticket) + "," + q(trial.id) + ",'Free Pass de prueba',0);" +
+  await sql("INSERT INTO ticket_types(id,local_id,name,price,is_free_pass) VALUES (" + q(ticket) + "," + q(trial.id) + ",'Free Pass de prueba',0,true);" +
     " INSERT INTO orders(id,local_id,customer_document,quantity,total_amount,status,payment_method,used_at) VALUES (" +
     [order, trial.id, document, 2, 0, "paid", "free_pass", stamp].map(q).join(",") + ");" +
     " INSERT INTO operational_activity_events(id,local_id,entity_type,entity_id,event_type,actor_type,message,created_at) VALUES (" +
@@ -108,6 +110,9 @@ async function verify({ sql, dir }) {
     }
     async function publicCycle(hidden) {
       await lists(hidden);
+      const date = await sql("SELECT ((now() AT TIME ZONE 'America/Asuncion') - interval '6 hours')::date");
+      const availability = await get("/public/locals/" + trial.id + "/free-pass?intended_date=" + date);
+      assert.equal(availability.status, hidden ? 404 : 200);
       const profile = await get(detail(trial.slug)), catalog = await get(detail(trial.slug) + "/catalog");
       for (const route of [profile, catalog]) {
         assert.equal(route.status, hidden ? 404 : 200);

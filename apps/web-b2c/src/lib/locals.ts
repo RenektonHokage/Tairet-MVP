@@ -697,9 +697,24 @@ export async function getLocalBySlug(slug: string, signal?: AbortSignal): Promis
 
 export interface CatalogTicket {
   id: string;
+  is_free_pass: boolean;
   name: string;
   price: number;
   description: string | null;
+}
+
+export interface FreePassAvailability {
+  is_active: boolean;
+  remaining: number | null;
+  valid_from: string;
+  valid_to: string;
+}
+
+export async function getFreePassAvailability(localId: string, date: string, signal?: AbortSignal): Promise<FreePassAvailability> {
+  const url = `${getApiBase()}/public/locals/${encodeURIComponent(localId)}/free-pass?intended_date=${encodeURIComponent(date)}`;
+  const response = await fetch(url, { signal, cache: "no-store" });
+  if (!response.ok) throw new Error("No se pudo consultar la disponibilidad para esta noche.");
+  return response.json();
 }
 
 export interface CatalogTable {

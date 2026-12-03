@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -29,7 +30,7 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import { createOrder, type Order, type OrderItemPayload } from "@/lib/orders";
 import { isUuidLike, type CartItem } from "@/lib/types";
-import { isOpenOnWeekdayFromOpeningHours } from "@/lib/locals";
+import { getFreePassAvailability, isOpenOnWeekdayFromOpeningHours } from "@/lib/locals";
 import { useLocalOpeningHoursBySlug } from "@/hooks/useLocalOpeningHoursBySlug";
 import {
   AccessBancardSingleBuyError,
@@ -47,6 +48,9 @@ interface CheckoutBaseProps {
 }
 
 const ASUNCION_TZ = "America/Asuncion";
+const windowFormatter = new Intl.DateTimeFormat("es-PY", {
+  timeZone: ASUNCION_TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 const NIGHT_CUTOFF_HOUR = 6;
 
 type PaidCheckoutState = Pick<
@@ -170,6 +174,7 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
   });
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const submittingFreePass = useRef(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [orderCreated, setOrderCreated] = useState<Order | null>(null);
   const [paidCheckout, setPaidCheckout] = useState<PaidCheckoutState | null>(null);
@@ -195,6 +200,15 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
     () => cartState.items.some((item) => item.kind === "ticket" || item.type === "ticket"),
     [cartState.items]
   );
+  const freePassClub = cartState.items.length > 0 && cartState.items.every(isFreeTicketCartItem)
+    ? cartState.items[0].localId : undefined;
+  const availability = useQuery({
+    queryKey: ["free-pass-night", freePassClub, selectedDate],
+    enabled: Boolean(isOpen && freePassClub && selectedDate),
+    queryFn: ({ signal }) => getFreePassAvailability(freePassClub!, selectedDate, signal),
+    retry: false,
+  });
+  const night = availability.data;
   const localSlug = useMemo(() => {
     const segments = location.pathname.split("/").filter(Boolean);
     if (segments.length < 2) return null;
@@ -397,6 +411,7 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isProcessing || submittingFreePass.current) return;
     
     if (!acceptedTerms) {
       toast({
@@ -563,6 +578,11 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
       return;
     }
     
+    if (!isPaidCheckout && (freeTicketItems.length !== 1 || freeTicketItems[0].quantity !== 1 || nonTicketItems.length > 0)) {
+      toast({ title: "El Free Pass es individual", description: "Seleccioná una sola entrada.", variant: "destructive" });
+      return;
+    }
+    submittingFreePass.current = !isPaidCheckout;
     setIsProcessing(true);
     
     try {
@@ -614,15 +634,13 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
         return;
       }
 
-      const totalQty = orderItems.reduce((sum, i) => sum + i.quantity, 0) || 1;
-
       const order = await createOrder({
         local_id: firstItem.localId,
-        quantity: totalQty,
+        quantity: 1,
         total_amount: cartState.total,
         currency: "PYG",
         payment_method: "free_pass",
-        intended_date: hasTicketItems ? selectedDate : undefined,
+        intended_date: selectedDate,
         customer_email: formData.email.trim(),
         customer_name: formData.firstName.trim(),
         customer_last_name: formData.lastName.trim(),
@@ -652,6 +670,7 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
         variant: "destructive",
       });
     } finally {
+      submittingFreePass.current = false;
       setIsProcessing(false);
     }
   };
@@ -918,17 +937,29 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
 
                     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-tight text-white/70 sm:text-sm">
                       <p>
-                        Fecha de tu compra:{" "}
+                        {freePassClub ? "Noche del Free Pass" : "Fecha de tu compra"}:{" "}
                         <span className="font-semibold text-white">{selectedDateDisplay}</span>
                       </p>
-                      <p className="mt-1">
-                        Esta fecha cuenta hasta:{" "}
-                        <span className="font-semibold text-white">06:00 AM del {cutoffDateDisplay}</span>
-                        {" "}(hora Asunción)
-                      </p>
-                      <p className="mt-1 text-[11px] text-white/55 sm:text-xs">
-                        Después de esa hora, la entrada ya no es válida para el check-in.
-                      </p>
+                      {freePassClub ? (
+                        <div aria-live="polite" className="mt-1 space-y-1">
+                          {night ? <>
+                            <p>{!night.is_active ? "Free Pass desactivado." : night.remaining === null ? "Cupo ilimitado." :
+                              night.remaining === 0 ? "Cupo agotado para esta noche." : `Disponibles para esta noche: ${night.remaining}.`}</p>
+                            <p>Válido desde {windowFormatter.format(new Date(night.valid_from))} hasta antes de {windowFormatter.format(new Date(night.valid_to))} (Asunción).</p>
+                          </> : <p>{availability.isError ? "La disponibilidad se confirmará al solicitar el pase." : "Consultando disponibilidad…"}</p>}
+                        </div>
+                      ) : (
+                        <>
+                          <p className="mt-1">
+                            Esta fecha cuenta hasta:{" "}
+                            <span className="font-semibold text-white">06:00 AM del {cutoffDateDisplay}</span>
+                            {" "}(hora Asunción)
+                          </p>
+                          <p className="mt-1 text-[11px] text-white/55 sm:text-xs">
+                            Después de esa hora, la entrada ya no es válida para el check-in.
+                          </p>
+                        </>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
@@ -1058,7 +1089,7 @@ const CheckoutBase = ({ isOpen, onClose, title = "Finalizar Compra", venue }: Ch
                     isProcessing || cartState.items.length === 0 || !acceptedTerms || cartState.hasInvalidItems
                   }
                 >
-                  {isProcessing ? "Procesando..." : `Pagar ${formatPYG(cartState.total)}`}
+                  {isProcessing ? "Procesando..." : freePassClub ? "Solicitar Free Pass" : `Pagar ${formatPYG(cartState.total)}`}
                 </Button>
               </form>
             </div>

@@ -42,15 +42,21 @@ async function withPostgres(bin, run) {
     PGCONNECT_TIMEOUT: "4", PGOPTIONS: "-c statement_timeout=20000", LC_MESSAGES: "C" });
   const exec = (name, args) => execFileSync(program(name), args,
     { env, encoding: "utf8", windowsHide: true, stdio: "ignore", timeout: 40000 });
-  const psqlArgs = ["-X", "-qAtw", "-v", "ON_ERROR_STOP=1"];
+  const psqlArgs = ["-X", "-qAtw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"];
   function session(application = "freepass-test") {
     const child = spawn(program("psql"), psqlArgs, { env: { ...env, PGAPPNAME: application },
       windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     let output = "";
     child.stdout.setEncoding("utf8").on("data", chunk => { output += chunk; });
-    child.stderr.resume(); // A database diagnostic can contain the row or credential used by a fixture.
+    let sqlstate;
+    child.stderr.setEncoding("utf8").on("data", chunk => {
+      // Keep only SQLSTATE. Error details can contain buyer data or credentials.
+      sqlstate ??= chunk.match(/(?:ERROR|FATAL):\s+([A-Z0-9]{5}):/)?.[1];
+    });
     const done = once(child, "close").then(([status]) => {
-      assert.equal(status, 0, "psql failed in " + application);
+      if (status !== 0) {
+        throw Object.assign(Error("psql failed in " + application + " (" + (sqlstate ?? status) + ")"), { code: sqlstate });
+      }
       return output.trim();
     });
     return { child, done };
@@ -61,7 +67,8 @@ async function withPostgres(bin, run) {
     return done;
   }
   // Hold a row lock until PostgreSQL itself reports the UPDATE sessions waiting for it.
-  async function holdOrder(id) {
+  async function holdRow(table, id, writer) {
+    assert.ok(["orders", "ticket_types"].includes(table));
     assert.match(id, /^[0-9a-f-]{36}$/);
     const { child, done } = session("freepass-row-lock");
     const ready = new Promise((resolve, reject) => {
@@ -72,14 +79,14 @@ async function withPostgres(bin, run) {
       });
       done.then(() => reject(Error("Lock session closed before acquiring its row")), reject);
     });
-    child.stdin.write("BEGIN;\nSELECT 'LOCKED' FROM orders WHERE id='" + id + "' FOR UPDATE;\n");
+    child.stdin.write("BEGIN;\nSELECT 'LOCKED' FROM " + table + " WHERE id='" + id + "' FOR UPDATE;\n");
     await Promise.race([ready, new Promise((_, reject) => {
       const timer = setTimeout(() => reject(Error("Row lock timeout")), 12000);
       timer.unref();
     })]).catch(error => { child.stdin.end("ROLLBACK;\n"); throw error; });
     return {
       waitForWriters: n => until(async () => Number(await sql(
-        "SELECT count(distinct pid) FROM pg_stat_activity WHERE application_name='freepass-consume' " +
+        "SELECT count(distinct pid) FROM pg_stat_activity WHERE application_name='" + writer + "' " +
         "AND state='active' AND wait_event_type='Lock'")) === n, n + " actual PostgreSQL writers"),
       release(change = "") { child.stdin.end(change + "\nCOMMIT;\n"); return done; },
     };
@@ -96,7 +103,11 @@ async function withPostgres(bin, run) {
     started = true;
     assert.equal(fs.realpathSync(await sql("SHOW data_directory;")), fs.realpathSync(data));
     console.log("PostgreSQL " + await sql("SHOW server_version;") + " / disposable loopback cluster");
-    await run({ sql, holdOrder, dir });
+    console.log("Dedicated PostgreSQL port " + env.PGPORT);
+    await run({ sql, dir, pgPort: Number(env.PGPORT),
+      holdOrder: id => holdRow("orders", id, "freepass-consume"),
+      holdTicket: id => holdRow("ticket_types", id, "freepass-issue"),
+    });
   } finally {
     if (started || fs.existsSync(path.join(data, "postmaster.pid"))) {
       exec("pg_ctl", ["-D", data, "-m", "fast", "-w", "-t", "25", "stop"]);
@@ -107,4 +118,4 @@ async function withPostgres(bin, run) {
     fs.rmSync(target, { recursive: true, force: true, maxRetries: 4, retryDelay: 150 });
   }
 }
-module.exports = { withPostgres, until };
+module.exports = { withPostgres, freePort, until };
