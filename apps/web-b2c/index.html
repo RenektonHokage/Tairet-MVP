@@ -38,6 +38,24 @@
     <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-compact" href="/src/assets/prelaunch/responsive/asuncion-noche-movil.avif" />
     <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-wide" href="/src/assets/prelaunch/responsive/asuncion-noche.avif" />
     <script>
+      function showBootError() {
+        const notice = document.getElementById("app-startup");
+        if (!notice) return;
+        const retry = document.createElement("button");
+        retry.textContent = "Reintentar";
+        retry.onclick = () => location.reload();
+        notice.style.pointerEvents = "auto";
+        notice.setAttribute("role", "alert");
+        notice.removeAttribute("aria-label");
+        notice.replaceChildren("No pudimos cargar TAIRET. ", retry);
+      }
+      window.addEventListener("tairet:boot-error", showBootError, { once: true });
+      // A missing entry script cannot run main.tsx or install a React boundary.
+      window.addEventListener("error", ({ target }) => {
+        if (!(target instanceof HTMLScriptElement) || target.type !== "module" || !target.src) return;
+        if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showBootError, { once: true });
+        else showBootError();
+      }, true);
       const bootPath = (location.hash.startsWith("#/") ? location.hash.slice(1) : location.pathname).split(/[?#]/)[0].replace(/\/(?:index\.html)?$/, "");
       const cover = !bootPath || bootPath === "/inicio" ? "home" : bootPath === "/asuncion" ? "city" : "";
       if (location.hostname !== "tairet.com.py" && (!bootPath || /^\/(?:inicio|asuncion|bares|discotecas|mapa|bar|club|fin-de-ano)(?:\/|$)/.test(bootPath))) document.querySelectorAll("[data-public-font]").forEach(link => { link.media = "all"; });

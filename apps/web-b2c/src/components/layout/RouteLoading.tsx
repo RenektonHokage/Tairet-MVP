@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import { parsePath, useLocation } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { recoverAssetsIfSafe } from "@/lib/assetRecovery";
 
 const listeners = new Set<() => void>();
 let slowModules = 0;
@@ -53,14 +55,16 @@ export function lazyPage<Props extends object>(
 
 export function RouteSurface({ children }: { children: ReactNode }) {
   const { pathname, key } = useLocation();
+  const { isAuthenticated } = useAuth();
   // A shared lazy module can serve several destinations while the previous page stays visible.
   useLayoutEffect(() => {
     document.getElementById("app-startup")?.remove();
     displayedPath = pathname;
     notify();
+    void recoverAssetsIfSafe();
   }, [pathname, key]);
   return (
-    <div data-app-page={pathname} style={{ display: "contents" }}>
+    <div data-app-page={pathname} data-preserve-session={isAuthenticated || undefined} style={{ display: "contents" }}>
       <RouteErrorBoundary pathname={pathname}>{children}</RouteErrorBoundary>
     </div>
   );
@@ -82,9 +86,9 @@ class RouteErrorBoundary extends Component<RouteBoundaryProps, RouteBoundaryStat
 
   render() {
     if (!this.state.failed) return this.props.children;
-    // React.lazy caches a rejected import. Reload the current URL only on request.
+    // React.lazy caches a rejected import. Manual retry also works when automatic recovery is unsafe.
     return (
-      <main className="grid min-h-[70svh] place-content-center gap-4 px-6 text-center">
+      <main data-route-load-error="" className="grid min-h-[70svh] place-content-center gap-4 px-6 text-center">
         <h1 role="alert" className="text-xl font-semibold">No pudimos abrir esta página.</h1>
         <button type="button" className="mx-auto rounded-full border px-5 py-2 font-medium"
           onClick={() => window.location.reload()}>Reintentar</button>

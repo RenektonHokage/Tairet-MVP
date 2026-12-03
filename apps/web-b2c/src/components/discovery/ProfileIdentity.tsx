@@ -1,6 +1,7 @@
 import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { Clock } from "lucide-react";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { recoverAssetsIfSafe } from "@/lib/assetRecovery";
 import { observePublicProfile } from "../prelaunch/analyticsRuntime";
 import { hoursLabel } from "@/lib/publicDiscovery";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,10 @@ import type { LocalInfo } from "@/lib/locals";
 
 export default function ProfileIdentity({ local }: { local: LocalInfo }) {
   useLayoutEffect(() => observePublicProfile(local.slug, local.type), [local.slug, local.type]);
+  const informational = local.commercial_mode === "informational";
+  useEffect(() => {
+    if (informational) void recoverAssetsIfSafe();
+  }, [informational, local.slug]);
   const schedule = local.type === "club" ? hoursLabel(local) : null;
   const cover = getCover(local.gallery);
   const affiliated =
@@ -26,7 +31,7 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
     ...(local.min_age != null ? [`+${local.min_age}`] : []),
   ];
   return (
-    <header className="space-y-3 [overflow-wrap:anywhere]">
+    <header className="space-y-3 [overflow-wrap:anywhere]" data-informational-profile={informational || undefined}>
       <h1 className="flex items-center gap-3 text-2xl sm:text-3xl font-bold">
         {cover && (
           <img

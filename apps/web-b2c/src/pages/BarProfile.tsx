@@ -1,5 +1,6 @@
 import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
-import { lazy, Suspense, useState, useRef } from "react";
+import { lazy, useState, useRef } from "react";
+import { LazySection } from "@/components/layout/LazySection";
 import { useParams, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
@@ -126,7 +127,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <ProfileLocation local={local}/>
 
         {/* Reviews */}
-        {!informational && <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}><BarReviews venueId={localId} /></Suspense>}
+        {!informational && <LazySection pending={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}
+          unavailable={<p role="status">No pudimos cargar las reseñas.</p>}><BarReviews venueId={localId} /></LazySection>}
       </div>
 
       {/* Mobile Gallery Menu Dialog */}

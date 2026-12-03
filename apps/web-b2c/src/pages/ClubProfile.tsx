@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, useEffect } from "react";
+import { lazy, useState, useEffect } from "react";
+import { LazySection } from "@/components/layout/LazySection";
 import { Navigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
@@ -120,13 +121,14 @@ const ClubProfile = () => {
           <section className="space-y-6" aria-label="Entradas y mesas">
             {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
             {showOffers && hasProducts && (
-              <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}><PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
+              <LazySection pending={<div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}
+                unavailable={<p role="status">No pudimos cargar las opciones de entradas y mesas.</p>}><PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
                 ticketInformation={<>
                   {incompleteTickets && <p role="status">No se pudo consultar la disponibilidad completa de entradas.</p>}
                   <ClubOfferRows local={local} title="Entradas" items={notes.tickets} />
                 </>}
                 tableInformation={<ClubOfferRows local={local} title="Mesas" items={notes.tables} />}
-                title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} /></Suspense>
+                title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} /></LazySection>
             )}
             {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers local={local} title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
           </section>
@@ -144,7 +146,8 @@ const ClubProfile = () => {
         <ProfileLocation local={local} additional={notes.additional}/>
 
         {/* Reviews */}
-        {!informational && <Suspense fallback={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}><ReviewsSection venueId={localId} venueType="club" highlights={[]} /></Suspense>}
+        {!informational && <LazySection key={localId} pending={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}
+          unavailable={<p role="status">No pudimos cargar las reseñas.</p>}><ReviewsSection venueId={localId} venueType="club" highlights={[]} /></LazySection>}
       </div>
     </div></PublicLayout>;
 };

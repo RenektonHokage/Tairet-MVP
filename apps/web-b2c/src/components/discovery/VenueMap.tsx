@@ -1,6 +1,5 @@
 import {
   lazy,
-  Suspense,
   useEffect,
   useRef,
   useState,
@@ -40,6 +39,7 @@ import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { measure } from "../prelaunch/analyticsRuntime";
 
 import { useMediaPreferences } from "../prelaunch/consent";
+import { LazySection } from "../layout/LazySection";
 
 const ExternalMap = lazy(() =>
   import("../halloweenPost/CatalogGeoCanvas").then((module) => ({
@@ -342,7 +342,8 @@ export default function VenueMap({
   const canvas =
     canLoadExternal && externalRequested && external ? (
       <div className="dis-external-map">
-        <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+        <LazySection pending={<p role="status">Cargando mapa…</p>}
+          unavailable={<p role="status">No pudimos cargar el mapa externo.</p>}>
           <ExternalMap
             directGestures
             label="Mapa de establecimientos publicados"
@@ -359,7 +360,7 @@ export default function VenueMap({
               },
             }))}
           />
-        </Suspense>
+        </LazySection>
         {!compact && selected && (
           <Link
             to={venueUrl(selected)}
