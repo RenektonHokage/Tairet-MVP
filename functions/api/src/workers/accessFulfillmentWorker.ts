@@ -120,12 +120,16 @@ export interface AccessFulfillmentEmailCapability {
     orderId: string,
     options?: AccessEmailMessageDataReadOptions,
   ): Promise<AccessEmailMessageDataLoadResult>;
+  loadResend?(
+    orderId: string, requestId: string, lease: string, epoch: string, signal: AbortSignal,
+  ): Promise<AccessEmailMessageDataLoadResult>;
   build(data: AccessEmailMessageData): Promise<BuiltAccessEntriesEmailMessage>;
   provider: AccessEmailProvider;
 }
 
 interface ResolvedAccessFulfillmentEmailCapability {
   readonly load: AccessFulfillmentEmailCapability["load"];
+  readonly loadResend?: AccessFulfillmentEmailCapability["loadResend"];
   readonly build: AccessFulfillmentEmailCapability["build"];
   readonly send: AccessEmailProvider["send"];
 }
@@ -541,6 +545,10 @@ function isAuthorizedItem(item: ClaimedItem): item is AuthorizedFulfillmentWorkI
   return "work_authority" in item && item.work_authority === "AUTHORIZED";
 }
 
+function resendScope(item: ClaimedItem): { resendRequestId?: string } {
+  return isAuthorizedItem(item) && item.resend ? { resendRequestId: item.resend.request_id } : {};
+}
+
 function loadedAuthorizationMatches(
   item: ClaimedItem,
   authorization: AccessFulfillmentAuthorization,
@@ -652,6 +660,8 @@ function validateLoadedEmailData(
 
   try {
     const canonical = canonicalizeAccessEntriesEmailEntries(entries);
+    if (isAuthorizedItem(item) && item.resend &&
+        !equalStringArrays(canonical.map(entry => entry.id), item.resend.entry_ids)) return null;
     if (
       canonical.length !== entries.length ||
       canonical.some((entry, index) => {
@@ -934,6 +944,7 @@ export class AccessFulfillmentWorker {
       }
       return Object.freeze({
         load: Function.prototype.bind.call(load, capability),
+        ...(typeof capability.loadResend === "function" ? { loadResend: capability.loadResend.bind(capability) } : {}),
         build: Function.prototype.bind.call(build, capability),
         send: Function.prototype.bind.call(send, provider),
       }) as ResolvedAccessFulfillmentEmailCapability;
@@ -1186,7 +1197,7 @@ export class AccessFulfillmentWorker {
 
       if (result.kind === "success") {
         if ("contract_version" in result.response) {
-          const checked = parseFulfillmentBatchResponse(result.response);
+          const checked = parseFulfillmentBatchResponse(result.response, this.emailCapability?.loadResend !== undefined);
           if (checked.kind !== "success" || !("contract_version" in checked.response)) {
             const fatal = this.latchFatalStop("worker_claim_malformed_response");
             return { kind: "fatal", errorCode: fatal.errorCode };
@@ -1794,8 +1805,14 @@ export class AccessFulfillmentWorker {
     const invocation = await this.invokeWithDeadline(
       timeoutMs,
       signal,
-      (requestSignal) =>
-        capability.load(item.order_id, Object.freeze({ signal: requestSignal })),
+      (requestSignal) => {
+        if (isAuthorizedItem(item) && item.resend) {
+          if (!capability.loadResend) throw new Error("Missing event resend reader");
+          return capability.loadResend(item.order_id, item.resend.request_id,
+            reconcileLeaseToken, item.reconcile_lease_epoch, requestSignal);
+        }
+        return capability.load(item.order_id, Object.freeze({ signal: requestSignal }));
+      },
     );
     if (invocation.kind === "fatal_abort") {
       return {
@@ -2223,6 +2240,7 @@ export class AccessFulfillmentWorker {
         orderId: item.order_id,
         reconcileLeaseToken,
         reconcileLeaseEpoch: item.reconcile_lease_epoch,
+        ...resendScope(item),
         emailGeneration: item.email_generation,
         errorCode,
       });
@@ -2298,10 +2316,17 @@ export class AccessFulfillmentWorker {
           typeof result.response.epoch === "number" &&
           accessFulfillmentEpochsEqual(result.response.epoch, item.reconcile_lease_epoch) &&
           result.response.error_code === errorCode &&
-          result.response.status === "manual_review" &&
           result.response.terminal === true &&
           typeof result.response.idempotent === "boolean"
         ) {
+          if (result.response.status === "resend_denied") {
+            if (!isAuthorizedItem(item) || result.response.request_id !== item.resend?.request_id) {
+              return this.emailUnsettled(item, tokenHash, phase, "worker_email_terminal_preclaim_correlation_mismatch");
+            }
+            this.safeLog("info", "access_fulfillment_email_resend_denied", this.emailMetadata(item, tokenHash, phase));
+            return { kind: "deferred" };
+          }
+          if (result.response.status !== "manual_review") continue;
           this.safeLog(
             "info",
             "access_fulfillment_email_terminal_recorded",
@@ -2413,6 +2438,7 @@ export class AccessFulfillmentWorker {
       orderId: item.order_id,
       reconcileLeaseToken,
       reconcileLeaseEpoch: item.reconcile_lease_epoch,
+      ...resendScope(item),
       entryIds: Object.freeze([...built.entryIds]),
       requestPayloadHash: built.requestPayloadHash,
       templateVersion: built.templateVersion,
@@ -2775,6 +2801,7 @@ export class AccessFulfillmentWorker {
     }
     const request: Readonly<AdmitEmailDeliveryInput> = Object.freeze({
       admissionId,
+      ...resendScope(item),
       orderId: item.order_id,
       deliveryAttemptId: processing.delivery_attempt_id,
       providerCallOrdinal: processing.provider_call_ordinal,
@@ -2865,6 +2892,7 @@ export class AccessFulfillmentWorker {
     // or global cancellation. A renewed lease is never borrowed for settlement.
     const request: Readonly<RecordEmailAdmittedOutcomeInput> = Object.freeze({
       ...outcome,
+      ...resendScope(item),
       admissionId: unit.request.admissionId,
       reconcileLeaseToken: unit.request.reconcileLeaseToken,
       reconcileLeaseEpoch: unit.request.reconcileLeaseEpoch,
@@ -3808,6 +3836,7 @@ export class AccessFulfillmentWorker {
             reconcileLeaseToken,
             reconcileLeaseEpoch: item.reconcile_lease_epoch,
             retryAfterSeconds,
+            ...resendScope(item),
             errorCode,
           },
           { signal: requestSignal },

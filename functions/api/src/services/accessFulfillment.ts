@@ -6,6 +6,7 @@ export const ACCESS_FULFILLMENT_RPC = {
   reconcileAuthorized: "reconcile_access_authorized_order",
   issueEntries: "issue_access_entries_for_paid_order",
   claimEmail: "claim_access_email_delivery",
+  readResend: "read_access_event_resend_message",
   admitEmail: "admit_access_email_delivery",
   recordEmailAdmittedOutcome: "record_access_email_admitted_outcome",
   recordEmailOutcome: "record_access_email_delivery_outcome",
@@ -239,6 +240,10 @@ const v2AuthorizedWorkItemSchema = z.object({
   work_authority: z.literal("AUTHORIZED"),
   authorization: accessFulfillmentAuthorizationSchema,
   work_type: z.enum(["issuance", "email"]),
+  resend: z.object({
+    request_id: uuidSchema,
+    entry_ids: z.array(uuidSchema).min(1).refine((ids) => new Set(ids).size === ids.length),
+  }).strict().optional(),
 }).strict();
 
 const v2LocalBootstrapWorkItemSchema = z.object({
@@ -263,7 +268,13 @@ const v2ClaimBatchSuccessSchema = z.object({
 }).strict().superRefine((value, context) => {
   if (value.claimed_count !== value.items.length ||
       (value.idempotent && value.claimed_count === 0) ||
-      new Set(value.items.map((item) => item.order_id)).size !== value.items.length) {
+      new Set(value.items.map((item) => item.order_id)).size !== value.items.length ||
+      value.items.some(item => item.work_authority === "AUTHORIZED" && item.resend !== undefined &&
+        (item.work_type !== "email" || item.authorization.source_type !== "event" ||
+         item.authorization.fulfillment_authorization_kind !== "APPROVED_PAYMENT" ||
+         item.email_generation <= 1 || item.issuance_status !== "complete" || item.email_status !== "pending" ||
+         item.issued_entries !== item.expected_entries || item.resend.entry_ids.length > item.issued_entries ||
+         value.items.length !== 1))) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["items"],
@@ -789,6 +800,10 @@ const freshEmailPreclaimTerminalFailureSchema = z
   })
   .strict();
 
+const resendPreclaimDeniedSchema = freshEmailPreclaimTerminalFailureSchema.extend({
+  status: z.literal("resend_denied"), request_id: uuidSchema, idempotent: z.boolean(),
+}).strict();
+
 const replayedEmailPreclaimTerminalFailureSchema = z
   .object({
     ok: z.literal(true),
@@ -968,6 +983,7 @@ export type EmailAdmittedOutcomeResponse =
 
 export type EmailPreclaimTerminalFailureResponse =
   | SuccessfulRpcResponse<
+      | z.infer<typeof resendPreclaimDeniedSchema>
       | z.infer<typeof freshEmailPreclaimTerminalFailureSchema>
       | z.infer<typeof replayedEmailPreclaimTerminalFailureSchema>
     >
@@ -1023,9 +1039,12 @@ function unknownStatus(
   return undefined;
 }
 
-export function parseFulfillmentBatchResponse(input: unknown): ClaimFulfillmentBatchResponse {
+export function parseFulfillmentBatchResponse(input: unknown, includeEventResends = false): ClaimFulfillmentBatchResponse {
   const success = z.union([v2ClaimBatchSuccessSchema, claimBatchSuccessSchema]).safeParse(input);
   if (success.success) {
+    if (!includeEventResends && success.data.items.some(item => "resend" in item && item.resend !== undefined)) {
+      return malformedClosedDeliveryResponse(ACCESS_FULFILLMENT_RPC.claimBatch);
+    }
     return { kind: "success", rpc: ACCESS_FULFILLMENT_RPC.claimBatch, response: success.data };
   }
 
@@ -1232,7 +1251,14 @@ export function parseEmailAdmittedOutcomeResponse(
 
 export function parseEmailPreclaimTerminalFailureResponse(
   input: unknown,
+  resendRequestId?: string,
 ): EmailPreclaimTerminalFailureResponse {
+  if (resendRequestId !== undefined) {
+    const denied = resendPreclaimDeniedSchema.safeParse(input);
+    if (denied.success && denied.data.request_id === resendRequestId) {
+      return { kind: "success", rpc: ACCESS_FULFILLMENT_RPC.recordEmailPreclaimTerminalFailure, response: denied.data };
+    }
+  }
   const success = z
     .union([
       freshEmailPreclaimTerminalFailureSchema,
@@ -1344,6 +1370,7 @@ export interface ReconcileAuthorizedOrderInput {
   readonly reconcileLeaseEpoch: string;
 }
 export interface ClaimEmailDeliveryInput {
+  readonly resendRequestId?: string;
   orderId: string;
   reconcileLeaseToken: string;
   reconcileLeaseEpoch: number | string;
@@ -1354,6 +1381,7 @@ export interface ClaimEmailDeliveryInput {
 }
 
 export interface AdmitEmailDeliveryInput {
+  readonly resendRequestId?: string;
   readonly admissionId: string;
   readonly orderId: string;
   readonly deliveryAttemptId: string;
@@ -1370,6 +1398,7 @@ export interface AdmitEmailDeliveryInput {
 export type EmailDeliveryOutcome = "accepted" | "failed" | "ambiguous";
 
 export interface RecordEmailDeliveryOutcomeInput {
+  readonly resendRequestId?: string;
   orderId: string;
   deliveryAttemptId: string;
   reconcileLeaseToken: string;
@@ -1387,6 +1416,7 @@ export interface RecordEmailAdmittedOutcomeInput
 }
 
 export interface RecordEmailPreclaimTerminalFailureInput {
+  readonly resendRequestId?: string;
   readonly orderId: string;
   readonly reconcileLeaseToken: string;
   readonly reconcileLeaseEpoch: number | string;
@@ -1395,6 +1425,7 @@ export interface RecordEmailPreclaimTerminalFailureInput {
 }
 
 export interface ReleaseFulfillmentLeaseInput {
+  readonly resendRequestId?: string;
   orderId: string;
   reconcileLeaseToken: string;
   reconcileLeaseEpoch: number | string;
@@ -1494,7 +1525,9 @@ export interface AccessFulfillmentClient {
 
 export function createAccessFulfillmentClient(
   transport: AccessFulfillmentRpcTransport,
+  options: Readonly<{ includeEventResends?: boolean }> = {},
 ): AccessFulfillmentClient {
+  const resendEnabled = options.includeEventResends === true;
   return {
     claimFulfillmentBatch(input, options) {
       return invokeRpc(
@@ -1504,8 +1537,9 @@ export function createAccessFulfillmentClient(
           p_reconcile_lease_token: input.reconcileLeaseToken,
           p_limit: input.limit,
           p_lease_seconds: input.leaseSeconds,
+          ...(resendEnabled ? { p_include_event_resends: true } : {}),
         },
-        parseFulfillmentBatchResponse,
+        (response) => parseFulfillmentBatchResponse(response, resendEnabled),
         options,
       );
     },
@@ -1545,6 +1579,7 @@ export function createAccessFulfillmentClient(
         transport,
         ACCESS_FULFILLMENT_RPC.claimEmail,
         {
+          ...(input.resendRequestId ? { p_resend_request_id: input.resendRequestId } : {}),
           p_order_id: input.orderId,
           p_reconcile_lease_token: input.reconcileLeaseToken,
           p_reconcile_lease_epoch: input.reconcileLeaseEpoch,
@@ -1589,6 +1624,7 @@ export function createAccessFulfillmentClient(
         ACCESS_FULFILLMENT_RPC.admitEmail,
         {
           p_admission_id: expected.admissionId,
+          ...(expected.resendRequestId ? { p_resend_request_id: expected.resendRequestId } : {}),
           p_order_id: expected.orderId,
           p_delivery_attempt_id: expected.deliveryAttemptId,
           p_provider_call_ordinal: expected.providerCallOrdinal,
@@ -1610,6 +1646,7 @@ export function createAccessFulfillmentClient(
         ACCESS_FULFILLMENT_RPC.recordEmailAdmittedOutcome,
         {
           p_admission_id: expected.admissionId,
+          ...(expected.resendRequestId ? { p_resend_request_id: expected.resendRequestId } : {}),
           p_order_id: expected.orderId,
           p_delivery_attempt_id: expected.deliveryAttemptId,
           p_reconcile_lease_token: expected.reconcileLeaseToken,
@@ -1629,13 +1666,14 @@ export function createAccessFulfillmentClient(
         transport,
         ACCESS_FULFILLMENT_RPC.recordEmailPreclaimTerminalFailure,
         {
+          ...(input.resendRequestId ? { p_resend_request_id: input.resendRequestId } : {}),
           p_order_id: input.orderId,
           p_reconcile_lease_token: input.reconcileLeaseToken,
           p_reconcile_lease_epoch: input.reconcileLeaseEpoch,
           p_email_generation: input.emailGeneration,
           p_error_code: input.errorCode,
         },
-        parseEmailPreclaimTerminalFailureResponse,
+        (response) => parseEmailPreclaimTerminalFailureResponse(response, input.resendRequestId),
         options,
       );
     },
@@ -1645,6 +1683,7 @@ export function createAccessFulfillmentClient(
         transport,
         ACCESS_FULFILLMENT_RPC.releaseLease,
         {
+          ...(input.resendRequestId ? { p_resend_request_id: input.resendRequestId } : {}),
           p_order_id: input.orderId,
           p_reconcile_lease_token: input.reconcileLeaseToken,
           p_reconcile_lease_epoch: input.reconcileLeaseEpoch,

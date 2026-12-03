@@ -1,105 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Fragment } from "react";
+import { History, LayoutDashboard, ScanLine, ShoppingBag, Ticket } from "lucide-react";
+import type { EventPanelRole } from "@/lib/eventPanel";
 
-import { cn, panelUi } from "./ui";
+export const eventSections = [
+  { slug: "summary", label: "Resumen", group: "General", icon: LayoutDashboard, owner: true },
+  { slug: "sales", label: "Ventas", group: "Comercial", icon: ShoppingBag, owner: true },
+  { slug: "entries", label: "Entradas", group: "Operación", icon: Ticket, owner: false },
+  { slug: "checkin", label: "Check-in", group: "Operación", icon: ScanLine, owner: false },
+  { slug: "activity", label: "Actividad", group: "Registro", icon: History, owner: false },
+] as const;
 
-interface EventPanelNavProps {
-  eventId: string;
-  className?: string;
-  variant?: "sidebar" | "mobile";
-}
-
-export function EventPanelNav({
-  eventId,
-  className,
-  variant = "sidebar",
-}: EventPanelNavProps) {
-  const pathname = usePathname();
-  const normalizedEventId = eventId.trim();
-  const entriesHref = normalizedEventId
-    ? `/panel/events/${encodeURIComponent(normalizedEventId)}/entries`
-    : "#";
-  const checkinHref = normalizedEventId
-    ? `/panel/events/${encodeURIComponent(normalizedEventId)}/checkin`
-    : "#";
-  const activityHref = normalizedEventId
-    ? `/panel/events/${encodeURIComponent(normalizedEventId)}/activity`
-    : "#";
-  const navItems = [
-    {
-      href: entriesHref,
-      label: "Entradas",
-      icon: "🎟️",
-    },
-    {
-      href: checkinHref,
-      label: "Check-in",
-      icon: "✓",
-    },
-    {
-      href: activityHref,
-      label: "Actividad",
-      icon: "📋",
-    },
-  ];
-
-  if (variant === "mobile") {
-    return (
-      <nav className={cn("flex gap-2 overflow-x-auto", className)}>
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-
-          return (
-            <Link
-              href={item.href}
-              className={cn(
-                "inline-flex shrink-0 items-center justify-center rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
-                isActive
-                  ? "border-neutral-900 bg-neutral-900 text-white"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
-                panelUi.focusRing
-              )}
-              key={item.href}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-    );
-  }
-
-  return (
-    <nav className={cn("space-y-4 p-4", className)}>
-      <div>
-        <h3 className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
-          Evento
-        </h3>
-        <div className="space-y-1">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-
-            return (
-              <Link
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-gray-100 text-gray-900"
-                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900",
-                  panelUi.focusRing
-                )}
-                key={item.href}
-              >
-                <span aria-hidden="true">{item.icon}</span>
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </nav>
-  );
+export function EventPanelNav({ eventId, role, active, onNavigate }: {
+  eventId: string; role: EventPanelRole; active: string; onNavigate: () => void;
+}) {
+  const sections = eventSections.filter(item => !item.owner || role === "owner");
+  return <nav aria-label="Secciones de Events">{sections.map((item, i) => {
+    const Icon = item.icon;
+    return <Fragment key={item.slug}>
+      {sections[i - 1]?.group !== item.group && <small className="t-navgroup">{item.group}</small>}
+      <Link href={"/panel/events/" + encodeURIComponent(eventId) + "/" + item.slug} onClick={onNavigate}
+        aria-label={item.label} title={item.label} aria-current={item.slug === active ? "page" : undefined}
+        className={item.slug === active ? "t-navactive" : ""}><Icon size={16} aria-hidden="true"/><span>{item.label}</span></Link>
+    </Fragment>;
+  })}</nav>;
 }

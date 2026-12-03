@@ -1,12 +1,12 @@
 # Tairet · Contexto técnico canónico
 
-Corte del **20/11/2026**, hora de Asunción, con Events actualizado al **26/11/2026**. Para continuar un trabajo, abrir el estado del área. Allí están el contrato aplicable, el último hito probado, el entorno de la prueba y las condiciones pendientes.
+Corte del **20/11/2026**, hora de Asunción, con Events actualizado al **03/12/2026**. Para continuar un trabajo, abrir el estado del área. Allí están el contrato aplicable, el último hito probado, el entorno de la prueba y las condiciones pendientes.
 
 | Área | Punto de entrada | Hito al corte |
 | --- | --- | --- |
 | Bares | [Estado de Bares](bares/CURRENT_STATE.md) | B-01, B-02 y B-03 publicados. Ensayo privado aprobado. Pendiente el primer establecimiento piloto. |
 | Discotecas | [Estado de Free Pass y entradas pagadas](discotecas/CURRENT_STATE.md) | Free Pass aprobado con un club sintético en producción y retirado del catálogo. Las entradas pagadas tienen su propio checkpoint Bancard Staging. |
-| Events | [Estado de Events](events/CURRENT_STATE.md) | v1.6.3 publicada en `2acd3ca`. Tairet-DB en ledger 22, receptor Staging verificado por el propietario, worker único de Local y Events y ambos frontends en servicio. Ingreso comercial y R5 cerrados. Android pendiente. |
+| Events | [Estado de Events](events/CURRENT_STATE.md) | Panel R2.2 y perfil R1.1 aceptados e integrados localmente con el B2C informativo y su medición publicada. Publicación técnica de Events pendiente. R5 e ingreso comercial cerrados. [Secuencia y precondiciones](events/OPERACION_COMERCIAL.md#publicación-técnica-de-la-integración-del-0212). |
 | Access Core | [Estado de Access](access-core/CURRENT_STATE.md) · [Contratos y roadmap](access-core/INDEX.md) | Último cierre de producto 9E.5B4B. Continúan los gates de transferencia de autoridad B6 y de rollout B7. |
 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.

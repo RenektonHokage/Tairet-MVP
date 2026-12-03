@@ -1,0 +1,5 @@
+{
+  "port": 43780,
+  "pg_bin": "~/Documents/Codex/TAIRET-Events-Flow/EV_EVENTS_TRANSICION_POBLADA_20261124_v1.5_046bb7c519/lab/pgsql/bin",
+  "postgrest": "~/Documents/Codex/TAIRET-Events-Flow/EV_EVENTS_TRANSICION_POBLADA_20261124_v1.5_046bb7c519/lab/postgrest.exe"
+}

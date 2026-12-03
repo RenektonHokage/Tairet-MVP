@@ -1,4 +1,5 @@
 import { panelEventsCanonicalRouter } from "./panelEventsCanonical";
+import { eventPublicPageUrl } from "../services/eventsPublicPage";
 import { NextFunction, Request, Response, Router } from "express";
 import { eventPanelAuth } from "../middlewares/eventPanelAuth";
 import { requireEventRole } from "../middlewares/requireEventRole";
@@ -2081,12 +2082,12 @@ panelEventsRouter.get("/:eventId/me", eventPanelAuth, requireEventRole(["owner",
     return res.status(401).json({ error: "Unauthorized" });
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
   return res.status(200).json({
     event: {
-      id: req.eventPanelEvent.id,
-      slug: req.eventPanelEvent.slug,
-      title: req.eventPanelEvent.title,
-      status: req.eventPanelEvent.status,
+      ...req.eventPanelEvent,
+      publicUrl: eventPublicPageUrl(req.eventPanelEvent.slug, req.eventPanelEvent.status,
+        process.env.EVENTS_PUBLIC_B2C_ORIGIN ?? process.env.B2C_BASE_URL),
     },
     membership: {
       role: req.eventPanelUser.role,
@@ -2418,7 +2419,7 @@ panelEventsRouter.patch(
   }
 );
 
-panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2511,7 +2512,7 @@ panelEventsRouter.post("/:eventId/entries/:entryId/send-email", eventPanelAuth, 
   }
 });
 
-panelEventsRouter.get("/:eventId/activity", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/activity", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2684,7 +2685,7 @@ panelEventsRouter.get("/:eventId/entries/:entryId/qr", eventPanelAuth, requireEv
   }
 });
 
-panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId || !req.eventPanelUser) return;
@@ -2838,7 +2839,7 @@ panelEventsRouter.get("/:eventId/entries", eventPanelAuth, requireEventRole(["ow
   }
 });
 
-panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId) return;
@@ -2957,7 +2958,7 @@ panelEventsRouter.get("/:eventId/summary", eventPanelAuth, requireEventRole(["ow
   }
 });
 
-panelEventsRouter.get("/:eventId/ticket-types", eventPanelAuth, requireEventRole(["owner", "staff"]), async (req, res, next) => {
+panelEventsRouter.get("/:eventId/ticket-types", eventPanelAuth, requireEventRole(["owner"]), async (req, res, next) => {
   try {
     const eventId = requireEventContext(req, res);
     if (!eventId) return;

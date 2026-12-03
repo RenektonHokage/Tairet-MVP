@@ -17,7 +17,9 @@ eventsRouter.get("/catalog/:slug", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(req.params.slug) || req.params.slug.length > 120)
     return res.status(400).json({ error: "invalid_event_slug" });
-  return res.json(await catalog.read(req.params.slug));
+  if (req.query.view !== undefined && req.query.view !== "profile")
+    return res.status(400).json({ error: "invalid_catalog_view" });
+  return res.json(await catalog.read(req.params.slug, req.query.view === "profile"));
 });
 
 const promoOpenSchema = z.object({

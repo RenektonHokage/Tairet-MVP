@@ -1,482 +1,57 @@
 "use client";
 
-import * as React from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Eye, ScanLine, Search, ShoppingBag, Ticket } from "lucide-react";
+import { ACTIVITY_CATEGORIES, getEventActivity, type EventActivityCategory, type EventActivityResponse } from "@/lib/eventActivity";
+import { ApiError } from "@/lib/api";
+import { EventsLoading } from "./events/EventsLoading";
+import { useEventsWorkspace } from "./events/EventsWorkspace";
 
-import {
-  EVENT_ACTIVITY_ACTIONS,
-  EVENT_ACTIVITY_SOURCES,
-  getEventActivity,
-  getEventActivityActionLabel,
-  getEventActivityBadgeVariant,
-  getEventActivityCategory,
-  getEventActivityCategoryLabel,
-  getEventActivityEntityTypeLabel,
-  getEventActivitySourceLabel,
-  type EventActivityAction,
-  type EventActivityItem,
-  type EventActivitySource,
-} from "@/lib/eventActivity";
-import { Badge, EmptyState, PageHeader, cn, panelUi } from "./ui";
-
-const PAGE_SIZE = 25;
-
-type ActivityFilterValue<T extends string> = "all" | T;
-
-export interface EventActivitySectionProps {
-  eventId: string;
-  className?: string;
-}
-
-function formatActivityDate(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) {
-    return "-";
-  }
-
-  return parsed.toLocaleString("es-PY", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function getActorLabel(item: EventActivityItem): string {
-  const actorLabel = item.actor.label?.trim();
-  if (actorLabel) {
-    return actorLabel;
-  }
-
-  if (item.actor.type === "system") {
-    return "Sistema";
-  }
-
-  if (item.actor.role === "owner") {
-    return "Owner";
-  }
-
-  if (item.actor.role === "staff") {
-    return "Staff";
-  }
-
-  return "Panel";
-}
-
-function formatBoolean(value: boolean): string {
-  return value ? "Si" : "No";
-}
-
-function formatMetadataValue(value: string | number | boolean | null | undefined): string | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  if (typeof value === "boolean") {
-    return formatBoolean(value);
-  }
-
-  const normalizedValue = String(value).trim();
-  return normalizedValue || null;
-}
-
-function getReasonLabel(value: string): string {
-  const reasonLabels: Record<string, string> = {
-    already_used: "ya usada",
-    outside_window: "fuera de ventana",
-    voided: "anulada",
-    invalid_token: "QR invalido",
-  };
-
-  return reasonLabels[value] ?? value;
-}
-
-function getCheckinStatusLabel(value: string): string {
-  const statusLabels: Record<string, string> = {
-    unused: "sin usar",
-    used: "usado",
-  };
-
-  return statusLabels[value] ?? value;
-}
-
-function getEmailStatusLabel(value: string): string {
-  const statusLabels: Record<string, string> = {
-    sent: "enviado",
-    failed: "fallido",
-    skipped: "omitido",
-  };
-
-  return statusLabels[value] ?? value;
-}
-
-function buildMetadataLabels(item: EventActivityItem): string[] {
-  const metadata = item.metadata;
-  const labels: string[] = [];
-
-  const ticketName = formatMetadataValue(metadata.ticket_name);
-  if (ticketName) {
-    labels.push(`Ticket: ${ticketName}`);
-  }
-
-  const reasonCode = formatMetadataValue(metadata.reason_code);
-  if (reasonCode) {
-    labels.push(`Motivo: ${getReasonLabel(reasonCode)}`);
-  }
-
-  const emailStatus = formatMetadataValue(metadata.email_status);
-  if (emailStatus) {
-    labels.push(`Email: ${getEmailStatusLabel(emailStatus)}`);
-  }
-
-  const emailErrorCode = formatMetadataValue(metadata.email_error_code);
-  if (emailErrorCode) {
-    labels.push(`Error email: ${emailErrorCode}`);
-  }
-
-  const deliveryMode = formatMetadataValue(metadata.delivery_mode);
-  if (deliveryMode) {
-    labels.push(`Delivery: ${deliveryMode}`);
-  }
-
-  const previousCheckinStatus = formatMetadataValue(metadata.previous_checkin_status);
-  const nextCheckinStatus = formatMetadataValue(metadata.next_checkin_status);
-  if (previousCheckinStatus && nextCheckinStatus) {
-    labels.push(
-      `Check-in: ${getCheckinStatusLabel(previousCheckinStatus)} -> ${getCheckinStatusLabel(
-        nextCheckinStatus
-      )}`
-    );
-  }
-
-  const previousStatus = formatMetadataValue(metadata.previous_status);
-  const nextStatus = formatMetadataValue(metadata.next_status);
-  if (previousStatus && nextStatus) {
-    labels.push(`Estado: ${previousStatus} -> ${nextStatus}`);
-  }
-
-  const entriesCount = formatMetadataValue(metadata.entries_count);
-  if (entriesCount) {
-    labels.push(`Entradas: ${entriesCount}`);
-  }
-
-  const bundleEntriesCount = formatMetadataValue(metadata.bundle_entries_count);
-  if (bundleEntriesCount) {
-    labels.push(`Bundle: ${bundleEntriesCount} entradas`);
-  }
-
-  const emailAttempts = formatMetadataValue(metadata.email_attempts);
-  if (emailAttempts) {
-    labels.push(`Intentos email: ${emailAttempts}`);
-  }
-
-  const sentCount = formatMetadataValue(metadata.sent_count);
-  if (sentCount) {
-    labels.push(`Enviados: ${sentCount}`);
-  }
-
-  const failedCount = formatMetadataValue(metadata.failed_count);
-  if (failedCount) {
-    labels.push(`Fallidos: ${failedCount}`);
-  }
-
-  const skippedCount = formatMetadataValue(metadata.skipped_count);
-  if (skippedCount) {
-    labels.push(`Omitidos: ${skippedCount}`);
-  }
-
-  const salesUnitType = formatMetadataValue(metadata.sales_unit_type);
-  if (salesUnitType) {
-    labels.push(`Unidad: ${salesUnitType}`);
-  }
-
-  const entriesPerUnit = formatMetadataValue(metadata.entries_per_unit);
-  if (entriesPerUnit) {
-    labels.push(`Accesos por unidad: ${entriesPerUnit}`);
-  }
-
-  const totalAmount = formatMetadataValue(metadata.total_amount);
-  const currency = formatMetadataValue(metadata.currency);
-  if (totalAmount && currency) {
-    labels.push(`Total: ${totalAmount} ${currency}`);
-  } else if (totalAmount) {
-    labels.push(`Total: ${totalAmount}`);
-  }
-
-  return labels;
-}
-
-function mergeUniqueItems(
-  currentItems: EventActivityItem[],
-  nextItems: EventActivityItem[]
-): EventActivityItem[] {
-  const seenIds = new Set(currentItems.map((item) => item.id));
-  const mergedItems = [...currentItems];
-
-  for (const item of nextItems) {
-    if (!seenIds.has(item.id)) {
-      seenIds.add(item.id);
-      mergedItems.push(item);
-    }
-  }
-
-  return mergedItems;
-}
-
-function EventActivitySkeleton() {
-  return (
-    <div className="space-y-3">
-      {Array.from({ length: 5 }).map((_, index) => (
-        <div
-          key={`event-activity-skeleton-${index}`}
-          className="rounded-lg border border-neutral-200 bg-white p-4"
-        >
-          <div className={cn(panelUi.skeleton, "h-4 w-48")} />
-          <div className={cn(panelUi.skeleton, "mt-3 h-4 w-full")} />
-          <div className={cn(panelUi.skeleton, "mt-2 h-4 w-3/4")} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function EventActivityItemRow({ item }: { item: EventActivityItem }) {
-  const category = getEventActivityCategory(item.action, item.source);
-  const metadataLabels = buildMetadataLabels(item);
-
-  return (
-    <article className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={getEventActivityBadgeVariant(item.action, item.source)}>
-              {getEventActivityCategoryLabel(category)}
-            </Badge>
-            <Badge variant="neutral">{getEventActivitySourceLabel(item.source)}</Badge>
-            <span className="text-xs font-medium text-neutral-500">
-              {formatActivityDate(item.created_at)}
-            </span>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-950">
-              {getEventActivityActionLabel(item.action)}
-            </h3>
-            <p className="mt-1 text-sm text-neutral-700">{item.message}</p>
-          </div>
-        </div>
-
-        <div className="shrink-0 text-left sm:text-right">
-          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            Actor
-          </p>
-          <p className="mt-1 text-sm font-medium text-neutral-900">{getActorLabel(item)}</p>
-        </div>
+const icons={sale:ShoppingBag,issuance:Ticket,delivery:ArrowUpRight,gate:ScanLine};
+export function EventActivitySection({ eventId }: {eventId:string}) {
+  const {event,role,sessionKey}=useEventsWorkspace();
+  const [search,setSearch]=useState(""),[text,setText]=useState(""),[category,setCategory]=useState<EventActivityCategory|"">("");
+  const [from,setFrom]=useState(""),[to,setTo]=useState(""),[page,setPage]=useState(1),[retry,setRetry]=useState(0);
+  const [data,setData]=useState<EventActivityResponse|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+  const revision=useRef(0);
+  useEffect(()=>{const timer=window.setTimeout(()=>{setText(search.trim());setPage(1);},260);return()=>clearTimeout(timer);},[search]);
+  useEffect(()=>{
+    const id=++revision.current;setLoading(true);setError("");setData(null);
+    if(from && to && from>to){setError("La fecha inicial supera la final.");setLoading(false);return;}
+    getEventActivity(eventId,{search:text||undefined,category:category||undefined,from:from||undefined,to:to||undefined},page)
+      .then(result=>{if(revision.current===id)setData(result);})
+      .catch(err=>{if(revision.current===id)setError(err instanceof ApiError&&err.status===403?"Tu rol no permite esta consulta.":err instanceof ApiError&&err.status===401?"La sesión venció. Volvé a iniciar sesión.":"No se pudo cargar la actividad.");})
+      .finally(()=>{if(revision.current===id)setLoading(false);});
+    return()=>{++revision.current;};
+  },[eventId,sessionKey,text,category,from,to,page,retry]);
+  const format=new Intl.DateTimeFormat("es-PY",{timeZone:event.timezone,day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
+  const permitted=data?.filters.categories??(role==="owner"?["sale","issuance","delivery","gate"] as const:["issuance","gate"] as const);
+  const total=data?.pagination.total??0;
+  function clear(){setSearch("");setText("");setCategory("");setFrom("");setTo("");setPage(1);}
+  return <>
+    <div className="t-heading"><div><h1>Actividad</h1><p>{role==="owner"?"Historial de ventas, emisión, entrega y puerta de la edición.":"Historial operativo de emisión y puerta."}</p></div></div>
+    <section className="t-card feed-card" aria-label="Registro de actividad" aria-busy={loading}>
+      <div className="t-blockhead"><div><h2>Registro de actividad</h2><p aria-live="polite">{data ? total+" "+(total===1?"operación":"operaciones")+" · más recientes primero" : loading?"Consultando el registro…":"Consulta pendiente"}</p></div><span className="ev-readonly"><Eye size={13}/>Solo lectura</span></div>
+      <div className="feed-filters"><label className="t-search"><Search size={16}/><input aria-label="Buscar en actividad" placeholder="Acción, operador o referencia" type="search" maxLength={160} value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <label className="t-field"><span>Categoría</span><select value={category} onChange={e=>{setCategory(e.target.value as EventActivityCategory|"");setPage(1);}}><option value="">Todas</option>{permitted.map(k=><option key={k} value={k}>{ACTIVITY_CATEGORIES[k]}</option>)}</select></label>
+        <label className="t-field"><span>Actividad desde</span><input type="date" max={to||undefined} value={from} onChange={e=>{setFrom(e.target.value);setPage(1);}}/></label>
+        <label className="t-field"><span>Actividad hasta</span><input type="date" min={from||undefined} value={to} onChange={e=>{setTo(e.target.value);setPage(1);}}/></label>
+        {(text||search||category||from||to) && <button type="button" className="t-btn plain" onClick={clear}>Limpiar</button>}
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700">
-          {getEventActivityEntityTypeLabel(item.entity_type)}
-        </span>
-        {metadataLabels.map((label) => (
-          <span
-            key={label}
-            className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-700"
-          >
-            {label}
-          </span>
-        ))}
-      </div>
-    </article>
-  );
-}
-
-export function EventActivitySection({ eventId, className }: EventActivitySectionProps) {
-  const [items, setItems] = React.useState<EventActivityItem[]>([]);
-  const [page, setPage] = React.useState(1);
-  const [totalPages, setTotalPages] = React.useState(0);
-  const [actionFilter, setActionFilter] =
-    React.useState<ActivityFilterValue<EventActivityAction>>("all");
-  const [sourceFilter, setSourceFilter] =
-    React.useState<ActivityFilterValue<EventActivitySource>>("all");
-  const [loadingInitial, setLoadingInitial] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const requestIdRef = React.useRef(0);
-
-  const loadActivity = React.useCallback(
-    async (nextPage: number, mode: "replace" | "append") => {
-      const requestId = ++requestIdRef.current;
-      const isAppend = mode === "append";
-
-      if (isAppend) {
-        setLoadingMore(true);
-      } else {
-        setLoadingInitial(true);
-      }
-      setError(null);
-
-      try {
-        const response = await getEventActivity({
-          eventId,
-          action: actionFilter === "all" ? undefined : actionFilter,
-          source: sourceFilter === "all" ? undefined : sourceFilter,
-          page: nextPage,
-          pageSize: PAGE_SIZE,
-          sort: "created_at_desc",
-        });
-
-        if (requestId !== requestIdRef.current) {
-          return;
-        }
-
-        setItems((currentItems) =>
-          isAppend ? mergeUniqueItems(currentItems, response.items) : response.items
-        );
-        setPage(response.pagination.page);
-        setTotalPages(response.pagination.total_pages);
-      } catch {
-        if (requestId === requestIdRef.current) {
-          setError("No se pudo cargar la actividad.");
-        }
-      } finally {
-        if (requestId === requestIdRef.current) {
-          setLoadingInitial(false);
-          setLoadingMore(false);
-        }
-      }
-    },
-    [actionFilter, eventId, sourceFilter]
-  );
-
-  React.useEffect(() => {
-    setItems([]);
-    setPage(1);
-    setTotalPages(0);
-    void loadActivity(1, "replace");
-  }, [loadActivity]);
-
-  const hasMore = page < totalPages;
-  const isInitialEmpty = !loadingInitial && !error && items.length === 0;
-
-  const handleRetry = () => {
-    if (items.length > 0 && hasMore) {
-      void loadActivity(page + 1, "append");
-      return;
-    }
-
-    void loadActivity(1, "replace");
-  };
-
-  const handleLoadMore = () => {
-    if (!hasMore || loadingMore || loadingInitial) {
-      return;
-    }
-
-    void loadActivity(page + 1, "append");
-  };
-
-  return (
-    <section className={cn("space-y-5", className)}>
-      <PageHeader title="Actividad" subtitle="Historial operativo del evento." />
-
-      <div className="rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:max-w-3xl">
-          <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
-            Tipo de actividad
-            <select
-              value={actionFilter}
-              onChange={(event) =>
-                setActionFilter(event.target.value as ActivityFilterValue<EventActivityAction>)
-              }
-              disabled={loadingInitial || loadingMore}
-              className={cn(
-                "h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900",
-                panelUi.focusRing
-              )}
-            >
-              <option value="all">Todas</option>
-              {EVENT_ACTIVITY_ACTIONS.map((action) => (
-                <option key={action} value={action}>
-                  {getEventActivityActionLabel(action)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-sm font-medium text-neutral-700">
-            Fuente
-            <select
-              value={sourceFilter}
-              onChange={(event) =>
-                setSourceFilter(event.target.value as ActivityFilterValue<EventActivitySource>)
-              }
-              disabled={loadingInitial || loadingMore}
-              className={cn(
-                "h-10 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900",
-                panelUi.focusRing
-              )}
-            >
-              <option value="all">Todas</option>
-              {EVENT_ACTIVITY_SOURCES.map((source) => (
-                <option key={source} value={source}>
-                  {getEventActivitySourceLabel(source)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
-
-      {loadingInitial ? <EventActivitySkeleton /> : null}
-
-      {!loadingInitial && error ? (
-        <div className="rounded-lg border border-rose-200 bg-rose-50 p-4">
-          <p className="text-sm font-semibold text-rose-800">No se pudo cargar la actividad.</p>
-          <button
-            type="button"
-            onClick={handleRetry}
-            disabled={loadingInitial || loadingMore}
-            className={cn(
-              "mt-3 rounded-md border border-rose-200 bg-white px-3 py-2 text-sm font-semibold text-rose-700 disabled:cursor-not-allowed disabled:opacity-60",
-              panelUi.focusRing
-            )}
-          >
-            Reintentar
-          </button>
-        </div>
-      ) : null}
-
-      {isInitialEmpty ? (
-        <EmptyState
-          title="Todavía no hay actividad registrada para este evento."
-          description="Cuando se emitan entradas, se envíen QR o se validen accesos, aparecerán acá."
-        />
-      ) : null}
-
-      {!loadingInitial && items.length > 0 ? (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <EventActivityItemRow key={item.id} item={item} />
-          ))}
-        </div>
-      ) : null}
-
-      {!loadingInitial && items.length > 0 && hasMore ? (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            disabled={loadingMore}
-            className={cn(
-              "rounded-md border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-800 shadow-sm disabled:cursor-not-allowed disabled:opacity-60",
-              panelUi.focusRing
-            )}
-          >
-            {loadingMore ? "Cargando..." : "Cargar más"}
-          </button>
-        </div>
-      ) : null}
-    </section>
-  );
+      {error ? <div className="t-empty" role="alert"><Search size={25}/><h3>{error}</h3><button className="t-btn" onClick={()=>setRetry(n=>n+1)}>Reintentar</button></div> :
+        loading ? <EventsLoading>Cargando actividad…</EventsLoading> :
+        !data?.items.length ? <div className="t-empty"><Search size={25}/><h3>Sin actividad para estos filtros</h3>{(text||category||from||to)&&<button className="t-btn" onClick={clear}>Limpiar filtros</button>}</div> :
+        <ol className="activity-timeline">{data.items.map(i=>{
+          const Icon=icons[i.category];
+          return <li key={i.source+":"+i.id} data-category={ACTIVITY_CATEGORIES[i.category]}><span className="log-icon"><Icon size={17}/></span>
+            <div><small>{ACTIVITY_CATEGORIES[i.category]}</small><b>{i.message}</b><span>
+              <span title={i.actor.nameSource==="current_membership"?"Nombre visible en la membresía actual":undefined}>{i.actor.label}</span>
+              {i.actor.role ? " · "+(i.actor.role==="owner"?"Owner":"Staff") : ""}{i.method ? " · "+(i.method==="qr"?"QR":"Manual") : ""} · <strong className="events-ref">{i.publicRef}</strong>
+            </span></div><time dateTime={i.created_at} title={event.timezone}>{format.format(new Date(i.created_at)).replace(",", " ·")}</time></li>;
+        })}</ol>}
+      {data && <div className="t-pages"><span>{total ? ((page-1)*12+1)+"–"+Math.min(page*12,total)+" de "+total : "0 resultados"}</span><div>
+        <button className="t-icon" type="button" aria-label="Actividad anterior" disabled={page<=1||loading} onClick={()=>setPage(n=>n-1)}><ChevronLeft size={18}/></button>
+        <span>{page} / {Math.max(1,data.pagination.total_pages)}</span><button className="t-icon" type="button" aria-label="Actividad siguiente" disabled={page>=data.pagination.total_pages||loading} onClick={()=>setPage(n=>n+1)}><ChevronRight size={18}/></button>
+      </div></div>}
+    </section></>;
 }

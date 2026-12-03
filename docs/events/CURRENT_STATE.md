@@ -1,6 +1,72 @@
-# Events · Estado al 26/11/2026
+# Events · Estado al 03/12/2026
 
 **Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+
+## Integración local para publicación técnica · corte 02–03/12/2026
+
+`REPORTED` El propietario aceptó el panel R2.2 (`ccfb45c6`) y el perfil público monocromático R1.1 (`c94db2f1`). Confirmó la publicación del sitio informativo y de la convocatoria, la recepción de datos por GA4 y Meta Pixel y la recuperación de Vercel Analytics.
+
+`VERIFIED_REPOSITORY` La integración local parte de `origin/main` en `e7bd0ae3`, sucesor de la recuperación de Vercel Analytics `afd6105b`. Desde el ancestro común `9a9714aa`, las 588 rutas cambiadas del sitio vigente y las 128 de Events se combinaron con sus modos y blobs intactos. El árbol de producto anterior a esta actualización documental es `1624c2803ddcf7e29851ef3534b050821764cfa5`. La medición, el consentimiento, las rutas operativas, las imágenes y las optimizaciones del sitio vigente se conservaron. El perfil de Events permanece fuera del catálogo de medición. El caché informativo de 45 segundos sigue limitado a los perfiles de locales correspondientes.
+
+`VERIFIED_RUNTIME` En el destino nominal, Tairet-DB conserva 23 filas de ledger, v1.6.3 y la 060. Los recibos informativos acreditan la lectura de `commercial_mode` y `description` por `service_role`; queda resuelto el pendiente local de R1 para ese corte. La comprobación encontró cero ediciones publicadas y ninguna de las 15 firmas nuevas del diferencial. El B2C público sirve `e7bd0ae3`, la API `a4dd0eab` y el panel y worker existentes `2acd3ca2`. La API continúa con `historical_staging` y el correo general de Bares habilitado. El correo legacy directo de Access sigue deshabilitado.
+
+`VERIFIED_RUNTIME` **Sólo en el laboratorio sintético**, un COMMIT instaló 057–059 y 061–064 sobre la preimagen informativa. Desde otra conexión se acreditaron las 30 filas de ledger, los siete hashes y las 15 firmas de backend. El perfil anterior y el ampliado conservaron su contrato. Owner leyó Resumen y Staff recibió 403. Ambos accedieron a la búsqueda operativa y Actividad según su rol. En móvil y escritorio, claro y oscuro, se preservaron la convocatoria, la ficha de bar informativa con admisión cerrada, la búsqueda y el perfil Events. El laboratorio mantuvo sus contadores financieros y de entrega.
+
+**Próxima decisión.** La publicación técnica de la nueva candidata requiere autorización sobre el expediente `EV_INTEGRACION_PUBLICACION_20261202_8e921` y sus condiciones económicas. La certificación de Bancard y el alta/apertura comercial de la primera edición requieren decisiones independientes. R5 sigue cerrado. Se conserva el hito físico de PC y la limitación específica de Android. [Secuencia administrativa de publicación](OPERACION_COMERCIAL.md#publicación-técnica-de-la-integración-del-0212)
+
+## Perfil público · sucesora monocromática local R1.1 del 01/12/2026
+
+`REPORTED` El propietario aceptó la funcionalidad de R1 (`b9259e85`). La sucesora R1.1 queda lista para su aceptación visual final.
+
+`VERIFIED_REPOSITORY` El perfil utiliza la paleta efectiva de la envoltura B2C en sus dos temas, incluidos el selector de entradas y mesas, los controles del mapa y los diálogos propios. Se conserva la composición de R1, sus imágenes, el atlas y la lógica del checkout. La publicación, la apertura comercial y la certificación bancaria siguen sus circuitos independientes. [Laboratorio local de revisión](../../tests/events-public-profile/README.md)
+
+## Perfil público definitivo · candidata local R1 del 01/12/2026
+
+`VERIFIED_REPOSITORY` La ruta pública por slug integra el cuerpo de perfil aprobado y el shell del B2C informativo. La historia local combina Events R2.2 `ccfb45c6` con `feat/b2c-postlanzamiento` hasta `9a9714aa`, desde la base común `519a1869`. Conserva la convocatoria y su video. El catálogo y el checkout siguen en sus autoridades existentes. La extensión editorial optativa usa una función de lectura para ediciones publicadas. [Contrato y alta administrativa](OPERACION_COMERCIAL.md#campos-editoriales-del-perfil-público)
+
+`VERIFIED_RUNTIME` En el laboratorio sintético, el perfil leyó el catálogo de PostgreSQL mediante PostgREST y la API. Un acuse de creación interrumpido conservó la misma intención tras cerrar el diálogo, volver, recargar y cambiar la selección. La recuperación obtuvo la misma referencia con un despacho al transporte inerte. Las consultas de mesa inspeccionadas conservaron los contadores de órdenes, intentos, stock, entradas y correo. El marcador, los gestos y el enlace de navegación usan el punto del atlas de Asunción. La vista informativa separada mantuvo el catálogo Events vacío. [Arranque, escenarios y límites del laboratorio](../../tests/events-public-profile/README.md)
+
+**Condición de integración.** En la combinación sintética de la transición poblada v1.6.3 con la 060, al lector de locales le faltaba `SELECT (commercial_mode)` para `service_role`. Una prueba con rollback demostró la diferencia. El laboratorio modela sólo ese permiso de columna para comprobar el buscador compartido con Bares y Discotecas. La 064 del perfil concede únicamente la ejecución del lector editorial. Al integrar con el lanzamiento informativo, verificar el permiso efectivo en ese destino y coordinar la disposición que corresponda por su circuito.
+
+El panel R2.2 mantiene su aceptación y su identidad. El último hito publicado de Events continúa siendo v1.6.3, con R5 e ingreso comercial cerrados. La habilitación financiera, la publicación del B2C y cualquier cambio de permisos en el destino requieren su propio alcance. Se conserva la validación de la cámara de PC y la limitación de Android.
+
+## Panel del organizador · corrección visual local R2 del 30/11/2026
+
+`VERIFIED_REPOSITORY` R2 conserva como padre funcional `208a87a61e34798eeaddf11b93afb9076f45fe17`. El HTML del propietario fija la apariencia de las cinco pantallas. Las lecturas y decisiones proceden de R1. El servidor, las migraciones, la autenticación del laboratorio y el worker conservan sus objetos Git.
+
+`VERIFIED_RUNTIME` Se renderizaron el HTML, R1 y la sucesora con el mismo Chrome en claro y oscuro a 1440 × 900, 960 × 900 y 390 × 844. Las comparaciones incluyen las cinco vistas de Owner y las tres de Staff. Se ajustaron la navegación compacta, los gráficos y controles de Resumen, la tabla y los diálogos de Ventas, la ficha y el archivo de entradas, los métodos de puerta y la línea de tiempo. Se conservaron las referencias completas, los estados reales de entrega y los controles de sesión. Las fechas, operadores, importes y series son los de la edición consultada. La cuenta del panel presenta la membresía autenticada. Las demostraciones del prototipo permanecen en el HTML de referencia.
+
+El worktree conserva la base sintética y el build local para la revisión del propietario. La guía del launcher contiene las dos identidades y las instrucciones de inicio y parada. El JWT interno del transporte sintético dura 900 segundos desde el arranque. Si una sesión del laboratorio que llevaba abierta un tiempo devuelve HTTP 500 en el destino de login, detener y volver a iniciar ese launcher renueva el transporte y conserva la base. R5 y el ingreso comercial siguen cerrados. Esta corrección visual no modifica el hito de cámara PC ni valida Android. [Procedimiento local](../../tests/events-panel-final/lab/README.md)
+
+## Panel definitivo del organizador · integración local del 30/11/2026
+
+`VERIFIED_REPOSITORY` La candidata integra el HTML del propietario (SHA-256 `b1ba9624a0ccd40253760d06e5d34535642300dd5dbe2877d75c2e8bb42fd8fb`) sobre V2 `666d4873f633e79bc0930df9baaeab072cf5fbb1`. Resumen y Ventas consultan sólo compras reconocidas. Entradas y Check-in conservan también derechos operativos como cortesías. La API verifica la membresía en cada edición. Staff puede buscar por nombre, apellido, documento, correo, celular y referencia sin recibir los contactos completos, el detalle comercial o un Excel.
+
+`VERIFIED_RUNTIME` En PostgreSQL 17.6 y PostgREST 13.0.7 locales, la compra mixta de 19.000 PYG atribuyó 14.000 al producto filtrado y conservó cuatro accesos. La reapertura del Excel concordó con la lectura de la pantalla. Una repetición del mismo UUID de reenvío recuperó la decisión existente. Un segundo gesto permitido produjo otra generación. El proveedor de laboratorio es inerte. La misma entrada leída dos veces registró un único uso y una única actividad de puerta, con la hora del primer uso. El login del laboratorio verifica la contraseña sintética y la API resuelve el rol en la base de datos. [Revisión manual con ambas sesiones](../../tests/events-panel-final/lab/README.md) · [Contrato y secuencia pendiente](OPERACION_COMERCIAL.md#panel-definitivo-del-organizador).
+
+El último corte publicado y aceptado sigue siendo v1.6.3. Este lote es local. Conserva la aceptación de la webcam física de PC del 24/11 y la limitación específica de Android. R5 e ingreso comercial siguen cerrados. Los lectores 057–059 de V2 y las sucesoras 061–063 requieren una publicación posterior. La 056 de Free Pass y la 060 de Locales Informativos conservan sus identidades independientes.
+
+## Panel funcional V2 · candidato local del 27/11/2026
+
+`VERIFIED_REPOSITORY` Se recuperó el parche original de login y Actividad sobre el padre `519a186948c1b7b07847b32d19cffa6ff7575b44`. Se cotejaron las 17 rutas, modos y SHA-256 del manifiesto. El árbol es `11255452e84d037925832a8e6a95f6940b8ad521`, idéntico al de la entrega que reporta el commit `afaf50e866318f39dfa5286bbd3db80c24db4880`. El ZIP no contenía el objeto de commit. En esta PC se conserva el contenido en `1eaad6411fdb02539c43118e9ccb83ec0c0e9bef`. Ésa es la base comprobable del delta V2.
+
+`VERIFIED_RUNTIME` **Laboratorio sintético PostgreSQL 17.6 y PostgREST 13.0.7.** Resumen y Ventas comparten la población y los subtotales de ítems con Excel. La búsqueda operativa usa el comprador y el snapshot de cada entrada, y check-in conserva la selección explícita y el primer uso único. Staff ve su proyección de puerta y Actividad operativa. Owner puede exportar el conjunto completo y solicitar un reenvío de los accesos emitidos y todavía sin usar. El worker conserva la primera entrega de Local y de Events, su retención histórica y una sola autoridad de envío. Las comprobaciones utilizaron el proveedor en memoria. [Contrato, límites, anulación y secuencia de publicación](OPERACION_COMERCIAL.md#panel-funcional-v2).
+
+La versión publicada sigue siendo v1.6.3. Bancard Pago Ocasional sigue siendo la única modalidad comercial prevista. El propietario ya envió su consulta a Bancard. R5 y el ingreso comercial siguen cerrados. La webcam en PC conserva su aceptación y Android sigue pendiente. Al corte de V2 quedaban pendientes la integración del diseño del propietario y la publicación. El apartado del 30/11 registra el avance local posterior.
+
+## Decisión comercial y preparación local · 27/11/2026
+
+`REPORTED` El propietario aceptó formalmente el informe funcional y el cierre técnico de v1.6.3. Las ventas de entradas usarán **exclusivamente Bancard Pago Ocasional**. Se descartan transferencias externas y el modelo comercial anterior de Ibiza; no se eliminan sus registros ni las capacidades compartidas de Access.
+
+El primer lote de preparación reservó estas funciones para después del diseño. El mandato V2 posterior autorizó los lectores, la búsqueda, las exportaciones y el reenvío locales. Cortesías y diseño visual siguen a cargo de una decisión posterior.
+
+**Alcance del primer lote local.** Corregir el destino del login y conectar Actividad con la lectura canónica de Access; definir el procedimiento administrativo de alta, configuración y publicación; priorizar la preparación de la certificación bancaria. No autoriza push, despliegues, SQL productivo, nuevas compras, consultas bancarias, reversas, envíos ni gasto adicional. R5 y el ingreso comercial conservan su cierre; receptor histórico y único worker Local/Events se preservan.
+
+La [guía de operación comercial](OPERACION_COMERCIAL.md) detalla la lectura del Portal, los pasos pendientes de certificación, la ficha de alta y la secuencia administrativa. El perfil `historical_staging` del producto rechaza compras nuevas: la futura certificación debe definir su recorrido antes de solicitar pruebas del proveedor. La captura pendiente de Claves/Cliente de prueba no se reemplaza con suposiciones ni con nuevas transacciones.
+
+`VERIFIED_REPOSITORY` La candidata local parte de `519a186948c1b7b07847b32d19cffa6ff7575b44`. Añade un resolvedor autenticado de destino para el login y preserva el enlace interno del evento. Conserva el destino Local existente; varias membresías Events sin enlace concreto requieren elegir mediante un enlace conocido, sin selección arbitraria ni nueva pantalla. Actividad consume una ruta canónica de sólo lectura bajo `eventPanelAuth`, usando los permisos existentes sobre `access_activity_events`. No cambia SQL, ACL, escritor financiero, callbacks, worker ni correo. El historial legacy permanece intacto. El primer uso sigue en `access_entries` y se consulta en Entradas; no se fabrica un ledger de check-in.
+
+`VERIFIED_RUNTIME` **laboratorio local, 27/11/2026**: 33 pruebas dirigidas aprobadas (20 de login y 13 de Actividad), incluidos aislamiento por evento, roles, rechazo de destinos externos, filtros, paginación y HTTP con middleware real/transporte inerte. Typecheck y build de API y panel aprobados; el build del panel usó el cliente ficticio previsto para CI, sin credenciales reales. La revisión independiente fue conforme. Estos resultados no acreditan navegación ni despliegue productivos del parche. La futura publicación exige autorización; debe instalar la API compatible antes del panel que consume sus nuevas rutas.
 
 ## Publicación técnica v1.6.3 · 26/11/2026
 

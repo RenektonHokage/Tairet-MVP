@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { projectEventProfile, safeProfileCover, unavailableEventProfile, type PublicProfile } from "../schemas/eventPublicProfile";
 import { eventsV1PublicEventProjectionSchema } from "../schemas/eventsV1Contracts";
 import type { EventsV1PublicEventProjection, EventsV1ReadResult } from "../contracts/events-v1";
 
@@ -29,6 +30,7 @@ const reservationRow = z.object({
 export type EventCatalogResult = {
   result: EventsV1ReadResult<EventsV1PublicEventProjection>;
   accessDate?: string;
+  profile?: PublicProfile;
 };
 
 // Matches the accepted date derivation from starts_at in the Event's time zone.
@@ -55,7 +57,7 @@ export function createEventsCatalogReader(client: SupabaseClient, now = Date.now
         starts_at: date, timezone: z.string(), location_name: z.string(),
       }).strict()).parse(data);
     },
-    async read(slug: string): Promise<EventCatalogResult> {
+    async read(slug: string, withProfile = false): Promise<EventCatalogResult> {
       try {
         const eventResponse = await client.from("events").select(EVENT_CATALOG_SELECT)
           .eq("slug", slug).eq("status", "published").maybeSingle();
@@ -86,11 +88,12 @@ export function createEventsCatalogReader(client: SupabaseClient, now = Date.now
         // A capped PostgREST result must never be interpreted as spare capacity.
         const complete = reservationsResponse.count !== null && reservationsResponse.count === reservations.length;
         const sampledAt = now();
+        const invalidCover = withProfile && event.cover_image_url !== null && !safeProfileCover(event.cover_image_url);
         const projection = eventsV1PublicEventProjectionSchema.parse({
           id: event.id, slug: event.slug, title: event.title, lifecycle: "published",
           organizerName: event.organizer_name, venueName: event.location_name,
           locationLabel: event.address ?? event.location_name, startAt: event.starts_at,
-          timeZone: event.timezone, description: event.description, imageUrl: event.cover_image_url,
+          timeZone: event.timezone, description: event.description, imageUrl: invalidCover ? null : event.cover_image_url,
           policy: { agePolicyLabel: null },
           products: products.map(p => {
             const stock = stocks.find(s => s.access_ticket_type_id === p.id);
@@ -108,7 +111,19 @@ export function createEventsCatalogReader(client: SupabaseClient, now = Date.now
               entriesPerUnit: p.entries_per_unit, availability };
           }),
         });
-        return { result: { kind: "found", value: projection }, accessDate };
+        const found: EventCatalogResult = { result: { kind: "found", value: projection }, accessDate };
+        if (!withProfile) return found;
+        // A vanished row during the second read cannot disclose an unpublished event.
+        // An optional editorial read failure can still present the canonical offer.
+        try {
+          const editorial = await client.rpc("read_event_public_profile", { p_event_id: event.id, p_slug: slug });
+          if (!editorial.error && editorial.data === null) return { result: { kind: "not_found" } };
+          found.profile = editorial.error ? unavailableEventProfile() : projectEventProfile(editorial.data);
+          if (invalidCover && found.profile.state !== "unavailable") found.profile.state = "partial";
+        } catch {
+          found.profile = unavailableEventProfile();
+        }
+        return found;
       } catch {
         return { result: { kind: "invalid_data" } };
       }

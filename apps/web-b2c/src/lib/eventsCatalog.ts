@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { getApiBase } from "./api";
+import { parseEventPublicProfile, publicEventCoverUrl, type EventPublicProfile } from "./eventPublicProfile";
+export type { EventPublicProfile } from "./eventPublicProfile";
 import type { EventsV1PublicEventProjection, EventsV1ReadResult } from "./events-v1-contracts";
 
 const product = z.object({
@@ -16,15 +18,54 @@ const event = z.object({
 export type EventCatalogResponse = {
   result: EventsV1ReadResult<EventsV1PublicEventProjection>; accessDate?: string;
 };
-export async function readEventCatalog(slug:string, signal:AbortSignal):Promise<EventCatalogResponse> {
-  const response = await fetch(getApiBase()+"/events/catalog/"+encodeURIComponent(slug), {signal});
+export type EventProfileResponse = {
+  result: { kind: "found"; value: EventsV1PublicEventProjection };
+  accessDate: string;
+  profile: EventPublicProfile;
+} | {
+  result: Exclude<EventsV1ReadResult<EventsV1PublicEventProjection>, { kind: "found" }>;
+  accessDate?: undefined;
+  profile?: undefined;
+};
+
+async function fetchCatalog(slug: string, signal: AbortSignal, withProfile: boolean) {
+  const endpoint = getApiBase() + "/events/catalog/" + encodeURIComponent(slug) + (withProfile ? "?view=profile" : "");
+  const response = await fetch(endpoint, { signal });
   if (!response.ok) throw new Error("catalog_unavailable");
-  const payload = await response.json();
-  if (payload?.result?.kind === "found") return {
-    result:{kind:"found",value:event.parse(payload.result.value)},
-    accessDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(payload.accessDate),
+  return response.json();
+}
+export function parseEventCatalog(payload: unknown): EventCatalogResponse {
+  const envelope = z.object({
+    result: z.object({ kind: z.string(), value: z.unknown().optional() }),
+    accessDate: z.unknown().optional(),
+  }).safeParse(payload);
+  if (!envelope.success) return { result: { kind: "unavailable" } };
+  const outcome = envelope.data;
+  if (outcome.result.kind === "found") return {
+    result: {kind:"found", value: event.parse(outcome.result.value)},
+    accessDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(outcome.accessDate),
   };
-  return {result:{kind:payload?.result?.kind === "not_found" ? "not_found" : "unavailable"}};
+  return { result: { kind: outcome.result.kind === "not_found" ? "not_found" : "unavailable" } };
+}
+export async function readEventCatalog(slug: string, signal: AbortSignal): Promise<EventCatalogResponse> {
+  return parseEventCatalog(await fetchCatalog(slug, signal, false));
+}
+export async function readEventProfile(slug: string, signal: AbortSignal): Promise<EventProfileResponse> {
+  const payload = await fetchCatalog(slug, signal, true);
+  if (payload?.result?.kind === "invalid_data") return { result: { kind: "invalid_data" } };
+  let catalog: EventCatalogResponse;
+  try { catalog = parseEventCatalog(payload); }
+  catch (error) {
+    if (error instanceof z.ZodError) return { result: { kind: "invalid_data" } };
+    throw error;
+  }
+  if (catalog.result.kind !== "found") return { result: catalog.result };
+  // parseEventCatalog requires a validated date for every found response.
+  const profile = parseEventPublicProfile(payload.profile);
+  const event = catalog.result.value;
+  const cover = publicEventCoverUrl(event.imageUrl, window.location.origin);
+  if (event.imageUrl && !cover && profile.state !== "unavailable") profile.state = "partial";
+  return { result: {kind: "found", value: {...event, imageUrl: cover}}, accessDate: catalog.accessDate!, profile };
 }
 export async function listEvents(signal:AbortSignal) {
   const response=await fetch(getApiBase()+"/events/catalog", {signal});

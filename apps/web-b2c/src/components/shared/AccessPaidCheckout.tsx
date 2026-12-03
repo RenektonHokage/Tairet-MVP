@@ -158,14 +158,14 @@ export function AccessPaidCheckout({ publicRef, processId, onClose }: AccessPaid
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden bg-black/70 p-3 sm:p-4">
-      <div className="max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/10 bg-[#101010] text-white shadow-2xl">
+      <div className="paid-checkout-window max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/10 bg-[#101010] text-white shadow-2xl">
         <div className="space-y-5 p-4 sm:p-6 lg:p-8">
           <div className="grid grid-cols-[auto_1fr] items-center gap-3">
             <Button
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="justify-start px-2 text-white/80 hover:bg-white/10 hover:text-white"
+              className="paid-checkout-back justify-start px-2 text-white/80 hover:bg-white/10 hover:text-white"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Volver
@@ -181,17 +181,17 @@ export function AccessPaidCheckout({ publicRef, processId, onClose }: AccessPaid
           </div>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <Card className="min-h-[620px] border border-white/10 bg-[#171717]">
-              <CardHeader className="border-b border-white/10 bg-white/[0.03]">
+            <Card className="paid-checkout-card min-h-[620px] border border-white/10 bg-[#171717]">
+              <CardHeader className="paid-checkout-card-head border-b border-white/10 bg-white/[0.03]">
                 <CardTitle className="flex items-center gap-2 text-white">
-                  <CreditCard className="h-5 w-5 text-white/80" />
+                  <CreditCard className="paid-checkout-muted h-5 w-5 text-white/80" />
                   Pago con Bancard
                 </CardTitle>
               </CardHeader>
               <CardContent className="pt-5">
                 {frameStatus === "loading" && (
-                  <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#111111]">
-                    <div className="flex items-center gap-3 text-white/70">
+                  <div className="paid-checkout-loading flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#111111]">
+                    <div className="paid-checkout-muted flex items-center gap-3 text-white/70">
                       <RefreshCw className="h-5 w-5 animate-spin" />
                       Cargando checkout seguro...
                     </div>
@@ -212,12 +212,12 @@ export function AccessPaidCheckout({ publicRef, processId, onClose }: AccessPaid
 
                 <div
                   id={containerIdRef.current}
-                  className={frameStatus === "ready" ? "min-h-[560px] w-full overflow-hidden rounded-xl bg-white" : "hidden"}
+                  className={frameStatus === "ready" ? "paid-checkout-mount min-h-[560px] w-full overflow-hidden rounded-xl bg-white" : "hidden"}
                 />
               </CardContent>
             </Card>
 
-            <Card className="h-fit border border-white/10 bg-[#171717]">
+            <Card className="paid-checkout-card h-fit border border-white/10 bg-[#171717]">
               <CardHeader>
                 <CardTitle className="text-white">Estado del pago</CardTitle>
               </CardHeader>
@@ -229,7 +229,7 @@ export function AccessPaidCheckout({ publicRef, processId, onClose }: AccessPaid
                   Luego muestra por separado la preparación de las entradas y su envío por correo. B2C nunca
                   muestra el QR públicamente.
                 </p>
-                <Button asChild className="w-full bg-white text-[#111827] hover:bg-white/85">
+                <Button asChild className="paid-checkout-status w-full bg-white text-[#111827] hover:bg-white/85">
                   <Link to={statusPath}>
                     Ver estado del pago
                     <ExternalLink className="ml-2 h-4 w-4" />

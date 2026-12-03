@@ -1,231 +1,81 @@
-import * as React from "react";
+import { useState } from "react";
+import { CalendarDays, Clock3, IdCard, ShieldCheck, Users, WineOff } from "lucide-react";
+import type { EventsV1PublicEventProjection } from "../../lib/events-v1-contracts";
+import type { EventPublicProfile } from "../../lib/eventsCatalog";
+import { EventLocationMap } from "./EventLocationMap";
+import { EventOfferSelector } from "./EventOfferSelector";
+import { profileSchedule } from "./profilePresentation";
+import "./publicEventProfile.css";
 
-import type {
-  EventsV1PublicEventProjection,
-  EventsV1ReadResult,
-} from "../../lib/events-v1-contracts/index";
-import {
-  formatAgePolicy,
-  formatEntriesPerUnit,
-  formatEventStart,
-  formatPygAmount,
-  getProductAvailabilityLabel,
-} from "../../lib/events-v1-contracts/publicEventPresentation";
+type Props = { event: EventsV1PublicEventProjection; profile?: EventPublicProfile; accessDate?: string };
 
-export interface EventsV1PublicEventViewProps {
-  readonly result: EventsV1ReadResult<EventsV1PublicEventProjection>;
+function Cover({ image, title }: { image: string | null; title: string }) {
+  const [failed, setFailed] = useState(false);
+  return <div className="ep-hero">
+    {image && !failed
+      ? <img src={image} alt={"Imagen de " + title} onError={() => setFailed(true)} referrerPolicy="no-referrer" {...{ fetchpriority: "high" }} />
+      : <span className="ep-photo-missing">Imagen no disponible</span>}
+  </div>;
 }
 
-interface PublicReadStateProps {
-  readonly title: string;
-  readonly message: string;
+function conditionIcon(text: string) {
+  if (/documento|cédula|identidad/i.test(text)) return IdCard;
+  if (/(?:no se permite|prohibid).*?(?:bebida|alcohol)/i.test(text)) return WineOff;
+  return ShieldCheck;
 }
 
-function PublicReadState({
-  title,
-  message,
-}: PublicReadStateProps): React.ReactElement {
-  return (
-    <section
-      className="mx-auto max-w-3xl px-4 py-16 text-center"
-      aria-labelledby="events-v1-public-state-title"
-    >
-      <h1
-        id="events-v1-public-state-title"
-        className="text-3xl font-bold text-foreground"
-      >
-        {title}
-      </h1>
-      <p className="mt-4 text-muted-foreground">{message}</p>
-    </section>
-  );
-}
-
-function FoundPublicEvent({
-  event,
-}: {
-  readonly event: EventsV1PublicEventProjection;
-}): React.ReactElement {
-  return (
-    <article
-      className="mx-auto max-w-5xl space-y-8 px-4 py-8"
-      aria-labelledby="events-v1-public-event-title"
-    >
-      <header className="space-y-6">
-        {event.imageUrl !== null ? (
-          <img
-            src={event.imageUrl}
-            alt={"Afiche de " + event.title}
-            className="aspect-[16/9] w-full rounded-xl object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div
-            role="img"
-            aria-label={"Imagen no disponible para " + event.title}
-            className="flex aspect-[16/9] w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
-          >
-            Imagen no disponible
-          </div>
-        )}
-
-        <div className="space-y-3">
-          <h1
-            id="events-v1-public-event-title"
-            className="text-3xl font-bold text-foreground md:text-4xl"
-          >
-            {event.title}
-          </h1>
-
-          <dl className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-            <div>
-              <dt className="font-medium text-foreground">Organiza</dt>
-              <dd>{event.organizerName}</dd>
+export function EventsV1PublicEventView({ event, profile, accessDate }: Props) {
+  const schedule = profileSchedule(event.startAt, profile?.endAt ?? null, event.timeZone);
+  const age = event.policy.agePolicyLabel ?? profile?.agePolicyLabel;
+  const conditions = profile?.conditions ?? [];
+  return <article className="event-profile" aria-labelledby="event-profile-title">
+    <div className="ep-layout">
+      <Cover key={event.imageUrl} image={event.imageUrl} title={event.title} />
+      <div className="ep-content">
+        <div className="ep-primary">
+          <section className="ep-overview" aria-labelledby="event-profile-title">
+            <div className="ep-introduction">
+              {!!profile?.tags.length && <p className="ep-eyebrow">{profile.tags.join(" · ")}</p>}
+              <h1 id="event-profile-title">{event.title}</h1>
+              {event.description && <p className="ep-description">{event.description}</p>}
+              <p className="ep-organizer">Organiza {event.organizerName}</p>
             </div>
-            <div>
-              <dt className="font-medium text-foreground">Lugar</dt>
-              <dd>
-                {event.venueName} · {event.locationLabel}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Fecha y hora</dt>
-              <dd>
-                <time dateTime={event.startAt}>
-                  {formatEventStart(event.startAt, event.timeZone)}
-                </time>
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-foreground">Política de edad</dt>
-              <dd>{formatAgePolicy(event.policy.agePolicyLabel)}</dd>
-            </div>
-          </dl>
+            <dl className="ep-facts">
+              <div className="ep-fact">
+                <CalendarDays size={21} strokeWidth={1.5} aria-hidden="true" />
+                <div><dt>Fecha</dt><dd className="ep-day">
+                  {schedule.day ? <time dateTime={event.startAt}>{schedule.day}</time> : "Fecha no informada"}
+                </dd></div>
+              </div>
+              <div className="ep-facts-row">
+                <div className="ep-fact">
+                  <Clock3 size={20} strokeWidth={1.5} aria-hidden="true" />
+                  <div><dt>Horario</dt><dd>{schedule.hours || "No informado"}{schedule.endNote && <small>{schedule.endNote}</small>}</dd></div>
+                </div>
+                {age && <div className="ep-fact">
+                  <Users size={20} strokeWidth={1.5} aria-hidden="true" />
+                  <div><dt>Edad de ingreso</dt><dd>{age}</dd></div>
+                </div>}
+              </div>
+            </dl>
+          </section>
+          <EventOfferSelector event={event} profile={profile} accessDate={accessDate} day={schedule.day} />
         </div>
-      </header>
-
-      <section aria-labelledby="events-v1-public-description-title">
-        <h2
-          id="events-v1-public-description-title"
-          className="text-2xl font-semibold text-foreground"
-        >
-          Acerca del evento
-        </h2>
-        <p className="mt-3 text-muted-foreground">
-          {event.description ?? "Descripción no informada."}
-        </p>
-      </section>
-
-      <section aria-labelledby="events-v1-public-products-title">
-        <h2
-          id="events-v1-public-products-title"
-          className="text-2xl font-semibold text-foreground"
-        >
-          Productos y tandas
-        </h2>
-
-        {event.products.length > 0 ? (
-          <ul className="mt-4 grid gap-4" aria-label="Catálogo del evento">
-            {event.products.map((product) => (
-              <li
-                key={product.id}
-                className="rounded-xl border border-border bg-card p-5"
-              >
-                <h3 className="text-lg font-semibold text-card-foreground">
-                  {product.displayName}
-                </h3>
-                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="font-medium text-foreground">Producto</dt>
-                    <dd className="text-muted-foreground">
-                      {product.eventProductCode}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Tanda</dt>
-                    <dd className="text-muted-foreground">
-                      {product.commercialBatchCode}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Precio</dt>
-                    <dd className="text-muted-foreground">
-                      {formatPygAmount(product.price)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">
-                      Estado de catálogo
-                    </dt>
-                    <dd className="text-muted-foreground">
-                      {getProductAvailabilityLabel(product.availability)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-foreground">Accesos</dt>
-                    <dd className="text-muted-foreground">
-                      {formatEntriesPerUnit(product.entriesPerUnit)}
-                    </dd>
-                  </div>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 text-muted-foreground">
-            Catálogo no disponible.
-          </p>
-        )}
-
-        <p className="mt-4 text-sm text-muted-foreground">
-          Los estados mostrados son informativos y no representan
-          disponibilidad en tiempo real.
-        </p>
-      </section>
-    </article>
-  );
-}
-
-function assertNever(result: never): never {
-  void result;
-  throw new Error("Unhandled Events V1 public read result.");
-}
-
-export function EventsV1PublicEventView({
-  result,
-}: EventsV1PublicEventViewProps): React.ReactElement {
-  switch (result.kind) {
-    case "found":
-      return <FoundPublicEvent event={result.value} />;
-    case "not_found":
-      return (
-        <PublicReadState
-          title="Evento no encontrado"
-          message="No encontramos un evento publicado con esta referencia."
-        />
-      );
-    case "unavailable":
-      return (
-        <PublicReadState
-          title="Evento no disponible"
-          message="La información pública de este evento no está disponible."
-        />
-      );
-    case "forbidden":
-      return (
-        <PublicReadState
-          title="Evento no disponible"
-          message="La información pública de este evento no está disponible."
-        />
-      );
-    case "invalid_data":
-      return (
-        <PublicReadState
-          title="Información del evento no disponible"
-          message="No pudimos presentar información válida para este evento."
-        />
-      );
-    default:
-      return assertNever(result);
-  }
+        <div className="ep-summary">
+          <EventLocationMap venueName={event.venueName}
+            address={event.locationLabel === event.venueName ? "" : event.locationLabel}
+            coordinates={profile?.coordinates ?? null} />
+          {conditions.length > 0 && <section className="ep-conditions" aria-labelledby="event-profile-conditions">
+            <h2 id="event-profile-conditions">Condiciones de ingreso</h2>
+            <ul>{conditions.map((condition, i) => {
+              const Icon = conditionIcon(condition);
+              return <li key={i}><Icon size={25} strokeWidth={1.4} aria-hidden="true" /><p>{condition}</p></li>;
+            })}</ul>
+          </section>}
+          {profile?.state === "partial" && <p className="ep-data-note" role="status">Algunos detalles del evento no tienen un formato válido.</p>}
+          {profile?.state === "unavailable" && <p className="ep-data-note" role="status">No se pudieron cargar los detalles adicionales del evento.</p>}
+        </div>
+      </div>
+    </div>
+  </article>;
 }

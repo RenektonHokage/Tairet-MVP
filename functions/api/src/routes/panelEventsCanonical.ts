@@ -7,13 +7,34 @@ import { eventPanelAuth } from "../middlewares/eventPanelAuth";
 import { supabase } from "../services/supabase";
 import { generateAccessEntryQrPng } from "../services/accessQr";
 import { eventsV1EntryProjectionSchema } from "../schemas/eventsV1Contracts";
+import { eventsCanonicalActivityQuerySchema, eventsOrganizerActivitySearchSchema } from "../schemas/eventsCanonicalActivity";
+import { eventsOrganizerOperational } from "./eventsOrganizerOperational";
+import { readCanonicalEventActivity } from "../services/eventsCanonicalActivityRead";
+import { eventsPanelOperations } from "./eventsPanelOperations";
 
-// Canonical read-only subtree. Legacy transactions and mutation routes are not used.
+// Canonical Access subtree scoped by the verified event membership.
 export const panelEventsCanonicalRouter = Router({ mergeParams: true });
 panelEventsCanonicalRouter.use(eventPanelAuth);
 panelEventsCanonicalRouter.use((_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   next();
+});
+panelEventsCanonicalRouter.use(eventsPanelOperations);
+panelEventsCanonicalRouter.use(eventsOrganizerOperational);
+panelEventsCanonicalRouter.get("/activity", async (req, res) => {
+  const query = eventsCanonicalActivityQuerySchema.safeParse(req.query);
+  if (!query.success) return res.status(400).json({ error: "invalid_activity_query" });
+  const member = req.eventPanelUser!;
+  const result = await readCanonicalEventActivity(supabase, member, query.data);
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
+  return res.json(result.page);
+});
+panelEventsCanonicalRouter.post("/activity/search", async (req, res) => {
+  if (Object.keys(req.query).length) return res.status(400).json({error:"query_parameters_not_accepted"});
+  const query=eventsOrganizerActivitySearchSchema.safeParse(req.body);
+  if (!query.success) return res.status(400).json({error:"invalid_activity_query"});
+  const result=await readCanonicalEventActivity(supabase,req.eventPanelUser!,query.data);
+  return result.ok ? res.json(result.page) : res.status(result.status).json({error:result.error});
 });
 panelEventsCanonicalRouter.get("/entries", async (req, res) => {
   if (req.query.mode === "list") {
