@@ -1,23 +1,14 @@
 # Bancard Production Cutover Checklist
 
-## Estado inicial
+## Alcance del corte
 
-* Ambiente actual: Bancard STAGING consistente.
-* E2E publico staging: PASS.
-* Dominio B2C: https://tairet.com.py.
-* B2C_BASE_URL esperado: https://tairet.com.py.
-* Email habilitado.
-* Panel Pagadas validado.
-* QR/link publico validado.
+El E2E aceptado de entradas pagadas de D’Lirio corresponde a **Discotecas en Bancard Staging**. Allí se validaron el pago, el callback, el correo con QR y el uso en el panel. El procedimiento de esta vertical requiere una ventana propia y un plan de retorno que preserve los callbacks históricos de Staging. [Recibo del E2E](ACCESS_CORE_BANCARD_E2E_CHECKPOINT.md)
 
-## Objetivo del corte
+Para **Events**, el propietario aceptó el 04/12/2026 la preparación local R1 de Pago Ocasional. Siguen pendientes la adaptación del acceso privado del certificador, la certificación por Bancard y la autorización comercial. El receptor histórico de Staging y el worker compartido tienen condiciones propias de continuidad. [Procedimiento vigente de Events](../events/OPERACION_COMERCIAL.md#certificación-de-pago-ocasional)
 
-Pasar de Bancard staging a Bancard produccion de forma coordinada entre:
+## Antecedente histórico de Discotecas
 
-* Railway API.
-* Vercel B2C.
-* Portal Bancard.
-* QA operativo Tairet.
+Las secciones siguientes conservan la lista de comprobaciones del corte previsto en junio para Railway API, Vercel B2C, Portal Bancard y QA de TAIRET. En aquel plan se contemplaba cambiar de ambiente todo el conjunto. Para la infraestructura compartida vigente, cualquier futuro corte de la vertical necesita un procedimiento autorizado por perfil que mantenga el receptor histórico, sus credenciales y sus callbacks pendientes durante la transición y la recuperación. El diseño de ese procedimiento queda pendiente.
 
 ## Precondiciones obligatorias
 
@@ -36,48 +27,17 @@ Pasar de Bancard staging a Bancard produccion de forma coordinada entre:
 * Responsable de ejecutar cambios definido.
 * Responsable de validar pago definido.
 
-## Variables Railway API
+## Variables de la API en el plan de junio
 
-Listar y cambiar sin registrar valores sensibles:
+El plan original contemplaba `BANCARD_BASE_URL`, el par de claves, `B2C_BASE_URL` y la configuración de correo. El receptor compartido vincula cada intento a un perfil bancario. La custodia y la continuidad del par histórico se tratan por perfil conforme al [procedimiento vigente](../events/OPERACION_COMERCIAL.md#perfil-histórico-y-futuro-comercial).
 
-* BANCARD_BASE_URL: cambiar de staging con :8888 a productivo.
-* BANCARD_PUBLIC_KEY: cambiar a productiva.
-* BANCARD_PRIVATE_KEY: cambiar a productiva.
-* B2C_BASE_URL: mantener https://tairet.com.py.
-* EMAIL_ENABLED: mantener true.
-* EMAIL_FROM_ADDRESS: confirmar configurado.
+## Variables del B2C en el plan de junio
 
-No incluir claves completas.
+El plan original contemplaba la URL de la API y el script de checkout en el entorno Production de Vercel, con Preview gestionado por separado. El destino efectivo y el perfil aplicable se deben identificar en el futuro procedimiento autorizado.
 
-## Variables Vercel B2C
+## Secuencia prevista en junio
 
-Listar y cambiar sin registrar valores sensibles:
-
-* VITE_API_URL: confirmar Railway API correcta.
-* VITE_BANCARD_CHECKOUT_SCRIPT_URL: cambiar de staging con :8888 a script productivo.
-* Scope: Production.
-* Confirmar si Preview debe seguir staging o productivo segun decision operativa.
-
-## Orden de ejecucion
-
-1. Confirmar estado staging actual.
-2. Pausar pruebas staging activas.
-3. Cambiar variables Railway API.
-4. Redeploy Railway API.
-5. Verificar /health.
-6. Cambiar variables Vercel B2C.
-7. Redeploy Vercel B2C.
-8. Verificar landing publica.
-9. Verificar status route publica.
-10. Verificar checkin route publica.
-11. Ejecutar compra productiva controlada.
-12. Confirmar portal Bancard produccion.
-13. Confirmar callback en logs Railway.
-14. Confirmar status paid.
-15. Confirmar email QR.
-16. Confirmar panel Pagadas.
-17. Validar entrada.
-18. Confirmar DB final.
+El plan histórico preveía comprobar Staging, pausar los ensayos, cambiar la configuración y desplegar API y B2C antes de la prueba de cobro. Para un futuro paso a Producción quedan por definir los cambios por perfil, la ventana, la autorización, la comprobación de callbacks y el procedimiento de retorno.
 
 ## Smoke previo a compra
 
@@ -165,17 +125,9 @@ NO-GO si:
 * Hay evidencia de mezcla staging/produccion.
 * Hay errores 5xx en API.
 
-## Rollback
+## Retorno previsto en junio
 
-Rollback controlado:
-
-1. Restaurar Railway API a variables staging previas.
-2. Redeploy Railway API.
-3. Restaurar Vercel B2C a script staging previo.
-4. Redeploy Vercel B2C.
-5. Verificar status page staging.
-6. Hacer smoke staging si corresponde.
-7. Documentar motivo del rollback.
+La secuencia original restituía en bloque las variables de Staging y el script de checkout. En la topología compartida, el retorno requiere un plan específico para conservar las notificaciones de los despachos ya aceptados y el estado de cada intento. Una reversa de despliegue y un rollback de una transacción bancaria son operaciones distintas.
 
 No incluir valores completos de variables.
 
@@ -193,4 +145,4 @@ No incluir valores completos de variables.
 
 ## Resultado esperado del documento
 
-El documento debe servir como checklist operativo para ejecutar el corte productivo de Bancard sin improvisacion y sin mezclar ambientes.
+La lista conserva los controles del ensayo y sirve de referencia para preparar un futuro corte autorizado por vertical.

@@ -1,5 +1,16 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+## Estado productivo documentado al 04/12/2026
+
+| Herramienta | Consentimiento y emisión comprobada en el B2C publicado | Recepción acreditada |
+| --- | --- | --- |
+| Métricas propias de TAIRET | Estadísticas. Se observaron `profile_view`, `whatsapp_click` y `promo_open` en las solicitudes interceptadas de `212b8d9`. | `VERIFIED_RUNTIME` El agregado del primer lote el 02/12 a las 12:54 UTC contó cinco vistas de perfil, cero clics de WhatsApp y cero aperturas de promociones. |
+| GA4 · `G-L5DRMC7Z1F` | Estadísticas. Se observaron visitas, clic en el canal de contacto, apertura de promoción y de convocatoria. | `REPORTED` El titular confirmó cinco usuarios activos en tiempo real, las siete dimensiones de evento y Google Signals desactivado. |
+| Meta Pixel · `943439322075982` | Publicidad independiente. Se observaron `PageView`, `ViewContent`, `WhatsAppClick`, `PromoOpen` y `ConvocationOpen`. | `REPORTED` La captura del Administrador de eventos del 02/12 muestra 118 `PageView`, 14 `ViewContent`, un `WhatsAppClick` y un `ConvocationOpen`, recibidos por navegador. |
+| Vercel Web Analytics | Estadísticas con el aviso que incluye Vercel. Se restableció en `afd6105`. En `212b8d9` se comprobó la carga del script oficial al aceptar esa categoría. | `VERIFIED_RUNTIME` El proyecto acumulaba 16 vistas reales desde la reactivación al corte del 03/12 a las 15:26 UTC. Esas vistas eran anteriores al despliegue SEO de ese día. |
+
+`VERIFIED_RUNTIME` En el cierre del 03/12 la prueba con «Solo necesarias» registró cero solicitudes de medición de GA4, Meta y TAIRET. Las pruebas con consentimiento interceptaron los envíos antes de llegar a los colectores. Los recuentos de recepción de la tabla proceden de lecturas o capturas separadas. Un clic de WhatsApp registra intención de contacto. Events y los recorridos operativos y sensibles siguen fuera de la medición pública opcional. [Catálogo y permisos de medición](../../apps/web-b2c/src/components/prelaunch/analyticsCatalog.ts)
+
 ## Vercel Web Analytics
 
 La web pública de `www.tairet.com.py` usa el script oficial del proyecto para contar una vista por navegación. Comparte la categoría **Estadísticas**. Las elecciones anteriores que nombraban a TAIRET y Google mantienen su alcance. Vercel se incorpora cuando el visitante guarda una elección con el aviso que lo nombra. Puede hacerlo desde **Configurar cookies**.
@@ -8,15 +19,11 @@ El script se carga después de renderizar una página pública y al disponer de 
 
 `VERIFIED_RUNTIME` · El 2 de diciembre de 2026, la prueba aislada con el script oficial comprobó navegación, vuelta atrás, datos privados, rechazo, revocación entre pestañas y bloqueo de la etiqueta. El colector se interceptó en el equipo. La recepción de visitas reales se consulta en el [panel del proyecto](https://vercel.com/renekton-hokages-projects/tairet-mvp-web-b2c/analytics).
 
-## Estado al 2 de diciembre de 2026
+## Dominio, adquisición y preferencias
 
-`VERIFIED_RUNTIME` producción. Los dos dominios servían `b5dc54d` y respondían 200 en la raíz. Los permisos independientes habilitaban GA4 y Meta únicamente en `www.tairet.com.py`. La lectura agregada de los doce locales a las 12:54 UTC devolvió cinco vistas propias, cero clics en WhatsApp y cero aperturas de promociones.
+El B2C dirige las entradas públicas al dominio canónico y conserva las UTM admitidas. Para los enlaces públicos en el fragmento de la raíz se utiliza el navegador. Ese salto puede perder el referente externo cuando el enlace carece de UTM. El enlace editorial «Reservar» registra el UUID del local y la ubicación del botón con permiso estadístico. Las reaperturas durante el primer registro de una promoción conservan la deduplicación propia por sesión.
 
-`REPORTED` · Ese día el titular confirmó cinco usuarios activos en GA4. La captura del Administrador de eventos del píxel `943439322075982` acredita 118 PageView, 14 ViewContent, un WhatsAppClick y un ConvocationOpen recibidos por navegador.
-
-`VERIFIED_RUNTIME` laboratorio. La candidata dirige los ingresos públicos al dominio canónico y preserva las UTM. Las rutas físicas de ficha y convocatoria usan 308. Para reconocer los enlaces públicos en el fragmento de la raíz se utiliza el navegador. Ese salto puede perder el referente externo si el enlace carece de UTM. Sin Navigation API, los proveedores externos permanecen apagados. El enlace editorial «Reservar» registra el UUID del local y la ubicación del botón con permiso estadístico. Una segunda apertura de la misma promoción durante el primer registro conserva la deduplicación propia por sesión.
-
-La candidata se puede publicar con ambos proveedores apagados. Los permisos de estadísticas, publicidad y medios externos son independientes. Las métricas propias conservan sus tres endpoints y la deduplicación existente.
+Los permisos de estadísticas, publicidad y medios externos son independientes. El rechazo o bloqueo de una etiqueta permite seguir navegando y consultando las fichas.
 
 ## Consentimiento anterior
 
@@ -24,9 +31,9 @@ La candidata se puede publicar con ambos proveedores apagados. Los permisos de e
 
 Se conserva la fecha y el permiso anterior para medios y métricas propias. Google requiere una nueva decisión que nombre GA4. Al habilitar Google, quienes tenían estadísticas v2 activas pueden revisar su elección con ambos proveedores inicialmente desmarcados. Meta requiere publicidad v3. La persona puede elegir «Solo necesarias», «Aceptar todas» o «Personalizar», y volver a las preferencias desde Información. La vigencia sigue siendo de 180 días. La revocación y el vencimiento retiran la etiqueta correspondiente y sus cookies propias.
 
-## Qué registrar en GA4
+## Dimensiones registradas en GA4
 
-En la propiedad **Tairet**, crear sólo las definiciones que falten en **Administrar → Visualización de datos → Definiciones personalizadas**. Las siete son de **alcance Evento**. Copiar exactamente el parámetro, en minúsculas. El nombre visible de la primera columna sirve para los informes. [Guía de Google para dimensiones de evento](https://support.google.com/analytics/answer/14239696)
+`REPORTED` El titular completó las siete definiciones personalizadas de alcance Evento en la propiedad **Tairet**, flujo **Tairet WEB**. La tabla conserva los nombres de parámetro y su uso en los informes. [Guía de Google para dimensiones de evento](https://support.google.com/analytics/answer/14239696)
 
 | Nombre visible | Parámetro | Cuándo recibe un valor |
 | --- | --- | --- |
@@ -53,15 +60,15 @@ Usuarios, sesiones, fuente, medio, campaña y contenido de campaña usan los inf
 
 Se admiten códigos antes de `#` y en la consulta de la ruta. Cada parámetro conflictivo, desconocido o ausente se omite. `utm_term` no tiene términos aprobados. `utm_id`, `fbclid` y el texto de búsqueda tampoco se transmiten a GA4. Para una visita referida se conserva únicamente el origen externo saneado. El tráfico directo puede quedar sin referente.
 
-## Activación durante una publicación autorizada
+## Configuración para futuras publicaciones autorizadas
 
 1. **Confirmar el destino efectivo de cada proveedor.** Guardar en el registro de publicación fecha, propiedad o cuenta, ID y lectura autenticada o capturas vigentes. En Google, comprobar **Tairet → Tairet WEB**, flujo **16115340262**, **G-L5DRMC7Z1F**, dominio **www.tairet.com.py** y un solo destino. Confirmar desactivados el seguimiento por cambios de historial, clics salientes, formularios, búsquedas, desplazamientos, vídeos, descargas y funciones de datos proporcionados por usuarios. Revisar en el HTML entregado y en las inyecciones del hosting que no exista otro cargador, píxel estático ni baliza `noscript`.
 2. **Habilitar Google por separado.** Tras la confirmación y autorización, compilar la revisión aceptada con `VITE_GA4_ENABLED=true`, `VITE_GA4_REMOTE_CONFIGURATION_APPROVED=true` y `VITE_GA4_ALLOWED_ORIGINS=https://www.tairet.com.py`. Los permisos publicitarios de Google permanecen denegados y Google Signals deshabilitado. Sólo un navegador capaz de retirar el documento de medición antes de entrar en un recorrido sensible carga etiquetas.
-3. **Meta queda apagado por defecto.** Para activarlo posteriormente, verificar **Pixel - Tairet**, **943439322075982**, cuenta **Tairet - PYG**. Confirmar desactivados la información adicional de página/productos, coincidencias avanzadas automáticas, eventos automáticos y seguimiento sin código. Confirmar que Conversions API sigue sin configurar. Con la lectura administrativa vigente y autorización, compilar con `VITE_META_PIXEL_ENABLED=true`, `VITE_META_PIXEL_REMOTE_CONFIGURATION_APPROVED=true` y `VITE_META_PIXEL_ALLOWED_ORIGINS=https://www.tairet.com.py`. Sólo una elección de publicidad v3 habilita la etiqueta en rutas públicas. Para publicar el sitio con Meta apagado, compilar con `VITE_META_PIXEL_ENABLED=false`. [Consentimiento del Meta Pixel](https://developers.facebook.com/documentation/meta-pixel/implementation/gdpr)
+3. **Configuración independiente de Meta.** Para una activación, verificar **Pixel - Tairet**, **943439322075982**, cuenta **Tairet - PYG**. Confirmar desactivados la información adicional de página/productos, coincidencias avanzadas automáticas, eventos automáticos y seguimiento sin código. Confirmar que Conversions API sigue sin configurar. Con la lectura administrativa vigente y autorización, compilar con `VITE_META_PIXEL_ENABLED=true`, `VITE_META_PIXEL_REMOTE_CONFIGURATION_APPROVED=true` y `VITE_META_PIXEL_ALLOWED_ORIGINS=https://www.tairet.com.py`. Sólo una elección de publicidad v3 habilita la etiqueta en rutas públicas. Para publicar el sitio con Meta apagado, compilar con `VITE_META_PIXEL_ENABLED=false`. [Consentimiento del Meta Pixel](https://developers.facebook.com/documentation/meta-pixel/implementation/gdpr)
 4. **Observar recepción real de forma pasiva.** Consultar Google Analytics y, cuando corresponda, el Administrador de eventos de Meta tras las primeras visitas reales con permiso. Registrar fecha, destino y evento. Mientras falte tráfico, anotar «recepción pendiente». Reservar todo tráfico sintético para el laboratorio con interceptación previa a la navegación.
 5. **Retirada.** Ante duplicados, datos privados o envíos sin permiso, restituir el último artefacto seguro o reconstruir esa revisión con `ENABLED=false` para el proveedor afectado. Los flags de Vite quedan fijados al compilar. Conservar la clave de preferencias, la vigencia y las métricas propias. Comprobar el HTML y los recursos de la versión efectivamente servida.
 
-`REPORTED` · Mateo revisó los ajustes de ambas plataformas. `VERIFIED_RUNTIME` local · Las etiquetas oficiales de Google y Meta emitieron eventos a colectores interceptados. En la comparación sobre `b08a3cd`, el SDK de Meta registró internamente las mismas dos vistas en ambos modos de Chrome. Su configuración de filtrado de bots contempla Chrome sin interfaz. Se observaron cero envíos en ese modo y dos solicitudes `/tr/` con interfaz. El recorrido perfil → convocatoria produjo nueve eventos de Meta con permisos publicitarios, URL canónica y referentes vacíos. `UNKNOWN` · Confirmación administrativa independiente al activar y recepción productiva. Los interruptores permanecen apagados.
+`REPORTED` · Mateo revisó los ajustes de ambas plataformas. `VERIFIED_RUNTIME` local · Las etiquetas oficiales de Google y Meta emitieron eventos a colectores interceptados. En la comparación sobre `b08a3cd`, el SDK de Meta registró internamente las mismas dos vistas en ambos modos de Chrome. Su configuración de filtrado de bots contempla Chrome sin interfaz. Se observaron cero envíos en ese modo y dos solicitudes `/tr/` con interfaz. El recorrido perfil → convocatoria produjo nueve eventos de Meta con permisos publicitarios, URL canónica y referentes vacíos.
 
 ## Repetir la comprobación local
 

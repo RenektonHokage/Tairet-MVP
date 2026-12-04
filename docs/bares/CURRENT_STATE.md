@@ -1,10 +1,10 @@
-# Bares · Estado al 20/11/2026
+# Bares · Estado al 04/12/2026
 
-`VERIFIED_RUNTIME` · El B2C publicado en `b5dc54d` expone seis bares informativos. La revisión local sobre `0cb3866` reúne diez bares, incluidos Capitão Bar Carmelitas, Bar Nacional, Recoleto y Los López Bar de Río. [Alcance de la candidata](../bars/POSTLANZAMIENTO_B2C.md)
+`VERIFIED_RUNTIME` Hay **diez bares informativos publicados**. A los seis del primer lote se sumaron Capitão Bar Carmelitas, Bar Nacional, Recoleto y Los López Bar de Río en `a4dd0ea`. Conservan sus fichas, medios y contacto directo para reservas. [Catálogo publicado](../bars/POSTLANZAMIENTO_B2C.md)
 
-**Bares V1 está publicado. B-01, B-02 y B-03 pasaron un ensayo externo privado con una reserva y tres correos. El primer piloto con un establecimiento real sigue pendiente.**
+**Bares V1 está publicado.** B-01, B-02 y B-03 pasaron un ensayo de QA privado con una reserva y tres correos. El primer piloto comercial con un bar real sigue pendiente. `REPORTED` El titular de TAIRET está diseñando el panel definitivo de Bares. El panel publicado sigue siendo el de gestión descrito a continuación.
 
-## Locales informativos V1 · candidato local
+## Locales informativos V1 en producción
 
 `VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)
 
@@ -34,8 +34,8 @@ Los resultados constan en `ensayo_privado_20261104/RESULTADO_ENSAYO_PRIVADO_BARE
 
 `VERIFIED_RUNTIME` **en producción, 19/11**, según las lecturas archivadas de publicación. El ledger registró `050_add_bar_publication` con versión `20261119033453` y `051_add_bar_reservation_cancel_reason` con versión `20261119033525`. Los hashes del SQL registrado coinciden con los archivos de Git. El cierre vinculó API, panel y B2C con `4c40aa3` y consignó HTTP 200 en sus comprobaciones. Las lecturas están archivadas en **Diagnosticar alcance comercial de Bares**, turno `01a1f1d8-c3dd-72b3-a3a2-ed0cd7335f43`, lecturas de ledger 03:35 y 03:36 UTC. [050](../../infra/sql/migrations/050_add_bar_publication.sql) · [051](../../infra/sql/migrations/051_add_bar_reservation_cancel_reason.sql)
 
-El catálogo productivo devolvió 200 con **cero bares publicados** en ese cierre y en la comprobación posterior de la [portada B2C](../CONTEXT_INDEX.md). La gestión quedó publicada y ningún establecimiento se habilitó en esas operaciones. Con el catálogo vacío quedó pendiente comprobar una ficha pública real en producción. El piloto requiere un bar real habilitado, un operador y una reserva comercial acreditada. Ese recorrido y la recepción de correos de clientes reales en producción siguen `UNKNOWN`. La última revisión publicada de los servicios que consta en el corte es la del [cierre del 20/11](../discotecas/CURRENT_STATE.md).
+En el corte del 19/11 el catálogo público tenía cero bares. Las publicaciones informativas de diciembre acreditan fichas reales en producción. El piloto transaccional exige además un bar habilitado, un operador y una reserva comercial acreditada. Ese recorrido y la recepción por un cliente real siguen `UNKNOWN`.
 
-## B2C de postlanzamiento · candidato local
+## Perfil público y adhesión
 
-`VERIFIED_REPOSITORY` · Las tarjetas y el perfil comparten los datos de horarios, atributos y medios del bar. La reserva conserva su formulario cuando la modalidad y el horario lo permiten. La carga de establecimientos reales y el retiro de demostraciones requieren autorización. [Recorrido público y operación editorial](../bars/POSTLANZAMIENTO_B2C.md)
+El botón de una ficha informativa abre el WhatsApp del bar. Una reserva gestionada dentro de TAIRET requiere modalidad operativa y horario habilitado. La adhesión y la activación comercial se tramitan sobre el mismo registro. [Operación y modalidades](../bars/LOCALES_INFORMATIVOS.md)

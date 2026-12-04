@@ -1,16 +1,31 @@
-# Discotecas · Estado al 20/11/2026
+# Discotecas · Estado al 04/12/2026
 
-`VERIFIED_RUNTIME` · El B2C publicado en `b5dc54d` expone seis discotecas informativas. La revisión local sobre `0cb3866` reúne nueve discotecas. Incluye McCarthy’s Irish Pub, Space y Qmas, el logo único de aNormal y la portada de Wynwood. [Alcance de la candidata](../bars/POSTLANZAMIENTO_B2C.md)
+`VERIFIED_RUNTIME` Hay **nueve discotecas informativas publicadas**. A las seis de `b5dc54d` se incorporaron McCarthy’s Irish Pub, Space y Qmas en `a4dd0ea`. Estas fichas muestran información de acceso y contacto. `REPORTED` El titular de TAIRET está diseñando el panel definitivo de Discotecas. [Catálogo publicado](../bars/POSTLANZAMIENTO_B2C.md)
 
-**Free Pass V1 pasó su ensayo controlado en producción el 20/11.** El club sintético se retiró del catálogo y el panel conservó la orden usada y su historial. Las entradas pagadas de Discotecas tienen un cierre distinto, con Bancard Staging.
+Free Pass V1 pasó el ensayo controlado del 20/11. La emisión individual tiene su propio cierre del 03/12, reproducido a continuación. Las entradas pagadas de Discotecas tienen un expediente separado en Bancard Staging.
 
-## Free Pass individual · integración local del 03/12/2026
+## Free Pass individual · publicación y ensayo del 03/12/2026
 
-`VERIFIED_REPOSITORY`. La candidata individual `af16899` se integró localmente sobre `212b8d93`. La 056 conserva la emisión individual por cédula, local y noche, y el cupo de cada noche. La API comprueba la modalidad comercial antes de emitir u ofrecer disponibilidad. El panel del propietario separa el Free Pass de los cuatro tipos ordinarios y sus dos lugares activos. La publicación de esta versión y la designación de tickets preexistentes quedan pendientes de autorización.
+`VERIFIED_RUNTIME` Free Pass individual se publicó en `9059aa38f98ae9173f00c002f8695d270e677e78`. La API, el B2C y el panel quedaron en ese commit. Tairet-DB registró la 056 como `20261203211327`. Al cerrar la publicación había cero configuraciones designadas o activas y se conservaban las 135 órdenes Free Pass anteriores. El worker de Access mantuvo su fijación. [Migración 056](../../infra/sql/migrations/056_individual_club_free_pass.sql)
 
-`REPORTED`. El propietario dio por publicados el sitio informativo, navegación, rendimiento, SEO, medición y la integración técnica de Events. El ensayo productivo del 20/11 corresponde al Free Pass anterior. [Estado de Events](../events/CURRENT_STATE.md)
+**Ensayo productivo aprobado y cerrado.** `VERIFIED_RUNTIME` El 03/12, a las 19:36 de Asunción, la corrida `FPI-20261203-f729fa7c` usó el club sintético existente, su ticket a ₲0 y su operador de puerta. La ventana de ingreso iba desde las 18:00 del 03/12 hasta antes de las 12:00 del 04/12. Se designó ese ticket y se habilitó temporalmente con cupo de una unidad.
 
-## Locales informativos V1 · candidato local
+| Control | Resultado comprobado |
+|---|---|
+| Emisión individual | El checkout B2C devolvió 201. Se creó una orden `paid` de una unidad por ₲0. |
+| Misma cédula, club y noche | La segunda solicitud al `POST /orders` público devolvió 409 con `FREE_PASS_DUPLICATE`. Quedó una sola orden para esa cédula y noche. |
+| QR y puerta | Se decodificó el QR mostrado en la confirmación y se ingresó su valor en la opción manual del panel. El primer uso devolvió 200 a las 19:36:57.033. El segundo devolvió 409 y conservó el mismo `used_at`. |
+| Correo | La API registró una confirmación dirigida al único destinatario autorizado. Resend informó `delivered`. |
+
+**Estado final.** El club quedó oculto y su ticket canónico quedó inactivo, con el cupo original ilimitado. El listado público mostró cero apariciones. Ficha, catálogo y disponibilidad devolvieron 404. El operador quedó bloqueado y con cero sesiones. Su token anterior recibió 401 en `/panel/me`.
+
+El club conserva dos órdenes y seis registros de actividad. La orden histórica y sus tres registros conservaron las huellas previas. La orden individual registró una creación, un ingreso y un intento de segundo uso. Se cotejaron también la modalidad y visibilidad de las otras 29 fichas, los otros cinco tickets y el texto, identidad y precio del ticket ensayado.
+
+El expediente local conserva `outputs/free-pass-individual-ensayo-20261203/recibo-FPI-20261203-f729fa7c.json`, SHA-256 `a5fdda83a3f7fecb6263a6125a135357dd1c0a1829375f7bececb3b439baa405`.
+
+La habilitación comercial por establecimiento sigue siendo una decisión posterior. El cierre anterior corresponde a un ensayo con recursos sintéticos.
+
+## Locales informativos V1 en producción
 
 `VERIFIED_REPOSITORY`. La modalidad comercial se administra sobre el UUID y slug existentes. La publicación conserva el mecanismo de esta vertical. Las fichas informativas ofrecen contenido editorial, contacto y promociones vigentes. La API bloquea sus reseñas y las nuevas operaciones comerciales y de panel. [Carga, adhesión y publicación](../bars/LOCALES_INFORMATIVOS.md)
 
@@ -44,6 +59,6 @@ El expediente **Verifica hallazgos de Free Pass** conserva `outputs/cierre-FPV1-
 
 La habilitación Bancard de producción, la operación con fondos reales y su validación comercial siguen `UNKNOWN` en estos expedientes. El ensayo Free Pass y el de [Events R5](../events/CURRENT_STATE.md) no cambian el cierre de D'Lirio. [Condiciones de cutover](../payments/BANCARD_PRODUCTION_CUTOVER_CHECKLIST.md)
 
-## B2C de postlanzamiento · candidato local
+## Perfil público y acceso comercial
 
-`VERIFIED_REPOSITORY` · El catálogo incluye las discotecas publicadas con slug persistido. El perfil utiliza sus productos y mantiene la admisión previa de entradas y Free Pass. Las reseñas de una discoteca retirada también se excluyen de las lecturas públicas. La carga de establecimientos reales y el retiro de demostraciones requieren autorización. [Recorrido público y operación editorial](../bars/POSTLANZAMIENTO_B2C.md)
+El catálogo público enlaza a las nueve fichas informativas. La oferta editorial de entradas y mesas deriva las consultas al local. La emisión de un pase o el inicio de un checkout requiere una modalidad comercial habilitada y el producto correspondiente. [Operación editorial y adhesión](../bars/LOCALES_INFORMATIVOS.md)

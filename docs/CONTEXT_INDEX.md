@@ -1,23 +1,27 @@
-# Tairet · Contexto técnico canónico
+# TAIRET · Contexto técnico canónico
 
-Corte del **20/11/2026**, hora de Asunción, con Events actualizado al **03/12/2026**. Para continuar un trabajo, abrir el estado del área. Allí están el contrato aplicable, el último hito probado, el entorno de la prueba y las condiciones pendientes.
+Corte del **04/12/2026**, hora de Asunción. Los estados de publicación y de prueba proceden de los recibos de cada intervención. La última columna recoge las decisiones comerciales y los pendientes que siguen vigentes.
 
-| Área | Punto de entrada | Hito al corte |
+| Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| Bares | [Estado de Bares](bares/CURRENT_STATE.md) | B-01, B-02 y B-03 publicados. Ensayo privado aprobado. Pendiente el primer establecimiento piloto. |
-| Discotecas | [Estado de Free Pass y entradas pagadas](discotecas/CURRENT_STATE.md) | Free Pass aprobado con un club sintético en producción y retirado del catálogo. Las entradas pagadas tienen su propio checkpoint Bancard Staging. |
-| Events | [Estado de Events](events/CURRENT_STATE.md) | Panel R2.2 y perfil R1.1 publicados en `9cf684c5` al cierre del 03/12, 00:49:25 de Asunción. Tairet-DB conservó las 23 filas previas del ledger y registró siete nuevas. Cero ediciones publicadas en ese corte. R5 e ingreso comercial cerrados. Certificación en preparación local; checklist actual no verificado por el error 500 del Portal reportado. [Estado y alcance](events/CURRENT_STATE.md#certificación-preparación-local-y-portal-no-disponible--03122026). |
-| Access Core | [Estado de Access](access-core/CURRENT_STATE.md) · [Contratos y roadmap](access-core/INDEX.md) | Último cierre de producto 9E.5B4B. Continúan los gates de transferencia de autoridad B6 y de rollout B7. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md) | 19 fichas publicadas, 10 bares y 9 discotecas. Convocatoria de Fin de Año 2026 abierta. SEO público comprobado en `212b8d9`. | Contacto directo con los locales. Halloween se conserva como archivo con `noindex`. |
+| [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
+| [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
+| [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
+| [Events](events/CURRENT_STATE.md) | Panel de organizador R2.2 y perfil público R1.1 publicados en `9cf684c5`. | R5 cerrado. La primera edición comercial y sus ventas siguen pendientes. |
+| [Access Core](access-core/CURRENT_STATE.md) | Último cierre de producto propio `9E.5B4B`. Un worker compartido atiende la primera entrega de Local y Events bajo la continuidad acordada. | B6 y B7 siguen bloqueados y requieren autorización separada. |
+| [Medición pública](bars/MEDICION_B2C.md) | Métricas propias, GA4, Meta Pixel y Vercel Web Analytics integrados en producción. | Estadísticas y publicidad tienen permisos independientes. El cierre distingue emisiones interceptadas de recepciones reales. |
+| [Bancard Pago Ocasional](events/OPERACION_COMERCIAL.md#certificación-de-pago-ocasional) | Preparación local R1 aceptada el 04/12. | Pendientes la adaptación del acceso privado del certificador y la certificación de Bancard. Los cobros comerciales siguen cerrados. |
 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
-La candidata local compartida de Bares y Discotecas incorpora perfiles informativos y carga administrativa. El procedimiento identifica la migración 060, las condiciones de adhesión y la secuencia de publicación posterior. [Locales informativos V1](bars/LOCALES_INFORMATIVOS.md)
+## Publicaciones de referencia
 
-La candidata local de postlanzamiento conecta Inicio, Asunción, mapas y búsqueda con los mismos perfiles. El procedimiento identifica las comprobaciones de publicación y el retiro autorizado de las demostraciones. [B2C de postlanzamiento](bars/POSTLANZAMIENTO_B2C.md)
+`VERIFIED_RUNTIME` El primer lote informativo y la convocatoria se publicaron en `b5dc54d`. El segundo lote llevó el catálogo a 19 establecimientos en `a4dd0ea`. La recuperación de navegación se publicó en `54a93ed`. En `212b8d9` se comprobaron 34 documentos públicos, ocho URLs en el sitemap y la exclusión de la guía de Halloween y sus ocho fiestas. [Operación del catálogo](bars/LOCALES_INFORMATIVOS.md) · [Cierres del B2C](bars/POSTLANZAMIENTO_B2C.md)
 
-## Base Git y web pública
+`VERIFIED_RUNTIME` El cierre de Free Pass individual del 03/12 vinculó API, panel y B2C a `9059aa3` y conservó el worker fijado a `9cf684c5`. `VERIFIED_REPOSITORY` La entrega de la miniatura de WhatsApp incorpora los dos archivos aceptados en `facaa33` sobre esa base. [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) · [Imagen pública](../apps/web-b2c/public/tairet-social-512.png)
 
-`VERIFIED_REPOSITORY` Al revisar la preparación documental del 03/12, `main` apunta a `212b8d93cd9459c65ea20fc1a9ed1398d7455eba`. Desde la publicación de Events `9cf684c5` hay dos commits posteriores y 32 rutas modificadas, todas en `apps/web-b2c/`; los tres documentos del cierre de Events conservaban sus preimágenes. La incorporación documental reutiliza el delta del cierre local `47e30de4` sobre esa base posterior y preserva las rutas del B2C. `REPORTED` El propietario confirmó la publicación y el cierre de TAIRET informativo, navegación y SEO. La comparación Git no sustituye una lectura de sus deployments; el corte de Events a las 00:49:25 sigue siendo un hecho histórico fechado.
+## Antecedentes de noviembre
 
 El 24/11 el remoto anunció `main` en `0df4ab745dfafe3b101613e1d75947717210757a`, que incluye el prelanzamiento público v3. El commit local revisado de Events `dbf5fcc87e5cc47c195f611b0e1e2e2f3c385021` tiene ese padre. En aquel corte ambas webs servían `0df4ab7` y la API servía `b5a23f4`. Los tres despliegues siguen main. La lectura de Tairet-DB acreditó la diferencia de esquema y la población Local que debe conservarse antes de la habilitación. [Decisión y evidencia de Events](events/CURRENT_STATE.md)
 
@@ -32,12 +36,12 @@ El recorrido público quedó en `publicacion-ui.json`, expediente **Recuperar la
 | Contrato | Quién lo usa y qué preserva |
 | --- | --- |
 | Locales, horarios y autorización | Bares y Discotecas comparten `locals`, perfil y panel por establecimiento. Bares usa `is_published` para alta pública y sus reglas de reserva. Discotecas usa `is_club_catalog_hidden` para retirar el club del catálogo. Events tiene entidad y membresía por evento. [Panel local](../functions/api/src/middlewares/panelAuth.ts) · [Panel de Events](../functions/api/src/middlewares/eventPanelAuth.ts) |
-| Reservas, entradas y check-in | Bares registra solicitudes en `reservations`. Free Pass emite y consume en `orders`. Las entradas pagadas de Discotecas y el flujo canónico de Events usan `access_entries`, con su propio origen, permisos y estado. Un QR o un ensayo de un recorrido no acredita los demás. |
-| Pagos y correo | Access conserva por separado confirmación, emisión, entrega y uso. Bares intenta notificar cambios de reserva después de persistirlos. El correo observado en el QA privado de Bares y el QR de Free Pass tienen alcances distintos. [Invariantes de Access](access-core/INVARIANTS.md) · [Comunicaciones de Bares](bars/B03_RESERVATION_MANAGEMENT.md) |
+| Reservas, entradas y check-in | Bares registra solicitudes en `reservations`. Free Pass individual registra en `orders` la emisión gratuita por cédula, local y noche y el primer uso. Las entradas pagadas de Discotecas y el flujo canónico de Events usan `access_entries`, con su propio origen, permisos y estado. Un QR o un ensayo de un recorrido no acredita los demás. |
+| Pagos y correo | Access conserva por separado confirmación, emisión, entrega y uso. Bares intenta notificar cambios de reserva después de persistirlos. Bares tiene su correo de reservas. El ensayo individual confirmó la entrega del correo gratuito. La primera entrega durable de Local y Events corresponde al worker de Access. [Invariantes de Access](access-core/INVARIANTS.md) · [Comunicaciones de Bares](bars/B03_RESERVATION_MANAGEMENT.md) |
 
 **Migraciones con números coincidentes.** El nombre, la línea Git, el manifiesto de instalación y el entorno identifican cada migración.
 
-| Número | `main` publicado, `b5a23f4` | Events independiente, `b17a1cc` |
+| Número | Bares/Discotecas en el corte `b5a23f4` | Rama histórica de Events `b17a1cc` |
 | --- | --- | --- |
 | 050 | [Publicación de Bares](../infra/sql/migrations/050_add_bar_publication.sql) | Scope y tandas de Events |
 | 051 | [Motivo de cancelación de reservas](../infra/sql/migrations/051_add_bar_reservation_cancel_reason.sql) | Autorización tipada y revisiones de Events |

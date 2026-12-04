@@ -1,6 +1,6 @@
 # Locales informativos V1 · Operación de TAIRET
 
-La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_published` y las discotecas se muestran con `is_club_catalog_hidden = false`. Los enlaces públicos son `/#/bar/<slug>` y `/#/club/<slug>`. La promoción pertenece al mismo UUID mediante `promos.local_id`.
+La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_published` y las discotecas se muestran con `is_club_catalog_hidden = false`. Se pueden compartir las rutas limpias `/bar/<slug>` y `/club/<slug>`. Los enlaces históricos con `/#/` siguen funcionando. La promoción pertenece al mismo UUID mediante `promos.local_id`.
 
 | `commercial_mode` | Efecto |
 | --- | --- |
@@ -9,7 +9,7 @@ La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_p
 | `affiliated` | Adhesión acreditada. La ficha muestra «Local adherido». La admisión comercial y el panel siguen cerrados. |
 | `affiliated_active` | TAIRET autorizó las herramientas por separado. Cada recorrido vuelve a exigir sus permisos, productos, horarios, stock y demás condiciones aplicables. |
 
-La migración [060](../../infra/sql/migrations/060_local_commercial_mode.sql) agrega una sola columna nullable. La reserva 056 corresponde al Free Pass individual, y 057–059 a Events Panel V2. El responsable de instalación debe verificar nombre, revisión, bytes y ledger además del número.
+`VERIFIED_RUNTIME` Tairet-DB registró la [migración 060](../../infra/sql/migrations/060_local_commercial_mode.sql) el 02/12/2026 con versión `20261202010216`. Las once filas anteriores conservaron su modalidad SQL `NULL`. La publicación requirió conceder a `service_role` lectura de las columnas `commercial_mode` y `description`. Una vez concedidos ambos permisos, la API devolvió 200 para las doce fichas iniciales. El recibo del segundo lote acredita diez bares y nueve discotecas informativos. [Publicación y operación editorial](POSTLANZAMIENTO_B2C.md)
 
 ## Cargar una ficha
 
@@ -58,7 +58,7 @@ RETURNING id, slug, type, commercial_mode;
 
 La habilitación posterior a `affiliated_active` requiere autorización expresa de TAIRET y revisión de las membresías y configuración comercial del local. Mantener la adhesión en espera cuando falte una autorización o configuración. Las rutas históricas de órdenes pertenecen al contrato anterior, incluido el recorrido legacy sin productos enviado a `POST /orders`. Revisarlo antes de habilitar la operación de una ficha convertida. El ejecutor editorial sólo opera sobre fichas informativas.
 
-## Publicación posterior de la funcionalidad
+## Comprobar un nuevo destino de publicación
 
 En una ventana autorizada, comprobar la base de integración y el ledger del destino, las columnas editoriales y las restricciones de la migración 021. Ensayar la 060 en una copia compatible. Una vez instalada la 060, comprobar en el destino el permiso efectivo que usa la API para leer la modalidad comercial.
 
@@ -74,7 +74,7 @@ Con `true`, continuar con el despliegue. Únicamente si devuelve `false`, aplica
 GRANT SELECT (commercial_mode) ON TABLE public.locals TO service_role;
 ```
 
-El hallazgo fue reportado en el laboratorio que combina la base v1.6.3 con Locales Informativos V1. El resultado del destino se registra en su propia ventana de publicación.
+En Tairet-DB la corrección de diciembre ya quedó aplicada. Para otro destino se comprueba también la lectura de `description` usada por el detalle. Cualquier concesión adicional requiere identificar la columna faltante y la autorización correspondiente.
 
 Desplegar la API con las protecciones de admisión antes de B2C. Probar un establecimiento histórico de control y los recorridos informativos con fixtures. Recién entonces cargar fichas reales ocultas, verificar su contenido y publicar cada una por separado.
 

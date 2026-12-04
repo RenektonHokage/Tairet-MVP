@@ -1,6 +1,16 @@
-# Events · Estado al 03/12/2026
+# Events · Estado al 04/12/2026
 
-**Callback público auténtico acreditado en Bancard Staging. R5 cerrado.** El 24/11 una compra de 5.000 PYG recibió confirmación por callback, emitió dos entradas y entregó un correo al buzón QA. Las dos entradas nuevas siguen sin usar. El ensayo del 23/11 conserva su conciliación por consulta y su check-in con duplicado. La webcam física en PC quedó validada en el laboratorio el 24/11.
+**El panel de organizador R2.2 y el perfil público R1.1 están publicados. El ingreso comercial permanece cerrado.** El cierre técnico de `9cf684c5` del 03/12 y el catálogo público comprobado después en `212b8d9` registraron cero ediciones publicadas. La publicación posterior de Free Pass individual conservó la integración de Events. [Cierre técnico](#publicación-técnica-del-panel-y-el-perfil--03122026)
+
+`VERIFIED_RUNTIME` R5 cerró en Staging. El 24/11 una compra de 5.000 PYG recibió un callback auténtico, emitió dos entradas y entregó un correo al buzón QA. El ensayo del 23/11 acreditó la conciliación por consulta y el check-in con detección de duplicado. La cámara física de PC se validó en el laboratorio. Android sigue pendiente.
+
+## Certificación de Pago Ocasional · 04/12/2026
+
+`REPORTED` El propietario aceptó la preparación local **R1**. La adaptación del acceso privado que necesita el certificador **sigue pendiente**. También requieren decisión propia la solicitud formal a Bancard, sus pruebas y la apertura de la primera edición comercial. [Procedimiento y pendientes](OPERACION_COMERCIAL.md#certificación-de-pago-ocasional)
+
+`VERIFIED_REPOSITORY` La preparación quedó en la revisión local `72895571`, expediente `EV_CERT_PAGO_OCASIONAL_LOCAL_20261204_9059aa38_R1`. `VERIFIED_RUNTIME` En el laboratorio, doce pruebas usaron transporte inerte para el operador de reversa. Dos procesos concurrentes produjeron un único despacho al transporte de prueba. En PostgreSQL sintético, la vinculación de Staging admitió el intento Local elegible y rechazó el equivalente de Events. La publicación documental conserva la implementación bancaria en su línea local.
+
+`REPORTED` La última captura de Pago Ocasional mostraba siete indicadores verdes y dos pendientes, «Clave pública y privada» y «Recibir rollback». El propietario ya comunicó la reincidencia del HTTP 500 y los pendientes administrativos a Soporte. El estado posterior del Portal, del formulario de contacto y del botón de certificación sigue `UNKNOWN`.
 
 ## Certificación: preparación local y Portal no disponible · 03/12/2026
 
@@ -12,11 +22,11 @@
 
 `REPORTED` La referencia `904702` del 27/11 procede del cliente oficial del Portal: 25.443 PYG, `test_client: true` y S/00 según la observación del propietario. Los logs reportados registraron 409 y `payment_attempt_not_found`, sin referencia exacta. El diagnóstico aceptado permanece cerrado: no se crean órdenes retrospectivas, no se flexibiliza el receptor y no se repite ese cliente para obtener un acuse artificial.
 
-**Alcance vigente.** El propietario autoriza únicamente preparación local independiente del checklist y cierre documental sobre el `main` vigente. Quedan sin autorización nuevas compras, consultas bancarias, rollbacks, reentregas, envíos de prueba, regeneración de claves, solicitud formal de certificación, push, despliegues, SQL o cambios productivos y ampliaciones de gasto. No se reutilizan ventanas o cupos vencidos. Se conserva `confirm_bancard_access_payment` como autoridad financiera, el receptor histórico, el único worker Local/Events, sus obligaciones y retenciones autorizadas, y R5 cerrado. La continuidad del worker conserva el vencimiento del 26/12/2026 a las 13:25:50 de Asunción y los límites acumulados USD 12/15.
+**Alcance del 03/12.** El propietario autorizó únicamente preparación local independiente del checklist y cierre documental sobre el `main` vigente. Quedaban fuera de esa intervención nuevas compras, consultas bancarias, rollbacks, reentregas, envíos de prueba, regeneración de claves, solicitud formal de certificación, push, despliegues, SQL o cambios productivos y ampliaciones de gasto. No se reutilizan ventanas o cupos vencidos. Se conserva `confirm_bancard_access_payment` como autoridad financiera, el receptor histórico, el único worker Local/Events, sus obligaciones y retenciones autorizadas, y R5 cerrado. La continuidad del worker conserva el vencimiento del 26/12/2026 a las 13:25:50 de Asunción y los límites acumulados USD 12/15.
 
 **Preparación y reanudación.** Se conserva la evidencia del 24/11 y se prepara el procedimiento condicionado. Cuando vuelva el Portal, una lectura de Pago ocasional determinará los requisitos efectivos. Sólo si sigue faltando un rollback válido se concretará una autorización nueva: transacción aprobada elegible, reversa el mismo día y antes de cuponada, sin `test_client`, con efectos y acuses definidos. No se eligen ahora las referencias del 24/11 o 27/11 para reversa automática. El acceso del certificador debe resolverse sin retirar `historical_staging`, que bloquea compras nuevas; no se presupone un recorrido habilitado ni se crea infraestructura por este documento. [Procedimiento mínimo](OPERACION_COMERCIAL.md#certificación-de-pago-ocasional)
 
-`VERIFIED_REPOSITORY` La base documental revisada es `212b8d93cd9459c65ea20fc1a9ed1398d7455eba`, dos commits posteriores a `9cf684c5`, con 32 rutas cambiadas únicamente en `apps/web-b2c/`. `REPORTED` El propietario dio por cerradas las publicaciones del sitio informativo, navegación y SEO. El cierre técnico que sigue corresponde a las **00:49:25 del 03/12**; no afirma que el B2C posterior siga sirviendo `9cf684c5`. Esta preparación documental no publica sus cambios.
+`VERIFIED_REPOSITORY` La preparación documental del 03/12 usó la base `212b8d93` y se incorporó a `9059aa38`. Las identidades de despliegue que siguen corresponden al cierre de Events de las 00:49:25 de Asunción. [Publicaciones posteriores por área](../CONTEXT_INDEX.md)
 
 ## Publicación técnica del panel y el perfil · 03/12/2026
 

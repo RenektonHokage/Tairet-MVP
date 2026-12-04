@@ -43,7 +43,7 @@ Independent verification of remote migrations 046–049 remains a gate for deplo
 
 `9E.5B3B4C` is `CLOSED` (`VERIFIED_REPOSITORY`). The Bancard confirmation callback can now exclude the legacy sender materially through configuration: gate `false` prevents both its lazy loader and invocation, while the repository default remains `true` for legacy compatibility. The gate is captured per invocation before the first mutating RPC and invalid configuration fails closed before payment mutation.
 
-The current legacy runtime authority remains unchanged (`REPORTED`), and worker and durable email remain OFF (`REPORTED`). This capability neither activates durable delivery nor transfers authority. No next product slice is declared; any later slice requires an explicit name and human authorization. The independent remote migration ledger and deployment state remain later operational gates, and `B6` and `B7` remain blocked and unauthorized.
+At the `9E.5B3B4C` checkpoint, production delivery was reported as legacy, with the worker and durable email off. The later Local/Events publication established a scoped shared worker and disabled the direct Access sender. The general B6 and B7 gates remain blocked and unauthorized. [Current runtime and scope](CURRENT_STATE.md)
 
 ## Closed public status contract
 
@@ -53,7 +53,7 @@ At the `9E.5B4A` closure, B2C consumption remained separate pending product work
 
 No next product slice is declared. Any later slice requires an explicit name and human authorization; no future identifier is inferred or canonized.
 
-Deployment and the independent remote migration ledger remain later gates. This slice does not activate durable delivery or transfer authority, and `B6` and `B7` remain blocked and unauthorized.
+The deployment and independent ledger checks were still pending at this checkpoint. The [current state](CURRENT_STATE.md) identifies the later production receipts and their scope. B6 and B7 require their own approvals.
 
 ## Closed B2C truthful fulfillment presentation
 
@@ -61,7 +61,7 @@ Deployment and the independent remote migration ledger remain later gates. This 
 
 The slice closes sequential polling, single-flight concurrency, the bounded deadline, abort and stale-response guards, cleanup, timeout behavior, manual refresh, error classification, and truthful checkout copy. Refresh preserves the last valid state, performs no business retry, and does not restart polling; fulfillment `manual_review` stops automatic polling while email remains visible.
 
-No next product slice is declared or authorized. B2C deployment is `UNKNOWN`; repository capability and the product push establish neither production, activation, nor authority. `9E.5B4A` must be deployed before this B2C capability where the public contract is required. `B6` and `B7` remain blocked and unauthorized.
+B2C deployment was `UNKNOWN` at the `9E.5B4B` checkpoint. Subsequent shared releases are recorded in [current state](CURRENT_STATE.md). The dependency on the `9E.5B4A` public contract and the separate B6 and B7 authorizations still apply.
 
 ## Gates after local composition
 
@@ -115,8 +115,8 @@ Required categories:
 | `9E.5B4A` | `CLOSED` | `VERIFIED_REPOSITORY` |
 | `9E.5B4B` | `CLOSED` | `VERIFIED_REPOSITORY` |
 | Next product slice | `NONE_DECLARED`; not authorized | `REPORTED` |
-| Remote application of migrations 046–049 | Not authorized | `REPORTED` |
-| Worker/durable-email activation | Not authorized | `REPORTED` |
+| Separate remote application of the 046–049 package | Requires its own authorization. The Events publication used the recorded populated transition. | [Production record](CURRENT_STATE.md) |
+| Local/Events worker continuity | One shared worker within the recorded time and budget limits. Any extension or wider activation requires separate authorization. | `VERIFIED_RUNTIME` · [Scope and receipts](CURRENT_STATE.md) |
 | `B6` cutover | Blocked and not authorized | `REPORTED` |
 | `B7` rollout | Blocked and not authorized | `REPORTED` |
 

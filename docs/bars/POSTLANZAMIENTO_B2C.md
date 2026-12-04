@@ -1,8 +1,23 @@
 # B2C de postlanzamiento · Bares y Discotecas
 
+## Catálogo y convocatoria publicados
+
+| Cierre en producción | Resultado aceptado |
+| --- | --- |
+| `b5dc54d` · 02/12 | Doce fichas informativas y convocatoria de Navidad y Año Nuevo 2026. Se ocultaron las cinco demos de discotecas autorizadas y se conservaron sus registros, operaciones y membresías. |
+| `a4dd0ea` · 02/12 | Siete altas además de las doce existentes. El recibo del catálogo contó 10 bares y 9 discotecas, y el de medios verificó los 93 objetos del lote. Se publicaron las mejoras de rendimiento, carga y preferencias de cookies preparadas en `0cb3866`. |
+| `4aa596a` y `54a93ed` | Siete logos con tamaños adaptados a la pantalla. La corrección posterior aisló los avisos de la navegación. El recorrido móvil por un perfil, Eventos y Atrás pasó en producción. |
+| `212b8d9` · 03/12 | Dominio canónico `www.tairet.com.py`, 34 documentos prerenderizados y ocho URLs vigentes en el sitemap. La guía de Halloween y sus ocho fiestas permanecen accesibles con `noindex`. El formulario de Fin de Año abrió y cerró en el paso 1 de 4. |
+
+`VERIFIED_RUNTIME` Estas comprobaciones constan en los expedientes de publicación del B2C, incluidos `publicacion-a4dd0ea/catalogo-publicado.json` y `publicacion-212b8d9/cierre.json`. La convocatoria recibe propuestas de organizadores. Los perfiles informativos derivan las consultas de reserva por WhatsApp. Cada local requiere adhesión y habilitación propias para operar dentro de TAIRET. [Modalidades](LOCALES_INFORMATIVOS.md) · [Estado de la medición](MEDICION_B2C.md)
+
+`VERIFIED_REPOSITORY` Para los enlaces que se comparten en WhatsApp, la corrección aceptada en `facaa33` declara `/tairet-social-512.png` como imagen Open Graph. El símbolo de TAIRET aparece sobre un fondo oscuro opaco de 512 × 512 px. El favicon sigue en `/tairet-icon-48.png`. [Cabecera del B2C](../../apps/web-b2c/index.html)
+
+## Pruebas locales previas a la publicación
+
 `VERIFIED_RUNTIME` local · 02/12/2026. La candidata sobre `b5dc54d` conserva las fotos originales para ampliar y sirve miniaturas proporcionales por ancho de pantalla y densidad. El listado y el detalle informativo pueden reutilizarse durante 45 segundos. El detalle se revalida al recuperar el foco y las funciones comerciales requieren un detalle vigente. La convocatoria conserva la película original e incorpora versiones transparentes de 864 y 1280 píxeles. Las pantallas de carga respetan el movimiento reducido. [Medición pública y dominio canónico](MEDICION_B2C.md)
 
-`VERIFIED_RUNTIME` local · Segundo lote sobre `0cb3866`. La API de laboratorio devuelve 19 fichas informativas. En escritorio y móvil se verificaron las siete altas, la carta de cada bar, las 16 mesas de las tres discotecas nuevas y los dos pines de Plaza Moiety. Las cartas de Capitão, Bar Nacional y Los López incorporan la selección editorial revisada. Mokäi y Recoleto usan su logo de portada. Los López muestra la vista nocturna y los dos turnos del sábado y del domingo. Space presenta la noche del viernes de 00:00 a 06:00. El filtro «Abierto ahora» atribuye este intervalo a la madrugada del sábado. Los 19 locales usan sus logos de Drive con el fondo de marca, un encuadre horizontal y un icono cuadrado para los detalles y el mapa. El lote local incluye siete altas, doce fichas existentes actualizadas y 93 objetos de medios. El SHA-256 de `lote.json` es `ee93e466def29be9b6c9fa974be4188f5517387944260a814f30d13e7068dc32`. La publicación conjunta del catálogo y las mejoras de medición queda pendiente de conformidad.
+`VERIFIED_RUNTIME` local · Segundo lote sobre `0cb3866`. La API de laboratorio devuelve 19 fichas informativas. En escritorio y móvil se verificaron las siete altas, la carta de cada bar, las 16 mesas de las tres discotecas nuevas y los dos pines de Plaza Moiety. Las cartas de Capitão, Bar Nacional y Los López incorporan la selección editorial revisada. Mokäi y Recoleto usan su logo de portada. Los López muestra la vista nocturna y los dos turnos del sábado y del domingo. Space presenta la noche del viernes de 00:00 a 06:00. El filtro «Abierto ahora» atribuye este intervalo a la madrugada del sábado. Los 19 locales usan sus logos de Drive con el fondo de marca, un encuadre horizontal y un icono cuadrado para los detalles y el mapa. El lote local incluye siete altas, doce fichas existentes actualizadas y 93 objetos de medios. El SHA-256 de `lote.json` es `ee93e466def29be9b6c9fa974be4188f5517387944260a814f30d13e7068dc32`.
 
 `VERIFIED_RUNTIME` local · Las 19 fichas tienen horario semanal y edad mínima. Cé La Vie (+20) abre los sábados de 23:00 a 05:00, Qmas los viernes de 23:00 a 05:00 y McCarthy’s Irish Pub de martes a domingo de 22:00 a 05:00. La Ferneteria (+21) abre a las 12:00 del mediodía. Mokäi indica +21.
 
@@ -34,13 +49,13 @@ En móvil, los créditos se leen justo debajo del mapa. En escritorio aparecen a
 
 Los datos derivados conservan la licencia ODbL 1.0 y la atribución a OpenStreetMap, OpenMapTiles y OpenFreeMap. Las utilidades de preparación leen archivos locales y no se ejecutan en el navegador. [Licencia de los datos](https://www.openstreetmap.org/copyright) · [Esquema de OpenMapTiles](https://openmaptiles.org/docs/schema/) · [Preparación del plano](../../apps/web-b2c/scripts/prepare-asuncion-map.py) · [Preparación de edificios](../../apps/web-b2c/scripts/prepare-asuncion-buildings.mjs)
 
-## Incorporar los primeros establecimientos reales
+## Incorporar establecimientos informativos
 
 1. Preparar una ficha por local con la plantilla V1. Asignar UUID y slug estables, indicar `visibility: "hidden"`, cargar sólo medios y datos comerciales confirmados. Para Bares, asignar categorías a las fotos. Para Discotecas, usar portada, hero y carrusel. Verificar que las coordenadas y el WhatsApp pertenecen al establecimiento.
 2. En el entorno administrativo autorizado, ejecutar `validate`, `create --dry-run`, `create` y `verify` según el procedimiento V1. Si hay cambios editoriales, usar `update` sobre los mismos identificadores. Una promoción se vincula por `local_id`.
 3. Tras la autorización de publicación, pasar la ficha a `published` mediante `visibility`. Comprobar el listado, la búsqueda por nombre, el mapa cuando existan coordenadas, el perfil por slug y el contacto. Comprobar que un informativo carece de reseñas y de controles de compra o reserva. La adhesión y la habilitación comercial requieren decisiones independientes. [Plantilla](../../infra/sql/admin/informational_local.example.json) · [Comandos y conversión](LOCALES_INFORMATIVOS.md)
 
-## Retirar demostraciones al preparar el catálogo definitivo
+## Retirar demostraciones autorizadas
 
 1. Antes de exponer el B2C rediseñado, inventariar los locales públicos de las dos verticales. Revisar también las discotecas visibles que quedaban fuera de la antigua lista editorial. TAIRET identifica expresamente cada demo por UUID, tipo y slug y aprueba la lista de retiro. El nombre, la modalidad y la pertenencia a aquella lista son insuficientes para decidirlo.
 2. Para una ficha informativa, verificar el manifiesto y utilizar `visibility` con `hidden`. Para un bar histórico, comprobar primero UUID y slug en la fila, y luego ejecutar el script existente con `local_id=<UUID>`, `expected=true` y `publish=false`. Exige exactamente una fila y devuelve su slug. [Retirada de Bares](../../infra/sql/admin/set_bar_publication.sql)
@@ -58,7 +73,7 @@ RETURNING id, slug, type, is_club_catalog_hidden;
 4. Leer de nuevo el detalle por slug y comprobar HTTP 404. Comprobar ausencia en el listado público paginado, búsqueda, Asunción, recomendaciones, promociones agregadas, mapas y reseñas públicas. Comprobar que órdenes, reservas e historial siguen asociados al UUID. Inicio contiene accesos a categorías y carece de una lista fija de establecimientos.
 5. Para revertir una retirada autorizada, emplear el indicador de la vertical sobre la misma fila y el estado previo esperado. La publicación editorial, la atención de operaciones históricas y la deshabilitación de un circuito comercial son decisiones distintas. El contrato histórico de lectura directa de `access-catalog` de una discoteca operativa puede seguir devolviendo 200 después del retiro de su perfil. [Contrato de visibilidad](../../functions/api/tests/free-pass/catalog-visibility.cjs)
 
-`VERIFIED_RUNTIME` local · El laboratorio trabaja con aliases identificados como pruebas. La entrega aporta las comprobaciones HTTP/SQL, los recorridos en Chromium y las capturas. La publicación de datos reales, la retirada de demos en el destino y cualquier activación quedan pendientes de autorización.
+`VERIFIED_RUNTIME` local · El ensayo de retirada usó aliases sintéticos. La operación real del primer lote se limitó a `morgan`, `celavie`, `dlirio`, `fresa` y `mambo`. La API pasó a devolver 404 en sus fichas y las filas históricas conservaron sus UUID. Los bares históricos `killkenny-pub` y `koape-bar` ya estaban ocultos.
 
 ## Reproducir el recorrido local
 

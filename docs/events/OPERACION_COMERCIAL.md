@@ -1,6 +1,6 @@
 # Events · Preparación comercial y alta administrativa
 
-Decisión comercial del propietario del **27/11/2026, Asunción**, con preparación de certificación actualizada al **03/12/2026**. El estado vigente y los hitos aceptados se mantienen en [CURRENT_STATE.md](CURRENT_STATE.md). Este documento describe el procedimiento; no concede autorización de ejecución.
+Decisión comercial del propietario del **27/11/2026**, con preparación R1 de Pago Ocasional aceptada el **04/12/2026**. Este procedimiento distingue las comprobaciones ya realizadas de las operaciones que requieren autorización propia. [Estado de Events](CURRENT_STATE.md)
 
 ## Modalidad y alcance
 
@@ -13,22 +13,17 @@ Decisión comercial del propietario del **27/11/2026, Asunción**, con preparaci
 
 ## Certificación de Pago ocasional
 
-### Estado disponible y límite de la preparación
+### Corte de certificación del 04/12/2026
 
-`REPORTED` El checklist anterior mostraba permisos de Staging, creación, confirmación al comercio y consulta acreditados; Claves, Logo, Cliente de prueba y Rollback aparecían pendientes y se pedía información de contacto. **Ese antecedente no describe el checklist actual.** En la respuesta del incidente **#5129693**, fechada el 01/12 y aportada en captura, Bancard informa haber marcado Logo, Clave pública y privada, Cliente de prueba ejecutado, Recibimos pedido de confirmación del comercio y Catastro de tarjeta. Esta última mención no agrega Pago con token al alcance.
-
-`REPORTED` El 03/12 el propietario informa HTTP 500 al abrir la configuración vPOS de TAIRET (2), desde hace varias horas, y un ticket por ese error ya enviado, cuyo número no consta aquí. `UNKNOWN` El marcado efectivo, los pendientes residuales, el estado de «Solicitar certificación» y la causa del error no están verificados. El 500 del Portal no acredita una caída de la API bancaria. La preparación documental y contractual puede continuar; no se autorizan operaciones ni cambios productivos para eludir esa falta de lectura.
+`REPORTED` En la última captura comunicada aparecían siete marcas verdes y seguían pendientes «Clave pública y privada» y «Recibir rollback». El pie solicitaba información de contacto. El propietario ya envió el seguimiento por el nuevo HTTP 500 y la discrepancia de Claves tras la respuesta de Soporte sobre Logo, Claves y Cliente de prueba. Queda por releer el checklist cuando haya acceso al Portal. [Preparación R1 y evidencia](CURRENT_STATE.md#certificación-de-pago-ocasional--04122026)
 
 Bancard sitúa su observación sobre `test_client` en «Single buy Rollback» sin identificar la referencia. No se atribuye esa observación a todas las compras de TAIRET. El [constructor de Single Buy](../../functions/api/src/services/bancardSingleBuy.ts) enumera los campos y omite `test_client`; también lo omite la fuente identificada para el ensayo del 24/11. Se reutiliza `261124000000005`, 5.000 PYG, S/00 y callback HTTP 200 con `{"status":"success"}`. La evidencia del código no se presenta como captura íntegra de la petición bancaria. [Procedencia y límites](CURRENT_STATE.md#certificación-preparación-local-y-portal-no-disponible--03122026)
 
 El cliente oficial del 27/11, referencia `904702` con `test_client: true` según el propietario, conserva su diagnóstico aceptado de sujeto sin intento en Tairet. No se crean órdenes retrospectivas, no se modifica el receptor y no se repite el cliente para obtener un acuse artificial. El nombre «Cliente de prueba ejecutado» del checklist y el campo JSON `test_client` son hechos distintos.
 
-### Preparación que no depende del Portal
+### Preparación R1 aceptada
 
-1. Conservar los recibos aceptados del 24/11 y la respuesta #5129693. Usarlos para un eventual cotejo manual de las casillas ya demostradas, sin nuevas compras, consultas, reentregas ni reapertura de R5.
-2. Preparar el mecanismo acotado de rollback y el recorrido del certificador como propuestas, identificando las restricciones existentes. No implementar un módulo de devoluciones, retirar controles o crear infraestructura por esta preparación.
-3. Mantener pendiente la comprobación privada acordada sobre la posible exposición de la clave antes de cualquier operación futura. La marca administrativa «Claves» no resuelve la custodia; tampoco autoriza regenerar o sustituir el par. No registrar claves ni tokens en informes, repositorio o conversación.
-4. Incorporar el cierre documental sobre el `main` vigente, conservando las publicaciones posteriores del B2C. Esta preparación no autoriza commit remoto, push ni despliegue.
+El expediente local de R1 conserva el caso aprobado del 24/11 y el resultado del operador de reversa con transporte inerte. Antes de cualquier operación bancaria, el propietario debe resolver en privado la custodia del par vigente. Si corresponde sustituirlo, debe coordinarlo con Bancard y preservar los callbacks históricos de Staging. Tanto la operación bancaria como el acceso del certificador requieren autorización específica.
 
 ### Reanudación cuando la configuración vuelva a estar disponible
 
@@ -43,7 +38,7 @@ El manual original **v1.25.1**, pp. 51–56, describe `POST /vpos/api/0.3/single
 
 La ventana documentada es el mismo día y antes de cuponada. Al 03/12, las referencias del 24/11 y 27/11 no se seleccionan para una reversa automática ni se consultan de nuevo sólo para insistir con ellas. Esto no afirma que se haya leído su estado actual de cuponada. Tampoco hay evidencia disponible de un rollback exitoso sin `test_client` que permita dar el requisito por cumplido mientras no se relea el checklist.
 
-No se identificó un ejecutor de reversa bancaria integrado en el código revisado. `AlreadyRollbackedError` en una consulta es clasificación de respuesta; el rollback de un deployment es recuperación operativa. El mecanismo puntual futuro debe quedar identificado y comprobado localmente si requiere implementación, sin ampliar el producto a un sistema de reembolsos.
+`VERIFIED_RUNTIME` El operador de reversa de R1 se probó únicamente en local. Su diario limita el despacho por autorización y sujeto, incluso ante concurrencia o pérdida de acuse. La comprobación se conserva en el expediente `EV_CERT_PAGO_OCASIONAL_LOCAL_20261204_9059aa38_R1`. El requisito «Recibir rollback» todavía necesita evidencia de Bancard si sigue pendiente en el Portal.
 
 La autorización futura, si el requisito persiste, deberá concretar operación elegible, comercio, ambiente, importe, ejecutor, límites de despachos, ventana, costos y tratamiento de acuse incierto. Una compra Staging aprobada y su reversa el mismo día sólo se proponen si falta un caso elegible. No se reutilizan los cupos ni las ventanas agotadas de ensayos anteriores. Un resultado incierto no habilita repetición automática ni una consulta bancaria adicional por esta guía.
 
@@ -55,7 +50,7 @@ La p. 77 del manual establece: completar checks → solicitar certificación con
 
 `VERIFIED_REPOSITORY` [bancardCallbackProfile.ts](../../functions/api/src/services/bancardCallbackProfile.ts) vincula cada proceso a un perfil. `historical_staging` conserva el receptor y rechaza nuevas compras; `commercial_production` exige claves, ambiente y origen coherentes. No se debe quitar ese binding o sobrescribir claves para habilitar una prueba.
 
-La preparación debe definir una URL y un recorrido utilizables por el certificador, manteniendo el receptor histórico y el sujeto autorizado. No se presume que el deployment actual admita simultáneamente ambos perfiles ni que una URL con checkout cerrado sirva para realizar las pruebas. Si hace falta una adaptación acotada, se presentará su diferencia concreta antes de ejecutarla; no se retira el binding ni se modifica Access Core por conveniencia de certificación.
+**Adaptación pendiente del acceso de certificación.** R1 propone la ruta `/#/evento/certificacion-pago-ocasional` para una edición privada y un comprador autorizado. Falta habilitar la admisión y la lectura privadas de esa edición y vincular su despacho de Events en Staging. La vinculación publicada en ese ambiente admite el sujeto Local elegible. El checkout histórico sigue cerrado a compras nuevas. La propuesta preserva el callback existente y reserva las credenciales del sitio para el canal privado. [Estado y evidencia de R1](CURRENT_STATE.md#certificación-de-pago-ocasional--04122026)
 
 La solicitud formal puede desencadenar compras del proveedor y necesita autorización expresa. No se presupone su cantidad, franja o modalidad de acceso; tampoco se promete que una sola compra para rollback complete toda la certificación. Esta preparación no reabre R5, habilita ventas, envía solicitudes, crea infraestructura ni concede gasto nuevo. La habilitación comercial posterior conserva una decisión independiente.
 
@@ -152,7 +147,9 @@ El UUID conserva el veredicto original para el mismo actor, evento y orden, incl
 
 **Anulación individual pendiente de decisión.** Se propone admitir sólo una entrada emitida y sin usar del evento. Owner elegiría la entrada, informaría un motivo y confirmaría expresamente. El comando futuro necesitaría identidad idempotente, actividad atómica y serialización con el check-in para que sólo uno de los dos pueda ganar. El primer uso existente se conserva. La recomendación para decisión comercial es invalidar únicamente el derecho elegido y mantener pago y stock históricos. Quedan por decidir los motivos admisibles sin devolución automática, si se repone stock y en qué unidad de un paquete/tanda, y cómo avisar y excluir el acceso de futuros reenvíos. Esta candidata no contiene un comando de anulación ni hace devoluciones.
 
-### Secuencia de una futura publicación
+### Secuencia prevista en V2 antes de la publicación del 03/12
+
+La secuencia siguiente documenta el plan de V2. Los identificadores efectivos del instalador y del ledger constan en el [cierre técnico](CURRENT_STATE.md#publicación-técnica-del-panel-y-el-perfil--03122026).
 
 1. Identificar el destino y su ledger vigente, la autoridad de pago, el worker único, las obligaciones en curso y la retención histórica. Preservar el respaldo y controlar los autodeploys. El alcance de Free Pass conserva el commit `af16899b4ef0ee9971ad1d8af736fe7f397f4a44` y su archivo `056_individual_club_free_pass.sql`.
 2. Se proponen estos identificadores de ledger para registrar los tres cuerpos en este orden, `20261127000057 / events_panel_commercial_reads`, `20261127000058 / events_panel_operational_reads`, `20261127000059 / events_panel_order_resends`. Verificar por contenido las tres fuentes del manifiesto V2 y ausencia de conflicto por versión y nombre en el destino real antes de ejecutar. Los archivos contienen sus transacciones de DDL. En la futura intervención se debe usar el instalador que vincule cada transacción a su registro de ledger y al hash del cuerpo. Ante acuse incierto se releen ambos antes de cualquier repetición. La selección excluye 055 bancaria y 056 de Free Pass. [057](../../infra/sql/migrations/057_events_panel_commercial_reads.sql) · [058](../../infra/sql/migrations/058_events_panel_operational_reads.sql) · [059](../../infra/sql/migrations/059_events_panel_order_resends.sql)
@@ -172,7 +169,7 @@ El HTML aprobado define la composición y los temas del panel Events. La sesión
 | Actividad | El lector 063 combina compras reconocidas, acciones de emisión/entrega de M053, solicitudes de 059 y primer uso de `access_entries`. Staff recibe únicamente emisión y puerta. Actor, referencia y método acompañan el hecho cuando hay respaldo. El nombre actual de membresía se identifica como tal. El duplicado conserva el primer registro. |
 | Ficha pública | Usa el origen B2C autorizado y el slug de la edición publicada en `/#/evento/{slug}`. Cuando falta la ficha habilitada, el panel indica su indisponibilidad. |
 
-### Instalación posterior sujeta a autorización
+### Plan de instalación del panel previo al cierre del 03/12
 
 Sobre un destino verificado con el contrato v1.6.3 y la población compatible, se mantiene el orden V2 057 → 058 → 059, con sus bytes aceptados. Las tres sucesoras propuestas tienen identidad independiente. Sus hashes cubren cada archivo completo, incluida la transacción.
 
