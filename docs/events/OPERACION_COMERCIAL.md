@@ -1,6 +1,6 @@
 # Events · Preparación comercial y alta administrativa
 
-Decisión comercial del propietario del **27/11/2026, Asunción**, con preparación de certificación actualizada al **03/12/2026**. El estado vigente y los hitos aceptados se mantienen en [CURRENT_STATE.md](CURRENT_STATE.md). Este documento describe el procedimiento; no concede autorización de ejecución.
+Decisión comercial del propietario del **27/11/2026, Asunción**, con preparación de certificación actualizada al **04/12/2026**. El estado vigente y los hitos aceptados se mantienen en [CURRENT_STATE.md](CURRENT_STATE.md). Este documento describe el procedimiento; no concede autorización de ejecución.
 
 ## Modalidad y alcance
 
@@ -15,9 +15,7 @@ Decisión comercial del propietario del **27/11/2026, Asunción**, con preparaci
 
 ### Estado disponible y límite de la preparación
 
-`REPORTED` El checklist anterior mostraba permisos de Staging, creación, confirmación al comercio y consulta acreditados; Claves, Logo, Cliente de prueba y Rollback aparecían pendientes y se pedía información de contacto. **Ese antecedente no describe el checklist actual.** En la respuesta del incidente **#5129693**, fechada el 01/12 y aportada en captura, Bancard informa haber marcado Logo, Clave pública y privada, Cliente de prueba ejecutado, Recibimos pedido de confirmación del comercio y Catastro de tarjeta. Esta última mención no agrega Pago con token al alcance.
-
-`REPORTED` El 03/12 el propietario informa HTTP 500 al abrir la configuración vPOS de TAIRET (2), desde hace varias horas, y un ticket por ese error ya enviado, cuyo número no consta aquí. `UNKNOWN` El marcado efectivo, los pendientes residuales, el estado de «Solicitar certificación» y la causa del error no están verificados. El 500 del Portal no acredita una caída de la API bancaria. La preparación documental y contractual puede continuar; no se autorizan operaciones ni cambios productivos para eludir esa falta de lectura.
+La última captura descrita en el mandato mostraba siete marcas verdes y dos X, Claves y Recibir rollback. El propietario ya envió el seguimiento de #5139481 y #5129693 por la reincidencia del 500 y los pendientes administrativos. La próxima lectura corresponde al propietario cuando recupere el acceso al perfil. Quedan por cotejar la regularización de Claves, el requisito de reversa, el contacto que pide el pie y el estado efectivo del botón. La certificación solicitada sigue limitada a Pago Ocasional. [Captura y atribución](CURRENT_STATE.md#certificación-de-pago-ocasional--04122026)
 
 Bancard sitúa su observación sobre `test_client` en «Single buy Rollback» sin identificar la referencia. No se atribuye esa observación a todas las compras de TAIRET. El [constructor de Single Buy](../../functions/api/src/services/bancardSingleBuy.ts) enumera los campos y omite `test_client`; también lo omite la fuente identificada para el ensayo del 24/11. Se reutiliza `261124000000005`, 5.000 PYG, S/00 y callback HTTP 200 con `{"status":"success"}`. La evidencia del código no se presenta como captura íntegra de la petición bancaria. [Procedencia y límites](CURRENT_STATE.md#certificación-preparación-local-y-portal-no-disponible--03122026)
 
@@ -26,9 +24,9 @@ El cliente oficial del 27/11, referencia `904702` con `test_client: true` según
 ### Preparación que no depende del Portal
 
 1. Conservar los recibos aceptados del 24/11 y la respuesta #5129693. Usarlos para un eventual cotejo manual de las casillas ya demostradas, sin nuevas compras, consultas, reentregas ni reapertura de R5.
-2. Preparar el mecanismo acotado de rollback y el recorrido del certificador como propuestas, identificando las restricciones existentes. No implementar un módulo de devoluciones, retirar controles o crear infraestructura por esta preparación.
-3. Mantener pendiente la comprobación privada acordada sobre la posible exposición de la clave antes de cualquier operación futura. La marca administrativa «Claves» no resuelve la custodia; tampoco autoriza regenerar o sustituir el par. No registrar claves ni tokens en informes, repositorio o conversación.
-4. Incorporar el cierre documental sobre el `main` vigente, conservando las publicaciones posteriores del B2C. Esta preparación no autoriza commit remoto, push ni despliegue.
+2. Usar el operador local de reversa sólo con una futura autorización nominativa. El cierre de Events de `31322820` ya está integrado en la base `9059aa38`.
+3. Antes de operar, resolver privadamente la custodia del par vigente. La guía de corrección de claves de R5 conserva el reporte de una captura con la privada de Staging subida a un chat privado. Esto acredita una copia adicional según el propietario. La documentación disponible no acredita difusión pública, uso por terceros, rotación posterior ni que la clave entonces copiada siga vigente. Ver la fórmula en el Portal autenticado es un hecho distinto. No abrir la captura para recuperar claves ni regenerarlas por la X. Si es el mismo par, resolver con el propietario y Bancard la sustitución coordinada y la continuidad de callbacks históricos antes de usarlo. Si ya se sustituyó, acreditar la disposición por el canal privado sin copiar sus valores.
+
 
 ### Reanudación cuando la configuración vuelva a estar disponible
 
@@ -43,7 +41,7 @@ El manual original **v1.25.1**, pp. 51–56, describe `POST /vpos/api/0.3/single
 
 La ventana documentada es el mismo día y antes de cuponada. Al 03/12, las referencias del 24/11 y 27/11 no se seleccionan para una reversa automática ni se consultan de nuevo sólo para insistir con ellas. Esto no afirma que se haya leído su estado actual de cuponada. Tampoco hay evidencia disponible de un rollback exitoso sin `test_client` que permita dar el requisito por cumplido mientras no se relea el checklist.
 
-No se identificó un ejecutor de reversa bancaria integrado en el código revisado. `AlreadyRollbackedError` en una consulta es clasificación de respuesta; el rollback de un deployment es recuperación operativa. El mecanismo puntual futuro debe quedar identificado y comprobado localmente si requiere implementación, sin ampliar el producto a un sistema de reembolsos.
+El [operador local de rollback](../../scripts/bancard-certificacion/README.md) utiliza un diario privado de despacho único. Las pruebas usaron transporte inerte, incluida la pérdida del acuse. Para cualquier despacho futuro exige evidencia de una compra elegible y aprobación independiente de su sujeto exacto. La herramienta no escribe en Access.
 
 La autorización futura, si el requisito persiste, deberá concretar operación elegible, comercio, ambiente, importe, ejecutor, límites de despachos, ventana, costos y tratamiento de acuse incierto. Una compra Staging aprobada y su reversa el mismo día sólo se proponen si falta un caso elegible. No se reutilizan los cupos ni las ventanas agotadas de ensayos anteriores. Un resultado incierto no habilita repetición automática ni una consulta bancaria adicional por esta guía.
 
@@ -55,7 +53,7 @@ La p. 77 del manual establece: completar checks → solicitar certificación con
 
 `VERIFIED_REPOSITORY` [bancardCallbackProfile.ts](../../functions/api/src/services/bancardCallbackProfile.ts) vincula cada proceso a un perfil. `historical_staging` conserva el receptor y rechaza nuevas compras; `commercial_production` exige claves, ambiente y origen coherentes. No se debe quitar ese binding o sobrescribir claves para habilitar una prueba.
 
-La preparación debe definir una URL y un recorrido utilizables por el certificador, manteniendo el receptor histórico y el sujeto autorizado. No se presume que el deployment actual admita simultáneamente ambos perfiles ni que una URL con checkout cerrado sirva para realizar las pruebas. Si hace falta una adaptación acotada, se presentará su diferencia concreta antes de ejecutarla; no se retira el binding ni se modifica Access Core por conveniencia de certificación.
+La URL prevista para un comprador autorizado es `https://www.tairet.com.py/#/evento/certificacion-pago-ocasional`. Habilitarla requiere admisión y lectura privadas de la edición y una vinculación del despacho Events en Staging. La [función instalada de vinculación](../../infra/sql/transitions/events-populated-pg17.6/callback-profiles.sql) limita hoy Staging a origen Local. El caso equivalente de Events fue rechazado en una copia sintética de la función. La propuesta R1 del 04/12 delimita esa diferencia. El formulario del Portal y el permiso para que Bancard compre siguen pendientes.
 
 La solicitud formal puede desencadenar compras del proveedor y necesita autorización expresa. No se presupone su cantidad, franja o modalidad de acceso; tampoco se promete que una sola compra para rollback complete toda la certificación. Esta preparación no reabre R5, habilita ventas, envía solicitudes, crea infraestructura ni concede gasto nuevo. La habilitación comercial posterior conserva una decisión independiente.
 
