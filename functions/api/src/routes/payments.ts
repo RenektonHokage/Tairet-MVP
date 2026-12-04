@@ -1,3 +1,5 @@
+import { certificationAccess, type CertificationAccess } from "../services/eventCertification";
+import { CERTIFICATION_SLUG } from "../services/eventsCatalog";
 import { allowsCommercialTools } from "../services/localPublication";
 import { Router, type RequestHandler } from "express";
 import { supabase } from "../services/supabase";
@@ -215,7 +217,21 @@ paymentsRouter.post("/access/bancard/single-buy", async (req, res, next) => {
         return res.status(403).json({ ok: false, error: { code: "local_unavailable", message: "Checkout unavailable for this local" } });
       }
     }
-    const result = await createAccessBancardSingleBuy(input);
+    let certification: CertificationAccess | undefined;
+    if (input.source_type === "event") {
+      // Check the server-side identity even on installations with another bank profile.
+      const event = await supabase.from("events").select("slug").eq("id", input.event_id!).maybeSingle();
+      if (event.error) return res.status(503).json({ error: "event_unavailable" });
+      if (!event.data) return res.status(403).json({ error: "checkout_unavailable" });
+      if (event.data.slug === CERTIFICATION_SLUG) {
+        res.setHeader("Cache-Control", "private, no-store");
+        res.vary("Authorization");
+        certification = await certificationAccess(req);
+        if (!certification || certification.eventId !== input.event_id)
+          return res.status(403).json({ error: "checkout_unavailable" });
+      }
+    }
+    const result = await createAccessBancardSingleBuy(input, { certification });
     return res.status(result.status).json(result.body);
   } catch (error) {
     next(error);

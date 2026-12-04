@@ -1,4 +1,5 @@
-import { bindBancardCallbackCall, permitsNewBancardCheckout } from "./bancardCallbackProfile";
+import type { CertificationAccess } from "./eventCertification";
+import { bindBancardCallbackCall, certificationMerchant, permitsNewBancardCheckout } from "./bancardCallbackProfile";
 import { createHash, randomUUID } from "node:crypto";
 import type { AccessBancardSingleBuyInput } from "../schemas/accessBancardSingleBuy";
 
@@ -537,6 +538,7 @@ export async function runPaymentPhase<T>(options: {
 }
 
 export interface BancardSingleBuyDependencies {
+  readonly certification?: CertificationAccess;
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly rpc?: PaymentRpc;
   readonly fetch?: typeof fetch;
@@ -677,7 +679,13 @@ function checkedSingleBuyClock(source: PaymentClock): PaymentClock {
 export async function createAccessBancardSingleBuy(
   input: AccessBancardSingleBuyInput, dependencies: BancardSingleBuyDependencies = {},
 ): Promise<BancardSingleBuyResult> {
-  if (!permitsNewBancardCheckout(dependencies.env ?? process.env)) return unavailable();
+  const env = dependencies.env ?? process.env;
+  const cert = dependencies.certification;
+  if (cert) {
+    if (!cert.merchant || cert.merchant !== certificationMerchant(env) || input.source_type !== "event" || input.event_id !== cert.eventId
+        || input.items?.length !== 1 || input.items[0].access_ticket_type_id !== cert.productId || input.items[0].quantity !== 1) return unavailable();
+  } else if (!permitsNewBancardCheckout(env)) return unavailable();
+  const scope = cert ? { p_permit: cert.permitId, p_uid: cert.uid, p_merchant: cert.merchant } : {};
   const clock = checkedSingleBuyClock(dependencies.clock ?? paymentClock);
   const startedAt = clock.now();
   const deadline = startedAt + 55_000;
@@ -691,22 +699,30 @@ export async function createAccessBancardSingleBuy(
   const frozenInput = freezePaymentInput(input);
   const requestHash = stableRequestHash(frozenInput);
   const rpc = dependencies.rpc ?? paymentRpc;
+  async function certifiedOrigin(order: string, attempt: string, reference: string, dispatch: string | null) {
+    const proof = await paymentRequest(paymentPhase(clock, deadline), rpc, "read_event_certification_origin", {
+      ...scope, p_order_id: order, p_attempt_id: attempt, p_reference: reference, p_dispatch_id: dispatch,
+    });
+    return proof.kind === "response" && !proof.value.error && proof.value.data === "staging" ? proof.value.data : null;
+  }
   async function boundPublicResult(envelope: PaymentEnvelope): Promise<BancardSingleBuyResult> {
     const stored = envelope.public_result;
     if (!stored) return ambiguous();
     if (!stored.body.ok || (dependencies.env ?? process.env).BANCARD_CALLBACK_PROFILE === undefined) return stored;
     if (!config || stored.body.iframe.public_key !== config.publicKey || !isPaymentUuid(envelope.order_id)
         || !isPaymentUuid(envelope.payment_attempt_id)) return ambiguous();
+    const environment = cert ? await certifiedOrigin(envelope.order_id, envelope.payment_attempt_id, stored.body.shop_process_id, envelope.dispatch_id) : "production";
+    if (!environment) return ambiguous();
     const evidence = await paymentRequest(paymentPhase(clock, deadline), rpc, "access_bancard_dispatch_matches", {
       p_order_id: envelope.order_id, p_attempt_id: envelope.payment_attempt_id,
-      p_reference: stored.body.shop_process_id, p_environment: "production",
+      p_reference: stored.body.shop_process_id, p_environment: environment,
       p_merchant_sha256: createHash("sha256").update(config.publicKey, "utf8").digest("hex"),
     });
     return evidence.kind === "response" && !evidence.value.error && evidence.value.data === true ? stored : ambiguous();
   }
 
-  const read = { name: "read_access_bancard_operation", args: freezePaymentInput({ p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_dispatch_id: null }) };
-  const create = { name: "create_access_bancard_checkout", args: freezePaymentInput({
+  const read = { name: cert ? "read_event_certification_checkout" : "read_access_bancard_operation", args: freezePaymentInput({ ...scope, p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_dispatch_id: null }) };
+  const create = { name: cert ? "create_event_certification_checkout" : "create_access_bancard_checkout", args: freezePaymentInput({ ...scope,
     p_key: frozenInput.idempotency_key, p_request_hash: requestHash, p_source_type: frozenInput.source_type,
     p_local_id: frozenInput.source_type === "local" ? frozenInput.local_id ?? null : null,
     p_event_id: frozenInput.source_type === "event" ? frozenInput.event_id ?? null : null,
@@ -743,7 +759,7 @@ export async function createAccessBancardSingleBuy(
     if (response.kind !== "response" || response.value.error || typeof response.value.data !== "string" || !/^[0-9]{15}$/.test(response.value.data)) return false;
     reference = response.value.data;
     payload = buildBancardPayload(config!, checkout!, reference);
-    prepareArgs = freezePaymentInput({ p_order_id: initial.order_id, p_payment_attempt_id: initial.payment_attempt_id,
+    prepareArgs = freezePaymentInput({ ...scope, p_order_id: initial.order_id, p_payment_attempt_id: initial.payment_attempt_id,
       p_checkout_id: initial.checkout_id, p_dispatch_id: dispatch, p_provider_attempt_ref: reference,
       p_sanitized_request: { provider: PROVIDER, provider_operation: PROVIDER_OPERATION,
         endpoint: `${config!.baseUrl}/vpos/api/0.3/single_buy`, payload: payload.requestPayload, environment: config!.environment } });
@@ -760,7 +776,7 @@ export async function createAccessBancardSingleBuy(
     return sameCheckout(e) && e.dispatch_id === dispatch && e.provider_attempt_ref === reference;
   }
   const admission = await runPaymentPhase<PaymentEnvelope>({ phase: b, rpc,
-    request: () => ({ name: "prepare_access_bancard_single_buy", args: prepareArgs }),
+    request: () => ({ name: cert ? "prepare_event_certification_dispatch" : "prepare_access_bancard_single_buy", args: prepareArgs }),
     accept: (data) => parsePaymentEnvelope(data, ["ADMITTED", "SAME_DISPATCH_ADMITTED", "OTHER_DISPATCH_ALREADY_ADMITTED", "REFERENCE_CONFLICT", "STATE_CONFLICT", "DISPATCH_REJECTED"]),
     readback: read, recover(data) {
       const e = parsePaymentEnvelope(data, READ_STATUSES);
@@ -772,7 +788,7 @@ export async function createAccessBancardSingleBuy(
       if (!e.ok) return { kind: "stop" };
       if (e.status === "CHECKOUT_COMMITTED" && sameCheckout(e)) return { kind: "replay" };
       return correlated(e) ? { kind: "resolved", value: e } : { kind: "stop" };
-    }, referenceCollision: nextReference });
+    }, referenceCollision: cert ? undefined : nextReference });
   if (admission.kind !== "resolved") return admission.kind === "permanent" ? resultFromError("internal_error", "Internal error") : unavailable();
   if (admission.value.public_result) {
     if (isCheckoutExpiredResult(admission.value.public_result)
@@ -784,6 +800,8 @@ export async function createAccessBancardSingleBuy(
   // Only this live invocation generated this dispatch and has never called HTTP.
   // Replacements stop above on any pre-existing admission, including expired C.
   if (!payload || !reference) return unavailable();
+  if (cert && (!(await certifiedOrigin(initial.order_id, initial.payment_attempt_id, reference, dispatch))
+      || Date.now() >= cert.expiresAt)) return ambiguous();
   const providerPayload: Record<string, unknown> = buildBancardPayload(config, checkout, reference).providerPayload;
   const providerStart = clock.now();
   if (!Number.isFinite(providerStart) || providerStart > b.deadline
@@ -799,7 +817,7 @@ export async function createAccessBancardSingleBuy(
     });
     const request = (async (): Promise<Observation> => {
       const response = await (dependencies.fetch ?? fetch)(`${config.baseUrl}/vpos/api/0.3/single_buy`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", ...(cert ? { redirect: "error" as const } : {}), headers: { "Content-Type": "application/json" },
         body: JSON.stringify(providerPayload), signal: controller.signal,
       });
       return { status: response.status, body: parseProviderResponseBody(await response.text()) };

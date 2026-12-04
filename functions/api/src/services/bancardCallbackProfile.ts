@@ -17,6 +17,12 @@ function readProfile(env: Env) {
   return { environment, publicKey };
 }
 
+export function certificationMerchant(env: Env): string | undefined {
+  if (env.EVENTS_CERTIFICATION_ENABLED !== "true") return undefined;
+  const profile = readProfile(env);
+  return profile?.environment === "staging" ? createHash("sha256").update(profile.publicKey).digest("hex") : undefined;
+}
+
 export function permitsNewBancardCheckout(env: Env): boolean {
   return env.BANCARD_CALLBACK_PROFILE === undefined || readProfile(env)?.environment === "production";
 }

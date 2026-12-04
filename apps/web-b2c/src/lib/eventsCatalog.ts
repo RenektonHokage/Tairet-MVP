@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { certificationFetch } from "./certificationAccess";
 import { getApiBase } from "./api";
 import { parseEventPublicProfile, publicEventCoverUrl, type EventPublicProfile } from "./eventPublicProfile";
 export type { EventPublicProfile } from "./eventPublicProfile";
@@ -22,15 +23,17 @@ export type EventProfileResponse = {
   result: { kind: "found"; value: EventsV1PublicEventProjection };
   accessDate: string;
   profile: EventPublicProfile;
+  certificationContext?: string;
 } | {
   result: Exclude<EventsV1ReadResult<EventsV1PublicEventProjection>, { kind: "found" }>;
   accessDate?: undefined;
   profile?: undefined;
+  certificationContext?: undefined;
 };
 
-async function fetchCatalog(slug: string, signal: AbortSignal, withProfile: boolean) {
-  const endpoint = getApiBase() + "/events/catalog/" + encodeURIComponent(slug) + (withProfile ? "?view=profile" : "");
-  const response = await fetch(endpoint, { signal });
+async function fetchCatalog(slug: string, signal: AbortSignal, withProfile: boolean, token?: string) {
+  const path = "/events/catalog/" + encodeURIComponent(slug) + (withProfile ? "?view=profile" : "");
+  const response = token ? await certificationFetch(path, token, { signal }) : await fetch(getApiBase() + path, { signal });
   if (!response.ok) throw new Error("catalog_unavailable");
   return response.json();
 }
@@ -50,8 +53,8 @@ export function parseEventCatalog(payload: unknown): EventCatalogResponse {
 export async function readEventCatalog(slug: string, signal: AbortSignal): Promise<EventCatalogResponse> {
   return parseEventCatalog(await fetchCatalog(slug, signal, false));
 }
-export async function readEventProfile(slug: string, signal: AbortSignal): Promise<EventProfileResponse> {
-  const payload = await fetchCatalog(slug, signal, true);
+export async function readEventProfile(slug: string, signal: AbortSignal, token?: string): Promise<EventProfileResponse> {
+  const payload = await fetchCatalog(slug, signal, true, token);
   if (payload?.result?.kind === "invalid_data") return { result: { kind: "invalid_data" } };
   let catalog: EventCatalogResponse;
   try { catalog = parseEventCatalog(payload); }
@@ -65,7 +68,8 @@ export async function readEventProfile(slug: string, signal: AbortSignal): Promi
   const event = catalog.result.value;
   const cover = publicEventCoverUrl(event.imageUrl, window.location.origin);
   if (event.imageUrl && !cover && profile.state !== "unavailable") profile.state = "partial";
-  return { result: {kind: "found", value: {...event, imageUrl: cover}}, accessDate: catalog.accessDate!, profile };
+  if (token && !/^[0-9a-f]{64}$/.test(payload.certificationContext ?? "")) return { result: { kind: "unavailable" } };
+  return { ...(token ? { certificationContext: payload.certificationContext } : {}), result: {kind: "found", value: {...event, imageUrl: cover}}, accessDate: catalog.accessDate!, profile };
 }
 export async function listEvents(signal:AbortSignal) {
   const response=await fetch(getApiBase()+"/events/catalog", {signal});

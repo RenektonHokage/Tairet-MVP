@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import type { EventsV1PublicEventProjection, EventsV1PublicEventProductProjection as Product } from "../../lib/events-v1-contracts";
 import { getProductAvailabilityLabel } from "../../lib/events-v1-contracts/publicEventPresentation";
 import type { EventPublicProfile } from "../../lib/eventsCatalog";
+import { useCertificationSession } from "../../lib/certificationAccess";
 import { EventsV1Checkout } from "./EventsV1Checkout";
 import { money, tableInquiry, type EditorialTable } from "./profilePresentation";
 
@@ -75,6 +76,7 @@ function ticketDetails(product: Product) {
 
 export function EventOfferSelector({ event, profile, accessDate, day }: Offers) {
   const radioId = useId();
+  const quantityLimit = useCertificationSession() ? 1 : 10;
   const tables = profile?.tables ?? [];
   const [tab, setTab] = useState("tickets");
   const [productId, setProductId] = useState(event.products.find(p => p.availability === "available")?.id);
@@ -93,8 +95,8 @@ export function EventOfferSelector({ event, profile, accessDate, day }: Offers) 
     </fieldset>
     {selected ? <>
       <Details heading="Incluye" items={ticketDetails(selected)} />
-      <Quantity value={quantity} maximum={10} onChange={setQuantity} label="Unidades"
-        detail={"Máximo 10 · " + quantity * selected.entriesPerUnit + (quantity * selected.entriesPerUnit === 1 ? " acceso" : " accesos")} subject="unidades" />
+      <Quantity value={quantity} maximum={quantityLimit} onChange={setQuantity} label="Unidades"
+        detail={`Máximo ${quantityLimit} · ` + quantity * selected.entriesPerUnit + (quantity * selected.entriesPerUnit === 1 ? " acceso" : " accesos")} subject="unidades" />
       <Amount label="Total de la selección" value={money(BigInt(selected.price.amountMinor) * BigInt(quantity))} />
     </> : <p className="ep-unavailable" role="status">No hay entradas disponibles para esta selección.</p>}
     {accessDate && <EventsV1Checkout event={event} accessDate={accessDate} productId={selected?.id} quantity={quantity} className="ep-action" />}

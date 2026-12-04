@@ -1,4 +1,6 @@
-import { createEventsCatalogReader } from "../services/eventsCatalog";
+import { createHash } from "node:crypto";
+import { certificationAccess } from "../services/eventCertification";
+import { CERTIFICATION_SLUG, createEventsCatalogReader } from "../services/eventsCatalog";
 import { Router } from "express";
 import { z, ZodError } from "zod";
 import { whatsappClickSchema } from "../schemas/whatsapp";
@@ -19,6 +21,19 @@ eventsRouter.get("/catalog/:slug", async (req, res) => {
     return res.status(400).json({ error: "invalid_event_slug" });
   if (req.query.view !== undefined && req.query.view !== "profile")
     return res.status(400).json({ error: "invalid_catalog_view" });
+  if (req.params.slug === CERTIFICATION_SLUG) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.vary("Authorization");
+    try {
+      const scope = await certificationAccess(req);
+      const result = await catalog.read(req.params.slug, req.query.view === "profile", scope);
+      if (!scope || result.result.kind !== "found") return res.json(result);
+      const certificationContext = createHash("sha256").update(scope.uid + "/" + scope.permitId).digest("hex");
+      return res.json({ ...result, certificationContext });
+    } catch {
+      return res.status(503).json({ error: "event_catalog_unavailable" });
+    }
+  }
   return res.json(await catalog.read(req.params.slug, req.query.view === "profile"));
 });
 

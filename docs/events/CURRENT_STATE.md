@@ -6,11 +6,19 @@
 
 ## Certificación de Pago Ocasional · 04/12/2026
 
-`REPORTED` El propietario aceptó la preparación local **R1**. La adaptación del acceso privado que necesita el certificador **sigue pendiente**. También requieren decisión propia la solicitud formal a Bancard, sus pruebas y la apertura de la primera edición comercial. [Procedimiento y pendientes](OPERACION_COMERCIAL.md#certificación-de-pago-ocasional)
+`REPORTED` El propietario aceptó la preparación local **R1**. La preparación R1 antecede a la candidata local R2 descrita abajo. También requieren decisión propia la solicitud formal a Bancard, sus pruebas y la apertura de la primera edición comercial. [Procedimiento y pendientes](OPERACION_COMERCIAL.md#certificación-de-pago-ocasional)
 
 `VERIFIED_REPOSITORY` La preparación quedó en la revisión local `72895571`, expediente `EV_CERT_PAGO_OCASIONAL_LOCAL_20261204_9059aa38_R1`. `VERIFIED_RUNTIME` En el laboratorio, doce pruebas usaron transporte inerte para el operador de reversa. Dos procesos concurrentes produjeron un único despacho al transporte de prueba. En PostgreSQL sintético, la vinculación de Staging admitió el intento Local elegible y rechazó el equivalente de Events. La publicación documental conserva la implementación bancaria en su línea local.
 
 `REPORTED` La última captura de Pago Ocasional mostraba siete indicadores verdes y dos pendientes, «Clave pública y privada» y «Recibir rollback». El propietario ya comunicó la reincidencia del HTTP 500 y los pendientes administrativos a Soporte. El estado posterior del Portal, del formulario de contacto y del botón de certificación sigue `UNKNOWN`.
+
+### Candidata local R2 · acceso privado de certificación
+
+`VERIFIED_REPOSITORY` R2 integra la línea publicada `7583cdb2` y R1 `72895571`. Conserva el cambio de imagen social, el cierre de Free Pass individual y la 056. La transición 065 vincula UID, permiso, cupo y primer intento canónico. En Staging sólo acepta el despacho Events cuyo vínculo se leyó desde el servidor. Las ramas Local/Staging y comercial conservan su contrato. El receptor histórico mantiene el único escritor financiero. [Transición 065](../../infra/sql/migrations/065_events_private_certification.sql)
+
+`VERIFIED_RUNTIME` En loopback, las dos vistas del detalle ocultaron la edición al anónimo, a la identidad ajena y al permiso vencido. Dos solicitudes simultáneas sobre la compra autorizada dejaron una orden, un intento, una reserva y un HTTP inerte. La prueba ausente impidió el envío. Después de revocar el permiso, el callback firmado local confirmó el pago y emitió una entrada; el replay conservó los efectos. El navegador abrió el formulario inerte y recuperó la misma compra al recargar. La identidad Auth y los proveedores fueron sintéticos. [Arranque, revisión y parada](../../tests/events-certification/README.md)
+
+**Alcance vigente al cierre de R2.** Candidata local, pendiente de decisión de publicación. R5 e ingreso comercial siguen cerrados. La captura del checklist y los seguimientos conservan su fecha y atribución al propietario. Falta cotejar Pago Ocasional y el contacto al recuperar el Portal. La X de Claves no dispone una rotación. La vigencia y las circunstancias de la copia reportada requieren disposición privada antes de operar; no se acreditó acceso de terceros.
 
 ## Certificación: preparación local y Portal no disponible · 03/12/2026
 

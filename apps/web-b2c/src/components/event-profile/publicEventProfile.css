@@ -243,3 +243,6 @@
     scroll-behavior: auto !important; transition-property: none !important; animation: none !important;
   }
 }
+
+.ep-cert-signout { padding: 12px 20px; text-align: center; }
+.ep-cert-signout button { color: inherit; text-decoration: underline; }

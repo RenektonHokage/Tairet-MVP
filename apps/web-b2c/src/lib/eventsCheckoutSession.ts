@@ -59,11 +59,11 @@ export class EventsCheckoutSession {
   private storage: StoragePort;
   private dependencies: EventCheckoutSessionDependencies;
 
-  constructor(eventId: string, storage: StoragePort, dependencies: EventCheckoutSessionDependencies) {
+  constructor(eventId: string, storage: StoragePort, dependencies: EventCheckoutSessionDependencies, privateScope?: string) {
     this.eventId = eventId;
     this.storage = storage;
     this.dependencies = dependencies;
-    this.key = "events-checkout-v1:" + eventId;
+    this.key = "events-checkout-v1:" + eventId + (privateScope ? ":" + privateScope : "");
     this.state = { attempt: null, previousRef: null, busy: false, checking: false, closure: null, error: "", blocked: false };
     try {
       const raw = this.storage.getItem(this.key);

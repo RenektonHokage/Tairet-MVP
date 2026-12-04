@@ -6,6 +6,7 @@ import {
   createAccessBancardSingleBuy, AccessBancardSingleBuyError, getAccessBancardSingleBuyErrorMessage,
 } from "../../lib/accessPayments";
 import { EventsCheckoutSession, type EventCheckoutRequest } from "../../lib/eventsCheckoutSession";
+import { useCertificationSession } from "../../lib/certificationAccess";
 import { fetchAccessPublicStatus } from "../../lib/accessPublicStatus";
 import { getApiBase } from "../../lib/api";
 import type { EventsV1PublicEventProjection } from "../../lib/events-v1-contracts";
@@ -29,13 +30,14 @@ const fields = [
 ] as const;
 
 export function EventsV1Checkout({ event, accessDate, productId, quantity, className }: Props) {
+  const cert = useCertificationSession();
   const session = useMemo(() => new EventsCheckoutSession(event.id, sessionStorage, {
-    create: createAccessBancardSingleBuy,
+    create: request => createAccessBancardSingleBuy(request, cert?.token),
     readStatus: (ref, signal) => fetchAccessPublicStatus(getApiBase(), ref, signal),
     describeError: error => error instanceof AccessBancardSingleBuyError
       ? { message: getAccessBancardSingleBuyErrorMessage(error.code), definitiveNoDispatch: error.definitiveNoDispatch }
       : { message: "No pudimos confirmar el resultado. Conservamos el mismo intento.", definitiveNoDispatch: false },
-  }), [event.id]);
+  }, cert?.storageScope), [event.id, cert?.token, cert?.storageScope]);
   const { attempt, busy, error, checking, closure, previousRef, blocked } =
     useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   useEffect(() => () => session.dispose(), [session]);

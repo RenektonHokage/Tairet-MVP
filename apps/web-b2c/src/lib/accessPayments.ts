@@ -1,3 +1,4 @@
+import { certificationFetch } from "./certificationAccess";
 import { getApiBase } from "@/lib/api";
 
 // The public API continues to serve the other verticals and order status during cutover.
@@ -148,17 +149,19 @@ export function getAccessBancardSingleBuyErrorMessage(
 }
 
 export async function createAccessBancardSingleBuy(
-  input: AccessBancardSingleBuyRequest
+  input: AccessBancardSingleBuyRequest, certificationToken?: string
 ): Promise<AccessBancardSingleBuySuccess> {
   const origin = accessCheckoutOrigin(import.meta.env?.VITE_ACCESS_CHECKOUT_API_ORIGIN, getApiBase());
-  const response = await fetch(`${origin}/payments/access/bancard/single-buy`, {
+  const init: RequestInit = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
     },
     body: JSON.stringify(input),
-  });
+  };
+  const path = "/payments/access/bancard/single-buy";
+  const response = certificationToken ? await certificationFetch(path, certificationToken, init) : await fetch(origin + path, init);
 
   const payload = await response.json().catch(() => null);
 

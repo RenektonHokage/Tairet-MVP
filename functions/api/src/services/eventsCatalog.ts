@@ -4,6 +4,7 @@ import { projectEventProfile, safeProfileCover, unavailableEventProfile, type Pu
 import { eventsV1PublicEventProjectionSchema } from "../schemas/eventsV1Contracts";
 import type { EventsV1PublicEventProjection, EventsV1ReadResult } from "../contracts/events-v1";
 
+export const CERTIFICATION_SLUG = "certificacion-pago-ocasional";
 export const EVENT_CATALOG_SELECT =
   "id,slug,title,status,starts_at,timezone,location_name,address,organizer_name,description,cover_image_url";
 const date = z.string().refine(v => Number.isFinite(Date.parse(v)));
@@ -50,25 +51,29 @@ export function createEventsCatalogReader(client: SupabaseClient, now = Date.now
     async list() {
       const { data, error } = await client.from("events")
         .select("slug,title,starts_at,timezone,location_name")
-        .eq("status", "published").order("starts_at", { ascending: true }).limit(100);
+        .eq("status", "published").neq("slug", CERTIFICATION_SLUG).order("starts_at", { ascending: true }).limit(100);
       if (error) throw new Error("event_catalog_unavailable");
       return z.array(z.object({
         slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/), title: z.string(),
         starts_at: date, timezone: z.string(), location_name: z.string(),
       }).strict()).parse(data);
     },
-    async read(slug: string, withProfile = false): Promise<EventCatalogResult> {
+    async read(slug: string, withProfile = false, scope?: { eventId: string; productId: string }): Promise<EventCatalogResult> {
+      if ((slug === CERTIFICATION_SLUG) !== !!scope) return { result: { kind: "not_found" } };
       try {
         const eventResponse = await client.from("events").select(EVENT_CATALOG_SELECT)
           .eq("slug", slug).eq("status", "published").maybeSingle();
         if (eventResponse.error) return { result: { kind: "unavailable" } };
         if (!eventResponse.data) return { result: { kind: "not_found" } };
         const event = eventRow.parse(eventResponse.data);
+        if (scope && event.id !== scope.eventId) return { result: { kind: "not_found" } };
         const accessDate = eventAccessDate(event.starts_at, event.timezone);
-        const productsResponse = await client.from("access_ticket_types")
+        let productQuery = client.from("access_ticket_types")
           .select("id,display_name,event_product_code,commercial_batch_code,price_gs,currency,entries_per_unit,sales_activation_mode,sales_start_at,sales_end_at")
           .eq("source_type", "event").eq("event_id", event.id).is("local_id", null)
-          .eq("active", true).eq("payment_kind", "paid").order("sort_order").order("id").limit(101);
+          .eq("active", true).eq("payment_kind", "paid");
+        if (scope) productQuery = productQuery.eq("id", scope.productId);
+        const productsResponse = await productQuery.order("sort_order").order("id").limit(101);
         if (productsResponse.error) return { result: { kind: "unavailable" } };
         const products = z.array(productRow).max(100).parse(productsResponse.data);
         if (!products.length) return { result: { kind: "unavailable" } };
