@@ -39,9 +39,18 @@ export function CatalogGeoCanvas({points,selectedId,onSelect,directGestures=fals
   Promise.all([import("mapbox-gl"),import("mapbox-gl/dist/mapbox-gl.css")]).then(([module])=>{
    if(disposed||!container.current)return;
    const gl=module.default,first=currentPoints.current[0];if(!first)return;
+   // Embedded public maps must leave one-finger scrolling to the page.
+   const embedded = directGestures && !container.current.closest(".dis-map-only, dialog");
+   const mobile = matchMedia("(max-width: 860px)");
    instance=new gl.Map({container:container.current,accessToken:import.meta.env.VITE_MAPBOX_TOKEN,
     style:`mapbox://styles/mapbox/${theme}-v11`,center:[first.pin.longitude,first.pin.latitude],zoom:13.5,
-    cooperativeGestures:!directGestures && !matchMedia("(pointer:coarse)").matches,attributionControl:true,collectResourceTiming:false});
+    cooperativeGestures:embedded ? mobile.matches : !directGestures && !matchMedia("(pointer:coarse)").matches,
+    attributionControl:true,collectResourceTiming:false});
+   if (embedded) {
+    const syncGestures = () => instance?.setCooperativeGestures(mobile.matches);
+    mobile.addEventListener("change", syncGestures);
+    instance.once("remove", () => mobile.removeEventListener("change", syncGestures));
+   }
    if (directGestures) instance.scrollZoom.setWheelZoomRate(1/600);
    map.current=instance;
    instance.on("load",()=>{if(!disposed){setReady(true);setError(false);reset();}});

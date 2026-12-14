@@ -27,6 +27,29 @@ export function PublicLayout({ page, title, children, onOpenParty, venueName }: 
   const isGuide = page === "halloween";
   const discovery = ["home","asuncion","mapa","catalogo","perfil","eventos","fin-de-ano"].includes(page);
 
+  // Allow the last item and focused controls to clear a visible notice above the dock.
+  useEffect(() => {
+    const notice = root.current?.querySelector<HTMLElement>("#r4-cookie-banner");
+    const dock = document.querySelector<HTMLElement>(".tairet-dock");
+    if (!notice || !dock) return;
+    const style = document.documentElement.style;
+    const sync = () => {
+      if (!dock.offsetHeight || !notice.offsetHeight) {
+        style.removeProperty("--tairet-notice-height");
+        return;
+      }
+      const extra = dock.getBoundingClientRect().top - notice.getBoundingClientRect().top;
+      style.setProperty("--tairet-notice-height", `${Math.max(0, extra)}px`);
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(notice);
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      style.removeProperty("--tairet-notice-height");
+    };
+  }, [consent, footerOnly]);
+
   useEffect(() => {
     if (footerOnly) return;
     const detailName = isGuide ? title : venueName;

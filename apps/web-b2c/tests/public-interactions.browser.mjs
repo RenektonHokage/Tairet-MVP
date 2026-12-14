@@ -17,7 +17,7 @@ const browser = await chromium.launch({
 const results = [],
   errors = [],
   consoleErrors = [];
-const open = async (mobile, theme = "dark") => {
+const open = async (mobile, theme = "dark", firstVisit = false) => {
   const context = await browser.newContext({
     viewport: mobile
       ? { width: 390, height: 844 }
@@ -34,8 +34,9 @@ const open = async (mobile, theme = "dark") => {
       ? route.continue()
       : route.abort();
   });
-  await context.addInitScript((t) => {
+  await context.addInitScript(([t, first]) => {
     localStorage.setItem("tairet-theme", t);
+    if (first) return;
     localStorage.setItem(
       "tairet-privacy-v1",
       JSON.stringify({
@@ -45,7 +46,7 @@ const open = async (mobile, theme = "dark") => {
         external: false,
       }),
     );
-  }, theme);
+  }, [theme, firstVisit]);
   const page = await context.newPage();
   page.setDefaultTimeout(16000);
   page.on("pageerror", (e) => errors.push(e.message));
@@ -318,6 +319,123 @@ try {
       }
     },
   );
+  await check("Barras fijas, búsqueda y extremos táctiles en móvil", async () => {
+    const { context, page } = await open(true, "light");
+    try {
+      await visit(page, "asuncion/discotecas");
+      await page.locator(".dis-results a").first().waitFor();
+      const input = page.locator(".discovery-search input");
+      const header = page.locator("header.header");
+      const dock = page.locator(".tairet-dock");
+      for (const width of [320, 384, 430, 860]) {
+        const height = 638;
+        await page.setViewportSize({ width, height });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.locator(".discovery-search .icon").tap();
+        assert.ok(await input.evaluate(el => el === document.activeElement));
+        await input.fill("a");
+        const results = page.locator(".search-options");
+        await results.getByRole("link").first().waitFor();
+        const box = await results.boundingBox();
+        const top = await header.boundingBox(), bottom = await dock.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width);
+        assert.ok(box.y >= top.height && box.y + box.height <= bottom.y);
+        await input.press("ArrowDown");
+        assert.ok(await results.evaluate(el => el.contains(document.activeElement)));
+        await page.keyboard.press("Escape");
+        await results.waitFor({ state: "hidden" });
+        await input.fill("");
+        await page.evaluate(() => window.scrollTo(0, 450));
+        await nextPaint(page);
+        assert.equal((await header.boundingBox()).y, 0);
+        assert.ok(await header.evaluate(el => {
+          const style = getComputedStyle(el);
+          return style.backgroundColor.startsWith("rgb(") && style.color !== style.backgroundColor;
+        }));
+        assert.equal((await dock.boundingBox()).y + bottom.height, height);
+        assert.deepEqual(await dock.evaluate(el => {
+          const { top, height } = el.getBoundingClientRect();
+          return [2, innerWidth - 2].map(x =>
+            document.elementFromPoint(x, top + height / 2)?.closest("a")?.dataset.nav);
+        }), ["home", "informacion"]);
+      }
+    } finally { await context.close(); }
+  });
+  await check("Sugerencias con logo, tipo y ciudad que siguen buscando por barrio", async () => {
+    const { context, page } = await open(true);
+    try {
+      const venue = { location: "Carmelitas", attributes: [], is_published: true };
+      await page.route("**/api/public/locals?*discovery=1*", route => route.fulfill({ json: [
+        { ...venue, id: "1", slug: "kilkenny", name: "Kilkenny Irish Pub", type: "bar",
+          city: "Asunción", cover_url: "/locales/kilkenny/cover-148d018b10fc.webp" },
+        { ...venue, id: "2", slug: "prueba", name: "Prueba", type: "club",
+          city: "San Bernardino", cover_url: null },
+      ] }));
+      await visit(page, "informacion");
+      const input = page.locator(".discovery-search input");
+      await input.fill("Carmelitas");
+      const rows = page.locator(".search-options .search-venue");
+      await rows.nth(1).waitFor();
+      assert.deepEqual(await rows.locator("small").allTextContents(),
+        ["Bar · Asunción", "Discoteca · San Bernardino"]);
+      const logo = rows.first().locator("img");
+      await logo.evaluate(img => img.decode());
+      assert.equal(await logo.getAttribute("src"), "/venue-previews/6d97d2201408-icon.webp");
+      assert.ok(await rows.nth(1).locator(".search-logo svg").isVisible());
+      await input.fill("San Bernardino");
+      assert.deepEqual(await rows.locator("strong").allTextContents(), ["Prueba"]);
+    } finally { await context.close(); }
+  });
+  await check("La última tarjeta y el mapa se pueden ver con el aviso abierto", async () => {
+    const { context, page } = await open(true, "dark", true);
+    try {
+      await page.setViewportSize({ width: 320, height: 520 });
+      for (const [route, target] of [
+        ["asuncion/discotecas", ".dis-results .dis-card"],
+        ["mapa", ".dis-mobile-map-credit"],
+      ]) {
+        await visit(page, route);
+        const notice = page.locator("#r4-cookie-banner");
+        const last = page.locator(target).last();
+        await notice.waitFor();
+        await last.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await nextPaint(page);
+        await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+        await nextPaint(page);
+        const box = await last.boundingBox();
+        assert.ok(box.y + box.height <= (await notice.boundingBox()).y + 1);
+      }
+      await page.locator("[data-r4-cookie-reject]").tap();
+      await page.locator("#r4-cookie-banner").waitFor({ state: "hidden" });
+      await page.waitForFunction(() =>
+        document.querySelector(".dis-mobile-map-credit").getBoundingClientRect().bottom >=
+        document.querySelector(".tairet-dock").getBoundingClientRect().top - 1);
+    } finally { await context.close(); }
+  });
+  await check("El mapa insertado deja desplazar la página con un dedo", async () => {
+    const { context, page } = await open(true);
+    try {
+      await visit(page, "asuncion");
+      const map = page.locator(".dis-map-surface");
+      await map.locator(".dis-pin").first().waitFor();
+      await map.scrollIntoViewIfNeeded();
+      await nextPaint(page);
+      const box = await map.boundingBox(), camera = await matrix(page);
+      const start = await page.evaluate(() => window.scrollY);
+      assert.ok(start > 100);
+      const cdp = await context.newCDPSession(page);
+      const x = box.x + box.width / 2, y = box.y + box.height / 4;
+      await touch(cdp, "touchStart", [[1, x, y]]);
+      for (let i = 1; i <= 8; i++) {
+        await touch(cdp, "touchMove", [[1, x, y + i * 16]]);
+        await wait(20);
+      }
+      await touch(cdp, "touchEnd", []);
+      await page.waitForFunction(before => window.scrollY < before - 50, start);
+      assert.deepEqual(await matrix(page), camera);
+    } finally { await context.close(); }
+  });
   for (const theme of ["dark", "light"])
     await check(
       "Navegación persistente, portada móvil y footer · " + theme,
@@ -629,7 +747,8 @@ try {
       await page.clock.setFixedTime(new Date("2026-11-30T22:00:00-03:00"));
       // Present real catalog rows under the editorial slugs, out of order, even in a demo fixture.
       const order = ["wynwood-asuncion", "mala-vecina", "ce-la-vie", "koape-rooftop"];
-      const paths = ["#/club/wynwood-asuncion", "#/bar/mala-vecina", "#/club/ce-la-vie", "#/bar/koape-rooftop"];
+      // PublicDocument exposes canonical hrefs even though navigation uses HashRouter.
+      const paths = ["/club/wynwood-asuncion", "/bar/mala-vecina", "/club/ce-la-vie", "/bar/koape-rooftop"];
       let published = true;
       await page.route("**/api/public/locals?*discovery=1*", async route => {
         const response = await route.fetch(), venues = await response.json();
@@ -644,13 +763,13 @@ try {
       await visit(page, "asuncion");
       const cards = page.locator(".dis-tonight-grid a");
       await cards.nth(3).waitFor();
-      assert.deepEqual(await cards.evaluateAll(links => links.map(a => a.hash)), paths);
+      const destinations = () => cards.evaluateAll(links => links.map(a => a.getAttribute("href")));
+      assert.deepEqual(await destinations(), paths);
       assert.ok(await page.locator(".dis-tonight").getByRole("heading", {name:"Para explorar"}).isVisible());
       published = false;
       await page.reload();
       await cards.nth(3).waitFor();
-      assert.deepEqual(await cards.evaluateAll(links => links.map(a => a.hash)),
-        [paths[0], paths[2], paths[3], "#/bar/suplente"]);
+      assert.deepEqual(await destinations(), [paths[0], paths[2], paths[3], "/bar/suplente"]);
     } finally { await context.close(); }
   });
   await check("El pie sigue disponible al pasar de acordeones a columnas", async () => {

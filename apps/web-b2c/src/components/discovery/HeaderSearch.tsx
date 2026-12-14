@@ -1,13 +1,28 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Store } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { venueLogoUrl } from "@/lib/venueImages";
 import {
   matchesQuery,
-  singular,
   usePublishedVenues,
-  venueLocation,
   venueUrl,
 } from "@/lib/publicDiscovery";
+
+const suggestionType = { bar: "Bar", club: "Discoteca" } as const;
+
+function SuggestionLogo({ cover }: { cover: string | null }) {
+  const logo = venueLogoUrl(cover);
+  const [failed, setFailed] = useState<string>();
+  return (
+    <span className="search-logo" aria-hidden="true">
+      {logo && failed !== logo ? (
+        <img src={logo} width={36} height={36} alt="" onError={() => setFailed(logo)} />
+      ) : (
+        <Store size={18} />
+      )}
+    </span>
+  );
+}
 
 export function HeaderSearch() {
   const location = useLocation(),
@@ -15,6 +30,7 @@ export function HeaderSearch() {
   const [input, setInput] = useState(""),
     [focused, setFocused] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  const options = useRef<HTMLDivElement>(null);
   const typed = input.trim(),
     open = focused && typed.length > 0;
   const catalog = usePublishedVenues(open);
@@ -25,6 +41,26 @@ export function HeaderSearch() {
     setFocused(false);
     setInput("");
   }, [location.pathname, location.search]);
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const panel = options.current;
+    if (!open || !viewport || !panel) return;
+
+    // The on-screen keyboard can shrink the visual viewport without changing dvh.
+    const update = () => {
+      panel.style.setProperty(
+        "--search-visible-bottom",
+        `${viewport.offsetTop + viewport.height}px`,
+      );
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [open]);
   function go() {
     if (!typed) return;
     setFocused(false);
@@ -59,22 +95,24 @@ export function HeaderSearch() {
         }
       }}
     >
-      <Search className="icon" aria-hidden="true" />
-      <input
-        type="search"
-        name="q"
-        aria-label="Buscar por zona, local o música"
-        autoComplete="off"
-        data-search-input=""
-        placeholder="Buscar por zona, local o música…"
-        value={input}
-        onChange={(e) => {
-          setInput(e.target.value);
-          setFocused(true);
-        }}
-      />
+      <label className="discovery-search-field">
+        <Search className="icon" aria-hidden="true" />
+        <input
+          type="search"
+          name="q"
+          aria-label="Buscar por zona, local o música"
+          autoComplete="off"
+          data-search-input=""
+          placeholder="Buscar por zona, local o música…"
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setFocused(true);
+          }}
+        />
+      </label>
       {open && (
-        <div className="search-options">
+        <div className="search-options" ref={options}>
           {catalog.isError ? (
             <p role="status">No pudimos cargar las sugerencias.</p>
           ) : catalog.isPending ? (
@@ -83,15 +121,15 @@ export function HeaderSearch() {
             matches.map((v) => (
               <Link
                 key={v.id}
+                className="search-venue"
                 to={venueUrl(v)}
                 state={{ from: location.pathname + location.search }}
               >
-                <strong>{v.name}</strong>
-                <small>
-                  {[singular[v.type], venueLocation(v)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
+                <SuggestionLogo cover={v.cover_url} />
+                <span className="search-venue-text">
+                  <strong>{v.name}</strong>
+                  <small>{[suggestionType[v.type], v.city?.trim()].filter(Boolean).join(" · ")}</small>
+                </span>
               </Link>
             ))
           ) : (

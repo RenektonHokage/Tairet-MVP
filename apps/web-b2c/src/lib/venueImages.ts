@@ -15,11 +15,19 @@ export function venuePosterSize(src?: string | null) {
   return hash ? posterSizes[hash] : undefined;
 }
 
+/** A venue cover may be a photo. Only use a registered logo for small brand marks. */
+export function venueLogoUrl(src?: string | null) {
+  const hash = venueImageHash(src);
+  const icon = hash && icons[hash];
+  return icon ? `/venue-previews/${icon}-icon.webp` : undefined;
+}
+
 /** Only content-addressed originals with an actual local rendition get a srcset. */
 export function venueSrcSet(src?: string | null, crop?: "square") {
+  const logo = crop === "square" && venueLogoUrl(src);
+  if (logo) return `${logo} 192w`;
   const hash = venueImageHash(src);
   if (!hash) return undefined;
-  if (crop === "square" && icons[hash]) return `/venue-previews/${icons[hash]}-icon.webp 192w`;
   if (!previews[hash]) return undefined;
   const [originalWidth, ...sizes] = previews[hash];
   return [...sizes.map(width => `/venue-previews/${hash}-${width}.webp ${width}w`), `${src} ${originalWidth}w`].join(", ");

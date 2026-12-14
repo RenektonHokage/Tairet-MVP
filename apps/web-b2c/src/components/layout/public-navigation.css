@@ -2,6 +2,19 @@
   display: none;
 }
 @media (max-width: 860px) {
+  /* The fixed dock is a sibling of the public shell. Share its full footprint. */
+  :root {
+    --tairet-header-height: 56px;
+    --tairet-dock-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  html:has([data-mobile-navigation]) {
+    scroll-padding-block: calc(var(--tairet-header-height) + 8px)
+      calc(var(--tairet-dock-height) + var(--tairet-notice-height, 0px) + 8px);
+  }
+  .prelaunch[data-mobile-navigation] {
+    --dock: var(--tairet-dock-height);
+    padding-bottom: calc(var(--dock) + var(--tairet-notice-height, 0px));
+  }
   #root:has([data-mobile-navigation]) > .tairet-dock {
     --dock-ink: #f5f4ef;
     --dock-muted: #a6abb0;
@@ -11,10 +24,11 @@
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    height: calc(72px + env(safe-area-inset-bottom, 0px));
-    padding: 0 8px env(safe-area-inset-bottom, 0px);
+    height: var(--tairet-dock-height);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
     background: #0b0d0f;
-    border-top: 1px solid #2b3034;
+    box-shadow: inset 0 1px #2b3034;
     font:
       400 10px/1 Inter,
       "Segoe UI",
@@ -24,7 +38,16 @@
     --dock-ink: #141619;
     --dock-muted: #59616a;
     background: #fff;
-    border-color: #dfe3e5;
+    box-shadow: inset 0 1px #dfe3e5;
+  }
+  /* Some mobile browsers expose content beyond the fixed edge as their
+     controls retract. Extend only the opaque surface, never the link boxes. */
+  .tairet-dock::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 100%;
+    background: inherit;
   }
   .tairet-dock a {
     position: relative;
@@ -34,6 +57,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    touch-action: manipulation;
     color: var(--dock-muted);
     text-decoration: none;
     letter-spacing: -0.02em;

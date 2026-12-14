@@ -99,6 +99,7 @@ export function useMapCamera(
     let start = view,
       origin: Position = { x: 0, y: 0 },
       span = 0,
+      scrollPage = false,
       moved = false;
     const project = () => {
       if (!w || !h) return;
@@ -166,12 +167,14 @@ export function useMapCamera(
       move(fit());
       memory.current = null;
     }
+    const allowsPageScroll = () => getComputedStyle(el).touchAction.includes("pan-y");
     function wheel(e: WheelEvent) {
       if (
         (e.target as Element).closest(
           "a,.dis-map-preview,.dis-map-tools,.dis-map-zoom",
         ) ||
-        !e.deltaY
+        !e.deltaY ||
+        (!e.ctrlKey && !e.metaKey && allowsPageScroll())
       )
         return;
       e.preventDefault();
@@ -198,8 +201,13 @@ export function useMapCamera(
         (e.target as Element).closest("a,button:not(.dis-pin),.dis-map-preview")
       )
         return;
-      if (!pointers.size) moved = false;
+      if (!pointers.size) {
+        moved = false;
+        // On embedded maps, let one finger scroll the page and keep two for the camera.
+        scrollPage = e.pointerType === "touch" && allowsPageScroll();
+      }
       pointers.set(e.pointerId, offset(e));
+      if (scrollPage && pointers.size === 1) return;
       rebase();
       (
         (e.target as Element).closest(".dis-pin") ??
@@ -209,6 +217,7 @@ export function useMapCamera(
     function drag(e: PointerEvent) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, offset(e));
+      if (scrollPage && pointers.size === 1) return;
       const g = gesture(pointers);
       if (
         !moved &&

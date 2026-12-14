@@ -192,8 +192,33 @@
   }
 }
 @media (max-width: 860px) {
-  .prelaunch[data-postlaunch] {
-    --header: 64px !important;
+  .prelaunch[data-postlaunch][data-mobile-navigation] {
+    --header: var(--tairet-header-height) !important;
+  }
+  /* Keep the photo treatment at the top. Scrolling text must not show through. */
+  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+    > header.header:not([data-on-photo]) {
+    background: var(--bg) !important;
+    border-bottom-color: var(--line) !important;
+  }
+  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+    > header.header[data-on-photo].is-scroll-locked {
+    background: #0b0d0f !important;
+  }
+  .prelaunch[data-postlaunch] > header.header .brand {
+    min-height: 44px;
+  }
+  .prelaunch[data-postlaunch] > header.header .header-actions .icon-btn {
+    position: relative;
+  }
+  .prelaunch[data-postlaunch] > header.header .header-actions .icon-btn::after {
+    content: "";
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    /* Expand outwards, away from the end of the search field. */
+    inset: 50% auto auto 0;
+    transform: translateY(-50%);
   }
   .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
     > header.header
@@ -218,7 +243,8 @@
     .catalog-search {
     max-width: none !important;
     height: 42px !important;
-    padding-inline: 12px !important;
+    padding-inline: 0 !important;
+    --search-inset: 12px;
   }
   .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
     > header.header
@@ -268,7 +294,7 @@
     > header.header
     .catalog-search {
     height: 40px !important;
-    padding-inline: 11px !important;
+    --search-inset: 11px;
   }
   .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
     > header.header
