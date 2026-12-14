@@ -11,7 +11,15 @@
 
 `VERIFIED_RUNTIME` Estas comprobaciones constan en los expedientes de publicación del B2C, incluidos `publicacion-a4dd0ea/catalogo-publicado.json` y `publicacion-212b8d9/cierre.json`. La convocatoria recibe propuestas de organizadores. Los perfiles informativos derivan las consultas de reserva por WhatsApp. Cada local requiere adhesión y habilitación propias para operar dentro de TAIRET. [Modalidades](LOCALES_INFORMATIVOS.md) · [Estado de la medición](MEDICION_B2C.md)
 
-`VERIFIED_REPOSITORY` Para los enlaces que se comparten en WhatsApp, la corrección aceptada en `facaa33` declara `/tairet-social-512.png` como imagen Open Graph. El símbolo de TAIRET aparece sobre un fondo oscuro opaco de 512 × 512 px. El favicon sigue en `/tairet-icon-48.png`. [Cabecera del B2C](../../apps/web-b2c/index.html)
+## Favicon oficial de TAIRET
+
+`VERIFIED_REPOSITORY` El favicon oficial es el símbolo blanco centrado sobre fondo negro opaco. La URL estable es [www.tairet.com.py/favicon.png](https://www.tairet.com.py/favicon.png). La cabecera declara esta misma imagen cuadrada de 256 × 256 px para `icon` y `apple-touch-icon`. Todas las páginas públicas generadas heredan esas dos referencias. [Cabecera del B2C](../../apps/web-b2c/index.html)
+
+El [ICO aprobado](../../apps/web-b2c/public/favicon.ico) contiene exactamente el [PNG oficial](../../apps/web-b2c/public/favicon.png). El panel sirve una copia del mismo ICO en su propio dominio. Para cambios de marca se requiere aprobación expresa. Mantener las URL, verificar las imágenes y actualizar las huellas del [control de compilación](../../apps/web-b2c/scripts/verifyFavicons.ts) solo tras aprobar el nuevo diseño.
+
+El logo transparente `tairet-mark.png` se usa para marca y Twitter. Para WhatsApp, la corrección aceptada en `facaa33` declara `/tairet-social-512.png` como imagen Open Graph de 512 × 512 px. Reservar esos recursos para sus usos respectivos.
+
+Antes de publicar, ejecutar `pnpm -C apps/web-b2c build`. La compilación valida ambos archivos y las cabeceras generadas, incluida `venue-entry.html`. Tras publicar, contrastar los SHA-256 de ambas URL con los del build y revisar las dos etiquetas en el HTML servido por el dominio canónico. La actualización del resultado de búsqueda depende de un nuevo rastreo de Google.
 
 ## Navegación móvil y buscador · 13/12/2026
 

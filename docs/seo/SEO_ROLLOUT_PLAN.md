@@ -49,8 +49,7 @@ No se ve update equivalente de OG/Twitter por ruta.
 
 ### 2.5 Favicon / branding assets
 
-- `apps/web-b2c/public/favicon.ico` existe.
-- `apps/web-next/public/favicon.ico:1` contiene texto placeholder (`# Placeholder - reemplazar con favicon real`).
+- El [favicon oficial](../bars/POSTLANZAMIENTO_B2C.md#favicon-oficial-de-tairet) es `/favicon.png` en el B2C. Ambas aplicaciones sirven la misma variante `/favicon.ico`.
 - Asset de marca disponible: `apps/web-b2c/src/assets/tairet/tairet-mark.png`.
 
 ### 2.6 Referencias textuales a Lovable fuera de metadata
@@ -96,7 +95,7 @@ Acciones:
 
 1. Definir canonical base en HTML (`https://www.tairet.com.py`) y alinear comportamiento runtime.
 2. Revisar `SimpleInfoPage.tsx` para no contradecir canonical acordado (mantener una sola estrategia).
-3. Unificar favicon real en B2C y revisar placeholder de `apps/web-next/public/favicon.ico` (si aplica al deploy publico).
+3. Validar las referencias de favicon en el HTML generado y la identidad del ICO en ambas aplicaciones.
 4. Mantener/ajustar `robots.txt` y agregar `sitemap.xml` si no existe.
 
 Fuera de fase:
@@ -126,7 +125,7 @@ Acciones:
 
 - [ ] Canonical alineado con `https://www.tairet.com.py`
 - [ ] Estrategia canonical unica (sin contradiccion HTML vs runtime)
-- [ ] favicon coherente sin placeholders en artefactos publicos
+- [x] favicon coherente en los artefactos públicos
 - [ ] `robots.txt` validado y `sitemap.xml` disponible
 
 ## F3 DoD
@@ -155,7 +154,6 @@ Acciones:
 1. OG image final 1200x630 (copy y visual aprobados).
 2. Title/description finales de marca (home) para produccion.
 3. Confirmar si canonical sera global a home o por ruta limpia (sin hash) en la etapa actual.
-4. Confirmar si `apps/web-next/public/favicon.ico` participa en dominio publico final de marketing.
 
 ## 8) Comandos sugeridos para fase de implementacion
 
@@ -179,4 +177,4 @@ Checks manuales:
 ---
 
 Nota recomendada:
-Usar `tairet-mark.png` para favicon/logo y preparar una imagen social dedicada de 1200x630 para OG/Twitter cards.
+Usar `/favicon.png` para los iconos de la cabecera. Usar `tairet-mark.png` para logo y preparar una imagen social dedicada de 1200x630 para OG/Twitter cards.

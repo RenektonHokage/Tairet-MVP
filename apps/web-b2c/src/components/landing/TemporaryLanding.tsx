@@ -199,7 +199,6 @@ export default function TemporaryLanding() {
     upsertMeta("name", "twitter:image", LANDING_IMAGE);
 
     upsertLink("canonical", LANDING_CANONICAL);
-    upsertLink("apple-touch-icon", "/tairet-mark.png");
   }, []);
 
   return (

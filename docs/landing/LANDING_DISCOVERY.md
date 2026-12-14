@@ -105,7 +105,7 @@ Confirmado en repo:
 Implicacion:
 
 - para UI React conviene consumir `src/assets/tairet/tairet-mark.png`
-- para favicon/head estatico conviene usar `public/favicon.ico` o mantener `/tairet-mark.png` si la decision visual sigue siendo esa
+- para `icon` y `apple-touch-icon` usar [el favicon oficial](../bars/POSTLANZAMIENTO_B2C.md#favicon-oficial-de-tairet) en `/favicon.png`
 
 ## Compatibilidad visible con F7
 

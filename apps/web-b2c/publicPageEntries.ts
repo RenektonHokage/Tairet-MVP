@@ -1,4 +1,5 @@
 import type { Plugin } from "vite";
+import { verifyFavicons } from "./scripts/verifyFavicons";
 import { octoberPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
 import { discoveryLinks, publicSeo, type PublicSeo } from "./src/lib/publicSeo";
@@ -37,6 +38,10 @@ export function publicPageEntries(): Plugin {
 
   return {
     name: "tairet-public-page-entries",
+    writeBundle({ dir }) {
+      if (!dir) this.error("Falta el directorio de salida del B2C.");
+      verifyFavicons(dir);
+    },
     transformIndexHtml: {
       order: "pre",
       handler(html, context) {
