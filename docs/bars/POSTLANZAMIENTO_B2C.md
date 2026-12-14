@@ -13,6 +13,14 @@
 
 `VERIFIED_REPOSITORY` Para los enlaces que se comparten en WhatsApp, la corrección aceptada en `facaa33` declara `/tairet-social-512.png` como imagen Open Graph. El símbolo de TAIRET aparece sobre un fondo oscuro opaco de 512 × 512 px. El favicon sigue en `/tairet-icon-48.png`. [Cabecera del B2C](../../apps/web-b2c/index.html)
 
+## Navegación móvil y buscador · 13/12/2026
+
+`VERIFIED_RUNTIME` Vercel publicó `c00d6ff` en `tairet.com.py` y `www.tairet.com.py` mediante `dpl_EhFBBBaNXdyYac3wWzy4HAWz1HdR`. La portada conservó los cinco accesos móviles. En Chrome se comprobaron los 19 logos del catálogo, los tres resultados de «Carmelitas» y la apertura de Ko’ape Rooftop desde las sugerencias con toque y teclado. Railway omitió el despliegue de la API y el panel conservó su versión.
+
+`VERIFIED_REPOSITORY` El encabezado y la barra inferior permanecen fijos. El mapa insertado permite desplazar la página con un dedo. Las sugerencias usan el logo registrado, el tipo y la ciudad de cada ficha. El barrio sigue participando en la búsqueda. [Buscador](../../apps/web-b2c/src/components/discovery/HeaderSearch.tsx) · [Pruebas](../../apps/web-b2c/tests/public-interactions.browser.mjs)
+
+`UNKNOWN` Quedan por validar la franja inferior, los toques y el teclado en un iPhone físico al cambiar las barras del navegador, y los gestos con el proveedor cartográfico externo activo.
+
 ## Pruebas locales previas a la publicación
 
 `VERIFIED_RUNTIME` local · 02/12/2026. La candidata sobre `b5dc54d` conserva las fotos originales para ampliar y sirve miniaturas proporcionales por ancho de pantalla y densidad. El listado y el detalle informativo pueden reutilizarse durante 45 segundos. El detalle se revalida al recuperar el foco y las funciones comerciales requieren un detalle vigente. La convocatoria conserva la película original e incorpora versiones transparentes de 864 y 1280 píxeles. Las pantallas de carga respetan el movimiento reducido. [Medición pública y dominio canónico](MEDICION_B2C.md)
