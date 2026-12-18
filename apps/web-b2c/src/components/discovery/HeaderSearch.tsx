@@ -112,7 +112,17 @@ export function HeaderSearch() {
         />
       </label>
       {open && (
-        <div className="search-options" ref={options}>
+        <div
+          className="search-options"
+          ref={options}
+          onMouseDown={(event) => {
+            // WebKit can blur the input without focusing the link, removing it before click.
+            // Keep focus until activation without intercepting touch scroll or keyboard navigation.
+            if (event.button === 0 && event.target instanceof Element && event.target.closest("a")) {
+              event.preventDefault();
+            }
+          }}
+        >
           {catalog.isError ? (
             <p role="status">No pudimos cargar las sugerencias.</p>
           ) : catalog.isPending ? (

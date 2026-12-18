@@ -331,6 +331,22 @@ try {
       }
     },
   );
+  await check("El resultado de búsqueda sigue montado hasta completar el toque", async () => {
+    const { context, page } = await open(true);
+    try {
+      await visit(page, "inicio");
+      const input = page.locator(".discovery-search input");
+      await input.tap();
+      await input.fill("a");
+      const link = page.locator(".search-options .search-venue").first();
+      const href = await link.getAttribute("href");
+      const target = new URL(href, page.url());
+      const path = target.hash.slice(1) || target.pathname;
+      await link.locator("strong").tap();
+      await page.waitForURL(url => url.hash === "#" + path);
+      await page.locator(".search-options").waitFor({ state: "hidden" });
+    } finally { await context.close(); }
+  });
   await check("Barras fijas, búsqueda y extremos táctiles en móvil", async () => {
     const { context, page } = await open(true, "light");
     try {
