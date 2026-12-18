@@ -1916,3 +1916,19 @@ html:has(.prelaunch[data-postlaunch]) {
   font:700 clamp(36px,4vw,68px)/1 var(--display);letter-spacing:-.03em;
   background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--ink) 9%,var(--panel)));color:var(--mute)
 }
+
+/* San Bernardino · same framing for the stored covers and the local previews. */
+.prelaunch img[src$="/locales/sanber-papaya-park/logo-9c9aed34d908.png"], .dis-profile img[src$="/locales/sanber-papaya-park/logo-9c9aed34d908.png"] { background-color: #C13737; object-fit: contain !important; object-position: center !important; }
+.prelaunch img[src$="/locales/sanber-hetu/logo-3c9ffbbaf04f.png"], .dis-profile img[src$="/locales/sanber-hetu/logo-3c9ffbbaf04f.png"] { background-color: #EDEFE5; object-fit: contain !important; object-position: center !important; }
+.prelaunch img[src$="/locales/sanber-purapinta/logo-0c017acf44c7.png"], .dis-profile img[src$="/locales/sanber-purapinta/logo-0c017acf44c7.png"] { background-color: #FFFFFF; object-fit: contain !important; object-position: center !important; }
+.prelaunch img[src$="/locales/sanber-kessel/logo-0d9577ce4f9c.png"], .dis-profile img[src$="/locales/sanber-kessel/logo-0d9577ce4f9c.png"] { background-color: #FFFFFF; object-fit: contain !important; object-position: center !important; }
+.prelaunch img[src$="/locales/sanber-villa-aurora/logo-cb218b658ecd.png"], .dis-profile img[src$="/locales/sanber-villa-aurora/logo-cb218b658ecd.png"] { background-color: #FFFFFF; object-fit: contain !important; object-position: center !important; }
+.prelaunch .dis-feature-photo:has(img[src*="/locales/sanber-"])::after { background: none; }
+@media (max-width: 860px) {
+  .prelaunch .dis-results .dis-card-img:has(img[src*="/locales/sanber-"]) { background: var(--paper); }
+  .prelaunch .dis-results .dis-card-img img[src*="/locales/sanber-"] { padding-bottom: 105px; box-sizing: border-box; }
+  .prelaunch .dis-results .dis-card:has(img[src*="/locales/sanber-"])::after { background: linear-gradient(to top, #07090cf5 0%, #07090cce 24%, transparent 43%); }
+}
+.dis-profile button[aria-label="Ampliar foto principal"] img[src*="/locales/sanber-"] { padding-bottom: 60px; box-sizing: border-box; }
+.dis-profile button[aria-label="Ampliar foto principal"]:has(img[src*="/locales/sanber-"]) + div { background: linear-gradient(to top, rgba(0,0,0,.16), transparent 64px); }
+.dis-profile button[aria-label="Ampliar foto principal"]:has(img[src*="/locales/sanber-"]) ~ button { background-color: #11151bd9; bottom: 12px; right: 12px; }

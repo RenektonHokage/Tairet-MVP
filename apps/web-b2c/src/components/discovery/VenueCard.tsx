@@ -1,9 +1,9 @@
 import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { ArrowRight, Clock, Star, Image as ImageIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import { useVenueHours } from "./useVenueHours";
 import {
   affiliated,
-  hoursLabel,
   venueUrl,
   type Venue,
 } from "@/lib/publicDiscovery";
@@ -52,7 +52,7 @@ export function VenueCard({
   priority?: boolean;
 }) {
   const location = useLocation();
-  const schedule = hoursLabel(venue);
+  const schedule = useVenueHours(venue);
   return (
     <Link
       className={"dis-card" + (city ? " city-card" : "")}

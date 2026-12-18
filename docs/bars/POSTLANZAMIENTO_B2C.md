@@ -1,5 +1,23 @@
 # B2C de postlanzamiento · Bares y Discotecas
 
+## Tandas informativas de Sanber y Fin de Año
+
+Partir de la versión vigente y conservar el catálogo anterior. Contrastar las filas aprobadas del maestro con las fichas activas y ocultas. Para cada operación pedir el nombre, la acción, la ciudad, el identificador o URL si ya existe, los cambios confirmados y los medios originales. Separar los canales de consultas, reservas y venta externa. Estas fichas no habilitan cobros en TAIRET.
+
+**Locales.** Usar la [plantilla V1](../../infra/sql/admin/informational_local.example.json) y el [procedimiento informativo](LOCALES_INFORMATIVOS.md). Validar con `functions/api/scripts/informationalLocal.ts`. Comprobar nombre, UUID, slug y `panel_handle` antes del alta. En el destino con `panel_handle` obligatorio, usar la misma adaptación de alta del lote anterior para asignar el identificador único durante el INSERT. No crear usuarios de panel.
+
+1. Preparar originales optimizados en `local-gallery/locales/<slug>/` con hash en el nombre y verificar su lectura. Usar `opening_hours` para semanas completas y `hours` para turnos parciales, meses o fechas.
+2. Dar de alta con `commercial_mode=informational`, `visibility=hidden` y `create`. Probar cada operación con `--dry-run` antes de aplicarla. Publicar con `visibility=published` y la acción `visibility`.
+3. Corregir con `update` sobre el mismo UUID, slug y tipo. [Ejemplo de corrección](../../apps/web-b2c/content/asuncion/mala-vecina.json). Los arrays sustituyen el campo entero. Retirar con `visibility=hidden` y la acción `visibility`. Conservar filas, medios e historial.
+
+Los datos de locales se leen de la API. Una ficha ya cubierta por la plantilla no necesita desplegar el B2C para cambiar horarios o contacto. Publicar el B2C si cambian miniaturas de `public/venue-previews`, índices de imágenes, estilos, rutas o metadatos estáticos.
+
+**Fiestas.** En `apps/web-b2c/src/components/yearEnd/guide/`, tomar como modelo en [program.json](../../apps/web-b2c/src/components/yearEnd/guide/program.json) la fila `ox-grupo-flo` para ticketera externa o `liv-xmas` para consultas. Para un alta, asignar ID y slug nuevos, renovar los ID de entradas y mesas y cargar el JPEG 1080 × 1350 en `apps/web-b2c/public/fin-de-ano/2026/fiestas/`. Verificar fecha civil y hora paraguaya, coordenadas y cobertura del mapa, precios, vigencia y enlace oficial. Las fechas sin hora anunciada llevan `start` vacío.
+
+Mantener [routes.json](../../apps/web-b2c/src/components/yearEnd/guide/routes.json) en el mismo orden con `slug, title, date, place, city`. Corregir sin cambiar ID ni slug. Para retirar, quitar la entrada de ambos archivos y conservar el original en el historial. Actualizar los recuentos comprobados de `tests/yearEnd.test.ts`. Cada cambio de la guía requiere compilar y publicar el B2C. Esto regenera páginas y metadatos. Revisar el sitemap si cambia una sección indexable. Comprobar la URL directa, la guía, la imagen y el destino en móvil y escritorio. La convocatoria sigue en `/fin-de-ano`.
+
+Antes de publicar, actualizar `origin/main`, comprobar el despliegue vigente y preservar el acceso privado de certificación, las variables de Auth, el checkout y los retornos. Ejecutar `pnpm -C apps/web-b2c test`, `typecheck` y `build`. Verificar la salida pública sin enviar mensajes ni iniciar compras.
+
 ## Catálogo y convocatoria publicados
 
 | Cierre en producción | Resultado aceptado |

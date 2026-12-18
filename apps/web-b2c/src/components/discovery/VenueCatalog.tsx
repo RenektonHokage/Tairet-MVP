@@ -16,7 +16,6 @@ import {
   categoryFeaturedVenue,
   categoryName,
   editorialCandidates,
-  hoursLabel,
   inAsuncion, inSanBernardino,
   matchesQuery,
   singular,
@@ -29,6 +28,7 @@ import {
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
+import { useVenueHours } from "./useVenueHours";
 
 import barScene from "../../assets/prelaunch/bares.webp";
 import clubScene from "../../assets/prelaunch/discotecas.webp";
@@ -61,16 +61,17 @@ function CatalogHero({
     : venues.slice(0, 3);
   const here = useLocation(),
     from = here.pathname + here.search;
+  const schedule = useVenueHours(feature);
   const featureDetails = feature && (
     <div className="dis-feature">
       <small className="dis-selection-label">Selección de TAIRET</small>
       <h2>{feature.name}</h2>
       {venueLocation(feature) && <p>{venueLocation(feature)}</p>}
       <div className="dis-facts">
-        {hoursLabel(feature) && (
+        {schedule && (
           <span>
             <Clock size={15} />
-            {hoursLabel(feature)}
+            {schedule}
           </span>
         )}
         {feature.commercial_mode !== "informational" &&
