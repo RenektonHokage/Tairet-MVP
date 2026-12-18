@@ -215,7 +215,6 @@ export default function YearEndGuide() {
                     <article className="hw-event" key={id} data-event-id={p.slug}>
                       <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}>
                         <div className="hw-event-art">
-                          <img className="hw-card-backdrop" src={p.art} alt="" loading="lazy" decoding="async" />
                           <img className="hw-poster" src={p.art} alt="" width={p.width} height={p.height}
                             loading="lazy" decoding="async" />
                         </div>

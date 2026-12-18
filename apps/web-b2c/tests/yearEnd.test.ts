@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import {
   parties,
   eventUrl,
@@ -26,14 +26,35 @@ test("Guide and organizer pages have distinct public URLs and canonical metadata
   }
 });
 
-test("Reviewed guide contains unique events, offers, files and verified pins", () => {
+// Read the JPEG frame itself. Checking only program.json misses an incorrectly exported flyer.
+function flyerSize(path: string) {
+  const jpeg = readFileSync(path);
+  assert.equal(jpeg.readUInt16BE(0), 0xffd8, path);
+  for (let offset = 2; offset + 9 <= jpeg.length; ) {
+    const marker = jpeg.readUInt16BE(offset);
+    if (marker === 0xffc0 || marker === 0xffc2) {
+      return [jpeg.readUInt16BE(offset + 7), jpeg.readUInt16BE(offset + 5)];
+    }
+    if (marker === 0xffda || marker === 0xffd9) break;
+    offset += 2 + jpeg.readUInt16BE(offset + 2);
+  }
+  assert.fail("No se encontraron las dimensiones de " + path);
+}
+
+test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () => {
+  for (const p of parties) {
+    assert.deepEqual(flyerSize("public" + p.art), [1080, 1350], p.slug);
+    assert.deepEqual([p.width, p.height], [1080, 1350], p.slug);
+  }
+});
+
+test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
   assert.equal(parties.length, 17);
   assert.equal(parties.filter((p) => !p.start).length, 5);
   assert.equal(parties.flatMap((p) => p.entries).length, 27);
   assert.equal(parties.flatMap((p) => p.tables).length, 48);
   for (const p of parties) {
-    assert.ok(existsSync("public" + p.art));
     assert.ok(p.id.startsWith(p.date + "-"));
     for (const row of [p, ...p.tables, ...p.entries]) {
       assert.ok(!ids.has(row.id));
