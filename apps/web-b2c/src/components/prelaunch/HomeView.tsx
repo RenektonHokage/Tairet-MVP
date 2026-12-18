@@ -3,7 +3,8 @@ import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
-import events from "../../assets/prelaunch/eventos.webp";
+// Foto de Aditya Chinchure para la tarjeta de portada · https://unsplash.com/photos/crowd-in-front-of-stage-TE50158gdvs
+import events from "../../assets/prelaunch/eventos-concierto.webp";
 import { CitySelector } from "../discovery/CitySelector";
 import { HomeReel } from "./HomeReel";
 import { YearEndCTA } from "../yearEnd/YearEndCTA";
@@ -17,7 +18,7 @@ import eventsLarge from "../../assets/prelaunch/responsive/eventos.avif";
 const categories = [
   { name: "Bares", to: "/asuncion/bares", image: bars, small: barsSmall, large: barsLarge, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
   { name: "Discotecas", to: "/asuncion/discotecas", image: clubs, small: clubsSmall, large: clubsLarge, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
-  { name: "Eventos", to: "/eventos", image: events, small: eventsSmall, large: eventsLarge, alt: "Escenario iluminado al aire libre", caption: "Fechas y planes especiales." },
+  { name: "Eventos", to: "/eventos", image: events, small: eventsSmall, large: eventsLarge, alt: "Público frente a un escenario con luces violetas y amarillas", caption: "Fechas y planes especiales." },
 ];
 
 export function HomeView() {
