@@ -1,0 +1,776 @@
+import { useRef, useState, useSyncExternalStore, type ReactNode, type CSSProperties } from "react";
+import { Link as RouteLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Root as Tabs, List as TabList, Trigger as Tab, Content as Panel } from "@radix-ui/react-tabs";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  Clock3,
+  Copy,
+  Expand,
+  Instagram,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  Ticket,
+  TicketCheck,
+  Users,
+  X,
+  CalendarCheck,
+  GlassWater,
+  Wallet,
+  Armchair,
+  type LucideIcon,
+} from "lucide-react";
+import { PublicLayout } from "../../prelaunch/PublicLayout";
+import { EventLocationMap } from "../../event-profile/EventLocationMap";
+import {
+  parties,
+  currentEntries,
+  finished,
+  useLocalTime,
+  season as party,
+  money,
+  guidePath,
+  eventUrl,
+  type Holiday,
+  type Table,
+} from "./program";
+import "../../event-profile/publicEventProfile.css";
+import "./holiday-profile.css";
+
+type PartyProps = { e: Holiday };
+const desktop = matchMedia("(min-width:940px)");
+function byWidth(change: () => void) {
+  desktop.addEventListener("change", change);
+  return () => desktop.removeEventListener("change", change);
+}
+const unit = (n: number, s: string) => n + " " + s + (n === 1 ? "" : "s");
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const dateFormat = new Intl.DateTimeFormat("es-PY", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "America/Asuncion",
+});
+const fullDate = (e: Holiday) => dateFormat.format(new Date(e.date + "T12:00:00Z"));
+const dateLabel = (e: Holiday) => capitalize(fullDate(e));
+const shortDay = (e: Holiday) =>
+  dateLabel(e).replace(
+    /, (\d+) de (\p{L}+) de (\d{4})/u,
+    (_, d, m, y) => " " + d + " " + m.slice(0, 3) + " " + y,
+  );
+const norm = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[’'·]/g, "");
+
+function Dialog({
+  id,
+  title,
+  children,
+  onClose,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  return (
+    <dialog
+      className="r-dialog"
+      ref={ref}
+      id={id}
+      aria-labelledby={id + "-heading"}
+      onClose={onClose}
+      onClick={(ev) => {
+        if (ev.target === ref.current) ref.current?.close();
+      }}
+    >
+      <div className="r-dialog-content">
+        <div className="r-modal-head">
+          <h2 id={id + "-heading"}>{title}</h2>
+          <button
+            type="button"
+            aria-label="Cerrar"
+            className="r-close"
+            onClick={() => ref.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+function goMap() {
+  const target = document.querySelector<HTMLElement>(".ep-map-section");
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth",
+  });
+}
+function Details({ e, wide }: PartyProps & { wide: boolean }) {
+  const view = useRef<HTMLDialogElement>(null);
+  const titleSize = e.title.length > 23 ? "long" : e.title.length > 16 ? "medium" : "short";
+  const name = (
+    <div className="r-cover-caption" data-name={titleSize}>
+      <p>
+        {party(e)} · {e.city}
+      </p>
+      <h1 id="event-profile-title">{e.title}</h1>
+    </div>
+  );
+  return (
+    <section className="r-main" aria-labelledby="event-profile-title">
+      <div className="ep-hero">
+        <div className="d-art" style={{ "--art-source": 'url("' + e.art + '")' } as CSSProperties}>
+          <img src={e.art} width={e.width} height={e.height} alt={"Flyer de " + e.title} />
+        </div>
+        {wide ? (
+          <button
+            type="button"
+            className="d-enlarge"
+            aria-label="Ver portada completa"
+            onClick={() => view.current?.showModal()}
+          >
+            <Expand size={17} />
+          </button>
+        ) : (
+          name
+        )}
+      </div>
+      {wide && name}
+      <div className="r-facts">
+        <div className="r-fact r-date">
+          <CalendarDays />
+          <time dateTime={e.date}>
+            <span className="r-long">{dateLabel(e)}</span>
+            <span className="r-short">{shortDay(e)}</span>
+          </time>
+        </div>
+        {e.start && (
+          <div className="r-fact r-time">
+            <Clock3 />
+            <span>
+              {e.start}
+              {e.end ? " — " + e.end : ""}
+            </span>
+          </div>
+        )}
+        <button type="button" className="r-fact r-location" onClick={goMap}>
+          <MapPin />
+          <span>{e.place}</span>
+          <ArrowDown size={14} />
+        </button>
+        {e.age && (
+          <div className="r-fact r-age">
+            <Users />
+            <span>+{e.age} años</span>
+          </div>
+        )}
+      </div>
+      {wide && (
+        <dialog
+          ref={view}
+          className="d-photo"
+          aria-label={"Flyer de " + e.title}
+          onClick={() => view.current?.close()}
+        >
+          <img src={e.art} alt={e.title} />
+          <button type="button" aria-label="Cerrar portada">
+            <X size={22} />
+          </button>
+        </dialog>
+      )}
+    </section>
+  );
+}
+function Link({
+  href,
+  children,
+  secondary = false,
+}: {
+  href: string;
+  children: ReactNode;
+  secondary?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={secondary ? "r-secondary" : "ep-action"}
+    >
+      {children}
+    </a>
+  );
+}
+function Contact({
+  id,
+  label = "Consultar por WhatsApp",
+  title = "Consulta por WhatsApp",
+  message,
+  url,
+  secondary = false,
+}: {
+  id: string;
+  label?: string;
+  title?: string;
+  message: string;
+  url: string;
+  secondary?: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  if (!url) return null;
+  const destination = new URL(url);
+  destination.searchParams.set("text", message);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied(true);
+    } catch {
+      area.current?.focus();
+      area.current?.select();
+    }
+  }
+  return (
+    <div className="fn-contact">
+      <button
+        type="button"
+        className={secondary ? "r-secondary" : "ep-action"}
+        onClick={() => document.querySelector<HTMLDialogElement>("#" + id)?.showModal()}
+      >
+        {label}
+        <MessageCircle size={17} />
+      </button>
+      <Dialog id={id} title={title} onClose={() => setCopied(false)}>
+        <label className="r-field">
+          Mensaje para WhatsApp
+          <textarea ref={area} readOnly value={message} rows={5} onFocus={(ev) => ev.target.select()} />
+        </label>
+        <Link href={destination.href}>
+          Abrir WhatsApp <ArrowUpRight size={17} />
+        </Link>
+        <button className="fn-copy" onClick={copy}>
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? "Copiado" : "Copiar mensaje"}
+        </button>
+      </Dialog>
+    </div>
+  );
+}
+function Choice({
+  name,
+  item,
+  selected,
+  choose,
+  label,
+  detail,
+  price,
+  basis,
+  disabled = false,
+}: {
+  name: string;
+  item: { id: string };
+  selected: boolean;
+  choose: () => void;
+  label: string;
+  detail?: string | null;
+  price?: string | null;
+  basis?: string | null;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="r-choice" data-selected={selected} data-disabled={disabled}>
+      <input
+        type="radio"
+        name={name}
+        value={item.id}
+        checked={selected}
+        onChange={choose}
+        disabled={disabled}
+      />
+      <span className="r-choice-mark" aria-hidden="true">
+        {selected && <Check size={12} strokeWidth={3} />}
+      </span>
+      <span className="r-choice-name">
+        <strong>{label}</strong>
+        {detail && <small>{detail}</small>}
+      </span>
+      {price && (
+        <span className="r-price">
+          <strong>{price}</strong>
+          {basis && <small>{basis}</small>}
+        </span>
+      )}
+    </label>
+  );
+}
+function Quantity({ n, update, subject }: { n: number; update: (n: number) => void; subject: string }) {
+  const title = "Cantidad de " + subject;
+  return (
+    <div className="ep-quantity">
+      <p className="ep-quantity-label">{title}</p>
+      <div className="ep-stepper" role="group" aria-label={title}>
+        <button
+          type="button"
+          aria-label={"Reducir " + subject}
+          disabled={n <= 1}
+          onClick={() => update(n - 1)}
+        >
+          <Minus size={16} />
+        </button>
+        <output aria-live="polite">{n}</output>
+        <button type="button" aria-label={"Aumentar " + subject} onClick={() => update(n + 1)}>
+          <Plus size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+function Total({ n, price }: { n: number; price: number }) {
+  return (
+    <div className="ep-total">
+      <span>Total estimado</span>
+      <strong aria-live="polite">{money(n * price)}</strong>
+    </div>
+  );
+}
+function Notice({
+  icon: Icon,
+  title,
+  detail,
+}: {
+  icon: LucideIcon;
+  title: string;
+  detail?: string | null;
+}) {
+  return (
+    <div className="r-state">
+      <span>
+        <Icon size={22} />
+      </span>
+      <div>
+        <h2>{title}</h2>
+        {detail && <p>{detail}</p>}
+      </div>
+    </div>
+  );
+}
+function Entries({ e, now }: PartyProps & { now: string }) {
+  const list = currentEntries(e, now);
+  const [id, setId] = useState<string | null>(null),
+    [n, setN] = useState(1);
+  const t = list.find((t) => t.id === id) || list[0];
+  const name = e.title + " del " + fullDate(e);
+  if (e.mode === "libre")
+    return (
+      <>
+        <Notice
+          icon={TicketCheck}
+          title={t ? "Entrada libre hasta la " + t.untilTime : "Ingreso a consultar"}
+          detail={t ? "Para ingresar después, consultá con el local." : null}
+        />
+        <button className="ep-action" onClick={goMap}>
+          <MapPin size={17} />
+          Ver ubicación
+        </button>
+      </>
+    );
+  if (e.mode === "whatsapp" && t)
+    return (
+      <>
+        <fieldset className="r-options">
+          <legend className="sr-only">Tipo de entrada</legend>
+          {list.map((r) => (
+            <Choice
+              key={r.id}
+              item={r}
+              name="ticket"
+              label={r.label}
+              detail={r.batch}
+              selected={t.id === r.id}
+              choose={() => setId(r.id)}
+              price={r.price == null ? "A consultar" : money(r.price)}
+              basis={r.price != null ? "Por entrada" : null}
+            />
+          ))}
+        </fieldset>
+        <Quantity n={n} update={setN} subject="entradas" />
+        {t.price != null && <Total n={n} price={t.price} />}
+        <Contact
+          id="ticket-message"
+          url={t.url || e.entryUrl}
+          label="Continuar por WhatsApp"
+          title="Consulta de entradas"
+          message={
+            "Hola, quisiera consultar por " +
+            unit(n, "entrada") +
+            " para " +
+            name +
+            ".\n" +
+            [t.label, t.batch].filter(Boolean).join(" · ") +
+            ".\n¿Me confirman la disponibilidad y el total?"
+          }
+        />
+      </>
+    );
+  const prices = list.filter((r) => r.price != null);
+  return (
+    <>
+      {!!prices.length && (
+        <dl className="r-price-list" aria-label="Entradas">
+          {prices.map((r) => (
+            <div key={r.id}>
+              <dt>
+                {r.label}
+                {r.reference && <small>Referencia · Confirmá en la ticketera</small>}
+                {r.batch && (
+                  <small>
+                    {r.batch}
+                    {r.until ? " · Hasta el " + r.until.split("-").reverse().slice(0, 2).join("/") : ""}
+                  </small>
+                )}
+              </dt>
+              <dd>
+                {money(r.price)}
+                {r.maximum ? " – " + money(r.maximum) : ""}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {e.mode === "ticketera" && (
+        <>
+          {!prices.length && <p className="fn-missing">Consultá los precios en {e.provider}.</p>}
+          <Link href={e.entryUrl}>
+            Ir a {e.provider} <ArrowUpRight size={17} />
+          </Link>
+        </>
+      )}
+      {e.mode === "instagram" && (
+        <Link href={e.entryUrl}>
+          <Instagram size={17} />
+          Pedir por Instagram <ArrowUpRight size={16} />
+        </Link>
+      )}
+      {e.mode === "consultas" && (
+        <Contact
+          id="request-message"
+          url={e.ask}
+          message={
+            "Hola, quisiera información sobre el ingreso a " +
+            name +
+            ". ¿Me indican cómo se accede y el precio vigente?"
+          }
+        />
+      )}
+    </>
+  );
+}
+function Contents({ t }: { t: Table }) {
+  const pack = t.passes === "Incluidas" && t.tickets != null && t.tickets > 0;
+  const label: Record<string, string> = {
+    General: t.tickets === 1 ? " general" : " generales",
+    Backstage: " Backstage",
+    Unisex: " unisex",
+    "Free Access": " Free Access",
+  };
+  const passLabel = label[t.ticketType] || "";
+  const drinks = t.drinks && /^\d+ /.test(t.drinks) ? t.drinks.split(/,\s*(?=\d+ )| y (?=\d+ )/) : [];
+  const content = !!(pack || t.credit || t.drinks || t.benefits);
+  return (
+    <>
+      {t.passes === "Aparte" && (
+        <p className="fn-separate">
+          <Ticket size={17} />
+          Entradas no incluidas
+        </p>
+      )}
+      {content && (
+        <section className="table-contents" aria-live="polite" aria-label={"Qué incluye " + t.name}>
+          <div className="table-contents-title">
+            <strong>Incluye por mesa</strong>
+            {pack && (
+              <span>
+                <Ticket size={16} />
+                {unit(t.tickets!, "entrada")}
+                {passLabel}
+              </span>
+            )}
+          </div>
+          {t.credit != null && t.credit > 0 && (
+            <p className="fn-benefit">
+              <Wallet size={16} />
+              <span>
+                <strong>{money(t.credit)}</strong> en consumición
+              </span>
+            </p>
+          )}
+          {drinks.length > 0 ? (
+            <ul
+              className="table-drinks"
+              style={{ "--drink-rows": Math.ceil(drinks.length / 2) } as CSSProperties}
+            >
+              {drinks.map((v, i) => (
+                <li key={i}>
+                  <span className="drink-count">
+                    {v.split(" ")[0]}
+                    <span>×</span>
+                  </span>
+                  <span>{capitalize(v.slice(v.indexOf(" ") + 1))}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            t.drinks && (
+              <p className="fn-benefit">
+                <GlassWater size={16} />
+                {t.drinks}
+              </p>
+            )
+          )}
+          {t.benefits && (
+            <p className="fn-benefit">
+              <Check size={16} />
+              {t.benefits}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+function Tables({ e }: PartyProps) {
+  const [id, setId] = useState<string | null>(null),
+    [n, setN] = useState(1);
+  const t = e.tables.find((r) => r.id === id) || e.tables.find((r) => r.state !== "Agotado");
+  if (!t)
+    return e.tables.length ? (
+      <Notice icon={Armchair} title="Mesas agotadas" />
+    ) : (
+      <Contact
+        id="reserve-message"
+        label="Consultar mesas por WhatsApp"
+        url={e.tableUrl}
+        message={"Hola, ¿tienen mesas para " + e.title + " del " + fullDate(e) + "?"}
+      />
+    );
+  const conditional = t.rule === "Según entradas";
+  const message =
+    "Hola, quisiera consultar por " +
+    unit(n, "mesa") +
+    " para " +
+    e.title +
+    " del " +
+    fullDate(e) +
+    ".\n" +
+    [t.name, t.sector && !norm(t.name).includes(norm(t.sector)) ? t.sector : null]
+      .filter(Boolean)
+      .join(" · ") +
+    ".\n¿Me confirman la disponibilidad y el total?";
+  return (
+    <>
+      <fieldset className="r-options">
+        <legend className="sr-only">Elegí una mesa</legend>
+        {e.tables.map((r) => {
+          const disabled = r.state === "Agotado",
+            cond = r.rule === "Según entradas";
+          return (
+            <Choice
+              key={r.id}
+              item={r}
+              name="table"
+              label={r.name}
+              disabled={disabled}
+              selected={t.id === r.id}
+              choose={() => setId(r.id)}
+              detail={
+                disabled ? "Agotado" : r.sector && !norm(r.name).includes(norm(r.sector)) ? r.sector : null
+              }
+              price={disabled ? null : cond ? null : r.price != null ? money(r.price) : "A consultar"}
+              basis="Por mesa"
+            />
+          );
+        })}
+      </fieldset>
+      {conditional && t.other != null && (
+        <dl className="r-price-list fn-rules">
+          <div>
+            <dt>Con {t.min} o más entradas</dt>
+            <dd>{money(t.price)}</dd>
+          </div>
+          <div>
+            <dt>Con menos de {t.min} entradas</dt>
+            <dd>{money(t.other)}</dd>
+          </div>
+        </dl>
+      )}
+      <Contents t={t} />
+      <Quantity n={n} update={setN} subject="mesas" />
+      {!conditional && t.price != null && <Total n={n} price={t.price} />}
+      {t.secondary && (
+        <Link href={t.secondary}>
+          Ver paquete en {e.provider}
+          <ArrowUpRight size={16} />
+        </Link>
+      )}
+      <Contact
+        id="table-message"
+        title="Consulta de mesas"
+        url={t.primary}
+        message={message}
+        secondary={!!t.secondary}
+      />
+    </>
+  );
+}
+function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean }) {
+  const [tab, setTab] = useState("tickets");
+  const et = e.entries.length > 0,
+    mt = !!e.tableUrl || e.tables.length > 0,
+    both = et && mt;
+  if (ended)
+    return (
+      <section id="access" className="ep-access" data-tab="closed" aria-label="Estado del evento">
+        <Notice icon={CalendarCheck} title="Evento finalizado" />
+      </section>
+    );
+  return (
+    <section
+      className="ep-access"
+      id="access"
+      aria-label="Acceso al evento"
+      data-tab={both ? tab : et ? "tickets" : "tables"}
+    >
+      {both ? (
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabList className="ep-tabs" aria-label="Tipo de acceso">
+            <Tab className="ep-tab" value="tickets">
+              <Ticket size={17} />
+              Entradas
+            </Tab>
+            <Tab className="ep-tab" value="tables">
+              <Users size={17} />
+              Mesas
+            </Tab>
+          </TabList>
+          <Panel className="ep-tabpanel" value="tickets" forceMount hidden={tab !== "tickets"}>
+            <Entries e={e} now={now} />
+          </Panel>
+          <Panel className="ep-tabpanel" value="tables" forceMount hidden={tab !== "tables"}>
+            <Tables e={e} />
+          </Panel>
+        </Tabs>
+      ) : (
+        <>
+          <header className="ep-access-heading">
+            <h2>{mt ? "Mesas" : "Entradas"}</h2>
+          </header>
+          {mt ? <Tables e={e} /> : <Entries e={e} now={now} />}
+        </>
+      )}
+    </section>
+  );
+}
+
+function PartyContent({ e }: PartyProps) {
+  const wide = useSyncExternalStore(byWidth, () => desktop.matches);
+  const now = useLocalTime();
+  const coordinates = { latitude: e.geo[0], longitude: e.geo[1] };
+  return (
+    <article
+      className="event-profile fn-profile"
+      aria-labelledby="event-profile-title"
+      data-design={wide ? "A" : undefined}
+      data-poster="true"
+      data-portrait={wide || undefined}
+      data-kind={e.mode}
+      data-slug={e.slug}
+      style={{ "--media-ratio": e.width / e.height } as CSSProperties}
+    >
+      <div className="ep-layout">
+        <div className="r-body">
+          <Details e={e} wide={wide} />
+          <Access e={e} now={now} ended={finished(e, now)} />
+          <section className="r-description" aria-label="Acerca del evento">
+            <p>{e.desc}</p>
+            {e.artists &&
+              !norm(e.desc).includes(norm(e.artists)) &&
+              e.artists.split("\n").map((line) => (
+                <p key={line} className="fn-lineup">
+                  {line}
+                </p>
+              ))}
+            {e.services && <p>{e.services}</p>}
+            {e.conditions && <p>{e.conditions}</p>}
+          </section>
+        </div>
+        <div className="ep-summary">
+          <EventLocationMap
+            venueName={e.place}
+            address={e.address}
+            city={e.city}
+            coordinates={coordinates}
+            pinLabel={e.geoRef === "Esquina de ingreso" ? "Ingreso a " + e.title : e.place}
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function HolidayProfile() {
+  const { slug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const index = parties.findIndex((p) => p.slug === slug);
+  if (index < 0) return <Navigate to={guidePath} replace />;
+  const e = parties[index];
+  const move = (by: number) =>
+    navigate(eventUrl(parties[(index + by + parties.length) % parties.length]), {
+      replace: true,
+      state: location.state,
+    });
+  const links = (
+    <nav className="fn-nav" aria-label="Navegar fiestas">
+      <button className="fn-arrow" aria-label="Fiesta anterior" onClick={() => move(-1)}>
+        <ChevronLeft size={19} />
+      </button>
+      <RouteLink
+        to={guidePath}
+        onClick={(ev) => {
+          if (location.state?.fromGuide && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey) {
+            ev.preventDefault();
+            navigate(-1);
+          }
+        }}
+      >
+        <span className="fn-wide">Todas las fiestas</span>
+        <span className="fn-small">Fiestas</span>
+      </RouteLink>
+      <button className="fn-arrow" aria-label="Fiesta siguiente" onClick={() => move(1)}>
+        <ChevronRight size={19} />
+      </button>
+    </nav>
+  );
+  return (
+    <PublicLayout page="perfil" title={e.title} headerCenter={links}>
+      <PartyContent key={e.id} e={e} />
+    </PublicLayout>
+  );
+}

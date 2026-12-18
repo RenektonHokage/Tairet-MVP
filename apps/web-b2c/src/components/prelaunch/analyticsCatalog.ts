@@ -24,6 +24,7 @@ const pages = new Map<string, [string, string]>([
   ["/asuncion/bares", ["city_bars", "Bares en Asunción"]],
   ["/asuncion/discotecas", ["city_clubs", "Discotecas en Asunción"]],
   ["/explorar", ["explore", "Explorar"]],
+  ["/fin-de-ano/guia", ["year_end_guide", "Guía de Fin de Año 2026"]],
   ["/fin-de-ano", ["year_end", "Fin de Año 2026"]],
   ["/informacion", ["informacion", "Información"]],
   ["/contacto", ["contact", "Contacto"]],

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 const discovery =
-  /^\/(?:$|inicio$|asuncion(?:\/|$)|bares$|discotecas$|explorar$|mapa$|bar\/|club\/)/;
+  /^\/(?:$|inicio$|asuncion(?:\/|$)|san-bernardino(?:\/|$)|ciudades$|fin-de-ano\/guia$|bares$|discotecas$|explorar$|mapa(?:\/|$)|bar\/|club\/)/;
 
 export default function ScrollToTop() {
   const { key, pathname } = useLocation();
@@ -11,14 +11,15 @@ export default function ScrollToTop() {
   const previousPath = useRef<string>();
 
   useLayoutEffect(() => {
+    const savedPositions = positions.current;
     const samePage = previousPath.current === pathname;
     previousPath.current = pathname;
     const saved =
       navigation === "POP" && discovery.test(pathname)
-        ? positions.current.get(key)
+        ? savedPositions.get(key)
         : undefined;
     const top = saved ?? (samePage ? window.scrollY : 0);
-    const remember = () => positions.current.set(key, window.scrollY);
+    const remember = () => savedPositions.set(key, window.scrollY);
     let observer: ResizeObserver | undefined;
     function restore() {
       window.scrollTo({ top, behavior: "instant" });
@@ -42,8 +43,8 @@ export default function ScrollToTop() {
       window.removeEventListener("scroll", remember);
       window.removeEventListener("wheel", stop);
       window.removeEventListener("touchstart", stop);
-      if (positions.current.size > 100)
-        positions.current.delete(positions.current.keys().next().value!);
+      if (savedPositions.size > 100)
+        savedPositions.delete(savedPositions.keys().next().value!);
     };
   }, [key, pathname, navigation]);
 

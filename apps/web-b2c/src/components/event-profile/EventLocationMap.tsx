@@ -8,6 +8,7 @@ import { buildGoogleMapsDirectionsUrl } from "../../lib/geocode";
 import "./event-location.css";
 
 interface Place {
+  pinLabel?: string;
   venueName: string;
   address: string;
   city?: string;
@@ -32,7 +33,7 @@ function MapSurface({ place, point, cameraMemory, close }: {
       {atlas.status === "ready" && <div className="dis-pin-anchor" style={{ transform: "translate3d(calc(" + point.x + "px * var(--map-scale,1)),calc(" + point.y + "px * var(--map-scale,1)),0)" }}>
         <div className="ep-map-pin" role="img" aria-label={"Ubicación de " + place.venueName}>
           <MapPin size={22} aria-hidden="true"/>
-          <span aria-hidden="true">{place.venueName}</span>
+          <span aria-hidden="true">{place.pinLabel ?? place.venueName}</span>
         </div>
       </div>}
     </div>

@@ -1,3 +1,4 @@
+import yearEnd from "../components/yearEnd/guide/routes.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 
 export const siteOrigin = "https://www.tairet.com.py";
@@ -16,6 +17,7 @@ const sections: Record<string, [string, string]> = {
   "/asuncion": ["Asunción no duerme", "Descubrí bares, discotecas y promociones en Asunción. Explorá el mapa y consultá horarios y ubicaciones para planear tu salida."],
   "/bares": ["Bares en Paraguay", "Explorá bares de Paraguay y consultá su ubicación, horarios, carta y promociones disponibles."],
   "/discotecas": ["Discotecas en Paraguay", "Descubrí discotecas en Paraguay. Consultá música, ubicación, horarios y condiciones de ingreso de cada local."],
+  "/fin-de-ano/guia": ["Guía de fiestas de Navidad y Año Nuevo 2026 en Paraguay", "Elegí dónde celebrar Navidad y recibir el 2027 en Asunción y Luque. Consultá fiestas, horarios, entradas, mesas y ubicaciones de la guía de TAIRET."],
   "/fin-de-ano": ["Fin de Año 2026 en Paraguay", "¿Organizás una fiesta de Navidad o Año Nuevo en Paraguay? Presentá tu propuesta para la guía de Fin de Año 2026 de TAIRET."],
   "/eventos": ["Eventos en Paraguay", "Consultá los eventos publicados en TAIRET y abrí cada ficha para ver la fecha, el lugar y las opciones de acceso disponibles."],
   "/asuncion/bares": ["Bares en Asunción", "Encontrá bares en Asunción y consultá sus cartas, horarios y ubicaciones."],
@@ -39,7 +41,7 @@ const sections: Record<string, [string, string]> = {
 
 export const discoveryLinks = [
   ["/", "Inicio"], ["/asuncion", "Asunción"], ["/bares", "Bares"], ["/discotecas", "Discotecas"],
-  ["/fin-de-ano", "Fin de Año 2026"], ["/eventos", "Eventos"],
+  ["/fin-de-ano/guia", "Fin de Año 2026"], ["/fin-de-ano", "Sumar mi fiesta"], ["/eventos", "Eventos"],
 ] as const;
 
 export type PublicSeo = {
@@ -54,6 +56,13 @@ export function publicSeo(pathname: string, profileName?: string): PublicSeo | u
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
   const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
   const canonical = siteOrigin + path;
+  if (path.startsWith("/fin-de-ano/fiesta/")) {
+    const event = yearEnd.find(row => "/fin-de-ano/fiesta/" + row.slug === path);
+    if (!event) return;
+    const night = event.date === "2026-12-25" ? "Navidad 2026" : "Año Nuevo 2027";
+    return { heading:event.title, title:event.title + " | " + night + " | TAIRET", canonical, archived:false,
+      description:night + " en " + event.place + ", " + event.city + ". Consultá los detalles de " + event.title + ", la ubicación y las condiciones de ingreso." };
+  }
   const section = sections[path];
   if (section) {
     const [heading, description] = section;

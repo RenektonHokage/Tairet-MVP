@@ -1,6 +1,6 @@
 import type { Plugin } from "vite";
 import { verifyFavicons } from "./scripts/verifyFavicons";
-import { octoberPaths } from "./src/components/prelaunch/publicPaths";
+import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
 import { discoveryLinks, publicSeo, type PublicSeo } from "./src/lib/publicSeo";
 
@@ -34,7 +34,7 @@ function renderPage(template: string, page?: PublicSeo) {
 
 export function publicPageEntries(): Plugin {
   const archive = new Map(program.events.map(event => ["/halloween/fiesta/" + event.slug, event.name]));
-  const paths = new Set<string>([...octoberPaths, ...archive.keys()]);
+  const paths = new Set<string>([...octoberPaths, ...yearEndPaths, ...archive.keys()]);
 
   return {
     name: "tairet-public-page-entries",
@@ -59,7 +59,7 @@ export function publicPageEntries(): Plugin {
         // while React starts. Vite still applies CSS in its normal dependency order.
         const entries: Record<string, string[]> = {};
         for (const item of Object.values(bundle)) {
-          if (item.type !== "chunk" || !["render", "Index", "LinkedPage", "AllBars", "AllClubs", "ClubProfile", "BarProfile", "YearEndCampaign"].includes(item.name)) continue;
+          if (item.type !== "chunk" || !["render", "Index", "LinkedPage", "AllBars", "AllClubs", "ClubProfile", "BarProfile", "YearEndCampaign","YearEndGuide","HolidayProfile"].includes(item.name)) continue;
           const styles = new Set<string>();
           const seen = new Set<string>();
           function collect(name: string) {
@@ -74,8 +74,8 @@ export function publicPageEntries(): Plugin {
           entries[item.name] = [item.fileName, ...styles];
         }
         const warm = `<script>
-          const routes = {"":"Index","/inicio":"Index","/asuncion":"LinkedPage","/asuncion/categorias":"LinkedPage","/mapa":"LinkedPage","/bares":"AllBars","/asuncion/bares":"AllBars","/discotecas":"AllClubs","/asuncion/discotecas":"AllClubs","/fin-de-ano":"YearEndCampaign"};
-          const entry = routes[bootPath] || (bootPath.startsWith("/bar/") ? "BarProfile" : bootPath.startsWith("/club/") ? "ClubProfile" : "");
+          const routes = {"":"Index","/inicio":"Index","/asuncion":"LinkedPage","/asuncion/categorias":"LinkedPage","/mapa":"LinkedPage","/bares":"AllBars","/asuncion/bares":"AllBars","/discotecas":"AllClubs","/asuncion/discotecas":"AllClubs","/fin-de-ano":"YearEndCampaign","/fin-de-ano/guia":"YearEndGuide","/ciudades":"LinkedPage","/san-bernardino":"LinkedPage","/san-bernardino/categorias":"LinkedPage","/mapa/asuncion":"LinkedPage","/mapa/san-bernardino":"LinkedPage","/san-bernardino/bares":"AllBars","/san-bernardino/discotecas":"AllClubs"};
+          const entry = routes[bootPath] || (bootPath.startsWith("/fin-de-ano/fiesta/") ? "HolidayProfile" : bootPath.startsWith("/bar/") ? "BarProfile" : bootPath.startsWith("/club/") ? "ClubProfile" : "");
           const entries = ${JSON.stringify(entries)};
           const assets = new Set([...(entries.render || []), ...(entries[entry] || [])]);
           if (location.hostname !== "tairet.com.py") assets.forEach(file => {

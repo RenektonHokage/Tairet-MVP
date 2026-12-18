@@ -1,3 +1,4 @@
+import yearEndRoutes from "../yearEnd/guide/routes.json";
 // Public destinations linked by the October edition. Operational routes keep their HashRouter URLs.
 export const linkedPaths = [
   "/ciudades", "/san-bernardino", "/san-bernardino/categorias", "/mapa/asuncion", "/mapa/san-bernardino",
@@ -5,13 +6,14 @@ export const linkedPaths = [
 ] as const;
 
 export const octoberPaths = [
-  "/zona/san-bernardino", "/san-bernardino/bares", "/san-bernardino/discotecas", "/inicio", "/fin-de-ano", "/bares", "/discotecas", "/asuncion/bares", "/asuncion/discotecas", ...linkedPaths, "/halloween", "/zona/asuncion", "/eventos", "/informacion",
+  "/zona/san-bernardino", "/san-bernardino/bares", "/san-bernardino/discotecas", "/inicio", "/fin-de-ano", "/fin-de-ano/guia", "/bares", "/discotecas", "/asuncion/bares", "/asuncion/discotecas", ...linkedPaths, "/halloween", "/zona/asuncion", "/eventos", "/informacion",
   "/sobre/que-es-tairet", "/sobre/como-funciona", "/sobre/preguntas-frecuentes",
   "/para-locales/publica-tu-local", "/para-locales/solicitud",
   "/legal/terminos-condiciones", "/legal/politica-privacidad", "/legal/cookies",
 ] as const;
 
-const publicPaths = new Set<string>(octoberPaths);
+export const yearEndPaths = yearEndRoutes.map(({slug}) => "/fin-de-ano/fiesta/" + slug);
+const publicPaths = new Set<string>([...octoberPaths, ...yearEndPaths]);
 export const venuePath = /^\/(bar|club)\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const partyPath = /^\/halloween\/fiesta\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

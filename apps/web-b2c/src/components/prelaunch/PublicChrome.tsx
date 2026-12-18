@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { HeaderSearch } from "../discovery/HeaderSearch";
 import approvedMark from "../../assets/postlaunch/tairet-mark.png";
 import { Link } from "react-router-dom";
 import tairetMark from "../../assets/tairet/tairet-mark.png";
 
-export function PublicHeader({guide=false, onOpenParty}:{guide?:boolean; onOpenParty?:() => void}){return (<header className="header">
+export function PublicHeader({guide=false, onOpenParty, center}:{center?: ReactNode;guide?:boolean; onOpenParty?:() => void}){return (<header className="header">
 <div className="header-in">
 <Link aria-label="TAIRET, inicio" className="brand" to="/">
 <img alt="" src={guide?tairetMark:approvedMark} />
@@ -18,7 +19,7 @@ export function PublicHeader({guide=false, onOpenParty}:{guide?:boolean; onOpenP
 </svg>
 {" Inicio"}
 </Link>
-{onOpenParty ? null : guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
+{center ?? (onOpenParty ? null : guide ? <form aria-label="Buscar en Asunción" className="catalog-search" role="search">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <circle cx="10.5" cy="10.5" r="7">
 </circle>
@@ -26,7 +27,7 @@ export function PublicHeader({guide=false, onOpenParty}:{guide?:boolean; onOpenP
 </path>
 </svg>
 <input aria-label="Buscar por zona, local o música" data-search-input="" name="q" placeholder="Buscar fiesta, música o zona…" type="search" />
-</form> : <HeaderSearch />}
+</form> : <HeaderSearch />)}
 <div className="header-actions">
 
 <button aria-label="Activar modo claro" className="icon-btn" data-theme-toggle="" type="button" aria-pressed="false">

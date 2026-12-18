@@ -1,0 +1,37 @@
+/* Portada de Fin de Año. El fondo termina en el mismo tono que el catálogo. */
+.year-guide .ny-campaign .ny-hero-artwork[data-ny-layout="01"]::before {
+  filter: none;
+  background:
+    radial-gradient(ellipse 42% 55% at 50% 52%, #b75c143b, transparent 91%),
+    radial-gradient(ellipse 71% 64% at 50% 51%, #4b2a1373, transparent 96%), #0a0a09;
+}
+.year-guide .ny-campaign .ny-hero-artwork[data-ny-layout="01"]::after {
+  background: linear-gradient(180deg, #090a09ae 0%, transparent 28%, transparent 70%, #101310 100%);
+}
+.year-guide .ny-campaign .ny-hero-artwork .ny-lights {
+  top: var(--header);
+  background: url("./luces.svg") center / 100% 100% no-repeat;
+  opacity: 0.88;
+}
+@media (max-width: 1120px) {
+  .year-guide .ny-campaign .ny-hero-artwork .ny-lights {
+    background-image: url("./destellos.svg");
+    opacity: 0.78;
+  }
+  .year-guide .ny-campaign .ny-hero-artwork[data-ny-layout="01"]::before {
+    background: radial-gradient(ellipse 73% 64% at 50% 49%, #542c10, transparent 90%), #0a0a09;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .year-guide .ny-campaign .ny-hero-artwork .ny-lights {
+    animation: ny-luz 5s ease-in-out infinite alternate;
+  }
+  @keyframes ny-luz {
+    from {
+      opacity: 0.75;
+    }
+    to {
+      opacity: 0.96;
+    }
+  }
+}

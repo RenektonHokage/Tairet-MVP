@@ -17,6 +17,8 @@ import { publicQueryClient } from "@/lib/publicQueryClient";
 
 const Index = lazyPage(() => import("./pages/Index"));
 const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
+const YearEndGuide = lazyPage(() => import("./components/yearEnd/guide/YearEndGuide"));
+const HolidayProfile = lazyPage(() => import("./components/yearEnd/guide/HolidayProfile"));
 const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
 const HalloweenArchive = lazyPage(() => import("./components/halloweenPost/HalloweenArchive"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
@@ -66,6 +68,8 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/inicio" element={<Index />} />
             {linkedPaths.map(path => <Route key={path} path={path} element={<LinkedPage path={path} />} />)}
+            <Route path="/fin-de-ano/guia" element={<YearEndGuide />} />
+            <Route path="/fin-de-ano/fiesta/:slug" element={<HolidayProfile />} />
             <Route path="/fin-de-ano" element={<YearEndCampaign />} />
             <Route path="/halloween" element={<HalloweenArchive />} />
             <Route path="/halloween/fiesta/:slug" element={<HalloweenArchive />} />

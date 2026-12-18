@@ -3,7 +3,7 @@ import "./cta.css";
 
 export function YearEndCTA() {
   return (
-    <Link aria-label="Fin de Año 2026 — Navidad y Año Nuevo" className="nycta-design" data-v="4" to="/fin-de-ano">
+    <Link aria-label="Fin de Año 2026 — Navidad y Año Nuevo" className="nycta-design" data-v="4" to="/fin-de-ano/guia">
       <svg aria-hidden="true" className="nycta-art" fill="none" preserveAspectRatio="none" stroke="currentColor" strokeWidth=".65" viewBox="0 0 302 78">
         <g>
           <path d="M-30 78L26 0" />
