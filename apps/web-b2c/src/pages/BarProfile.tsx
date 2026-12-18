@@ -55,7 +55,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const localId = local.id;
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
-  const fiweex = informational ? profileContacts(local.additional_info ?? [], local.phone).fiweex : undefined;
+  const { fiweex, noReservations } = profileContacts(local.additional_info ?? [], local.phone);
+  const canReserve = !informational || (!noReservations && (fiweex || buildPublicWhatsAppUrl(local.whatsapp)));
   const galleryImages = getBarGalleryImages(local.gallery);
   const menus = local.gallery.filter(isMenuDocument);
   const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
@@ -116,8 +117,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
         </section>
 
         {/* Reservation Section */}
-        {(!informational || fiweex || buildPublicWhatsAppUrl(local.whatsapp)) && (
-          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} fiweex={fiweex} />
+        {canReserve && (
+          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} fiweex={informational ? fiweex : undefined} />
         )}
 
         {/* Promociones vigentes de la API */}

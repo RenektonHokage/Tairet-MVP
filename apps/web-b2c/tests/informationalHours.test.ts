@@ -1,9 +1,72 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { editorialHoursToday, profileHours } from "../src/lib/locals";
+import { readFileSync } from "node:fs";
+import { barStatusLabel, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
 
 const bar = { type: "bar", commercial_mode: "informational", opening_hours: null } as const;
+
+function asuncionBar(slug: string) {
+  const patch = JSON.parse(readFileSync("content/asuncion/" + slug + ".json", "utf8"));
+  assert.equal(patch.slug, slug);
+  assert.equal(patch.type, "bar");
+  assert.equal(patch.commercial_mode, "informational");
+  return { ...patch, city: "Asunción", hours: [] } as LocalInfo;
+}
+
+test("Los horarios de Asunción respetan cada día de apertura y los cierres de madrugada", () => {
+  const week = [
+    ["kilkenny", [null, 17, 17, 17, 17, 17, 17], 5],
+    ["chinchilla", [null, null, 19, 19, 19, 19, 18], 2],
+    ["mala-vecina", [null, 19, 19, 19, 19, 19, null], 0],
+  ] as const;
+  for (const [slug, starts, end] of week) {
+    const local = asuncionBar(slug);
+    const rows = profileHours(local).weeks[0].rows;
+    // 14–20 December 2026 runs Monday to Sunday in Paraguay (UTC−03).
+    for (const [i, start] of starts.entries()) {
+      const close = slug === "chinchilla" && i === 6 ? 0 : end;
+      assert.equal(rows[i].hours, start == null ? "Cerrado" : `${start}:00–0${close}:00 hs`);
+      const at = (hour: number, min = 0) => new Date(Date.UTC(2026, 11, 14 + i, hour + 3, min));
+      if (start != null) {
+        assert.equal(profileOpenNow(local, at(start, -1)), false);
+        assert.equal(profileOpenNow(local, at(start)), true);
+        assert.equal(profileOpenNow(local, at(24 + close, -1)), true);
+        assert.equal(profileOpenNow(local, at(24 + close)), false);
+      } else {
+        assert.equal(profileOpenNow(local, at(22)), false);
+        assert.equal(profileOpenNow(local, at(24)), false);
+      }
+    }
+  }
+});
+
+test("La cocina de Mala Vecina cierra antes que el bar y el aviso de reservas no se duplica", () => {
+  const local = asuncionBar("mala-vecina");
+  assert.equal(local.phone, null);
+  assert.equal(local.whatsapp, null);
+  const contacts = profileContacts(local.additional_info, local.phone);
+  assert.equal(contacts.noReservations, true);
+  assert.deepEqual(contacts.notes, ["Cartas separadas de comida y tragos.", "Cocina hasta las 23:00 hs."]);
+  assert.equal(profileOpenNow(local, new Date("2026-12-18T23:30:00-03:00")), true);
+});
+
+test("Se respetan los cierres expresos del día y no se cambian otros locales ni verticales", () => {
+  const local = asuncionBar("kilkenny");
+  const now = new Date("2026-12-18T22:00:00-03:00");
+  assert.equal(profileOpenNow({ ...local, operational_date: "2026-12-18", is_open_today: false }, now), false);
+  assert.equal(barStatusLabel({ ...local, is_open_now: true }), "Abierto");
+  assert.equal(barStatusLabel({ ...local, is_open_now: false }), "Cerrado");
+  for (const other of [
+    { ...local, slug: "mccarthys-irish-pub", type: "club" as const },
+    { ...local, slug: "bar-nacional" },
+    { ...local, city: "San Bernardino" },
+    { ...local, commercial_mode: "affiliated_active" as const },
+  ]) {
+    assert.equal(profileOpenNow(other, now), null);
+    assert.equal(barStatusLabel({ ...other, is_open_now: true }), null);
+  }
+});
 
 test("Una semana parcial conserva los dos turnos y no crea horarios ni cierres", () => {
   const hours = ["Vie: 18:00–00:00 hs", "Sáb: 12:00–15:00 hs / 18:00–01:00 hs", "Dom: 12:00–18:00 hs"];

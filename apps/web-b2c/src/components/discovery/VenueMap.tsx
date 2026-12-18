@@ -38,6 +38,7 @@ import {
   type Venue,
 } from "@/lib/publicDiscovery";
 import { VenuePhoto } from "./VenueCard";
+import { barStatusLabel } from "@/lib/locals";
 import { useMapCamera, type SavedCamera } from "./useMapCamera";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { measure } from "../prelaunch/analyticsRuntime";
@@ -57,6 +58,8 @@ export type MapVenue = Pick<
   | "name"
   | "slug"
   | "type"
+  | "commercial_mode"
+  | "is_open_now"
   | "city"
   | "location"
   | "latitude"
@@ -243,7 +246,7 @@ function MapCanvas({
             </div>
             <div>
               <small>
-                {[singular[current.venue.type], current.venue.location]
+                {[singular[current.venue.type], barStatusLabel(current.venue), current.venue.location]
                   .filter(Boolean)
                   .join(" · ")}
               </small>

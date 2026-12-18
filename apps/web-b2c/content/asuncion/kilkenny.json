@@ -1,0 +1,21 @@
+{
+  "id": "5018364f-1352-582a-b697-b09e85072691",
+  "slug": "kilkenny",
+  "name": "Kilkenny Irish Pub",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] },
+      "wed": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] },
+      "thu": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] },
+      "fri": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] },
+      "sun": { "closed": false, "ranges": [ { "start": "17:00", "end": "05:00" } ] }
+    }
+  }
+}

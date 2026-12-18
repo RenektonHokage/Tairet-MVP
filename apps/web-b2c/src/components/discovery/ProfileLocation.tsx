@@ -44,7 +44,7 @@ export default function ProfileLocation({
   const area = venueLocation(local);
   const address = local.address?.trim();
   const phone = (local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
-  const canReserve = !informational || contacts.fiweex || buildPublicWhatsAppUrl(local.whatsapp);
+  const canReserve = !informational || (!contacts.noReservations && (contacts.fiweex || buildPublicWhatsAppUrl(local.whatsapp)));
   return (
     <section className="dis-location">
       <h2>Ubicación</h2>

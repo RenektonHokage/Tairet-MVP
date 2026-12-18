@@ -6,6 +6,7 @@ import { observePublicProfile } from "../prelaunch/analyticsRuntime";
 import { hoursLabel } from "@/lib/publicDiscovery";
 import { Badge } from "@/components/ui/badge";
 import { getCover } from "@/lib/gallery";
+import { NO_RESERVATIONS } from "@/lib/profileContacts";
 import type { LocalInfo } from "@/lib/locals";
 
 export default function ProfileIdentity({ local }: { local: LocalInfo }) {
@@ -23,6 +24,7 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
     ...(affiliated ? ["Local adherido"] : []),
     ...(local.attributes ?? []),
     ...(local.min_age != null ? [`+${local.min_age}`] : []),
+    ...(informational && local.additional_info?.includes(NO_RESERVATIONS) ? [NO_RESERVATIONS] : []),
   ];
   return (
     <header className="space-y-3 [overflow-wrap:anywhere]" data-informational-profile={informational || undefined}>

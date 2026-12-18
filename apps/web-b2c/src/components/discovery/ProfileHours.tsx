@@ -2,30 +2,33 @@ import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import {
   getDayKeyFromOperationalIso,
+  profileOpenNow,
   profileHours,
   getTodayScheduleLabel,
   type LocalInfo,
 } from "@/lib/locals";
 import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
 
-function localDates() {
+function localDates(local: LocalInfo) {
   const now = new Date();
+  const serviceDay = getAsuncionOperationalDayIso(now);
   return {
     date: getAsuncionOperationalDayIso(now, 0),
-    serviceDay: getAsuncionOperationalDayIso(now),
+    serviceDay,
+    open: profileOpenNow(local, now, serviceDay),
   };
 }
 
 export default function ProfileHours({ local }: { local: LocalInfo }) {
-  const [{ date, serviceDay }, setDates] = useState(localDates);
+  const [{ date, serviceDay, open }, setDates] = useState(() => localDates(local));
   useEffect(() => {
     let timer: number;
     function refresh() {
       window.clearTimeout(timer);
       if (document.hidden) return;
-      const next = localDates();
+      const next = localDates(local);
       setDates((old) =>
-        old.date === next.date && old.serviceDay === next.serviceDay
+        old.date === next.date && old.serviceDay === next.serviceDay && old.open === next.open
           ? old
           : next,
       );
@@ -37,7 +40,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, []);
+  }, [local]);
 
   const { weeks, dates } = profileHours(local);
   const serviceDate = local.operational_date || serviceDay;
@@ -48,7 +51,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
   const override =
     isCurrent && hasOverride ? getTodayScheduleLabel(local) : null;
   if (!dates.length && !weeks.length && !override) return null;
-  const today = getDayKeyFromOperationalIso(date);
+  const today = getDayKeyFromOperationalIso(open ? serviceDay : date);
   const serviceKey = getDayKeyFromOperationalIso(serviceDate);
   const applies = (month: string) => !month || serviceDate.startsWith(month + "-");
   const overrideShown = dates.some(d => d.iso === serviceDate)
@@ -58,7 +61,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     <div>
       <Clock />
       <div>
-        <strong>Horarios</strong>
+        <strong>Horarios{open != null && (open ? " · Abierto" : " · Cerrado")}</strong>
         {override && !overrideShown && <p>{override}</p>}
         {weeks.map(({ month, label, rows, notes }) => (
           <div key={month}>

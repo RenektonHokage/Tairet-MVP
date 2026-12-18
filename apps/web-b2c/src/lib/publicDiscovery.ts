@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
   DEFAULT_CLUB_SCHEDULE,
+  barStatusLabel,
   editorialHoursToday,
   getDetailTodayScheduleLabel,
   type LocalInfo,
@@ -50,9 +51,10 @@ export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
   typeof v.longitude === "number" &&
   Number.isFinite(v.longitude) &&
   Math.abs(v.longitude) <= 180;
-export function hoursLabel(v: Pick<Venue, "type" | "commercial_mode" | "is_open_today" | "today_hours" | "city"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
+export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | "is_open_today" | "is_open_now" | "today_hours" | "city"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
   if (v.is_open_today === false) return getTodayScheduleLabel(v);
-  if (v.today_hours?.trim()) return v.today_hours.trim();
+  const status = barStatusLabel(v);
+  if (v.today_hours?.trim()) return [status, v.today_hours.trim()].filter(Boolean).join(" · ");
   if (v.commercial_mode === "informational" && !v.opening_hours) {
     return v.hours?.length ? editorialHoursToday({ ...v, opening_hours: null, hours: v.hours }) : null;
   }

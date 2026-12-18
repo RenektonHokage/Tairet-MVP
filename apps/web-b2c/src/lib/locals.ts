@@ -470,6 +470,41 @@ function getAsuncionNowParts(now: Date): { iso: string; minutes: number } {
   };
 }
 
+type PublicBar = Pick<LocalInfo, "slug" | "type" | "city" | "commercial_mode">;
+
+// Only the three confirmed profiles display a live status. The catalogue
+// already includes the API's current state, including any daily closure.
+const liveBars = new Set(["kilkenny", "chinchilla", "mala-vecina"]);
+function showsBarStatus(local: PublicBar) {
+  return local.type === "bar" && local.commercial_mode === "informational"
+    && local.city === "Asunción" && liveBars.has(local.slug);
+}
+
+export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null }) {
+  if (!showsBarStatus(local) || local.is_open_now == null) return null;
+  return local.is_open_now ? "Abierto" : "Cerrado";
+}
+
+// The detail endpoint returns the week instead of is_open_now. These bars
+// close before the 06:00 service-day boundary. The end time is exclusive.
+export function profileOpenNow(
+  local: PublicBar & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today">,
+  now: Date,
+  serviceDay = getAsuncionOperationalDayIso(now),
+) {
+  if (!showsBarStatus(local) || !isOpeningHoursV1(local.opening_hours)) return null;
+  const key = getDayKeyFromOperationalIso(serviceDay);
+  if (!key) return null;
+  const day = local.opening_hours.days[key];
+  if (day.closed || (local.operational_date === serviceDay && local.is_open_today === false)) return false;
+  const { iso, minutes } = getAsuncionNowParts(now);
+  return day.ranges.some(({ start, end }) => {
+    const from = hhmmToMinutes(start), until = hhmmToMinutes(end);
+    if (iso !== serviceDay) return until < from && minutes < until;
+    return minutes >= from && (until < from || minutes < until);
+  });
+}
+
 function getDateIsoKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }

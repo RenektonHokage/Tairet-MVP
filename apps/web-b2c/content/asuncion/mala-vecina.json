@@ -1,0 +1,28 @@
+{
+  "id": "95285e84-e8ff-536c-a13b-625629d7bc49",
+  "slug": "mala-vecina",
+  "name": "Mala Vecina",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": false, "ranges": [ { "start": "19:00", "end": "00:00" } ] },
+      "wed": { "closed": false, "ranges": [ { "start": "19:00", "end": "00:00" } ] },
+      "thu": { "closed": false, "ranges": [ { "start": "19:00", "end": "00:00" } ] },
+      "fri": { "closed": false, "ranges": [ { "start": "19:00", "end": "00:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "19:00", "end": "00:00" } ] },
+      "sun": { "closed": true, "ranges": [] }
+    }
+  },
+  "additional_info": [
+    "Cartas separadas de comida y tragos.",
+    "Cocina hasta las 23:00 hs.",
+    "Sin reservas"
+  ],
+  "phone": null,
+  "whatsapp": null
+}
