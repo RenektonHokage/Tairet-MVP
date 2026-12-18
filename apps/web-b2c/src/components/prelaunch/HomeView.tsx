@@ -1,18 +1,12 @@
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
-import barScene from "../../assets/prelaunch/scene-bar.webp";
-import eventScene from "../../assets/prelaunch/scene-evento.webp";
 import cityPhoto from "../../assets/prelaunch/asuncion-portada.webp";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
 import events from "../../assets/prelaunch/eventos.webp";
+import { HomeReel } from "./HomeReel";
 import { YearEndCTA } from "../yearEnd/YearEndCTA";
-import { homeCover } from "./coverPhotos";
-import barWide from "../../assets/prelaunch/responsive/scene-bar.avif";
-import barPortrait from "../../assets/prelaunch/responsive/scene-bar-movil.avif";
-import eventWide from "../../assets/prelaunch/responsive/scene-evento.avif";
-import eventPortrait from "../../assets/prelaunch/responsive/scene-evento-movil.avif";
 import gatewayWide from "../../assets/prelaunch/responsive/asuncion-portada.avif";
 import gatewayCompact from "../../assets/prelaunch/responsive/asuncion-portada-movil.avif";
 import barsSmall from "../../assets/prelaunch/responsive/bares-720.avif";
@@ -21,12 +15,6 @@ import clubsSmall from "../../assets/prelaunch/responsive/discotecas-720.avif";
 import clubsLarge from "../../assets/prelaunch/responsive/discotecas.avif";
 import eventsSmall from "../../assets/prelaunch/responsive/eventos-720.avif";
 import eventsLarge from "../../assets/prelaunch/responsive/eventos.avif";
-
-const scenes = [
-  { src: homeCover.original, wide: homeCover.wide, compact: homeCover.compact, alt: "Discoteca con DJ y público" },
-  { src: barScene, wide: barWide, compact: barPortrait, alt: "Bar elegante" },
-  { src: eventScene, wide: eventWide, compact: eventPortrait, alt: "Evento con música en vivo" },
-];
 
 const categories = [
   { name: "Bares", to: "/asuncion/bares", image: bars, small: barsSmall, large: barsLarge, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
@@ -38,28 +26,12 @@ export function HomeView() {
   const doors = useRef<HTMLElement>(null);
   return (<div data-page="home">
 <section className="cinema-hero">
-<div className="cinema-scenes" aria-hidden="true">
-{scenes.map((scene, index) => {
-  const first = index === 0;
-  return (
-    <picture key={scene.src}>
-      <source type="image/avif" media={homeCover.media} srcSet={first ? scene.compact : undefined} data-srcset={first ? undefined : scene.compact} />
-      <source type="image/avif" srcSet={first ? scene.wide : undefined} data-srcset={first ? undefined : scene.wide} />
-      <img alt={scene.alt} className={first ? "active" : undefined} data-photo={first ? "a05" : undefined}
-        data-scene-img={index} decoding="async" {...{ fetchpriority: first ? "high" : "auto" }}
-        src={first ? scene.src : undefined} data-src={first ? undefined : scene.src} />
-    </picture>
-  );
-})}
-</div>
+<HomeReel />
 <div className="cinema-copy">
 <h1>
 {"¿Dónde salimos hoy?"}
 </h1>
 <h1 className="tmh-mobile-only" style={{"display":"none"}}>
-<span aria-hidden="true" className="tmh-kicker" style={{"display":"none"}}>
-{"TU NOCHE EMPIEZA ACA"}
-</span>
 <span className="tmh-top">
 {"¿Dónde"}
 </span>

@@ -116,7 +116,7 @@ export function PublicLayout({ page, title, children, onOpenParty, venueName }: 
         ? (compactSearch.matches ? "Buscar fiesta…" : "Buscar fiesta, música o zona…")
         : (compactSearch.matches ? "Buscar…" : "Buscar por zona, local o música…");
     };
-    const stopEffects = setupVisualEffects(el, page);
+    const stopEffects = setupVisualEffects(el);
     applyWidth();
     applyScroll();
     responsive.addEventListener("change", applyWidth);
