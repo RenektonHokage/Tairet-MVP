@@ -125,11 +125,32 @@ try {
       prefix = mobile ? "mobile" : "desktop";
     const reqs = [];
     page.on("request", (r) => reqs.push(new URL(r.url()).pathname));
+    await check(device + " · La categoría elegida en Inicio se conserva al elegir ciudad", async () => {
+      await go(page, "/inicio");
+      for (const [index, type, category] of [[0, "bar", "bares"], [1, "club", "discotecas"]]) {
+        await page.locator(".night-doors .night-door").nth(index).click();
+        await at(page, "/ciudades?type=" + type);
+        await page.reload({waitUntil: "domcontentloaded"});
+        for (const city of ["asuncion", "san-bernardino"]) {
+          const destination = "/" + city + "/" + category;
+          await page.locator('#selector a[href$="' + destination + '"]').click();
+          await at(page, destination);
+          await page.goBack();
+          await at(page, "/ciudades?type=" + type);
+        }
+        await page.goBack();
+        await at(page, "/inicio");
+        await page.locator(".night-door:focus").waitFor();
+        assert.equal(await page.locator(".night-door:focus").getAttribute("id"), "night-door-" + type);
+      }
+      await page.locator(".night-doors .night-door").nth(2).click();
+      await at(page, "/eventos");
+    });
     await check(
       device + " · Inicio, categorías, perfil, galería y contacto",
       async () => {
         await go(page, "/inicio");
-        await page.locator('.cinema-copy a[href$="/asuncion"]').click();
+        await page.locator('#destinos a[data-city="asuncion"]').click();
         await at(page, "/asuncion");
         await page.locator(".dis-tonight .dis-card").first().waitFor();
         await page.getByRole("link", { name: "Ver todos", exact: true }).click();
@@ -141,12 +162,16 @@ try {
         if (mobile) {
           await page.getByRole("navigation", { name: "Navegación inferior" }).getByRole("link", { name: "Mapa", exact: true }).click();
           await at(page, "/mapa");
+          await page.locator('#selector a[data-city="asuncion"]').click();
           await page.locator(".dis-map-surface").waitFor();
+          await page.goBack();
+          await at(page, "/mapa");
           await page.goBack();
           await chooser.waitFor();
         }
         await snap(page, prefix + "-categorias");
         await chooser.getByRole("link", { name: /^Bares/ }).click();
+        await page.getByRole("link", { name: "Ver bares en Asunción" }).click();
         await at(page, "/asuncion/bares");
         await listCount(page, 4);
         assert.equal(await card(page, bar).locator(".lucide-star").count(), 0);

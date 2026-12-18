@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { categoryName, categoryUrl, type Kind } from "@/lib/publicDiscovery";
 import "./city-selector.css";
 
 const places = [
@@ -12,10 +13,12 @@ const places = [
 function Destination({
   place,
   map,
+  kind,
   delay,
 }: {
   place: (typeof places)[number];
   map: boolean;
+  kind: Kind | null;
   delay: number;
 }) {
   const ref = useRef<HTMLAnchorElement>(null);
@@ -134,8 +137,9 @@ function Destination({
       className="destination"
       ref={ref}
       data-city={place.key}
-      aria-label={(map ? "Ver mapa de " : "Ver locales de ") + place.title}
-      to={(map ? "/mapa" : "") + place.path}
+      aria-label={kind ? "Ver " + categoryName[kind].toLowerCase() + " en " + place.title
+        : (map ? "Ver mapa de " : "Ver locales de ") + place.title}
+      to={kind ? categoryUrl(kind, place.path) : (map ? "/mapa" : "") + place.path}
     >
       <span className="word">
         <strong>{place.text}</strong>
@@ -147,17 +151,26 @@ function Destination({
 }
 
 export function CitySelector({ inline = false, map = false }: { inline?: boolean; map?: boolean }) {
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const type = inline || map ? null : new URLSearchParams(search).get("type");
+  const kind = type === "bar" || type === "club" ? type : null;
+  const canReturn = kind && state?.fromCategory === true && window.history.state?.idx > 0;
+  const selector = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (kind) selector.current?.focus({ preventScroll: true });
+  }, [kind]);
   const choices = (
     <div className={inline ? "choice shell" : "choice"}>
       <div className="names">
-        {!inline && <h1 id="question">¿Dónde salimos?</h1>}
-        <Destination place={places[0]} map={map} delay={30} />
+        {!inline && <h1 id="question">{kind ? "¿Dónde buscás " + categoryName[kind].toLowerCase() + "?" : "¿Dónde salimos?"}</h1>}
+        <Destination place={places[0]} map={map} kind={kind} delay={30} />
         {!inline && (
           <span className="or" aria-hidden="true">
             o
           </span>
         )}
-        <Destination place={places[1]} map={map} delay={165} />
+        <Destination place={places[1]} map={map} kind={kind} delay={165} />
       </div>
     </div>
   );
@@ -166,10 +179,22 @@ export function CitySelector({ inline = false, map = false }: { inline?: boolean
       {choices}
     </section>
   ) : (
-    <main id="selector" tabIndex={-1} data-mobile-navigation="" aria-labelledby="question">
-      <Link to="/" className="pick-home" aria-label="Volver al inicio">
-        <ArrowLeft className="back-arrow" /> Inicio
-      </Link>
+    <main id="selector" ref={selector} tabIndex={-1} data-mobile-navigation="" aria-labelledby="question"
+      onKeyDown={event => {
+        if (canReturn && event.key === "Escape") {
+          event.preventDefault();
+          navigate(-1);
+        }
+      }}>
+      {canReturn ? (
+        <button type="button" className="pick-home" onClick={() => navigate(-1)}>
+          <ArrowLeft className="back-arrow" aria-hidden="true" /> Volver
+        </button>
+      ) : (
+        <Link to="/" className="pick-home" aria-label="Volver al inicio">
+          <ArrowLeft className="back-arrow" aria-hidden="true" /> Inicio
+        </Link>
+      )}
       {choices}
     </main>
   );

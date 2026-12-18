@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
+import { categoryCityLink, type Kind } from "@/lib/publicDiscovery";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
 // Foto de Aditya Chinchure para la tarjeta de portada · https://unsplash.com/photos/crowd-in-front-of-stage-TE50158gdvs
@@ -15,10 +16,16 @@ import clubsLarge from "../../assets/prelaunch/responsive/discotecas.avif";
 import eventsSmall from "../../assets/prelaunch/responsive/eventos-720.avif";
 import eventsLarge from "../../assets/prelaunch/responsive/eventos.avif";
 
+function doorLink(kind: Kind) {
+  const link = categoryCityLink(kind);
+  const id = "night-door-" + kind;
+  return { ...link, id, state: { ...link.state, returnCardId: id } };
+}
+
 const categories = [
-  { name: "Bares", to: "/asuncion/bares", image: bars, small: barsSmall, large: barsLarge, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
-  { name: "Discotecas", to: "/asuncion/discotecas", image: clubs, small: clubsSmall, large: clubsLarge, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
-  { name: "Eventos", to: "/eventos", image: events, small: eventsSmall, large: eventsLarge, alt: "Público frente a un escenario con luces violetas y amarillas", caption: "Fechas y planes especiales." },
+  { name: "Bares", link: doorLink("bar"), image: bars, small: barsSmall, large: barsLarge, alt: "Bar con barra iluminada", caption: "Tomar algo, comer, terraza." },
+  { name: "Discotecas", link: doorLink("club"), image: clubs, small: clubsSmall, large: clubsLarge, alt: "Pista de discoteca con DJ", caption: "Música, pista y noche." },
+  { name: "Eventos", link: { to: "/eventos" }, image: events, small: eventsSmall, large: eventsLarge, alt: "Público frente a un escenario con luces violetas y amarillas", caption: "Fechas y planes especiales." },
 ];
 
 export function HomeView() {
@@ -74,7 +81,7 @@ export function HomeView() {
 </rect>
 </svg>
 <span>
-<Link to="/asuncion/bares">Explorá bares</Link>
+<Link {...categoryCityLink("bar")}>Explorá bares</Link>
 </span>
 </div>
 <div className="capability">
@@ -89,7 +96,7 @@ export function HomeView() {
 </path>
 </svg>
 <span>
-<Link to="/asuncion/discotecas">Descubrí discotecas</Link>
+<Link {...categoryCityLink("club")}>Descubrí discotecas</Link>
 </span>
 </div>
 <div className="capability">
@@ -159,7 +166,7 @@ export function HomeView() {
 </div>
 <div className="night-doors">
 {categories.map(category => (
-  <Link className="night-door" to={category.to} key={category.to}>
+  <Link className="night-door" {...category.link} key={category.name}>
     <picture>
       <source type="image/avif" srcSet={category.small + " 720w, " + category.large + " 1080w"}
         sizes="(max-width: 760px) min(78vw, 320px), min(33vw, 510px)" />

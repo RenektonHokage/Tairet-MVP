@@ -6,7 +6,7 @@ import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
 import {
   categoryName,
-  categoryUrl,
+  categoryCityLink,
   editorialCandidates,
   inAsuncion,
   inSanBernardino,
@@ -246,7 +246,7 @@ function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: stri
             <Link
               key={kind}
               data-choice={kind}
-              to={sanber ? cityPath + "/" + categoryName[kind].toLowerCase() : categoryUrl(kind)}
+              {...categoryCityLink(kind)}
               onPointerEnter={(e) => {
                 if (preview) inspect(kind, e.pointerType);
               }}

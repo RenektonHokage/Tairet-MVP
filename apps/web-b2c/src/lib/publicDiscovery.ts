@@ -26,8 +26,12 @@ export function editorialCandidates(venues: Venue[]) {
   return wynwood ? [wynwood, ...others] : others;
 }
 export const singular = { bar: "bar", club: "discoteca" } as const;
-export const categoryUrl = (kind: Kind) =>
-  "/asuncion/" + categoryName[kind].toLowerCase();
+export const categoryCityLink = (kind: Kind) => ({
+  to: "/ciudades?type=" + kind,
+  state: { fromCategory: true },
+});
+export const categoryUrl = (kind: Kind, city: "/asuncion" | "/san-bernardino" = "/asuncion") =>
+  city + "/" + categoryName[kind].toLowerCase();
 export const venueUrl = (venue: Pick<Venue, "type" | "slug">) =>
   "/" + venue.type + "/" + encodeURIComponent(venue.slug);
 export const venueLocation = (venue: Pick<Venue, "location" | "city">) =>
