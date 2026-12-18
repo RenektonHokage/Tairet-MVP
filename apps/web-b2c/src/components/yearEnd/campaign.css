@@ -1069,7 +1069,7 @@
 .ny-campaign .ny-hero-artwork .ny-art-location {
   font: 650 10px/1.5 var(--ui,Arial,sans-serif);
   letter-spacing: .17em;
-  text-transform: uppercase;
+  text-transform: none;
   color: #ecd9b8;
   display: flex;
   justify-content: center;

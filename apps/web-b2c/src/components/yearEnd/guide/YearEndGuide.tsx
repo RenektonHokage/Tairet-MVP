@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpRight, Heart, Copy, Check, X } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure } from "../../prelaunch/analyticsRuntime";
-import { CampaignArtwork } from "../CampaignArtwork";
+import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
 import { PartyForm } from "../PartyForm";
 import {
   parties,
@@ -138,20 +138,16 @@ export default function YearEndGuide() {
                 <CampaignArtwork />
               </figure>
               <div className="ny-art-copy">
-                <div className="ny-art-location">
-                  <span>Navidad</span>
-                  <span aria-hidden="true">✦</span>
-                  <span>Año Nuevo</span>
-                  <span aria-hidden="true">✦</span>
-                  <span>Paraguay</span>
-                </div>
+                <CampaignTagline />
                 <div className="guide-actions">
-                  <button className="gold" onClick={() => scrollCatalog()}>
+                  <button className="gold" type="button" onClick={scrollCatalog}>
                     Encontrá tu fiesta
-                    <ArrowDown size={17} />
+                    <span className="guide-ticket-stub" aria-hidden="true">
+                      <ArrowDown size={18} strokeWidth={2.25} />
+                    </span>
                   </button>
-                  <button onClick={openSaved}>
-                    <Heart size={17} />
+                  <button type="button" onClick={openSaved} aria-haspopup="dialog">
+                    <Heart size={17} aria-hidden="true" />
                     Mis fiestas
                   </button>
                 </div>

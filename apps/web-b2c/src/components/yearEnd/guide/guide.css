@@ -2341,12 +2341,7 @@
   font-weight: 670;
   font-size: 11px;
   line-height: 1.45;
-  text-transform: none;
   gap: 9px;
-}
-.year-guide .ny-campaign .ny-hero-artwork .ny-art-location [aria-hidden] {
-  font-size: 10px;
-  color: #ebc284;
 }
 .year-guide .ny-campaign .ny-hero-artwork .guide-actions button {
   transition:
@@ -2354,11 +2349,13 @@
     color 0.2s,
     border-color 0.2s;
 }
-.year-guide .guide-actions .gold:hover svg {
-  transform: translateY(2px);
-}
-.year-guide .guide-actions svg {
-  transition: transform 0.2s;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .year-guide .guide-actions .gold:hover svg {
+    transform: translateY(2px);
+  }
+  .year-guide .guide-actions svg {
+    transition: transform 0.2s;
+  }
 }
 .year-guide {
   --ui: Inter, Arial, sans-serif;
@@ -2557,9 +2554,6 @@ html.light .year-guide .hw-page .brief-organizer {
     font-size: 10px;
     gap: 8px;
     letter-spacing: 0.11em;
-  }
-  .year-guide .ny-campaign .ny-hero-artwork .guide-actions {
-    margin-top: 18px;
   }
   .year-guide .hw-page .hw-group .group-inner {
     margin-inline: auto !important;
@@ -3042,7 +3036,6 @@ html.light .year-guide {
   --panel: #fff;
   --accent: #805113;
 }
-.year-guide .guide-actions,
 .year-guide .guide-actions button,
 .year-guide .guide-end,
 .year-guide .guide-end > div,
@@ -3051,34 +3044,68 @@ html.light .year-guide {
   align-items: center;
 }
 .year-guide .guide-actions {
-  gap: 12px;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  width: min(100%, 420px);
+  gap: 10px;
   margin: 23px auto 0;
 }
 .year-guide .guide-actions button {
-  border: 1px solid #f1deb99e;
-  border-radius: 6px;
+  border: 1px solid #96805c;
+  border-radius: 7px;
   color: #fffdf8;
-  padding: 0 24px;
-  min-width: 180px;
-  gap: 16px;
+  padding: 0 8px;
+  gap: 6px;
   justify-content: center;
+  font-family: Arial, sans-serif;
   font-size: 14px;
   min-height: 48px;
-  background: #0a0d0a66;
-  font-weight: 630;
+  background: #171611;
+  letter-spacing: 0.025em;
+  font-weight: 750;
 }
-.year-guide .guide-actions button:hover {
+.year-guide .guide-actions button:focus-visible {
+  outline: 2px solid #fff6df;
+  outline-offset: 3px;
+}
+.year-guide .guide-actions button:not(.gold):hover {
   background: #343027;
 }
 .year-guide .guide-actions button.gold {
-  min-width: 218px;
-  background: #ebd0a1;
-  border-color: #ebd0a1;
-  color: #181913;
+  display: grid;
+  grid-template-columns: 1fr clamp(32px, 10.5vw, 46px);
+  gap: 0;
+  position: relative;
+  isolation: isolate;
+  padding: 0 0 0 2px;
+  border: 0;
+  border-radius: 3px;
+  color: #2a1b05;
+  background: transparent;
 }
-.year-guide .guide-actions button.gold:hover {
-  background: #ffe3ad;
+/* Recortar solo el papel deja intactos el foco y toda la superficie táctil. */
+.year-guide .guide-actions button.gold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(100deg, #f5ddb6, #e4b66f);
+  box-shadow: inset 0 0 0 1px #e7b35e;
+  mask:
+    radial-gradient(circle at left, transparent 5px, #000 6px) left / 51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 5px, #000 6px) right / 51% 100% no-repeat;
+}
+.year-guide .guide-actions button.gold:hover::before {
+  filter: brightness(1.06);
+}
+.year-guide .guide-ticket-stub {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin-block: 4px;
+  padding-right: 4px;
+  background: repeating-linear-gradient(#805c28 0 2px, transparent 2px 4px) left / 1px 100% no-repeat;
 }
 .year-guide .guide-end {
   width: min(1472px, 92%);
@@ -3197,17 +3224,12 @@ html.light .year-guide {
 }
 @media (max-width: 600px) {
   .year-guide .guide-actions {
-    width: min(100%, 420px);
     margin-top: 18px;
-    gap: 9px;
+    gap: 8px;
   }
   .year-guide .guide-actions button {
-    flex: 1 0 auto;
-    min-width: 0 !important;
-    font-size: clamp(11px, 3.25vw, 13px);
-    padding: 0 10px;
-    gap: 7px;
-    min-height: 46px;
+    font-size: clamp(11.5px, 3.6vw, 14px);
+    min-height: 47px;
   }
   .year-guide .guide-end {
     height: 76px;

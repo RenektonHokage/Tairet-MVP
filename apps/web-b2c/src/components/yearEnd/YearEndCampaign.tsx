@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import mark from "../../assets/postlaunch/tairet-mark.png";
-import { CampaignArtwork } from "./CampaignArtwork";
+import { CampaignArtwork, CampaignTagline } from "./CampaignArtwork";
 import { PartyForm } from "./PartyForm";
 import { measure } from "../prelaunch/analyticsRuntime";
 import "./campaign.css";
@@ -28,7 +28,7 @@ export default function YearEndCampaign() {
               <CampaignArtwork />
             </figure>
             <div className="ny-art-copy">
-              <div className="ny-art-location" style={{ textTransform: "none" }}>Navidad * Año Nuevo * Paraguay</div>
+              <CampaignTagline />
               <p className="ny-desc">¿Organizás una fiesta? Sumala a nuestra guía.</p>
               <div className="ny-actions">
                 <button className="ny-btn ny-primary" type="button" onClick={() => openForm("hero")}>
