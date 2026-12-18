@@ -257,7 +257,11 @@ function openDataset(data: Dataset, sanber: boolean) {
     hasDetailLayers: !sanber,
     embedded: /^(data|blob):/.test(sanber ? sanberUrl : atlasUrl),
     loadSector(x: number, y: number) {
-      const key = x + "-" + y;
+      // Detailed 2x2 street sectors are indexed from the original tile row 9379.
+      // The two new rows on each side use the overview geometry at every zoom.
+      const rowOffset = 9379 - grid.firstY;
+      const sectorY = y - rowOffset / 2;
+      const key = x + "-" + sectorY;
       let request = sectorRequests.get(key);
       if (!request) {
         const url =
@@ -266,13 +270,14 @@ function openDataset(data: Dataset, sanber: boolean) {
               key +
               ".json"
           ];
+        if (!url) return;
         request = fetch(url)
           .then(async (response) => {
             if (!response.ok)
               throw new Error("No se pudo cargar el detalle de calles.");
             const sector: Record<string, RawTile> = await response.json();
             for (let tx = 2 * x; tx < 2 * x + 2; tx++) {
-              for (let ty = 2 * y; ty < 2 * y + 2; ty++) {
+              for (let ty = 2 * sectorY; ty < 2 * sectorY + 2; ty++) {
                 const tile = sector[tx + "/" + ty];
                 if (
                   !tile ||
@@ -286,10 +291,9 @@ function openDataset(data: Dataset, sanber: boolean) {
                 ) {
                   throw new Error("Sector de calles incompleto.");
                 }
+                accurateGeometry.set(tx + "/" + (ty + rowOffset), tile);
               }
             }
-            for (const [cell, raw] of Object.entries(sector))
-              accurateGeometry.set(cell, raw);
           })
           .catch((error) => {
             sectorRequests.delete(key);

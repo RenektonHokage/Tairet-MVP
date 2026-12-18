@@ -59,6 +59,8 @@ Al entrar a Asunción, las tarjetas aparecen en secuencia al llegar al área vis
 
 ### Cartografía local
 
+En la candidata local, los mapas de Asunción y San Bernardino cubren 8 columnas por 10 filas. Las dos filas adicionales al norte y al sur de cada ciudad proceden del extracto OpenFreeMap `20261214_190122_pt`. La cobertura en el nivel 14 es 5567–5574 y 9377–9386 para Asunción, 5581–5588 y 9378–9387 para San Bernardino. El encuadre respeta los cuatro límites incluso con el zoom mínimo. El detalle del área central de Asunción conserva sus coordenadas originales.
+
 Las 48 teselas de calles, áreas verdes y agua proceden del extracto OpenFreeMap `20261101_080013_pt` del HTML aprobado. Corresponden al nivel 14 de Web Mercator, columnas 5567–5574 y filas 9379–9384. A partir del nivel 15 se cargan por zona las huellas de edificios de 20 teselas locales del extracto `20261122_124456_pt`, columnas 5568–5572 y filas 9380–9383. El zoom de detalle llega al nivel 18. La cámara permite volver al establecimiento seleccionado. La vista general usa geometría simplificada para la escala de ciudad. Al llegar al nivel 14 se leen sólo los sectores visibles de calles, con sus coordenadas originales. Los nombres y sus anclajes son los mismos en ambas vistas.
 
 En móvil, los créditos se leen justo debajo del mapa. En escritorio aparecen al abrir el mapa y se pueden volver a consultar desde el botón de información. [Guía de atribución para mapas interactivos](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines#Interactive_maps)

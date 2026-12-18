@@ -5,7 +5,7 @@ import {
   type MutableRefObject,
 } from "react";
 
-import { mapWidth, mapHeight, maxScale, type MapFrame } from "./map/projection";
+import { constrainMapCamera, mapScale, type MapFrame } from "./map/projection";
 
 type Position = { x: number; y: number };
 type Camera = Position & { scale: number };
@@ -44,50 +44,16 @@ export function useMapCamera(
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let w = el.clientWidth,
       h = el.clientHeight;
-    // Keep the mapped area covered at the edges while still admitting real
-    // pins outside the local extract. Very wide distributions must still fit together.
-    const west = Math.min(0, left),
-      east = Math.max(mapWidth, right);
-    const north = Math.min(0, top),
-      south = Math.max(mapHeight, bottom);
-    const minScale = () =>
-      Math.max(
-        0.000001,
-        Math.min(
-          Math.max(w / (east - west), h / (south - north)),
-          // Allow room for the outer pins when fitting the whole group.
-          Math.max(1, w - 48) / Math.max(1, right - left),
-          (h * 0.9) / Math.max(1, bottom - top),
-          maxScale,
-        ),
-      );
-    const atScale = (n: number) => Math.max(minScale(), Math.min(maxScale, n));
-    function axis(
-      value: number,
-      extent: number,
-      minPin: number,
-      maxPin: number,
-      half: number,
-    ) {
-      const near = Math.min(half, extent / 2, minPin),
-        far = Math.max(extent - half, extent / 2, maxPin);
-      return Math.max(near, Math.min(far, value));
-    }
-    function constrain(candidate: Camera): Camera {
-      const scale = atScale(candidate.scale);
-      return {
-        scale,
-        x: axis(candidate.x, mapWidth, left, right, w / (2 * scale)),
-        y: axis(candidate.y, mapHeight, top, bottom, h / (2 * scale)),
-      };
-    }
+    // Pins determine the initial framing, never the limits of the underlying map.
+    const atScale = (n: number) => mapScale(n, w, h);
+    const constrain = (candidate: Camera) => constrainMapCamera(candidate, w, h);
     const fit = (): Camera =>
       constrain({
         x: (left + right) / 2,
         y: (top + bottom) / 2,
         scale: Math.min(
           1.8,
-          (w * 0.68) / Math.max(100, right - left),
+          Math.min(w * (w < h ? 0.86 : 0.68), Math.max(1, w - 48)) / Math.max(100, right - left),
           (h * 0.55) / Math.max(80, bottom - top),
         ),
       });
@@ -199,7 +165,7 @@ export function useMapCamera(
       if (
         e.button !== 0 ||
         pointers.size >= 2 ||
-        (e.target as Element).closest("a,button:not(.dis-pin),.dis-map-preview")
+        (e.target as Element).closest("a,button:not(.dis-pin,.guide-pin),.dis-map-preview")
       )
         return;
       if (!pointers.size) {
@@ -211,7 +177,7 @@ export function useMapCamera(
       if (scrollPage && pointers.size === 1) return;
       rebase();
       (
-        (e.target as Element).closest(".dis-pin") ??
+        (e.target as Element).closest(".dis-pin,.guide-pin") ??
         (e.currentTarget as Element)
       ).setPointerCapture(e.pointerId);
     }
@@ -250,7 +216,7 @@ export function useMapCamera(
       if (pointers.size) rebase();
     }
     function click(e: MouseEvent) {
-      if (moved && e.detail > 0 && (e.target as Element).closest(".dis-pin")) {
+      if (moved && e.detail > 0 && (e.target as Element).closest(".dis-pin,.guide-pin")) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }

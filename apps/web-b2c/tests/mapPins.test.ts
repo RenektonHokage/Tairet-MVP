@@ -1,8 +1,51 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pinOffsets } from "../src/components/discovery/map/pinLayout";
+import {
+  constrainMapCamera, grid, mapWidth, mapHeight, maxScale, sanberOrigin,
+} from "../src/components/discovery/map/projection";
 
 const mobile = { width: 390, height: 440, x: 1000, y: 790, scale: 0.37 };
+
+test("Both local atlases cover every camera tile, including the northern and southern edges", () => {
+  for (const [file, origin] of [
+    ["postlaunch/asuncion-vectors.json", grid],
+    ["cities/sanber-vectors.json", sanberOrigin],
+  ] as const) {
+    const data = JSON.parse(readFileSync("src/assets/" + file, "utf8"));
+    assert.deepEqual(data.origin, [origin.firstX, origin.firstY]);
+    assert.deepEqual(data.size, [grid.columns, grid.rows]);
+    for (let x = 0; x < grid.columns; x++) {
+      for (let y = 0; y < grid.rows; y++) {
+        assert.ok(data.tiles[x + "/" + y], file + " missing " + x + "/" + y);
+      }
+    }
+  }
+});
+
+test("Zooming out and panning to any corner keep the entire viewport inside the atlas", () => {
+  for (const [width, height] of [[854, 432], [1377, 500], [390, 565], [374, 718], [352, 340]]) {
+    for (const scale of [0.01, 0.42, 1, 4, 32]) {
+      for (const x of [-10000, 758, mapWidth + 20]) {
+        for (const y of [-10000, 768, mapHeight + 20]) {
+          const view = constrainMapCamera({ x, y, scale }, width, height);
+          assert.ok(view.scale <= maxScale);
+          assert.ok(view.x * view.scale >= width / 2);
+          assert.ok((mapWidth - view.x) * view.scale >= width / 2);
+          assert.ok(view.y * view.scale >= height / 2);
+          assert.ok((mapHeight - view.y) * view.scale >= height / 2);
+        }
+      }
+    }
+  }
+});
+
+test("The camera stays on the same point when a resized map still fits", () => {
+  const view = { x: 1031, y: 795, scale: 1.8 };
+  assert.deepEqual(constrainMapCamera(view, 390, 440), view);
+  assert.deepEqual(constrainMapCamera(view, 1440, 780), view);
+});
 
 test("Nearby and coincident markers stay selectable without moving geographic anchors", () => {
   const points = [
