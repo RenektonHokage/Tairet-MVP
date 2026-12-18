@@ -313,7 +313,7 @@ export function buildOpeningHoursWeekRows(openingHours: unknown) {
   });
 }
 
-export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_hours" | "hours">) {
+export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_hours" | "hours"> & Partial<Pick<LocalInfo, "commercial_mode">>) {
   const structured = buildOpeningHoursWeekRows(local.opening_hours);
   if (structured.length) return { rows: structured, notes: [] as string[] };
   const notes: string[] = [];
@@ -327,7 +327,7 @@ export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_h
       if (lineMatchesOperationalDay(match[1], key)) daily.set(key, [...(daily.get(key) ?? []), match[2]]);
     }
   }
-  const fallback = local.type === "club" && !daily.size && !notes.length ? DEFAULT_CLUB_SCHEDULE : "Sin informar";
+  const fallback = local.type === "club" && local.commercial_mode !== "informational" && !daily.size && !notes.length ? DEFAULT_CLUB_SCHEDULE : "Sin informar";
   const rows = OPENING_DAY_ORDER.map(dayKey => ({
     dayKey, label: OPENING_DAY_LABELS[dayKey], hours: daily.get(dayKey)?.join(" / ") ?? fallback,
   }));

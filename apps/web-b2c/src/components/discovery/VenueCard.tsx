@@ -60,7 +60,8 @@ export function VenueCard({
       state={{ from: location.pathname + location.search }}
     >
       <div className="dis-card-img">
-        <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
+        {venue.cover_url ? <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
+          : <span className="dis-card-initials" aria-hidden="true">{venue.name.split(" ").slice(0,2).map(w=>w[0]).join("")}</span>}
       </div>
       <div className="dis-card-copy">
         <div className="dis-card-name">

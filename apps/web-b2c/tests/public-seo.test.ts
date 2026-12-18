@@ -7,7 +7,7 @@ test("public documents have canonical URLs and only the finished campaign is exc
   for (const path of ["/", ...octoberPaths, "/halloween/fiesta/wave-milena-adamis"]) {
     const page = publicSeo(path);
     assert.ok(page, path);
-    const canonicalPath = path === "/inicio" ? "/" : path === "/zona/asuncion" ? "/asuncion" : path;
+    const canonicalPath = path === "/inicio" ? "/" : path === "/zona/asuncion" ? "/asuncion" : path === "/zona/san-bernardino" ? "/san-bernardino" : path;
     assert.equal(page.canonical, siteOrigin + canonicalPath);
     assert.equal(page.archived, path.startsWith("/halloween"));
     assert.deepEqual(publicSeo(path + (path === "/" ? "" : "/") + "index.html"), page);
@@ -28,4 +28,13 @@ test("a physical public entry keeps its pathname, hash routing and campaign on f
   assert.equal(resolvePublicEntry({ pathname: "/bar/ejemplo", search: "", hash: "" }, true), "/#/bar/ejemplo");
   assert.equal(resolvePublicEntry({ pathname: "/bar/ejemplo", search: "", hash: "#/auth/login" }, true), undefined);
   assert.equal(resolvePublicEntry({ pathname: "/payments/access/status", search: "", hash: "" }, true), undefined);
+});
+
+test("City selection and map bookmarks survive direct navigation", () => {
+  for (const path of ["/ciudades", "/mapa/asuncion", "/mapa/san-bernardino", "/san-bernardino", "/san-bernardino/categorias", "/san-bernardino/bares", "/san-bernardino/discotecas"]) {
+    const request = {pathname:path, search:"", hash:""};
+    assert.equal(resolvePublicEntry(request,true), path+"#"+path);
+    assert.equal(resolvePublicEntry({...request, hash:"#"+path},true), path+"#"+path);
+    assert.equal(publicSeo(path)?.canonical,siteOrigin+path);
+  }
 });

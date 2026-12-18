@@ -17,7 +17,7 @@ import {
   categoryName,
   editorialCandidates,
   hoursLabel,
-  inAsuncion,
+  inAsuncion, inSanBernardino,
   matchesQuery,
   singular,
   usePublishedVenues,
@@ -170,6 +170,7 @@ export default function VenueCatalog({
     state = parseSearchParams(params);
   const searchField = useRef<HTMLInputElement>(null);
   const { key: navigationKey, pathname } = useLocation();
+  const sanber = pathname.startsWith("/san-bernardino/");
   const urlQuery = params.get("q") ?? "";
   useLayoutEffect(() => {
     const field = searchField.current;
@@ -187,7 +188,7 @@ export default function VenueCatalog({
   const venues = (query.isError ? [] : (query.data ?? [])).filter(
     (v) =>
       (!type || v.type === type) &&
-      (!cityOnly || inAsuncion(v)) &&
+      (!cityOnly || (sanber ? inSanBernardino(v) : inAsuncion(v))) &&
       (!state.city ||
         normalizeForSearch(v.city ?? "") ===
           normalizeForSearch(state.city).replace(/-/g, " ")),
@@ -380,7 +381,7 @@ export default function VenueCatalog({
       <div className="discovery dis-page">
         {!kind && (
           <nav className="dis-wide dis-back">
-            <Link to="/asuncion">
+            <Link to="/ciudades">
               <ArrowLeft size={16} aria-hidden="true" /> Volver a explorar
             </Link>
           </nav>
@@ -532,7 +533,7 @@ export default function VenueCatalog({
                 ? "\u00a0"
                 : query.isError
                   ? ""
-                  : count + (cityOnly ? " en Asunción" : "")}
+                  : count + (cityOnly ? (sanber ? " en San Bernardino" : " en Asunción") : "")}
             </span>
             <div className="dis-mobile-sort">{sort}</div>
             {filtering && (

@@ -20,7 +20,6 @@ const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
 const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
 const HalloweenArchive = lazyPage(() => import("./components/halloweenPost/HalloweenArchive"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
-const ZonaSanBernardino = lazyPage(() => import("./pages/zona/SanBernardino"));
 const ZonaCiudadDelEste = lazyPage(() => import("./pages/zona/CiudadDelEste"));
 const SimpleInfoPage = lazyPage(() => import("./pages/SimpleInfoPage"));
 const PublicaTuLocal = lazyPage(() => import("./pages/para-locales/PublicaTuLocal"));
@@ -71,7 +70,7 @@ const App = () => (
             <Route path="/halloween" element={<HalloweenArchive />} />
             <Route path="/halloween/fiesta/:slug" element={<HalloweenArchive />} />
             <Route path="/zona/asuncion" element={<Navigate replace to="/asuncion" />} />
-            <Route path="/zona/san-bernardino" element={<ZonaSanBernardino />} />
+            <Route path="/zona/san-bernardino" element={<Navigate replace to="/san-bernardino" />} />
             <Route path="/zona/ciudad-del-este" element={<ZonaCiudadDelEste />} />
             <Route path="/evento/:eventId" element={<EventProfile />} />
             <Route path="/club/:clubId" element={<ClubProfile />} />
@@ -89,6 +88,8 @@ const App = () => (
             
             {/* "Ver todo" pages */}
             <Route path="/discotecas" element={<AllClubs />} />
+            <Route path="/san-bernardino/bares" element={<AllBars cityOnly />} />
+            <Route path="/san-bernardino/discotecas" element={<AllClubs cityOnly />} />
             <Route path="/asuncion/bares" element={<AllBars cityOnly />} />
             <Route path="/asuncion/discotecas" element={<AllClubs cityOnly />} />
             <Route path="/bares" element={<AllBars />} />

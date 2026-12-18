@@ -8,9 +8,9 @@ export default function PublicDock() {
       ? "home"
       : /^\/(?:eventos?|halloween|fin-de-ano)(?:\/|$)/.test(pathname)
         ? "eventos"
-        : pathname === "/mapa"
+        : pathname === "/mapa" || pathname.startsWith("/mapa/")
           ? "mapa"
-          : /^\/(?:asuncion|bar|club|bares|discotecas|explorar|zona|zonas)(?:\/|$)/.test(
+          : /^\/(?:ciudades|san-bernardino|asuncion|bar|club|bares|discotecas|explorar|zona|zonas)(?:\/|$)/.test(
                 pathname,
               )
             ? "asuncion"
@@ -34,12 +34,12 @@ export default function PublicDock() {
       <Link
         data-nav="asuncion"
         aria-current={section === "asuncion" ? "page" : undefined}
-        to="/asuncion"
+        to="/ciudades"
       >
         <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
           <path d="M3 21h18M5 21V8h7v13M12 21V3h7v18M8 11h1M8 15h1M15 7h1M15 11h1M15 15h1"></path>
         </svg>
-        <span>{"Asunción"}</span>
+        <span>{"Ciudades"}</span>
       </Link>
       <Link
         data-nav="mapa"

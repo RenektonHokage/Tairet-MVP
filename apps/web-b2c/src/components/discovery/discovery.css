@@ -1897,3 +1897,9 @@ html:has(.prelaunch[data-postlaunch]) {
 .dis-promo-detail { gap: 6px; padding: 1rem; overflow-y: auto; }
 .dis-promo-detail > :is(h2,p) { padding-right: 2.75rem; }
 .dis-promo-detail > img { max-width: min(60rem, calc(100vw - 3.5rem)); max-height: min(65dvh, calc(100dvh - 10rem)); }
+
+.prelaunch .dis-card-img .dis-card-initials {
+  display:grid;place-items:center;width:100%;height:100%;position:absolute;inset:0;
+  font:700 clamp(36px,4vw,68px)/1 var(--display);letter-spacing:-.03em;
+  background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--ink) 9%,var(--panel)));color:var(--mute)
+}

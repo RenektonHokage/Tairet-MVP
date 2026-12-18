@@ -20,14 +20,16 @@ export type MapFrame = {
   height: number;
 };
 
-export function projectPosition(latitude: number, longitude: number) {
+export const sanberOrigin = {firstX:5581,firstY:9380} as const;
+export function projectPosition(latitude: number, longitude: number, sanber = false) {
+  const origin = sanber ? sanberOrigin : grid;
   const radians = (latitude * Math.PI) / 180;
   const tiles = 2 ** grid.z;
   return {
-    x: grid.tile * (((longitude + 180) / 360) * tiles - grid.firstX),
+    x: grid.tile * (((longitude + 180) / 360) * tiles - origin.firstX),
     y:
       grid.tile *
       (((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2) * tiles -
-        grid.firstY),
+        origin.firstY),
   };
 }

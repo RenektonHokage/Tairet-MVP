@@ -8,7 +8,7 @@ import {
 import { useTheme } from "next-themes";
 import type { MapFrame } from "./projection";
 
-export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
+export function useVectorBasemap(surface: RefObject<HTMLDivElement>, sanber = false) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lastFrame = useRef<MapFrame>(),
     painter = useRef<((frame: MapFrame) => void) | null>(null);
@@ -96,7 +96,7 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       }, 180);
       try {
         const [atlas, renderer] = await Promise.all([
-          import("./vectorAtlas").then((m) => m.loadAtlas()),
+          import("./vectorAtlas").then((m) => m.loadAtlas(sanber)),
           import("./vectorRenderer"),
         ]);
         if (disposed) return;
@@ -145,6 +145,6 @@ export function useVectorBasemap(surface: RefObject<HTMLDivElement>) {
       painter.current = null;
       visible.current = false;
     };
-  }, [surface, dark, attempt, draw]);
+  }, [surface, dark, attempt, draw, sanber]);
   return { canvas, draw, status, retry: () => setAttempt((n) => n + 1) };
 }

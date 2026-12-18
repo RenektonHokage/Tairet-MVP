@@ -93,8 +93,8 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 {"Explorar"}
 </summary>
 <nav aria-label="Explorar">
-<Link to="/asuncion">
-{"Asunción"}
+<Link to="/ciudades">
+{"Ciudades"}
 </Link>
 <Link to="/eventos">
 {"Eventos"}

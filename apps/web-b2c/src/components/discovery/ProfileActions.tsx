@@ -4,14 +4,14 @@ import type { LocalInfo } from "@/lib/locals";
 import { trackWhatsappClick } from "@/lib/api";
 import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
 import { measureWhatsApp } from "../prelaunch/analyticsRuntime";
-import { categoryName, categoryUrl, inAsuncion } from "@/lib/publicDiscovery";
+import { categoryName, categoryUrl, inAsuncion, inSanBernardino } from "@/lib/publicDiscovery";
 export function ProfileBack({ local }: { local: LocalInfo }) {
   const { state } = useLocation(),
     navigate = useNavigate();
   const from =
     typeof state?.from === "string" &&
     (state.from === "/" ||
-      /^\/(?:inicio|asuncion(?:\/(?:bares|discotecas))?|bares|discotecas|explorar|mapa)(?:\?|$)/.test(
+      /^\/(?:inicio|(?:asuncion|san-bernardino)(?:\/(?:bares|discotecas))?|bares|discotecas|explorar|mapa(?:\/(?:asuncion|san-bernardino))?)(?:\?|$)/.test(
         state.from,
       ))
       ? state.from
@@ -23,7 +23,7 @@ export function ProfileBack({ local }: { local: LocalInfo }) {
         from ??
         (inAsuncion(local)
           ? categoryUrl(local.type)
-          : "/" + categoryName[local.type].toLowerCase())
+          : (inSanBernardino(local) ? "/san-bernardino/" : "/") + categoryName[local.type].toLowerCase())
       }
       onClick={(e) => {
         if (

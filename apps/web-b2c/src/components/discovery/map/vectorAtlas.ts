@@ -1,5 +1,6 @@
 import atlasUrl from "../../../assets/postlaunch/asuncion-vectors.json?url";
-import { grid } from "./projection";
+import sanberUrl from "../../../assets/cities/sanber-vectors.json?url";
+import { grid, sanberOrigin } from "./projection";
 
 type Area = "park" | "water" | "sand";
 type RawTile = Record<Area, string[]> & {
@@ -222,18 +223,19 @@ const sectorUrls = import.meta.glob<string>(
   },
 );
 
-function openDataset(data: Dataset) {
+function openDataset(data: Dataset, sanber: boolean) {
+  const origin = sanber ? sanberOrigin : grid;
   if (
     data.zoom !== grid.z ||
-    data.overviewStep !== 8 ||
+    data.overviewStep !== (sanber ? 1 : 8) ||
     data.extent !== grid.extent ||
-    data.origin[0] !== grid.firstX ||
-    data.origin[1] !== grid.firstY ||
+    data.origin[0] !== origin.firstX ||
+    data.origin[1] !== origin.firstY ||
     data.size[0] !== grid.columns ||
     data.size[1] !== grid.rows ||
     Object.keys(data.tiles).length !== grid.columns * grid.rows
   )
-    throw new Error("La cartografía no corresponde al plano de Asunción.");
+    throw new Error("La cartografía no corresponde a esta ciudad.");
   const accurateGeometry = new Map<string, RawTile>();
   const sectorRequests = new Map<string, Promise<void>>();
   const accurateTiles = new Map<string, SourceTile>();
@@ -252,7 +254,8 @@ function openDataset(data: Dataset) {
         .catch(() => {});
   return {
     labelsReady,
-    embedded: atlasUrl.startsWith("blob:") || atlasUrl.startsWith("data:"),
+    hasDetailLayers: !sanber,
+    embedded: /^(data|blob):/.test(sanber ? sanberUrl : atlasUrl),
     loadSector(x: number, y: number) {
       const key = x + "-" + y;
       let request = sectorRequests.get(key);
@@ -329,19 +332,19 @@ function openDataset(data: Dataset) {
 }
 
 export type VectorAtlas = ReturnType<typeof openDataset>;
-let request: Promise<VectorAtlas> | undefined;
+const requests = new Map<string, Promise<VectorAtlas>>();
 
-export function loadAtlas(): Promise<VectorAtlas> {
-  if (!request)
-    request = fetch(atlasUrl)
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error("No se pudo leer el plano de Asunción.");
-        return openDataset(await response.json());
-      })
-      .catch((error) => {
-        request = undefined;
-        throw error;
-      });
+export function loadAtlas(sanber = false): Promise<VectorAtlas> {
+  const url = sanber ? sanberUrl : atlasUrl;
+  const cached = requests.get(url);
+  if (cached) return cached;
+  const request = fetch(url).then(async response => {
+    if (!response.ok) throw new Error("No se pudo leer el plano de la ciudad.");
+    return openDataset(await response.json(), sanber);
+  }).catch(error => {
+    requests.delete(url);
+    throw error;
+  });
+  requests.set(url, request);
   return request;
 }

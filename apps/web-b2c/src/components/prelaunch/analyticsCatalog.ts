@@ -9,6 +9,13 @@ export type PublicPage = { key: string; path: string; title: string; profile?: P
 
 const pages = new Map<string, [string, string]>([
   ["/inicio", ["home", "Inicio"]],
+  ["/ciudades", ["ciudades", "¿Dónde salimos?"]],
+  ["/san-bernardino", ["san_bernardino", "San Bernardino"]],
+  ["/san-bernardino/categorias", ["san_bernardino_categorias", "Categorías de San Bernardino"]],
+  ["/san-bernardino/bares", ["san_bernardino_bares", "Bares en San Bernardino"]],
+  ["/san-bernardino/discotecas", ["san_bernardino_discotecas", "Discotecas en San Bernardino"]],
+  ["/mapa/san-bernardino", ["mapa_san_bernardino", "Mapa de San Bernardino"]],
+  ["/mapa/asuncion", ["mapa_asuncion", "Mapa de Asunción"]],
   ["/asuncion", ["asuncion", "Asunción"]],
   ["/asuncion/categorias", ["categories", "Categorías de Asunción"]],
   ["/mapa", ["mapa", "Mapa"]],

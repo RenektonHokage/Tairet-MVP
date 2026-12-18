@@ -27,7 +27,7 @@ import {
 import { useVectorBasemap } from "./map/useVectorBasemap";
 import { CreditLinks, MapCredits } from "./map/MapCredits";
 import {
-  hasCoordinates,
+  hasCoordinates, inSanBernardino,
   singular,
   venueUrl,
   type Kind,
@@ -65,13 +65,17 @@ function separateSharedPins(points: Point[]) {
   const sites = new Map<string, Point[]>();
   for (const point of points) {
     const key = point.venue.latitude + "," + point.venue.longitude;
-    const site = sites.get(key);
+    // On the lakeside three distinct entrances occupy less than one pin at
+    // the initial zoom. Keep each anchor exact and fan out its button only.
+    const site = sites.get(key) ?? (inSanBernardino(point.venue)
+      ? Array.from(sites.values()).find(([first]) => Math.hypot(first.x - point.x, first.y - point.y) < 12)
+      : undefined);
     if (site) site.push(point);
     else sites.set(key, [point]);
   }
   for (const site of sites.values()) {
     if (site.length < 2) continue;
-    site.sort((a, b) => a.venue.slug.localeCompare(b.venue.slug));
+    site.sort((a, b) => a.y - b.y || a.venue.slug.localeCompare(b.venue.slug));
     const radius = 25 / Math.sin(Math.PI / site.length);
     site.forEach((point, index) => {
       const angle = 2 * Math.PI * index / site.length - Math.PI / 2;
@@ -84,7 +88,7 @@ function separateSharedPins(points: Point[]) {
 function locate(venue: MapVenue): Point[] {
   if (!hasCoordinates(venue) || Math.abs(venue.latitude!) > 85.05112878)
     return [];
-  return [{ venue, ...projectPosition(venue.latitude!, venue.longitude!) }];
+  return [{ venue, ...projectPosition(venue.latitude!, venue.longitude!, inSanBernardino(venue)) }];
 }
 function MapCanvas({
   points,
@@ -107,7 +111,7 @@ function MapCanvas({
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
-  const basemap = useVectorBasemap(surface);
+  const basemap = useVectorBasemap(surface, inSanBernardino(points[0].venue));
   const xs = points.map((point) => point.x),
     ys = points.map((point) => point.y);
   const camera = useMapCamera(

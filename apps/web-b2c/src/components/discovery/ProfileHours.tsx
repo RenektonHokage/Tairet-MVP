@@ -48,7 +48,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
   const override =
     isCurrent && hasOverride ? getTodayScheduleLabel(local) : null;
   return (<>
-      <dl className="dis-week-hours" aria-label="Horario semanal de Asunción">
+      <dl className="dis-week-hours" aria-label={"Horario semanal de " + (local.city || local.name)}>
         {rows.map((row, index) => (
           <div
             key={row.dayKey}

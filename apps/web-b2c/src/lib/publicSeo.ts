@@ -6,6 +6,13 @@ const homeDescription = "Descubrí bares, discotecas, eventos y promociones en P
 
 const sections: Record<string, [string, string]> = {
   "/": [homeHeading, homeDescription],
+  "/ciudades": ["¿Dónde salimos?", "Elegí Asunción o San Bernardino para explorar bares y discotecas."],
+  "/san-bernardino": ["San Bernardino", "Descubrí bares y discotecas en San Bernardino, Paraguay. Explorá el mapa de Sanber."],
+  "/san-bernardino/categorias": ["Categorías de San Bernardino", "Elegí bares o discotecas de San Bernardino."],
+  "/san-bernardino/bares": ["Bares en San Bernardino", "Conocé los bares de San Bernardino y consultá su ubicación."],
+  "/san-bernardino/discotecas": ["Discotecas en San Bernardino", "Explorá las discotecas de San Bernardino y consultá su ubicación."],
+  "/mapa/san-bernardino": ["Mapa de San Bernardino", "Ubicá los bares y discotecas de San Bernardino."],
+  "/mapa/asuncion": ["Mapa de Asunción", "Ubicá los bares y discotecas de Asunción."],
   "/asuncion": ["Asunción no duerme", "Descubrí bares, discotecas y promociones en Asunción. Explorá el mapa y consultá horarios y ubicaciones para planear tu salida."],
   "/bares": ["Bares en Paraguay", "Explorá bares de Paraguay y consultá su ubicación, horarios, carta y promociones disponibles."],
   "/discotecas": ["Discotecas en Paraguay", "Descubrí discotecas en Paraguay. Consultá música, ubicación, horarios y condiciones de ingreso de cada local."],
@@ -45,7 +52,7 @@ export type PublicSeo = {
 
 export function publicSeo(pathname: string, profileName?: string): PublicSeo | undefined {
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
-  const path = entry === "/inicio" ? "/" : entry === "/zona/asuncion" ? "/asuncion" : entry;
+  const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
   const canonical = siteOrigin + path;
   const section = sections[path];
   if (section) {

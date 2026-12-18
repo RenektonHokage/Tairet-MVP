@@ -231,7 +231,7 @@ export function createVectorPainter(
     const geometryScale = moving ? Math.max(scale / 2, Math.min(scale, settledScale)) : scale;
     const precise = geometryScale >= 1;
     const detailed = geometryScale >= 2;
-    if (precise && !moving) {
+    if (atlas.hasDetailLayers && precise && !moving) {
       for (
         let x = Math.floor(minX / grid.tile);
         x < Math.ceil(maxX / grid.tile);

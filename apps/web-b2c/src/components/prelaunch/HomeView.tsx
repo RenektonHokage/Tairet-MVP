@@ -1,14 +1,12 @@
 import { useRef } from "react";
 import { ArrowDown } from "lucide-react";
 import { Link } from "react-router-dom";
-import cityPhoto from "../../assets/prelaunch/asuncion-portada.webp";
 import bars from "../../assets/prelaunch/bares.webp";
 import clubs from "../../assets/prelaunch/discotecas.webp";
 import events from "../../assets/prelaunch/eventos.webp";
+import { CitySelector } from "../discovery/CitySelector";
 import { HomeReel } from "./HomeReel";
 import { YearEndCTA } from "../yearEnd/YearEndCTA";
-import gatewayWide from "../../assets/prelaunch/responsive/asuncion-portada.avif";
-import gatewayCompact from "../../assets/prelaunch/responsive/asuncion-portada-movil.avif";
 import barsSmall from "../../assets/prelaunch/responsive/bares-720.avif";
 import barsLarge from "../../assets/prelaunch/responsive/bares.avif";
 import clubsSmall from "../../assets/prelaunch/responsive/discotecas-720.avif";
@@ -51,13 +49,17 @@ export function HomeView() {
 </path>
 </svg>
 </button>
-<Link className="text-link" to="/asuncion">
-{"Explorá Asunción "}
+<button className="text-link" type="button" onClick={() => {
+  const section = document.getElementById("destinos");
+  section?.focus({preventScroll:true});
+  section?.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}}>
+{"Explorá ciudades "}
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M5 12h14m-5-5 5 5-5 5">
 </path>
 </svg>
-</Link>
+</button>
 </div>
 </div>
 </section>
@@ -95,43 +97,12 @@ export function HomeView() {
 </path>
 </svg>
 <span>
-<Link to="/asuncion">Elegí dónde salir</Link>
+<Link to="/ciudades">Elegí dónde salir</Link>
 </span>
 </div>
 </div>
 </section>
-<section className="gateway cinema-gateway">
-<Link to="/asuncion" className="shell gateway-in" aria-label="Explorá Asunción">
-<figure className="photo">
-<picture>
-  <source type="image/avif" media="(max-width: 560px)" srcSet={gatewayCompact} />
-  <source type="image/avif" srcSet={gatewayWide} />
-  <img alt="Asunción de noche" data-photo="a01" loading="lazy" decoding="async" src={cityPhoto} />
-</picture>
-</figure>
-<div className="gateway-copy">
-<span className="small-label">
-{"La ciudad, en un lugar"}
-</span>
-<h2>
-{"Asunción no duerme"}
-</h2>
-<p className="gateway-description-full">
-{"Bares, discotecas y eventos por descubrir. Entrá a Asunción y elegí dónde empieza tu noche."}
-</p>
-<p className="gateway-description-compact">Conocé lo que se viene para tu próxima noche.</p>
-<div className="actions">
-<span className="button gateway-link" aria-hidden="true">
-{"Explorá Asunción"}
-<svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
-<path d="M5 12h14m-5-5 5 5-5 5">
-</path>
-</svg>
-</span>
-</div>
-</div>
-</Link>
-</section>
+<CitySelector inline />
 <section className="cinema-flow">
 <div className="shell">
 <div className="flow-mobile-editorial">
