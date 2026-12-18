@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback, useMemo } from "react";
+import { useEffect, useRef, useCallback, useMemo, type MutableRefObject } from "react";
 import { Plus, Minus, RotateCcw } from "lucide-react";
 import { useMapCamera, type SavedCamera } from "../../discovery/useMapCamera";
 import { useVectorBasemap } from "../../discovery/map/useVectorBasemap";
@@ -37,14 +37,15 @@ export function GuideAtlas({
   events,
   selected,
   onSelect,
+  memory,
 }: {
   events: Holiday[];
   selected: Holiday;
   onSelect: (id: string) => void;
+  memory: MutableRefObject<SavedCamera>;
 }) {
   const surface = useRef<HTMLDivElement>(null),
     plane = useRef<HTMLDivElement>(null);
-  const memory = useRef<SavedCamera>(null);
   const atlas = useVectorBasemap(surface);
   const drawAtlas = atlas.draw;
   const points = useMemo(
@@ -105,7 +106,11 @@ export function GuideAtlas({
                 type="button"
                 className="guide-pin"
                 aria-pressed={selected.id === p.event.id}
-                onClick={() => onSelect(p.event.id)}
+                onClick={() => {
+                  // Only the previous/next controls should move the map.
+                  previous.current = p.event.id;
+                  onSelect(p.event.id);
+                }}
                 aria-label={label}
                 title={label}
               >
@@ -116,10 +121,10 @@ export function GuideAtlas({
         })}
       </div>
       <div className="dis-map-tools">
-        <button aria-label="Alejar mapa" onClick={() => camera.current.zoom(0.75)}>
+        <button aria-label="Alejar mapa" onClick={() => camera.current.zoom(1 / 1.2)}>
           <Minus size={16} />
         </button>
-        <button aria-label="Acercar mapa" onClick={() => camera.current.zoom(1.35)}>
+        <button aria-label="Acercar mapa" onClick={() => camera.current.zoom(1.2)}>
           <Plus size={16} />
         </button>
         <button aria-label="Restablecer mapa" onClick={() => camera.current.reset()}>

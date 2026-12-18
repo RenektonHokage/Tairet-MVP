@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
 import { eventUrl, dateAndTime, priceLabel, type Holiday } from "./program";
 import { GuideAtlas } from "./GuideAtlas";
+import type { SavedCamera } from "../../discovery/useMapCamera";
 
 export function GuideMap({
   parties,
@@ -22,6 +23,7 @@ export function GuideMap({
     [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLButtonElement>(null);
+  const cameraMemory = useRef<SavedCamera>(null);
   const visible = useMemo(
     () => (favoritesOnly ? parties.filter((e) => saved.includes(e.id)) : parties),
     [parties, favoritesOnly, saved],
@@ -63,6 +65,7 @@ export function GuideMap({
         <div className="hp-map-layout">
           <GuideAtlas
             key={visible.map((e) => e.id).join()}
+            memory={cameraMemory}
             events={visible}
             selected={selected}
             onSelect={setSelectedId}

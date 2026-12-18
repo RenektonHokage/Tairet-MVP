@@ -5,7 +5,7 @@ import {
   type MutableRefObject,
 } from "react";
 
-import { constrainMapCamera, mapScale, type MapFrame } from "./map/projection";
+import { constrainMapCamera, dragCamera, wheelFactor, type MapFrame } from "./map/projection";
 
 type Position = { x: number; y: number };
 type Camera = Position & { scale: number };
@@ -45,7 +45,6 @@ export function useMapCamera(
     let w = el.clientWidth,
       h = el.clientHeight;
     // Pins determine the initial framing, never the limits of the underlying map.
-    const atScale = (n: number) => mapScale(n, w, h);
     const constrain = (candidate: Camera) => constrainMapCamera(candidate, w, h);
     const fit = (): Camera =>
       constrain({
@@ -54,7 +53,8 @@ export function useMapCamera(
         scale: Math.min(
           1.8,
           Math.min(w * (w < h ? 0.86 : 0.68), Math.max(1, w - 48)) / Math.max(100, right - left),
-          (h * 0.55) / Math.max(80, bottom - top),
+          // Leave room for the controls and preview on short phone screens.
+          (h * (w < 560 && h < 390 ? 0.43 : 0.55)) / Math.max(80, bottom - top),
         ),
       });
     let view =
@@ -63,17 +63,20 @@ export function useMapCamera(
       frame = 0,
       last = 0;
     const pointers = new Map<number, Position>();
-    let start = view,
-      origin: Position = { x: 0, y: 0 },
+    let origin: Position = { x: 0, y: 0 },
       span = 0,
       scrollPage = false,
-      moved = false;
+      moved = false,
+      drawnScale = 0;
     const project = () => {
       if (!w || !h) return;
       const ox = w / 2 - view.x * view.scale,
         oy = h / 2 - view.y * view.scale;
       layer.style.transform = "translate3d(" + ox + "px," + oy + "px,0)";
-      layer.style.setProperty("--map-scale", String(view.scale));
+      if (drawnScale !== view.scale) {
+        drawnScale = view.scale;
+        layer.style.setProperty("--map-scale", String(view.scale));
+      }
       drawMap({ ...view, width: w, height: h });
     };
     const offset = (e: MouseEvent): Position => {
@@ -113,7 +116,9 @@ export function useMapCamera(
       if (view !== target) frame = requestAnimationFrame(tick);
     }
     function move(next: Camera, direct = false) {
-      target = constrain(next);
+      const limited = constrain(next);
+      if (limited.x === target.x && limited.y === target.y && limited.scale === target.scale) return;
+      target = limited;
       memory.current = { group, view: target };
       if (direct || motion.matches) view = target;
       if (!frame) {
@@ -122,13 +127,7 @@ export function useMapCamera(
       }
     }
     function zoom(factor: number, point = { x: w / 2, y: h / 2 }) {
-      const scale = atScale(target.scale * factor);
-      const delta = 1 / target.scale - 1 / scale;
-      move({
-        scale,
-        x: target.x + (point.x - w / 2) * delta,
-        y: target.y + (point.y - h / 2) * delta,
-      });
+      move(dragCamera(target, point, point, factor, w, h));
     }
     function reset() {
       move(fit());
@@ -147,18 +146,13 @@ export function useMapCamera(
       e.preventDefault();
       const pixels =
         e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1);
-      zoom(
-        Math.exp(
-          -Math.max(-160, Math.min(160, pixels)) * (e.ctrlKey ? 0.009 : 0.0018),
-        ),
-        offset(e),
-      );
+      zoom(wheelFactor(pixels, e.ctrlKey), offset(e));
     }
     function rebase() {
       const g = gesture(pointers);
-      start = view;
       origin = g.center;
       span = g.distance;
+      if (target !== view && memory.current) memory.current = { group, view };
       target = view;
     }
     function down(e: PointerEvent) {
@@ -189,27 +183,15 @@ export function useMapCamera(
       if (
         !moved &&
         !span &&
-        Math.hypot(g.center.x - origin.x, g.center.y - origin.y) < 3
+        Math.hypot(g.center.x - origin.x, g.center.y - origin.y) < (e.pointerType === "touch" ? 6 : 3)
       )
         return;
       moved = true;
-      const scale = atScale(
-        span > 0 ? (start.scale * g.distance) / span : start.scale,
-      );
-      move(
-        {
-          scale,
-          x:
-            start.x +
-            (origin.x - w / 2) / start.scale -
-            (g.center.x - w / 2) / scale,
-          y:
-            start.y +
-            (origin.y - h / 2) / start.scale -
-            (g.center.y - h / 2) / scale,
-        },
-        true,
-      );
+      // Start each step at the *clamped* position. Reversing at an edge
+      // must not require dragging back through the discarded distance.
+      move(dragCamera(view, origin, g.center, span > 0 ? g.distance / span : 1, w, h), true);
+      origin = g.center;
+      span = g.distance;
     }
     function up(e: PointerEvent) {
       if (!pointers.delete(e.pointerId)) return;
@@ -254,6 +236,7 @@ export function useMapCamera(
       e.preventDefault();
     }
     const resize = new ResizeObserver(() => {
+      if (w === el.clientWidth && h === el.clientHeight) return;
       w = el.clientWidth;
       h = el.clientHeight;
       if (!memory.current || memory.current.group !== group)

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { pinOffsets } from "../src/components/discovery/map/pinLayout";
 import {
-  constrainMapCamera, grid, mapWidth, mapHeight, maxScale, sanberOrigin,
+  constrainMapCamera, dragCamera, grid, mapWidth, mapHeight, maxScale, sanberOrigin, wheelFactor,
 } from "../src/components/discovery/map/projection";
 
 const mobile = { width: 390, height: 440, x: 1000, y: 790, scale: 0.37 };
@@ -47,6 +47,38 @@ test("The camera stays on the same point when a resized map still fits", () => {
   assert.deepEqual(constrainMapCamera(view, 1440, 780), view);
 });
 
+test("A drag can reverse immediately after hitting any atlas edge", () => {
+  const { width, height } = mobile;
+  const start = { x: width / 2, y: height / 2 };
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+    const end = { x: start.x + dx * 2000, y: start.y + dy * 2000 };
+    const back = { x: end.x - dx * 50, y: end.y - dy * 50 };
+    const edge = constrainMapCamera(dragCamera(mobile, start, end, 1, width, height), width, height);
+    const next = constrainMapCamera(dragCamera(edge, end, back, 1, width, height), width, height);
+    assert.ok(Math.abs((next.x - edge.x) * next.scale - dx * 50) < 1e-6);
+    assert.ok(Math.abs((next.y - edge.y) * next.scale - dy * 50) < 1e-6);
+  }
+});
+
+test("Pinch keeps the world point under the moving fingers even at the zoom limit", () => {
+  const from = { x: 100, y: 112 }, to = { x: 117, y: 107 };
+  const view = { ...mobile, scale: maxScale / 2 };
+  const next = dragCamera(view, from, to, 3, view.width, view.height);
+  assert.equal(next.scale, maxScale);
+  for (const axis of ["x", "y"] as const) {
+    const mid = (axis === "x" ? view.width : view.height) / 2;
+    assert.equal((view[axis] + (from[axis] - mid) / view.scale - next[axis]) * next.scale + mid, to[axis]);
+  }
+});
+
+test("Large wheel deltas are bounded and reversing zoom restores the original scale", () => {
+  for (const ctrl of [true, false]) for (const step of [1, 100, 800]) {
+    const zoom = wheelFactor(-step, ctrl);
+    assert.ok(zoom > 1 && zoom < 1.25);
+    assert.ok(Math.abs(zoom * wheelFactor(step, ctrl) - 1) < 1e-10);
+  }
+});
+
 test("Nearby and coincident markers stay selectable without moving geographic anchors", () => {
   const points = [
     { x: 1031, y: 795 }, { x: 1031, y: 795 }, { x: 1031, y: 795 },
@@ -72,6 +104,16 @@ test("Zoom restores each marker to its original position as soon as it fits", ()
   assert.notDeepEqual(pinOffsets(points, mobile, "venue")[1], zero);
   assert.deepEqual(pinOffsets(points, { ...mobile, scale: 3 }, "venue"), [zero, zero]);
   assert.deepEqual(pinOffsets(points.slice(1), mobile, "venue"), [zero]);
+});
+
+test("Short maps reserve enough room above the tip of a shared venue pin", () => {
+  const points = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 120, y: 80 }];
+  const frame = { ...mobile, height: 196, scale: 1 };
+  const placed = pinOffsets(points, frame, "venue");
+  const firstTip = frame.height / 2 - 40 + placed[0].y;
+  assert.ok(firstTip >= 44);
+  assert.ok(placed[1].y - placed[0].y >= 44);
+  assert.deepEqual(placed[2], { x: 0, y: 0 });
 });
 
 test("Panning past an edge never changes a marker's offset, even when its neighbor leaves", () => {

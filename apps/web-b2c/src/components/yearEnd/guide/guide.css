@@ -3122,7 +3122,8 @@ html.light .year-guide {
   border-radius: 6px;
 }
 .year-guide .hp .guide-map {
-  min-height: 520px;
+  /* Keep the camera still when the selected title or address wraps. */
+  min-height: 540px;
   height: 100%;
   position: relative;
   isolation: isolate;
@@ -3189,7 +3190,7 @@ html.light .year-guide {
   line-height: 1.7;
   margin-top: 11px;
 }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .year-guide .hp .guide-map {
     min-height: 340px;
   }
@@ -3269,6 +3270,7 @@ html.light .year-guide {
 
 .year-guide .guide-map .dis-pin-anchor::before {
   content: "";
+  opacity: 0.35;
   position: absolute;
   z-index: -1;
   height: 1px;

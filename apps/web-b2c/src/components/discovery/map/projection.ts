@@ -28,6 +28,31 @@ export function mapScale(requested: number, width: number, height: number) {
   return Math.max(cover, Math.min(maxScale, requested));
 }
 
+// Trackpad pinch produces small Ctrl+wheel deltas. Cap a physical wheel
+// notch so it cannot zoom several levels in one event.
+export function wheelFactor(pixels: number, pinch: boolean) {
+  const delta = pixels * (pinch ? 0.009 : 0.0018);
+  return Math.exp(-Math.max(-0.22, Math.min(0.22, delta)));
+}
+
+type Point = Pick<MapFrame, "x" | "y">;
+
+export function dragCamera(
+  view: Pick<MapFrame, "x" | "y" | "scale">,
+  from: Point,
+  to: Point,
+  factor: number,
+  width: number,
+  height: number,
+) {
+  const scale = mapScale(view.scale * factor, width, height);
+  return {
+    scale,
+    x: view.x + (from.x - width / 2) / view.scale - (to.x - width / 2) / scale,
+    y: view.y + (from.y - height / 2) / view.scale - (to.y - height / 2) / scale,
+  };
+}
+
 export function constrainMapCamera(candidate: Pick<MapFrame, "x" | "y" | "scale">, width: number, height: number) {
   const scale = mapScale(candidate.scale, width, height);
   const halfWidth = (width / 2 + bleed) / scale;

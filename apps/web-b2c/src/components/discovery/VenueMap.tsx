@@ -154,36 +154,38 @@ function MapCanvas({
       role="region"
       aria-label="Mapa de ubicaciones confirmadas"
     >
-      <canvas
-        className="dis-vector-map"
-        ref={basemap.canvas}
-        aria-hidden="true"
-        data-state={basemap.status}
-      />
-      <div ref={plane} className="dis-map-plane">
-        {points.map((p) => (
-          <span
-            key={p.venue.id}
-            className="dis-pin-anchor"
-            style={{
-              left: "calc(" + p.x + "px * var(--map-scale,1))",
-              top: "calc(" + p.y + "px * var(--map-scale,1))",
-            }}
-          >
-            <button
-              className={"dis-pin " + p.venue.type}
-              aria-label={"Seleccionar " + p.venue.name}
-              aria-pressed={p.venue.id === current?.venue.id}
-              onClick={() => choose(p)}
+      <div className="dis-map-window">
+        <canvas
+          className="dis-vector-map"
+          ref={basemap.canvas}
+          aria-hidden="true"
+          data-state={basemap.status}
+        />
+        <div ref={plane} className="dis-map-plane">
+          {points.map((p) => (
+            <span
+              key={p.venue.id}
+              className="dis-pin-anchor"
+              style={{
+                left: "calc(" + p.x + "px * var(--map-scale,1))",
+                top: "calc(" + p.y + "px * var(--map-scale,1))",
+              }}
             >
-              {p.venue.type === "bar" ? (
-                <Martini size={17} />
-              ) : (
-                <Music2 size={17} />
-              )}
-            </button>
+              <button
+                className={"dis-pin " + p.venue.type}
+                aria-label={"Seleccionar " + p.venue.name}
+                aria-pressed={p.venue.id === current?.venue.id}
+                onClick={() => choose(p)}
+              >
+                {p.venue.type === "bar" ? (
+                  <Martini size={17} />
+                ) : (
+                  <Music2 size={17} />
+                )}
+              </button>
           </span>
-        ))}
+          ))}
+        </div>
       </div>
       <div className="dis-map-zoom">
         <button
