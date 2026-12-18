@@ -65,7 +65,6 @@ export function useMapCamera(
     const pointers = new Map<number, Position>();
     let origin: Position = { x: 0, y: 0 },
       span = 0,
-      horizontalOnly = false,
       moved = false,
       drawnScale = 0;
     const project = () => {
@@ -133,7 +132,9 @@ export function useMapCamera(
       move(fit());
       memory.current = null;
     }
-    const allowsPageScroll = () => getComputedStyle(el).touchAction.includes("pan-y");
+    // Keep the mouse wheel independent of direct touch gestures.
+    const embedded = !el.closest(".dis-map-only, dialog");
+    const narrow = matchMedia("(max-width: 860px)");
     function wheel(e: WheelEvent) {
       if (
         (e.target as Element).closest(
@@ -147,7 +148,7 @@ export function useMapCamera(
         move({ ...target, x: target.x + dx / target.scale }, true);
         return;
       }
-      if (!e.deltaY || (!e.ctrlKey && !e.metaKey && allowsPageScroll())) return;
+      if (!e.deltaY || (!e.ctrlKey && !e.metaKey && embedded && narrow.matches)) return;
       e.preventDefault();
       const pixels =
         e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1);
@@ -167,12 +168,7 @@ export function useMapCamera(
         (e.target as Element).closest("a,button:not(.dis-pin,.guide-pin),.dis-map-preview")
       )
         return;
-      if (!pointers.size) {
-        moved = false;
-        // pan-y leaves vertical scrolling to the page. Horizontal drags
-        // still belong to the map, even with a single finger.
-        horizontalOnly = e.pointerType === "touch" && allowsPageScroll();
-      }
+      if (!pointers.size) moved = false;
       pointers.set(e.pointerId, offset(e));
       rebase();
       (
@@ -184,10 +180,6 @@ export function useMapCamera(
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, offset(e));
       const g = gesture(pointers);
-      if (horizontalOnly && pointers.size === 1) {
-        if (!moved && Math.abs(g.center.x - origin.x) <= Math.abs(g.center.y - origin.y)) return;
-        g.center = { x: g.center.x, y: origin.y };
-      }
       if (
         !moved &&
         !span &&

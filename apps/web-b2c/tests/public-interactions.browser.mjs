@@ -441,27 +441,40 @@ try {
         document.querySelector(".tairet-dock").getBoundingClientRect().top - 1);
     } finally { await context.close(); }
   });
-  await check("El mapa insertado deja desplazar la página con un dedo", async () => {
+  await check("Un dedo mueve el mapa en ambos ejes y la página solo desde fuera", async () => {
     const { context, page } = await open(true);
     try {
       await visit(page, "asuncion");
       const map = page.locator(".dis-map-surface");
       await map.locator(".dis-pin").first().waitFor();
-      await map.scrollIntoViewIfNeeded();
+      await map.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await nextPaint(page);
       const box = await map.boundingBox(), camera = await matrix(page);
       const start = await page.evaluate(() => window.scrollY);
       assert.ok(start > 100);
       const cdp = await context.newCDPSession(page);
-      const x = box.x + box.width / 2, y = box.y + box.height / 4;
-      await touch(cdp, "touchStart", [[1, x, y]]);
-      for (let i = 1; i <= 8; i++) {
-        await touch(cdp, "touchMove", [[1, x, y + i * 16]]);
-        await wait(20);
-      }
-      await touch(cdp, "touchEnd", []);
-      await page.waitForFunction(before => window.scrollY < before - 50, start);
-      assert.deepEqual(await matrix(page), camera);
+      const drag = async (x, y, dx, dy) => {
+        await touch(cdp, "touchStart", [[1, x, y]]);
+        for (let i = 1; i <= 8; i++) {
+          await touch(cdp, "touchMove", [[1, x + dx * i / 8, y + dy * i / 8]]);
+          await wait(20);
+        }
+        await touch(cdp, "touchEnd", []);
+        await nextPaint(page);
+      };
+      const x = box.x + box.width / 2, y = box.y + box.height * 0.4;
+      await drag(x, y, 0, -80);
+      const up = await matrix(page);
+      assert.ok(up.y < camera.y - 60);
+      assert.equal(await page.evaluate(() => window.scrollY), start);
+      await drag(x, y, 60, 80);
+      const diagonal = await matrix(page);
+      assert.ok(diagonal.y > up.y + 60 && diagonal.x > up.x + 40);
+      assert.equal(await page.evaluate(() => window.scrollY), start);
+      // Start in the page content and cross the top edge of the map.
+      await drag(x, box.y - 80, 0, 120);
+      await page.waitForFunction(before => window.scrollY < before - 40, start);
+      assert.deepEqual(await matrix(page), diagonal);
     } finally { await context.close(); }
   });
   for (const theme of ["dark", "light"])

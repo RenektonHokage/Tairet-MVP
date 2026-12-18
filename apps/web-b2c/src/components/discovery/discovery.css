@@ -959,6 +959,7 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-map-surface {
   cursor: grab;
+  /* A drag starting on the map belongs to the camera on both axes. */
   touch-action: none;
   user-select: none;
 }
@@ -1468,9 +1469,6 @@ html:has(.prelaunch[data-postlaunch]) {
   }
   .prelaunch .dis-map-only {
     padding-top: calc(var(--header) + 16px);
-  }
-  .prelaunch .dis-map-surface:not(.dis-map-only *, dialog *) {
-    touch-action: pan-y;
   }
   .prelaunch .dis-map-surface,
   .prelaunch .dis-map-empty {
