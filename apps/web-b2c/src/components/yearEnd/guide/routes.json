@@ -21,6 +21,13 @@
     "city": "Asunción"
   },
   {
+    "slug": "volantis-xmas-trip",
+    "title": "Volantis · XMAS Trip",
+    "date": "2026-12-25",
+    "place": "Terraza D’Lirio",
+    "city": "Asunción"
+  },
+  {
     "slug": "ox-grupo-flo",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
@@ -39,6 +46,13 @@
     "title": "JACK’S 2027",
     "date": "2027-01-01",
     "place": "Jack’s Social Club y Jack’s Terrace",
+    "city": "Asunción"
+  },
+  {
+    "slug": "boticario",
+    "title": "Boticario New Year",
+    "date": "2027-01-01",
+    "place": "Centro de Eventos del Mariscal",
     "city": "Asunción"
   },
   {
@@ -63,10 +77,10 @@
     "city": "Asunción"
   },
   {
-    "slug": "boticario",
-    "title": "Boticario New Year",
+    "slug": "liv-new-year",
+    "title": "LIV · New Year’s 2027",
     "date": "2027-01-01",
-    "place": "Centro de Eventos del Mariscal",
+    "place": "LIV · Carmelitas",
     "city": "Asunción"
   },
   {

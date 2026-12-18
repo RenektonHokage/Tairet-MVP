@@ -31,6 +31,7 @@ import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
   parties,
   currentEntries,
+  freeAdmission,
   finished,
   useLocalTime,
   season as party,
@@ -377,20 +378,18 @@ function Entries({ e, now }: PartyProps & { now: string }) {
     [n, setN] = useState(1);
   const t = list.find((t) => t.id === id) || list[0];
   const name = e.title + " del " + fullDate(e);
-  if (e.mode === "libre")
+  if (e.mode === "libre") {
+    const admission = freeAdmission(list);
     return (
       <>
-        <Notice
-          icon={TicketCheck}
-          title={t ? "Entrada libre hasta la " + t.untilTime : "Ingreso a consultar"}
-          detail={t ? "Para ingresar después, consultá con el local." : null}
-        />
+        <Notice icon={TicketCheck} title={admission.title} detail={admission.detail} />
         <button className="ep-action" onClick={goMap}>
           <MapPin size={17} />
           Ver ubicación
         </button>
       </>
     );
+  }
   if (e.mode === "whatsapp" && t)
     return (
       <>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { addDaysToIso } from "../../../lib/operationalDay";
 import program from "./program.json";
 
 export type Holiday = (typeof program)[number];
@@ -36,18 +37,35 @@ export function useLocalTime() {
 
 // A missing start is not midnight. Only a confirmed closing time ends an event during its local day.
 export function finished(e: Holiday, now: string) {
-  return now.slice(0, 10) > e.date || (now.startsWith(e.date) && !!e.end && now.slice(11, 16) >= e.end);
+  if (!e.end) return now.slice(0, 10) > e.date;
+  const closingDay = e.start && e.end < e.start ? addDaysToIso(e.date, 1) : e.date;
+  return now >= closingDay + " " + e.end;
 }
 export function currentEntries(e: Holiday, now: string) {
   return e.entries.filter(
     (t) => !t.until || (t.untilTime ? now < t.until + " " + t.untilTime : now.slice(0, 10) <= t.until),
   );
 }
+export function freeAdmission(entries: ReturnType<typeof currentEntries>) {
+  const free = entries.find(t => t.price === 0);
+  const paid = entries.find(t => !t.reference && t.price > 0);
+  if (!free) {
+    return paid
+      ? { label: money(paid.price), title: "Entrada " + money(paid.price), detail: null }
+      : { label: "Consultar ingreso", title: "Ingreso a consultar", detail: null };
+  }
+  const limit = free.untilTime === "00:00" ? " hasta medianoche"
+    : free.untilTime ? " hasta la " + free.untilTime : "";
+  return {
+    label: "Libre" + limit,
+    title: "Entrada libre" + limit,
+    detail: paid ? "Después, " + money(paid.price) + "." : "Para ingresar después, consultá con el local.",
+  };
+}
 export function priceLabel(e: Holiday, now: string) {
   if (finished(e, now)) return "Finalizada";
   const entries = currentEntries(e, now);
-  if (e.mode === "libre")
-    return entries.length ? "Libre hasta la " + entries[0].untilTime : "Consultar ingreso";
+  if (e.mode === "libre") return freeAdmission(entries).label;
   const prices = entries.filter((row) => !row.reference).map((row) => row.price);
   if (prices.length) return (prices.length > 1 ? "Desde " : "") + money(Math.min(...prices));
   if (e.mode === "ticketera") return "Ver en " + e.provider;

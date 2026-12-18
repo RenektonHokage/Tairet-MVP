@@ -6,6 +6,7 @@ import {
   eventUrl,
   filterParties,
   currentEntries,
+  freeAdmission,
   finished,
   priceLabel,
   guidePath,
@@ -27,10 +28,10 @@ test("Guide and organizer pages have distinct public URLs and canonical metadata
 
 test("Reviewed guide contains unique events, offers, files and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 15);
-  assert.equal(parties.filter((p) => !p.start).length, 6);
-  assert.equal(parties.flatMap((p) => p.entries).length, 23);
-  assert.equal(parties.flatMap((p) => p.tables).length, 46);
+  assert.equal(parties.length, 17);
+  assert.equal(parties.filter((p) => !p.start).length, 5);
+  assert.equal(parties.flatMap((p) => p.entries).length, 27);
+  assert.equal(parties.flatMap((p) => p.tables).length, 48);
   for (const p of parties) {
     assert.ok(existsSync("public" + p.art));
     assert.ok(p.id.startsWith(p.date + "-"));
@@ -41,7 +42,7 @@ test("Reviewed guide contains unique events, offers, files and verified pins", (
     const { x, y } = projectPosition(p.geo[0], p.geo[1]);
     assert.ok(x >= 0 && x < mapWidth && y >= 0 && y < mapHeight);
     if (p.mode === "ticketera")
-      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|dlirio\.entry\.com\.py)\//);
+      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|dlirio\.entry\.com\.py|feverup\.com)\//);
     if (p.mode === "consultas") assert.equal(p.entryUrl, "");
     if (p.mode === "whatsapp") assert.match(p.entryUrl, /^https:\/\/wa\.me\/595\d{9}$/);
     if (p.mode === "instagram") assert.match(p.entryUrl, /^https:\/\/www\.instagram\.com\//);
@@ -52,8 +53,8 @@ test("Reviewed guide contains unique events, offers, files and verified pins", (
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
-  assert.equal(filterParties("", "2026-12-25").length, 3);
-  assert.equal(filterParties("", "2027-01-01").length, 12);
+  assert.equal(filterParties("", "2026-12-25").length, 4);
+  assert.equal(filterParties("", "2027-01-01").length, 13);
   assert.equal(filterParties("mcCarthys", "").length, 2);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
   assert.equal(bySlug("zazil").start, "");
@@ -61,6 +62,7 @@ test("Local dates, unknown hours, sales and time limits remain independent", () 
   const free = bySlug("mccarthys-grinchmas");
   assert.equal(currentEntries(free, "2026-12-25 01:29").length, 1);
   assert.equal(currentEntries(free, "2026-12-25 01:30").length, 0);
+  assert.equal(priceLabel(free, "2026-12-25 01:30"), "Consultar ingreso");
   const jacks = bySlug("jacks-ologram-groovers");
   assert.equal(currentEntries(jacks, "2026-12-20 23:59").length, 2);
   assert.equal(currentEntries(jacks, "2026-12-21 00:00").length, 0);
@@ -69,4 +71,35 @@ test("Local dates, unknown hours, sales and time limits remain independent", () 
   assert.equal(bySlug("ce-la-vie").tables.filter((t) => t.state === "Agotado").length, 2);
   assert.equal(bySlug("wynwood-starlight").entries[0].reference, true);
   assert.equal(priceLabel(bySlug("la-dulceria-xmas"), "2026-12-23 21:24"), "Mesas");
+});
+
+test("Volantis changes admission at midnight and closes the next morning", () => {
+  const party = parties.find(p => p.slug === "volantis-xmas-trip")!;
+  assert.equal(party.date, "2026-12-25");
+  assert.equal(party.start, "23:00");
+  assert.equal(party.entryUrl, "");
+  assert.equal(party.ask, "");
+  assert.match(party.tableUrl, /^https:\/\/wa\.me\/595\d{9}$/);
+  assert.equal(priceLabel(party, "2026-12-25 23:59"), "Libre hasta medianoche");
+  assert.match(freeAdmission(currentEntries(party, "2026-12-25 23:59")).detail!, /100\.000/);
+  assert.equal(priceLabel(party, "2026-12-26 00:00"), "Gs. 100.000");
+  assert.equal(freeAdmission(currentEntries(party, "2026-12-26 00:00")).title, "Entrada Gs. 100.000");
+  assert.equal(finished(party, "2026-12-26 06:29"), false);
+  assert.equal(priceLabel(party, "2026-12-26 06:30"), "Finalizada");
+});
+
+test("LIV and Boticario keep their admission channels separate from table reservations", () => {
+  const liv = parties.find(p => p.slug === "liv-new-year")!;
+  assert.equal(liv.mode, "consultas");
+  assert.equal(liv.entryUrl, "");
+  assert.match(liv.ask, /^https:\/\/wa\.me\/595\d{9}$/);
+  assert.deepEqual(liv.entries.map(t => t.price), [80000, 100000]);
+  assert.deepEqual(liv.tables.map(t => [t.price, t.tickets, t.credit]), [[1000000, 5, 600000], [2000000, 10, 1200000]]);
+  const boticario = parties.find(p => p.slug === "boticario")!;
+  assert.deepEqual([boticario.start, boticario.end], ["00:30", "06:00"]);
+  assert.equal(boticario.mode, "ticketera");
+  assert.equal(boticario.entryUrl, "https://feverup.com/m/879811");
+  assert.ok(boticario.entries.every(t => t.url === boticario.entryUrl && t.batch === "Fase 1"));
+  assert.equal(boticario.tables.length, 6);
+  assert.match(boticario.tableUrl, /^https:\/\/wa\.me\/595\d{9}$/);
 });
