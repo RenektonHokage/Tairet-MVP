@@ -1,0 +1,22 @@
+{
+  "id": "190cddc3-1c7c-41d2-b3e4-a6f30c4e59ef",
+  "slug": "sanber-kessel",
+  "name": "Kessel San Bernardino",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": true, "ranges": [] },
+      "wed": { "closed": true, "ranges": [] },
+      "thu": { "closed": true, "ranges": [] },
+      "fri": { "closed": false, "ranges": [ { "start": "18:00", "end": "00:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "12:00", "end": "15:00" }, { "start": "18:00", "end": "01:00" } ] },
+      "sun": { "closed": false, "ranges": [ { "start": "12:00", "end": "18:00" } ] }
+    }
+  }
+}

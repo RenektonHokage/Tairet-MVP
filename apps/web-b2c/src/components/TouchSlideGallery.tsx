@@ -9,6 +9,7 @@ interface TouchSlideGalleryProps {
   images: Array<{
     src: string;
     alt: string;
+    poster?: boolean;
   }>;
   onPlayClick?: () => void;
   isPlaying?: boolean;
@@ -53,7 +54,7 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-lg">
+    <div className="relative overflow-hidden rounded-lg" data-poster-active={images[currentSlide]?.poster || undefined}>
       <Carousel
         setApi={setApi}
         opts={{ 
@@ -110,10 +111,11 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
                   {(currentSlide === index + 1 || (heroSettled && Math.abs(currentSlide - (index + 1)) <= 1)) && <ProfileImage
                     src={image.src} 
                     alt={image.alt} 
-                    className="w-full h-full object-cover select-none"
+                    showWhole={image.poster}
+                    className="relative w-full h-full object-cover select-none"
                     draggable={false}
                   />}
-                  <div className="absolute inset-0 bg-black/20" />
+                  {!image.poster && <div className="absolute inset-0 bg-black/20" />}
                   
                   {/* Image counter */}
                   <div className="absolute bottom-4 right-4">

@@ -1,0 +1,23 @@
+{
+  "id": "fed7dbf2-f67f-49fb-9997-acadfde9ccf8",
+  "slug": "sanber-purapinta",
+  "name": "PuraPinta Jardín Cervecero",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "attributes": ["Cocteles", "Vinos", "Después de las 12 am"],
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": true, "ranges": [] },
+      "wed": { "closed": true, "ranges": [] },
+      "thu": { "closed": true, "ranges": [] },
+      "fri": { "closed": false, "ranges": [ { "start": "18:00", "end": "01:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "18:00", "end": "01:00" } ] },
+      "sun": { "closed": true, "ranges": [] }
+    }
+  }
+}

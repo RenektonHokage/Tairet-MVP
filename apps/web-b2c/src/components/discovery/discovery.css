@@ -221,6 +221,10 @@ html:has(.prelaunch[data-postlaunch]) {
   inset: 0;
   background: linear-gradient(90deg, var(--paper) 40%, transparent 64%);
 }
+/* Keep the roof and the pier in frame in the wide city banner. */
+.prelaunch .dis-city-hero img.dis-lake {
+  object-position: 65% 30%;
+}
 .prelaunch .dis-city-hero h1 {
   font-size: clamp(78px, 7.2vw, 108px);
   line-height: 0.82;
@@ -1714,6 +1718,20 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
 }
 
+/* Keep the gallery trigger beside the artist and date on a 4:5 poster in the 16:9 carousel. */
+@media (max-width: 620px) {
+  .dis-profile [data-poster-active] + .dis-club-gallery-trigger {
+    max-width: calc(27% - 20px);
+    flex-direction: column;
+    text-align: center;
+    height: auto;
+    padding: 8px 4px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
 /* These gallery dialogs are portalled outside the public layout. */
 .dis-club-gallery-grid {
   width: calc(100% - 2rem);
@@ -1922,10 +1940,24 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch img[src$="/locales/sanber-villa-aurora/logo-cb218b658ecd.png"], .dis-profile img[src$="/locales/sanber-villa-aurora/logo-cb218b658ecd.png"] { background-color: #FFFFFF; object-fit: contain !important; object-position: center !important; }
 .prelaunch .dis-feature-photo:has(img[src*="/locales/sanber-"])::after { background: none; }
 @media (max-width: 860px) {
-  .prelaunch .dis-results .dis-card-img:has(img[src*="/locales/sanber-"]) { background: var(--paper); }
-  .prelaunch .dis-results .dis-card-img img[src*="/locales/sanber-"] { padding-bottom: 105px; box-sizing: border-box; }
-  .prelaunch .dis-results .dis-card:has(img[src*="/locales/sanber-"])::after { background: linear-gradient(to top, #07090cf5 0%, #07090cce 24%, transparent 43%); }
+  /* Let longer names and attributes wrap below the square logo at any width. */
+  .prelaunch .dis-results .dis-card:has(img[src*="/logo-"][src$=".png"]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .prelaunch .dis-results .dis-card:has(img[src*="/logo-"][src$=".png"])::after { content: none; }
+  .prelaunch .dis-results .dis-card-img:has(img[src*="/logo-"][src$=".png"]) {
+    position: relative;
+    flex: 1 0 156px;
+    mask-image: linear-gradient(#000 calc(100% - 34px), transparent);
+  }
+  .prelaunch .dis-results .dis-card-img img[src*="/logo-"][src$=".png"] {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    padding-bottom: 14px;
+  }
+  .prelaunch .dis-results .dis-card:has(img[src*="/logo-"][src$=".png"]) .dis-card-copy {
+    padding-top: 4px;
+  }
 }
-.dis-profile button[aria-label="Ampliar foto principal"] img[src*="/locales/sanber-"] { padding-bottom: 60px; box-sizing: border-box; }
-.dis-profile button[aria-label="Ampliar foto principal"]:has(img[src*="/locales/sanber-"]) + div { background: linear-gradient(to top, rgba(0,0,0,.16), transparent 64px); }
-.dis-profile button[aria-label="Ampliar foto principal"]:has(img[src*="/locales/sanber-"]) ~ button { background-color: #11151bd9; bottom: 12px; right: 12px; }

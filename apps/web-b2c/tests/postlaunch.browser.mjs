@@ -146,6 +146,19 @@ try {
       await page.locator(".night-doors .night-door").nth(2).click();
       await at(page, "/eventos");
     });
+    await check(device + " · Ver todos conserva la ciudad al abrir una categoría", async () => {
+      for (const city of ["/asuncion", "/san-bernardino"]) {
+        for (const [kind, category] of [["bar", "bares"], ["club", "discotecas"]]) {
+          await go(page, city);
+          await page.locator(".dis-tonight .dis-section-head a").click();
+          await at(page, city + "/categorias");
+          await page.locator(`.dis-chooser a[data-choice="${kind}"]`).click();
+          await at(page, city + "/" + category);
+          await page.goBack();
+          await at(page, city + "/categorias");
+        }
+      }
+    });
     await check(
       device + " · Inicio, categorías, perfil, galería y contacto",
       async () => {
@@ -171,7 +184,6 @@ try {
         }
         await snap(page, prefix + "-categorias");
         await chooser.getByRole("link", { name: /^Bares/ }).click();
-        await page.getByRole("link", { name: "Ver bares en Asunción" }).click();
         await at(page, "/asuncion/bares");
         await listCount(page, 4);
         assert.equal(await card(page, bar).locator(".lucide-star").count(), 0);

@@ -377,6 +377,10 @@ html.light :is(#destinos, #selector) {
   object-position: 54% 50%;
   transform-origin: 58% 51%;
 }
+.prelaunch .tm-choice-scene .tm-city-night.dis-lake {
+  object-position: 64% 30%;
+  filter: brightness(.78);
+}
 /* Fade the pair only when entering/leaving. During a switch the bottom
    photo stays opaque and only the upper photo changes its opacity. */
 .prelaunch .tm-choice-pair {

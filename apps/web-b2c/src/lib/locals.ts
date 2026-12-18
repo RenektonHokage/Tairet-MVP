@@ -472,12 +472,15 @@ function getAsuncionNowParts(now: Date): { iso: string; minutes: number } {
 
 type PublicBar = Pick<LocalInfo, "slug" | "type" | "city" | "commercial_mode">;
 
-// Only the three confirmed profiles display a live status. The catalogue
+// Only bars with a confirmed week display a live status. The catalogue
 // already includes the API's current state, including any daily closure.
-const liveBars = new Set(["kilkenny", "chinchilla", "mala-vecina"]);
+const liveBars = new Map([
+  ["Asunción", new Set(["kilkenny", "chinchilla", "mala-vecina"])],
+  ["San Bernardino", new Set(["sanber-hetu", "sanber-kessel", "sanber-purapinta", "sanber-villa-aurora"])],
+]);
 function showsBarStatus(local: PublicBar) {
   return local.type === "bar" && local.commercial_mode === "informational"
-    && local.city === "Asunción" && liveBars.has(local.slug);
+    && liveBars.get(local.city ?? "")?.has(local.slug) === true;
 }
 
 export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null }) {

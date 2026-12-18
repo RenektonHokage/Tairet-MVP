@@ -1,0 +1,23 @@
+{
+  "id": "ac0080ec-683e-42b6-a3e7-5f768549705f",
+  "slug": "sanber-villa-aurora",
+  "name": "Villa Aurora Café Resto Bar",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "attributes": ["Cocteles"],
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": true, "ranges": [] },
+      "wed": { "closed": true, "ranges": [] },
+      "thu": { "closed": true, "ranges": [] },
+      "fri": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] },
+      "sun": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] }
+    }
+  }
+}

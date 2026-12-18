@@ -1,0 +1,11 @@
+{
+  "id": "3b498707-8abe-4d25-92f1-9298aac9c762",
+  "slug": "sanber-papaya-park",
+  "name": "Papaya Park",
+  "type": "club",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "min_age": 18,
+  "attributes": ["Reggaeton"],
+  "description": "Seis sábados de verano con DJs y shows en vivo en San Bernardino."
+}

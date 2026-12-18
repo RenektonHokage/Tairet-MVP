@@ -1,4 +1,4 @@
-import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
+import { retryVenueOriginal, venueFraming, venueSrcSet } from "@/lib/venueImages";
 import { lazy, useState, useRef } from "react";
 import { LazySection } from "@/components/layout/LazySection";
 import { useParams, Navigate } from "react-router-dom";
@@ -63,18 +63,22 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const heroImage = hero ? { src: hero.url, alt: venueDisplayName } : null;
   const getCategoryImages = (category: Category) => getBarCategory(local.gallery, categoryToKind[category])
     .map(image => ({ src: image.url, alt: `${venueDisplayName} - ${category}` }));
-  const categoryImages = Object.fromEntries(categoryTitles.map(category => [category, getCategoryImages(category)[0]])) as Record<Category, { src: string; alt: string } | undefined>;
   const isMenu = selectedCategory === "Carta";
   const activeImages = selectedCategory ? getCategoryImages(selectedCategory) : [];
   function categoryButton(category: Category) {
-    const photo = categoryImages[category];
+    const images = getCategoryImages(category);
+    const photo = images.find(image => venueFraming(image.src)?.preview) ?? images[0];
     const hasDocument = category === "Carta" && menus.length > 0;
     return (
       <button key={category} type="button"
         onClick={() => { setShowGalleryMenu(false); setSelectedCategory(category); }}
         className="relative min-h-24 overflow-hidden rounded-xl bg-muted">
-        {photo && <ProfileImage sizes="(max-width: 767px) 140px, (min-width: 1536px) 360px, 24vw" src={photo.src} alt="" className={"absolute inset-0 w-full h-full object-cover" + (category === "Carta" ? " object-top" : "")} />}
-        <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+        {photo && <ProfileImage sizes="(max-width: 767px) 155px, (min-width: 1536px) 360px, 24vw" src={photo.src} alt=""
+          showWhole={category === "Carta"}
+          className={"absolute inset-0 w-full h-full " + (category === "Carta" ? "drop-shadow-md" : "object-cover")} />}
+        <span className={category === "Carta" && photo
+          ? "absolute inset-0 bg-gradient-to-tr from-black/80 via-transparent to-transparent"
+          : "absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"} />
         <span className="absolute bottom-3 left-3 text-left text-white">
           <strong className="block">{category}</strong>
           {!photo && <small>{hasDocument ? "Ver documento" : "Fotos pendientes"}</small>}

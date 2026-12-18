@@ -6,7 +6,7 @@ import barPhoto from "../../assets/prelaunch/bares.webp";
 import clubPhoto from "../../assets/prelaunch/discotecas.webp";
 import {
   categoryName,
-  categoryCityLink,
+  categoryUrl,
   editorialCandidates,
   inAsuncion,
   inSanBernardino,
@@ -92,7 +92,7 @@ function cityFeaturedVenues(venues: Venue[], isNight: boolean): Venue[] {
   return selected.concat(fallback.slice(0, citySelection.length - selected.length));
 }
 
-function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: string }) {
+function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: "/asuncion" | "/san-bernardino" }) {
   type Door = "bar" | "club";
   const [preview, setPreview] = useState<Door | null>(null);
   const [ready, setReady] = useState({ bar: false, club: false });
@@ -183,7 +183,7 @@ function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: stri
     >
       <div className="tm-choice-scene" aria-hidden="true">
         {sanber ? (
-          <img className="tm-city-night" src={sanberImage} alt="" />
+          <img className="tm-city-night dis-lake" src={sanberImage} alt="" />
         ) : (
           <picture>
             <source type="image/avif" media={cityCover.media} srcSet={cityCover.compact} />
@@ -246,7 +246,7 @@ function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: stri
             <Link
               key={kind}
               data-choice={kind}
-              {...categoryCityLink(kind)}
+              to={categoryUrl(kind, cityPath)}
               onPointerEnter={(e) => {
                 if (preview) inspect(kind, e.pointerType);
               }}
@@ -325,7 +325,7 @@ export function CityDiscovery({
             <>
               <section className="dis-city-hero">
                 {sanber ? (
-                  <img src={sanberImage} alt="Lago Ypacaraí en San Bernardino" />
+                  <img className="dis-lake" src={sanberImage} alt="Lago Ypacaraí en San Bernardino" />
                 ) : (
                   <picture>
                     <source type="image/avif" media={cityCover.media} srcSet={cityCover.compact} />

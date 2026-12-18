@@ -1,0 +1,23 @@
+{
+  "id": "18cbb52e-2be1-4871-b92d-cf143d01315c",
+  "slug": "sanber-hetu",
+  "name": "HETŪ Sunset Bar",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "attributes": ["Cocteles", "Terraza", "Vinos"],
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": { "closed": true, "ranges": [] },
+      "tue": { "closed": true, "ranges": [] },
+      "wed": { "closed": true, "ranges": [] },
+      "thu": { "closed": true, "ranges": [] },
+      "fri": { "closed": false, "ranges": [ { "start": "18:00", "end": "02:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "18:00", "end": "02:00" } ] },
+      "sun": { "closed": true, "ranges": [] }
+    }
+  }
+}

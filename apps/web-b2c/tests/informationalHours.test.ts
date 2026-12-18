@@ -78,6 +78,38 @@ test("Una semana parcial conserva los dos turnos y no crea horarios ni cierres",
   assert.deepEqual(profileHours({ ...bar, hours: [] }), { weeks: [], dates: [] });
 });
 
+test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos de madrugada", () => {
+  const expected = {
+    "sanber-hetu": ["18:00–02:00 hs", "18:00–02:00 hs", "Cerrado"],
+    "sanber-kessel": ["18:00–00:00 hs", "12:00–15:00 hs / 18:00–01:00 hs", "12:00–18:00 hs"],
+    "sanber-purapinta": ["18:00–01:00 hs", "18:00–01:00 hs", "Cerrado"],
+    "sanber-villa-aurora": ["15:00–23:30 hs", "15:00–23:30 hs", "15:00–23:30 hs"],
+  };
+  for (const [slug, weekend] of Object.entries(expected)) {
+    const patch = JSON.parse(readFileSync("content/san-bernardino/" + slug + ".json", "utf8"));
+    const local = { ...patch, city: "San Bernardino" } as LocalInfo;
+    assert.equal(local.slug, slug);
+    assert.deepEqual(local.hours, []);
+    const { weeks, dates } = profileHours(local);
+    assert.equal(dates.length, 0);
+    assert.equal(weeks.length, 1);
+    assert.equal(weeks[0].label, "");
+    assert.deepEqual(weeks[0].rows.map(r => r.hours), [...Array(4).fill("Cerrado"), ...weekend]);
+    const at = (time: string) => profileOpenNow(local, new Date(time + ":00-03:00"));
+    assert.equal(at("2026-12-17T20:00"), false);
+    assert.equal(at("2026-12-18T19:00"), true);
+    assert.equal(barStatusLabel({ ...local, is_open_now: true }), "Abierto");
+    assert.equal(barStatusLabel({ ...local, is_open_now: false }), "Cerrado");
+    assert.equal(at("2026-12-19T00:59"), slug === "sanber-hetu" || slug === "sanber-purapinta");
+    assert.equal(at("2026-12-20T01:00"), slug === "sanber-hetu");
+    if (slug === "sanber-kessel") {
+      assert.equal(at("2026-12-19T12:00"), true);
+      assert.equal(at("2026-12-19T15:00"), false);
+      assert.equal(at("2026-12-19T18:00"), true);
+    }
+  }
+});
+
 test("Los turnos de verano se restringen a su mes y a la noche de Paraguay", () => {
   const local = { ...bar, hours: [
     "Diciembre 2026 · Vie y Sáb: 18:00–01:00 hs",
@@ -100,6 +132,15 @@ test("Una fecha de discoteca no se repite los demás sábados", () => {
   assert.equal(dates[0].label, "Sáb 02/01");
   assert.equal(editorialHoursToday(local, new Date("2027-01-03T02:00:00Z")), "23:00 hs");
   assert.equal(editorialHoursToday(local, new Date("2027-01-09T22:00:00Z")), null);
+});
+
+test("Papaya conserva su calendario al añadir el género y la edad de ingreso", () => {
+  const patch = JSON.parse(readFileSync("content/san-bernardino/sanber-papaya-park.json", "utf8"));
+  assert.equal(patch.type, "club");
+  assert.equal(patch.min_age, 18);
+  assert.deepEqual(patch.attributes, ["Reggaeton"]);
+  assert.doesNotMatch(patch.description, /\+18/);
+  assert.equal("hours" in patch || "opening_hours" in patch || "gallery" in patch, false);
 });
 
 test("Los contactos de consultas requieren autorización expresa y se separan de las notas", () => {

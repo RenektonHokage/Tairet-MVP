@@ -1,4 +1,3 @@
-import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import { Grid3X3 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { LocalGalleryItem } from "@/lib/locals";
@@ -36,6 +35,8 @@ export default function ClubGallery({
     ? [cover, ...carousel.filter((image) => image.url !== cover.url)].map(
         (image, i) => ({
           src: image.url,
+          // Editorial date posters carry the artist and time at opposite edges.
+          poster: image.kind === "carousel" && /^\d{4}-\d{2}-\d{2}-/.test(image.id),
           alt: i === 0 && isLogo ? "Logo de " + name : "Foto " + (i + 1) + " de " + name,
         }),
       )
@@ -67,7 +68,7 @@ export default function ClubGallery({
             <DialogTrigger asChild>
               <Button
                 variant="ghost"
-                className="absolute bottom-4 left-4 md:left-auto md:right-8 md:bottom-8 flex items-center gap-2 bg-black/60 hover:bg-black/80 text-white hover:text-white border border-white/20"
+                className="dis-club-gallery-trigger absolute bottom-4 left-4 md:left-auto md:right-8 md:bottom-8 flex items-center gap-2 bg-black/60 hover:bg-black/80 text-white hover:text-white border border-white/20"
               >
                 <Grid3X3 size={16} /> {single ? "Galería" : "Ver galería"}
               </Button>
@@ -89,17 +90,15 @@ export default function ClubGallery({
                       <DialogTrigger asChild>
                         <button
                           type="button"
-                          className="overflow-hidden rounded-lg aspect-square"
+                          className="relative overflow-hidden rounded-lg aspect-square"
                           aria-label={"Ampliar " + photo.alt.toLowerCase()}
                         >
-                          <img
-                            onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(photo.src)}
+                          <ProfileImage
+                            showWhole={photo.poster}
                             sizes="(max-width: 600px) 45vw, 275px"
                             src={photo.src}
                             alt=""
-                            className="w-full h-full object-cover"
-                            loading="lazy"
-                            decoding="async"
+                            className="relative w-full h-full object-cover"
                           />
                         </button>
                       </DialogTrigger>
