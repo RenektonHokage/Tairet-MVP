@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpRight, Heart, Copy, Check, X } from "lucide-
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure } from "../../prelaunch/analyticsRuntime";
 import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
+import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
 import {
   parties,
@@ -36,6 +37,7 @@ function readSaved() {
 }
 
 export default function YearEndGuide() {
+  const [cover] = useState(prepareGuidePoster);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const query = params.get("q") || "";
@@ -135,7 +137,7 @@ export default function YearEndGuide() {
             <div className="ny-hero-inner ny-art-inner">
               <h1 className="ny-art-sr">TAIRET · Fin de Año 2026</h1>
               <figure className="ny-art-frame" aria-hidden="true">
-                <CampaignArtwork />
+                <CampaignArtwork cover={cover} />
               </figure>
               <div className="ny-art-copy">
                 <CampaignTagline />

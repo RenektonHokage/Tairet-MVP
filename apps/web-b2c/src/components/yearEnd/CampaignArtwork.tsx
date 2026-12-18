@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import compactPoster from "./convocatoria-movil.webp";
-import desktopPoster from "./convocatoria.webp";
+import { artworkPoster } from "./artworkPoster";
 import { useMediaPreferences } from "../prelaunch/consent";
 
 // The local preview serves the same object path as the campaign media host.
@@ -20,11 +19,19 @@ export function CampaignTagline() {
   );
 }
 
-export function CampaignArtwork() {
-  const [poster] = useState(() => matchMedia("(max-width: 600px)").matches ? compactPoster : desktopPoster);
+export function CampaignArtwork({ cover }: { cover?: HTMLImageElement }) {
+  const [poster] = useState(() => cover?.src ?? artworkPoster());
+  const [hasArtwork, setHasArtwork] = useState(() => !cover || cover.naturalWidth > 0);
   const frame = useRef<HTMLVideoElement>(null);
   const { external } = useMediaPreferences();
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!cover) return;
+    const ready = () => setHasArtwork(true);
+    if (cover.naturalWidth) ready();
+    else cover.addEventListener("load", ready);
+    return () => cover.removeEventListener("load", ready);
+  }, [cover]);
   useEffect(() => {
     const video = frame.current;
     if (!video || failed) return;
@@ -66,7 +73,13 @@ export function CampaignArtwork() {
     };
   }, [external, failed]);
   const label = "TAIRET, Fin de Año 2026";
-  if (failed) return <img className="ny-art-image" width={1448} height={1086} src={poster} alt={label} />;
-  return <video ref={frame} className="ny-art-image" width={2896} height={2172} aria-label={label}
-    poster={poster} autoPlay muted playsInline loop preload="none" onError={() => setFailed(true)} />;
+  return <>
+    {!hasArtwork && <span className="ny-art-loading">Fin de Año 2026</span>}
+    {failed ? (
+      <img className="ny-art-image" width={1448} height={1086} src={poster} alt={label} onLoad={() => setHasArtwork(true)} />
+    ) : (
+      <video ref={frame} className="ny-art-image" width={2896} height={2172} aria-label={label}
+        poster={poster} autoPlay muted playsInline loop preload="none" onLoadedData={() => setHasArtwork(true)} onError={() => setFailed(true)} />
+    )}
+  </>;
 }

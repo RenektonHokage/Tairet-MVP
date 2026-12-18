@@ -284,6 +284,7 @@ export function CityDiscovery({
 }) {
   const cityName = sanber ? "San Bernardino" : "Asunción";
   const cityPath = sanber ? "/san-bernardino" : "/asuncion";
+  const navigate = useNavigate();
   const query = usePublishedVenues();
   const openLink = useRef<HTMLAnchorElement>(null);
   const wasChoosing = useRef(false);
@@ -314,10 +315,20 @@ export function CityDiscovery({
       <div className={"discovery dis-city" + (mapOnly ? " dis-map-only" : "")}>
         <div className="dis-wide">
           <div className="tc-change">
-            <Link to={mapOnly ? "/mapa" : "/ciudades"}>
-              <ArrowLeft size={16} /> Cambiar ciudad
+            <Link
+              to={mapOnly ? "/mapa" : "/ciudades"}
+              replace
+              onClick={event => {
+                if (window.history.state?.idx > 0 && event.button === 0 &&
+                    !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                  event.preventDefault();
+                  navigate(-1);
+                }
+              }}
+            >
+              <ArrowLeft size={16} aria-hidden="true" /> Atrás
             </Link>
-            <Link to={mapOnly ? cityPath : "/mapa" + cityPath}>
+            <Link className={mapOnly ? undefined : "tc-map-link"} to={mapOnly ? cityPath : "/mapa" + cityPath}>
               {mapOnly ? cityName : "Ver mapa"} <ArrowRight size={16} />
             </Link>
           </div>

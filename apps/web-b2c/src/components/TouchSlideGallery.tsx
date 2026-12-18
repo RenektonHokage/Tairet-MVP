@@ -111,8 +111,7 @@ const TouchSlideGallery: React.FC<TouchSlideGalleryProps> = ({
                   {(currentSlide === index + 1 || (heroSettled && Math.abs(currentSlide - (index + 1)) <= 1)) && <ProfileImage
                     src={image.src} 
                     alt={image.alt} 
-                    showWhole={image.poster}
-                    className="relative w-full h-full object-cover select-none"
+                    className={"relative w-full h-full select-none " + (image.poster ? "object-contain" : "object-cover")}
                     draggable={false}
                   />}
                   {!image.poster && <div className="absolute inset-0 bg-black/20" />}

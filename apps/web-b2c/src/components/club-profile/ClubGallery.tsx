@@ -94,11 +94,10 @@ export default function ClubGallery({
                           aria-label={"Ampliar " + photo.alt.toLowerCase()}
                         >
                           <ProfileImage
-                            showWhole={photo.poster}
                             sizes="(max-width: 600px) 45vw, 275px"
                             src={photo.src}
                             alt=""
-                            className="relative w-full h-full object-cover"
+                            className={"relative w-full h-full " + (photo.poster ? "object-contain" : "object-cover")}
                           />
                         </button>
                       </DialogTrigger>

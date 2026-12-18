@@ -133,6 +133,19 @@
   border-color: #3c3025;
 }
 
+.nycta-design .ny-guide-loading {
+  width: 17px;
+  height: 17px;
+  border: 2px solid #f8e4bd50;
+  border-top-color: currentColor;
+  border-right-color: currentColor;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nycta-design .ny-guide-loading { animation: ny-guide-spin .8s linear infinite; }
+  @keyframes ny-guide-spin { to { transform: rotate(1turn); } }
+}
+
 @media (max-width:640px) {
   .prelaunch[data-postlaunch][data-route=home] .cinema-copy .actions .nycta-design {
     width: min(302px,calc(100vw - 46px));

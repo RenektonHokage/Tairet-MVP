@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
 import { eventUrl, dateAndTime, priceLabel, type Holiday } from "./program";
-import { GuideAtlas } from "./GuideAtlas";
+import { LazySection } from "../../layout/LazySection";
 import type { SavedCamera } from "../../discovery/useMapCamera";
+
+// Keep map code off the guide's initial loading path.
+const GuideAtlas = lazy(() => import("./GuideAtlas").then(({ GuideAtlas }) => ({ default: GuideAtlas })));
 
 export function GuideMap({
   parties,
@@ -63,13 +66,18 @@ export function GuideMap({
       </div>
       {selected ? (
         <div className="hp-map-layout">
-          <GuideAtlas
-            key={visible.map((e) => e.id).join()}
-            memory={cameraMemory}
-            events={visible}
-            selected={selected}
-            onSelect={setSelectedId}
-          />
+          <LazySection
+            pending={<div className="guide-map dis-map-empty" role="status">Cargando mapa…</div>}
+            unavailable={<div className="guide-map dis-map-empty" role="status">No se pudo cargar el mapa.</div>}
+          >
+            <GuideAtlas
+              key={visible.map((e) => e.id).join()}
+              memory={cameraMemory}
+              events={visible}
+              selected={selected}
+              onSelect={setSelectedId}
+            />
+          </LazySection>
           <aside className="hp-map-detail" aria-label="Fiesta seleccionada">
             <div className="hp-map-detail-head">
               <span>FIESTA SELECCIONADA</span>

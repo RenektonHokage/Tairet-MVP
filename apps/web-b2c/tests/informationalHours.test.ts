@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { barStatusLabel, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
+import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
 
 const bar = { type: "bar", commercial_mode: "informational", opening_hours: null } as const;
 
@@ -141,6 +142,21 @@ test("Papaya conserva su calendario al añadir el género y la edad de ingreso",
   assert.deepEqual(patch.attributes, ["Reggaeton"]);
   assert.doesNotMatch(patch.description, /\+18/);
   assert.equal("hours" in patch || "opening_hours" in patch || "gallery" in patch, false);
+});
+
+test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sábado", () => {
+  const patch = JSON.parse(readFileSync("content/san-bernardino/sanber-papaya-park.json", "utf8"));
+  assert.deepEqual(patch.additional_info.filter((s: string) => /^(Entradas|Mesas):/.test(s)), [
+    "Entradas: Entrada · Desde Gs. 115.000", "Mesas: Mesa",
+  ]);
+  const links = clubTicketLinks(patch);
+  assert.ok(links);
+  assert.deepEqual([...links.keys()], ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30", "2027-02-06"]);
+  assert.equal(new Set(links.values()).size, 6);
+  for (const url of links.values()) assert.equal(new URL(url).origin, "https://www.allingressos.com.py");
+  for (const change of [{ type: "bar" }, { slug: "wynwood-asuncion" }, { id: "otro" }, { commercial_mode: "affiliated_active" }]) {
+    assert.equal(clubTicketLinks({ ...patch, ...change }), undefined);
+  }
 });
 
 test("Los contactos de consultas requieren autorización expresa y se separan de las notas", () => {

@@ -2,7 +2,8 @@ import Notifications from "./components/layout/Notifications";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Suspense } from "react";
-import { lazyPage, RouteSurface, RouteProgress } from "./components/layout/RouteLoading";
+import { RouteSurface, RouteProgress } from "./components/layout/RouteLoading";
+import { lazyPage } from "./components/layout/routeProgress";
 import { HashRouter, Navigate, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { CartProvider } from "@/context/CartContext";
@@ -12,12 +13,16 @@ import PublicDocument from "./components/layout/PublicDocument";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
+import { prepareGuidePoster } from "./components/yearEnd/artworkPoster";
 
 import { publicQueryClient } from "@/lib/publicQueryClient";
 
 const Index = lazyPage(() => import("./pages/Index"));
 const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
-const YearEndGuide = lazyPage(() => import("./components/yearEnd/guide/YearEndGuide"));
+const YearEndGuide = lazyPage(() => {
+  prepareGuidePoster();
+  return import("./components/yearEnd/guide/YearEndGuide");
+});
 const HolidayProfile = lazyPage(() => import("./components/yearEnd/guide/HolidayProfile"));
 const YearEndCampaign = lazyPage(() => import("./components/yearEnd/YearEndCampaign"));
 const HalloweenArchive = lazyPage(() => import("./components/halloweenPost/HalloweenArchive"));

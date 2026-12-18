@@ -1,9 +1,18 @@
 import { Link } from "react-router-dom";
+import { useSlowDestination } from "../layout/routeProgress";
 import "./cta.css";
 
 export function YearEndCTA() {
+  const loading = useSlowDestination().destination === "/fin-de-ano/guia";
   return (
-    <Link aria-label="Fin de Año 2026 — Navidad y Año Nuevo" className="nycta-design" data-v="4" to="/fin-de-ano/guia">
+    <Link
+      aria-label="Fin de Año 2026 — Navidad y Año Nuevo"
+      className="nycta-design" data-v="4" to="/fin-de-ano/guia"
+      aria-busy={loading || undefined}
+      onClick={event => {
+        if (loading && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) event.preventDefault();
+      }}
+    >
       <svg aria-hidden="true" className="nycta-art" fill="none" preserveAspectRatio="none" stroke="currentColor" strokeWidth=".65" viewBox="0 0 302 78">
         <g>
           <path d="M-30 78L26 0" />
@@ -27,13 +36,17 @@ export function YearEndCTA() {
       </svg>
       <div className="nycta-text">
         <strong className="nycta-title">FIN DE AÑO 2026</strong>
-        <small className="nycta-sub">Navidad y Año Nuevo</small>
+        <small className="nycta-sub" role="status" aria-atomic="true">
+          {loading ? "Cargando fiestas…" : "Navidad y Año Nuevo"}
+        </small>
       </div>
       <div className="nycta-side">
         <span className="nycta-round">
-          <svg aria-hidden="true" className="nycta-arrow" viewBox="0 0 24 24">
-            <path d="M4 12h15m-6-6 6 6-6 6" />
-          </svg>
+          {loading ? <span className="ny-guide-loading" aria-hidden="true" /> : (
+            <svg aria-hidden="true" className="nycta-arrow" viewBox="0 0 24 24">
+              <path d="M4 12h15m-6-6 6 6-6 6" />
+            </svg>
+          )}
         </span>
       </div>
     </Link>

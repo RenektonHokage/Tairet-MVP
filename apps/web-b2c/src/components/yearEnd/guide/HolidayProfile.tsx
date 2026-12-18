@@ -3,6 +3,7 @@ import { Link as RouteLink, Navigate, useLocation, useNavigate, useParams } from
 import { Root as Tabs, List as TabList, Trigger as Tab, Content as Panel } from "@radix-ui/react-tabs";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   Check,
@@ -10,8 +11,6 @@ import {
   Copy,
   Expand,
   Instagram,
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   MessageCircle,
   Minus,
@@ -37,7 +36,6 @@ import {
   season as party,
   money,
   guidePath,
-  eventUrl,
   type Holiday,
   type Table,
 } from "./program";
@@ -137,7 +135,7 @@ function Details({ e, wide }: PartyProps & { wide: boolean }) {
   return (
     <section className="r-main" aria-labelledby="event-profile-title">
       <div className="ep-hero">
-        <div className="d-art" style={{ "--art-source": 'url("' + e.art + '")' } as CSSProperties}>
+        <div className="d-art">
           <img src={e.art} width={e.width} height={e.height} alt={"Flyer de " + e.title} />
         </div>
         {wide ? (
@@ -688,6 +686,9 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
 }
 
 function PartyContent({ e }: PartyProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fromGuide = location.state?.fromGuide === true && window.history.state?.idx > 0;
   const wide = useSyncExternalStore(byWidth, () => desktop.matches);
   const now = useLocalTime();
   const coordinates = { latitude: e.geo[0], longitude: e.geo[1] };
@@ -703,6 +704,19 @@ function PartyContent({ e }: PartyProps) {
       style={{ "--media-ratio": e.width / e.height } as CSSProperties}
     >
       <div className="ep-layout">
+        <RouteLink
+          className="dis-profile-back"
+          to={guidePath}
+          replace={!fromGuide}
+          onClick={(ev) => {
+            if (fromGuide && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey) {
+              ev.preventDefault();
+              navigate(-1);
+            }
+          }}
+        >
+          <ArrowLeft size={16} aria-hidden="true" /> Atrás
+        </RouteLink>
         <div className="r-body">
           <Details e={e} wide={wide} />
           <Access e={e} now={now} ended={finished(e, now)} />
@@ -735,40 +749,10 @@ function PartyContent({ e }: PartyProps) {
 
 export default function HolidayProfile() {
   const { slug } = useParams();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const index = parties.findIndex((p) => p.slug === slug);
-  if (index < 0) return <Navigate to={guidePath} replace />;
-  const e = parties[index];
-  const move = (by: number) =>
-    navigate(eventUrl(parties[(index + by + parties.length) % parties.length]), {
-      replace: true,
-      state: location.state,
-    });
-  const links = (
-    <nav className="fn-nav" aria-label="Navegar fiestas">
-      <button className="fn-arrow" aria-label="Fiesta anterior" onClick={() => move(-1)}>
-        <ChevronLeft size={19} />
-      </button>
-      <RouteLink
-        to={guidePath}
-        onClick={(ev) => {
-          if (location.state?.fromGuide && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey) {
-            ev.preventDefault();
-            navigate(-1);
-          }
-        }}
-      >
-        <span className="fn-wide">Todas las fiestas</span>
-        <span className="fn-small">Fiestas</span>
-      </RouteLink>
-      <button className="fn-arrow" aria-label="Fiesta siguiente" onClick={() => move(1)}>
-        <ChevronRight size={19} />
-      </button>
-    </nav>
-  );
+  const e = parties.find((p) => p.slug === slug);
+  if (!e) return <Navigate to={guidePath} replace />;
   return (
-    <PublicLayout page="perfil" title={e.title} headerCenter={links}>
+    <PublicLayout page="perfil" title={e.title}>
       <PartyContent key={e.id} e={e} />
     </PublicLayout>
   );

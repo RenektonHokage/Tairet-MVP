@@ -322,6 +322,9 @@ html.light :is(#destinos, #selector) {
   margin-block: 8px 2px;
   border-bottom: 0;
 }
+@media (min-width: 861px) {
+  .prelaunch .tc-change .tc-map-link { display: none; }
+}
 @media (max-width: 860px) {
   #selector {
     padding-block: max(60px, env(safe-area-inset-top)) calc(60px + var(--tairet-dock-height, 60px));

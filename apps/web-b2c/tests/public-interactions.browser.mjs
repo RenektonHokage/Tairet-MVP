@@ -126,6 +126,60 @@ const dockShape = (p) =>
     })),
   );
 try {
+  await check("Fin de Año indica la espera en el botón y permite explorar mientras carga la portada", async () => {
+    const { page, context } = await open(true);
+    const chunk = deferred(), artwork = deferred();
+    try {
+      let posters = 0;
+      await page.route(
+        url => /\/(?:YearEndGuide-[^/]+\.js|YearEndGuide\.tsx)$/.test(url.pathname),
+        async route => { await chunk.promise; await route.continue(); },
+      );
+      await page.route(
+        url => /\/convocatoria[^/]*\.(?:webp|webm)$/.test(url.pathname),
+        async route => {
+          if (route.request().url().includes(".webp")) posters++;
+          await artwork.promise;
+          await route.continue();
+        },
+      );
+      await visit(page, "inicio");
+      const ticket = page.locator(".nycta-design");
+      await ticket.waitFor();
+      assert.equal(posters, 0);
+      await ticket.click();
+      await ticket.getByText("Cargando fiestas…").waitFor();
+      assert.equal(await page.locator(".tairet-route-progress").count(), 0);
+      assert.equal(posters, 1);
+      await page.goBack();
+      await ticket.getByText("Navidad y Año Nuevo").waitFor();
+      await ticket.click();
+      await ticket.getByText("Cargando fiestas…").waitFor();
+      chunk.resolve();
+      await page.locator(".year-guide .ny-art-loading").waitFor();
+      assert.equal(await page.locator(".ny-guide-loading").count(), 0);
+      assert.ok(await page.locator(".year-guide .hw-event").count() > 0);
+      await page.getByRole("button", { name: "Encontrá tu fiesta" }).click();
+      await page.locator("#hw-catalog").waitFor();
+      artwork.resolve();
+      await page.locator(".ny-art-loading").waitFor({ state: "hidden" });
+      await page.locator(".hw-search input").fill("LIV");
+      await page.waitForURL(url => url.hash.includes("q=LIV"));
+      const filtered = page.url();
+      await page.locator('[data-event-id="liv-xmas"] .hw-card-link').click();
+      const art = page.locator(".event-profile .d-art");
+      await art.waitFor();
+      assert.equal(await page.locator(".fn-nav").count(), 0);
+      assert.equal(await art.evaluate(el => getComputedStyle(el, "::before").content), "none");
+      await page.getByRole("link", { name: "Atrás", exact: true }).click();
+      await page.waitForURL(filtered);
+      assert.equal(await page.locator(".hw-search input").inputValue(), "LIV");
+    } finally {
+      chunk.resolve();
+      artwork.resolve();
+      await context.close();
+    }
+  });
   await check("El fin del clip anterior no acorta Manos arriba", async () => {
     const { page, context } = await open(true);
     try {
