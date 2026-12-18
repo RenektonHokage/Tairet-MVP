@@ -10,7 +10,6 @@
   --hw-display: "Barlow Condensed", Impact, DisplayFallback, "Arial Narrow", sans-serif;
   --hw-radius: 2px;
   --hw-max: 1260px;
-  --hw-grid-gap: 26px;
   --hw-grain: none;
 }
 
@@ -177,114 +176,144 @@
   border-color: var(--hw-ink);
 }
 
+/* Match the published Halloween catalog. Keep all typography outside the poster. */
+.year-guide .hw-catalog > .hw-shell {
+  width: min(var(--hw-max), calc(100% - 96px));
+}
 .year-guide .hw-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 46px var(--hw-grid-gap);
+  column-gap: 28px;
 }
-
+.year-guide .hw-event,
+.year-guide .hw-card-link,
+.year-guide .hw-event-body {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
 .year-guide .hw-event {
   position: relative;
-  min-width: 0;
   isolation: isolate;
-  container-type: inline-size;
+  padding-bottom: 48px;
 }
-
+.year-guide .hw-event:only-child {
+  grid-column: 2;
+}
 .year-guide .hw-card-link {
-  display: block;
-  color: var(--hw-ink);
+  color: var(--ref-ink, var(--hw-ink));
+  border-radius: 4px;
+  transition: opacity 0.12s;
+}
+.year-guide .hw-card-link:active {
+  opacity: 0.88;
 }
 .year-guide .hw-card-link:focus-visible {
   outline: 2px solid var(--hw-accent);
   outline-offset: 6px;
 }
-
 .year-guide .hw-event-art {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  aspect-ratio: 1.285;
-  background: #151614;
-  border-radius: 2px;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--hw-panel);
+  border-radius: 4px;
 }
-
 .year-guide .hw-event-art img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+.year-guide .hw-event-art .hw-card-backdrop {
   object-fit: cover;
-  transform: scale(1.001);
-  transition:
-    transform 0.6s var(--ease),
-    filter 0.5s;
-  filter: saturate(0.8);
-  opacity: 0.9;
-}
-
-.year-guide .hw-event-art:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(0deg, rgba(5, 9, 5, 0.83), rgba(8, 15, 7, 0.2) 80%);
-}
-
-.year-guide .hw-event-art[data-tone="green"]:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  mix-blend-mode: color;
-  background: #597328;
-  opacity: 0.72;
+  filter: blur(18px) brightness(0.6);
+  transform: scale(1.12);
   pointer-events: none;
 }
-
-.year-guide .hw-event-art[data-tone="orange"]:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  mix-blend-mode: color;
-  background: #d35323;
-  opacity: 0.68;
-  pointer-events: none;
+.year-guide .hw-event-body {
+  grid-row: span 3;
+  padding-top: 18px;
 }
-
-.year-guide .hw-event-art[data-tone="violet"]:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  mix-blend-mode: color;
-  background: #665b98;
-  opacity: 0.5;
-  pointer-events: none;
+.year-guide .hw-event-title {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  font: 700 27px/1.1 var(--tairet-font-family);
+  min-height: 2lh;
 }
-
-.year-guide .hw-event:hover .hw-event-art img {
-  transform: scale(1.025);
-  filter: saturate(1);
+.year-guide .hw-event-title h3 {
+  flex: 1;
+  margin: 0;
+  font: inherit;
+  letter-spacing: -0.8px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-
-.year-guide .hw-flyer-title {
-  position: absolute;
-  bottom: 27px;
-  left: 21px;
-  right: 18px;
-  z-index: 2;
-  color: #fff;
-  font: 800 clamp(40px, 13cqw, 64px) / 0.9 var(--hw-display);
-  letter-spacing: -0.015em;
+.year-guide .hw-event-title svg {
+  flex: none;
+  margin-top: 5px;
+}
+.year-guide .hw-event-date {
+  margin: 10px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
-  max-width: 16ch;
 }
-
-.year-guide .hw-flyer-title small {
-  display: block;
-  font: 600 10px/1.4 var(--ui);
-  letter-spacing: 0.055em;
-  margin-top: 16px;
+.year-guide .hw-event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--hw-line);
+  padding-top: 14px;
+  margin-top: 15px;
+  color: var(--hw-muted);
+  font: 400 12px/1.55 var(--ui);
+}
+.year-guide .hw-price {
+  font-weight: 650;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ref-ink, var(--hw-ink));
+  text-align: right;
+}
+@media (max-width: 960px) {
+  .year-guide .hw-catalog > .hw-shell {
+    width: calc(100% - 48px);
+  }
+  .year-guide .hw-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .year-guide .hw-event:only-child {
+    grid-column: 1 / -1;
+    width: calc((100% - 28px) / 2);
+    justify-self: center;
+  }
+}
+@media (max-width: 720px) {
+  .year-guide .hw-catalog > .hw-shell {
+    width: calc(100% - 36px);
+  }
+  .year-guide .hw-grid {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  .year-guide .hw-event {
+    padding-bottom: 36px;
+  }
+  .year-guide .hw-event:only-child {
+    width: 100%;
+  }
+  .year-guide .hw-event-title {
+    font-size: 25px;
+  }
 }
 
 .year-guide .hw-save {
@@ -322,14 +351,6 @@
   fill: currentColor;
 }
 
-.year-guide .hw-event-body {
-  padding: 19px 0 0;
-}
-.year-guide .hw-event-title {
-  display: flex;
-  align-items: start;
-  gap: 14px;
-}
 .year-guide .hw-date-box {
   min-width: 38px;
   flex-shrink: 0;
@@ -346,41 +367,6 @@
   font: 600 9px/1 var(--ui);
 }
 
-.year-guide .hw-event-title h3 {
-  font: 700 29px/0.98 var(--hw-display);
-  margin: 0 0 7px;
-  letter-spacing: -0.015em;
-}
-.year-guide .hw-event-title h3:after {
-  content: "↗";
-  display: inline-block;
-  font: 400 16px var(--ui);
-  margin-left: 8px;
-  opacity: 0;
-  transform: translate(-3px, 3px);
-  transition: 0.22s;
-}
-.year-guide .hw-event:hover h3:after,
-.year-guide .hw-card-link:focus-visible h3:after {
-  opacity: 1;
-  transform: none;
-}
-.year-guide .hw-event-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-top: 1px solid var(--hw-line);
-  padding-top: 14px;
-  margin-top: 19px;
-  color: var(--hw-muted);
-  font: 400 11px/1.5 var(--ui);
-}
-.year-guide .hw-price {
-  font-weight: 600;
-  color: var(--hw-ink);
-  text-align: right;
-}
 .year-guide .hw-empty {
   padding: 70px 24px;
   border: 1px dashed var(--hw-line);
@@ -514,10 +500,6 @@
   padding-inline: 15px;
   font-size: 11px;
 }
-.year-guide .hw-detail-poster .hw-flyer-title {
-  font-size: clamp(50px, 6vw, 90px);
-  z-index: 3;
-}
 .year-guide .detail-official .hw-btn {
   margin-top: 15px;
   font-size: 12px;
@@ -526,12 +508,6 @@
 @media (max-width: 1000px) {
   .year-guide .hw-shell {
     width: calc(100% - 48px);
-  }
-  .year-guide .hw-grid {
-    gap: 35px 19px;
-  }
-  .year-guide .hw-flyer-title {
-    font-size: clamp(35px, 13cqw, 55px);
   }
   .year-guide .group-inner {
     grid-template-columns: 1fr 0.6fr;
@@ -549,9 +525,6 @@
 }
 
 @media (max-width: 860px) {
-  .year-guide .hw-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .year-guide .hw-catalog {
     padding-top: 48px;
   }
@@ -597,37 +570,6 @@
     font-size: 11px;
     min-height: 42px;
     padding-inline: 12px;
-  }
-  .year-guide .hw-grid {
-    grid-template-columns: 1fr;
-    row-gap: 34px;
-  }
-  .year-guide .hw-event-art {
-    aspect-ratio: 1.08;
-  }
-  .year-guide .hw-flyer-title {
-    font-size: clamp(48px, 16cqw, 60px);
-    bottom: 24px;
-    left: 21px;
-    max-width: 12ch;
-  }
-  .year-guide .hw-flyer-title small {
-    font-size: 10px;
-    margin-top: 15px;
-  }
-  .year-guide .hw-event-body {
-    padding-top: 17px;
-  }
-  .year-guide .hw-event-title h3 {
-    font-size: 30px;
-  }
-  .year-guide .hw-event-meta {
-    font-size: 12px;
-    margin-top: 17px;
-    padding-top: 14px;
-  }
-  .year-guide .hw-event-title {
-    gap: 13px;
   }
   .year-guide .hw-date-box {
     min-width: 41px;
@@ -701,9 +643,6 @@
     padding-inline: 19px;
     gap: 15px;
   }
-  .year-guide .hw-detail-poster .hw-flyer-title {
-    font-size: 65px;
-  }
   .year-guide .detail-actions .hw-btn {
     padding-inline: 16px;
   }
@@ -727,9 +666,6 @@
     font-size: 10px;
     padding-inline: 10px;
   }
-  .year-guide .hw-flyer-title {
-    font-size: 49px;
-  }
   .year-guide .hw-date-box strong {
     font-size: 29px;
   }
@@ -741,9 +677,6 @@
   .year-guide .hw-page *:after {
     animation: none !important;
     transition: none !important;
-  }
-  .year-guide .hw-event:hover img {
-    transform: none;
   }
   .year-guide .group-fan img {
     transition: none;
@@ -853,79 +786,6 @@
   border-radius: 2px;
 }
 
-.year-guide .hw-grid {
-  gap: 46px 26px;
-}
-
-.year-guide .hw-event {
-  border: 0;
-  background: transparent;
-  border-radius: 0;
-  box-shadow: none;
-}
-
-.year-guide .hw-card-link {
-  border: 0;
-  background: transparent;
-  transition: opacity 0.18s;
-}
-
-.year-guide .hw-event-art {
-  border: 0;
-  border-radius: 2px;
-  aspect-ratio: 1.285;
-  box-shadow: none !important;
-}
-
-.year-guide .hw-event-art img {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.003);
-}
-
-.year-guide .hw-event-art::before {
-  display: none !important;
-}
-
-.year-guide .hw-event-art::after {
-  background: linear-gradient(0deg, #030609da 0, #07090c40 40%, transparent 72%);
-}
-
-.year-guide .hw-event:hover .hw-event-art img {
-  filter: none;
-  transform: scale(1.025);
-}
-
-.year-guide .hw-flyer-title {
-  font: 800 clamp(43px, 13.3cqw, 66px) / 0.91 var(--hw-display);
-  left: 20px;
-  right: 20px;
-  bottom: 23px;
-  letter-spacing: -0.018em;
-  max-width: 16ch;
-  text-shadow: 0 2px 15px #0005;
-}
-
-.year-guide .hw-flyer-title small {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.075em;
-  margin-top: 15px;
-}
-
-.year-guide .hw-event-body {
-  padding: 0;
-}
-
-.year-guide .hw-event-meta {
-  margin-top: 17px;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--hw-line);
-  font-size: 11px;
-  line-height: 1.5;
-  min-height: 32px;
-}
-
 .year-guide .hw-save {
   top: 13px;
   right: 13px;
@@ -947,26 +807,6 @@
   100% {
     transform: scale(1);
   }
-}
-
-.year-guide .card-direction {
-  position: absolute;
-  right: 19px;
-  bottom: 23px;
-  z-index: 3;
-  width: 22px;
-  opacity: 0;
-  transform: translate(-3px, 3px);
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-  color: white;
-}
-
-.year-guide .hw-event:hover .card-direction,
-.year-guide .hw-card-link:focus-visible .card-direction {
-  opacity: 1;
-  transform: none;
 }
 
 .year-guide .hw-group {
@@ -1181,9 +1021,6 @@
 }
 
 @media (max-width: 1100px) {
-  .year-guide .hw-grid {
-    gap: 38px 22px;
-  }
   .year-guide .group-inner {
     grid-template-columns: 1.15fr 0.85fr 0.7fr;
     gap: 16px;
@@ -1226,9 +1063,6 @@
   .year-guide .group-action {
     justify-self: end;
   }
-  .year-guide .hw-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 600px) {
@@ -1249,32 +1083,6 @@
     max-width: 72px;
     text-align: right;
     line-height: 1.5;
-  }
-  .year-guide .hw-grid {
-    grid-template-columns: 1fr;
-    gap: 34px;
-  }
-  .year-guide .hw-event-art {
-    aspect-ratio: 1.15;
-  }
-  .year-guide .hw-event-meta {
-    margin-top: 16px;
-    padding-top: 13px;
-    font-size: 11px;
-  }
-  .year-guide .hw-flyer-title {
-    left: 19px;
-    right: 19px;
-    bottom: 22px;
-    font-size: clamp(45px, 13.5cqw, 62px);
-  }
-  .year-guide .hw-flyer-title small {
-    font-size: 9px;
-    margin-top: 12px;
-    letter-spacing: 0.04em;
-  }
-  .year-guide .card-direction {
-    display: none;
   }
   .year-guide .hw-tools {
     gap: 8px;
@@ -1379,7 +1187,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .year-guide .fan-poster,
-  .year-guide .hw-event-art img,
   .year-guide .hw-save {
     animation: none !important;
     transition: none !important;
@@ -1531,63 +1338,7 @@
   }
 }
 
-.year-guide .hw-event {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.year-guide .hw-card-link {
-  border-radius: 2px;
-  transition: opacity 0.12s;
-}
-
-.year-guide .hw-card-link:active {
-  opacity: 0.88;
-}
-
-.year-guide .hw-event-meta {
-  font-size: 12.5px;
-  line-height: 1.55;
-  padding-top: 15px;
-  margin-top: 17px;
-  gap: 14px;
-  align-items: baseline;
-}
-
-.year-guide .hw-price {
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  max-width: 57%;
-}
-
-.year-guide .hw-flyer-title small {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 7px;
-  font-size: 11px;
-  line-height: 1.6;
-  letter-spacing: 0.07em;
-}
-
-.year-guide .hw-flyer-title time {
-  font-weight: 750;
-  color: #fff;
-}
-
-.year-guide .hw-flyer-title .flyer54-genre {
-  color: #efeeedf0;
-  font-weight: 500;
-}
-
-.year-guide .hw-flyer-title .flyer54-sep {
-  opacity: 0.62;
-}
-
 .year-guide .hw-event .hw-save {
-  height: 46px;
-  width: 46px;
   background: #151019c9;
   border-color: #fff7dc70;
   transition:
@@ -1640,22 +1391,6 @@
     min-width: 193px;
   }
 
-  .year-guide .hw-event-meta {
-    font-size: 12px;
-    line-height: 1.6;
-    margin-top: 16px;
-    padding-top: 14px;
-  }
-
-  .year-guide .hw-flyer-title small {
-    font-size: 10.5px;
-    gap: 6px;
-  }
-
-  .year-guide .hw-event .hw-save {
-    width: 46px;
-    height: 46px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2036,9 +1771,6 @@
 .year-guide .active-filter-chip span {
   padding-left: 8px;
   font-size: 14px;
-}
-.year-guide .hw-price {
-  color: var(--ref-ink) !important;
 }
 
 .year-guide .hw-group {
@@ -2781,9 +2513,6 @@ html:has(.year-guide dialog[open]) {
 .year-guide .hw-page .brief-organizer .brief-org-action .brief-primary {
   color: #fff8ec !important;
 }
-.year-guide .hw-page .hw-event[data-event-id="brisa"] img {
-  object-position: 50% 20%;
-}
 .year-guide .hw-page .hp.bridge {
   min-height: 0;
   background: transparent;
@@ -3380,21 +3109,6 @@ html.light .year-guide {
 .year-guide #hw-catalog {
   scroll-margin-top: var(--header);
 }
-.year-guide .hw-event-art img {
-  object-position: 50% 34%;
-}
-.year-guide .hw-event-art::after {
-  background: linear-gradient(180deg, transparent 25%, #0c090921 37%, #080608c2 80%, #080608ee) !important;
-}
-.year-guide .hw-event .hw-flyer-title {
-  font-family: var(--hw-display) !important;
-  color: white !important;
-  text-wrap: balance;
-}
-.year-guide .hw-event .hw-flyer-title[data-long] {
-  font-size: clamp(29px, 10.5cqw, 48px);
-  max-width: 100%;
-}
 .year-guide .hw-page .hp.bridge {
   --hp-bg: var(--bg);
   --hp-panel: var(--panel);
@@ -3527,15 +3241,6 @@ html.light .year-guide {
   place-items: center;
   min-width: 34px;
 }
-.year-guide .hw-page .hw-event .hw-flyer-title small {
-  line-height: 1.35;
-}
-.year-guide .hw-page .hw-event .hw-flyer-title small .flyer54-genre {
-  max-width: 100%;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
 .year-guide .fan-poster strong {
   font-size: clamp(14px, 1.7vw, 19px);
   overflow-wrap: anywhere;
@@ -3544,12 +3249,17 @@ html.light .year-guide {
 .year-guide [hidden] {
   display: none !important;
 }
-.year-guide .hw-flyer-title {
-  line-height: 0.98;
-}
 .year-guide .hw-catalog .hw-event .hw-save {
   display: grid;
   place-items: center;
+  top: 12px;
+  right: 12px;
+  width: 42px;
+  height: 42px;
+}
+/* This flyer prints the date and time in its top-right corner. */
+.year-guide .hw-catalog [data-event-id="mccarthys-grinchmas"] .hw-save {
+  top: 60px;
 }
 .year-guide .guide-credit a {
   color: inherit;

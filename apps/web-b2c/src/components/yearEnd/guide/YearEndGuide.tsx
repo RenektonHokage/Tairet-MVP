@@ -215,22 +215,20 @@ export default function YearEndGuide() {
                     <article className="hw-event" key={id} data-event-id={p.slug}>
                       <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}>
                         <div className="hw-event-art">
-                          <img src={p.art} alt="" loading="lazy" decoding="async" />
-                          <h3 className="hw-flyer-title" data-long={p.title.length > 18 || undefined}>
-                            {p.title}
-                            <small>
-                              <time dateTime={p.date}>{when(p)}</time>
-                              <span className="flyer54-sep" aria-hidden="true">
-                                ·
-                              </span>
-                              <span className="flyer54-genre">{p.place}</span>
-                            </small>
-                          </h3>
-                          <span className="card-direction" aria-hidden="true">
-                            <ArrowUpRight className="icon" />
-                          </span>
+                          <img className="hw-card-backdrop" src={p.art} alt="" loading="lazy" decoding="async" />
+                          <img className="hw-poster" src={p.art} alt="" width={p.width} height={p.height}
+                            loading="lazy" decoding="async" />
                         </div>
                         <div className="hw-event-body">
+                          <div className="hw-event-title">
+                            <h3>{p.title}</h3>
+                            <ArrowUpRight size={20} aria-hidden="true" />
+                          </div>
+                          <p className="hw-event-date">
+                            <time dateTime={p.date}>{when(p)}</time>
+                            <span aria-hidden="true"> · </span>
+                            {p.place}
+                          </p>
                           <div className="hw-event-meta">
                             <span>{[p.start, p.age && "+" + p.age].filter(Boolean).join(" · ")}</span>
                             <span className="hw-price">{priceLabel(p, now)}</span>
