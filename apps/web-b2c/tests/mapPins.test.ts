@@ -30,3 +30,28 @@ test("Zoom restores each marker to its original position as soon as it fits", ()
   assert.deepEqual(pinOffsets(points, { ...mobile, scale: 3 }, "venue"), [zero, zero]);
   assert.deepEqual(pinOffsets(points.slice(1), mobile, "venue"), [zero]);
 });
+
+test("Panning past an edge never changes a marker's offset, even when its neighbor leaves", () => {
+  const points = [{ x: 1000, y: 790 }, { x: 1020, y: 790 }, { x: 1020, y: 790 }];
+  for (const kind of ["venue", "party"] as const) {
+    const fixed = pinOffsets(points, mobile, kind);
+    for (const [x, y] of [[480, 790], [490, 790], [1535, 790], [1000, 215], [1000, 1375]]) {
+      assert.deepEqual(pinOffsets(points, { ...mobile, x, y }, kind), fixed);
+      assert.deepEqual(pinOffsets([points[0]], { ...mobile, x, y }, kind), [{ x: 0, y: 0 }]);
+    }
+  }
+});
+
+test("Nearby pins separate gradually as the zoom passes the collision threshold", () => {
+  const points = [{ x: 1000, y: 790 }, { x: 1020, y: 790 }];
+  for (const kind of ["venue", "party"] as const) {
+    let previous = pinOffsets(points, { ...mobile, scale: 1 }, kind);
+    for (let step = 1; step <= 200; step++) {
+      const next = pinOffsets(points, { ...mobile, scale: 1 + step / 100 }, kind);
+      next.forEach((delta, i) => {
+        assert.ok(Math.hypot(delta.x - previous[i].x, delta.y - previous[i].y) < 0.11);
+      });
+      previous = next;
+    }
+  }
+});

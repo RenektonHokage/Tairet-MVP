@@ -2,40 +2,66 @@ import type { MapFrame } from "./projection";
 
 type Point = { x: number; y: number };
 type PinKind = "venue" | "party";
-const origin = { x: 0, y: 0 };
 
-// Search from the actual position outwards, up to eight rings. Compute the
-// directions once instead of doing trigonometry on every animation frame.
-const offsets = [origin, ...Array.from({ length: 8 * 16 }, (_, i) => {
-  const radius = (Math.floor(i / 16) + 1) * 22;
-  const angle = (i % 16) * Math.PI / 8;
-  return { x: Math.round(Math.cos(angle) * radius), y: Math.round(Math.sin(angle) * radius) };
-})];
+// Relative distances depend on zoom alone. Keep offscreen anchors in the
+// calculation so dragging past the viewport edge never rearranges a group.
+export function pinOffsets(points: readonly Point[], { scale, width }: MapFrame, kind: PinKind) {
+  const gap = kind === "venue" ? 45 : 42;
+  const offsets = points.map(() => ({ x: 0, y: 0 }));
+  const left = Math.min(...points.map(p => p.x));
+  const right = Math.max(...points.map(p => p.x));
+  // Leave space for the outer buttons at the initial fit. The reference
+  // center belongs to the group, so moving the camera cannot change it.
+  const margin = Math.max(0, (width - (right - left) * scale - gap) / 2);
+  const pairs = [];
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const dx = points[j].x - points[i].x, dy = points[j].y - points[i].y;
+      const distance = Math.hypot(dx, dy);
+      // Shared locations stack vertically in a stable order.
+      pairs.push({
+        i, j,
+        x: distance ? dx / distance : 0,
+        y: distance ? dy / distance : 1,
+        space: distance * scale,
+      });
+    }
+  }
 
-export function pinOffsets(points: readonly Point[], frame: MapFrame, kind: PinKind) {
-  const used: Point[] = [];
-  // Venue pins point to their bottom tip. Numbered guide buttons are centered.
-  const top = kind === "venue" ? 40 : 20;
-  const bottom = kind === "venue" ? 10 : 24;
-  const gap = kind === "venue" ? 44 : 41;
-  return points.map(point => {
-    const x = frame.width / 2 + (point.x - frame.x) * frame.scale;
-    const y = frame.height / 2 + (point.y - frame.y) * frame.scale;
-    if (x < 0 || y < 0 || x > frame.width || y > frame.height) return origin;
-    const delta = offsets.find(d => {
-      const px = x + d.x, py = y + d.y;
-      return px >= 20 && px <= frame.width - 20 && py >= top && py <= frame.height - bottom &&
-        used.every(p => (px - p.x) ** 2 + (py - p.y) ** 2 >= gap ** 2);
-    }) ?? origin;
-    used.push({ x: x + delta.x, y: y + delta.y });
-    return delta;
-  });
+  // Split only the missing space along a fixed axis. Unlike jumping between
+  // candidate slots, the displacement goes continuously to zero on zoom-in.
+  for (let pass = 0; pass < 48; pass++) {
+    let moved = false;
+    for (const { i, j, x, y, space } of pairs) {
+      const a = offsets[i], b = offsets[j];
+      const separation = space + (b.x - a.x) * x + (b.y - a.y) * y;
+      if (separation >= gap - 0.01) continue;
+      const push = (gap - separation) / 2;
+      a.x -= x * push;
+      a.y -= y * push;
+      b.x += x * push;
+      b.y += y * push;
+      moved = true;
+    }
+    if (!moved) break;
+    offsets.forEach((o, i) => {
+      const min = (left - points[i].x) * scale - margin;
+      const max = (right - points[i].x) * scale + margin;
+      o.x = Math.max(min, Math.min(max, o.x));
+    });
+  }
+  return offsets;
 }
+
+const drawn = new WeakMap<HTMLElement, { points: readonly Point[]; scale: number; width: number }>();
 
 // Only the buttons and their leader lines move. Camera bounds, directions
 // and the anchors themselves always use the original projected coordinates.
 export function positionPins(plane: HTMLElement | null, points: readonly Point[], frame: MapFrame, kind: PinKind) {
   if (!plane) return;
+  const last = drawn.get(plane);
+  if (last?.points === points && last.scale === frame.scale && last.width === frame.width) return;
+  drawn.set(plane, { points, scale: frame.scale, width: frame.width });
   pinOffsets(points, frame, kind).forEach(({ x, y }, i) => {
     const anchor = plane.children[i] as HTMLElement | undefined;
     if (!anchor) return;

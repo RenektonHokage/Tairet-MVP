@@ -55,7 +55,8 @@ export function useMapCamera(
         0.000001,
         Math.min(
           Math.max(w / (east - west), h / (south - north)),
-          (w * 0.94) / Math.max(1, right - left),
+          // Allow room for the outer pins when fitting the whole group.
+          Math.max(1, w - 48) / Math.max(1, right - left),
           (h * 0.9) / Math.max(1, bottom - top),
           maxScale,
         ),
