@@ -967,17 +967,23 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-map-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .prelaunch .dis-pin-anchor { position:absolute; width:0; height:0; left:0; top:0; }
-.prelaunch .dis-pin-leader {
+.prelaunch .dis-map .dis-pin-anchor::before {
+  content: "";
+  width: var(--pin-width, 0);
+  transform: rotate(var(--pin-angle, 0rad));
   position: absolute;
   left: 0;
   top: 0;
-  height: 2px;
+  height: 1px;
   transform-origin: left center;
-  background: #51515b;
-  box-shadow: 0 0 0 1px #ffffffa6;
+  background: var(--ink);
+  box-shadow: 0 0 1px var(--bg);
   pointer-events: none;
 }
 .prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
+/* Keep the connector lines below all venue buttons, including the selected one. */
+.prelaunch .dis-map .dis-pin-anchor { z-index: auto; }
+.prelaunch .dis-map .dis-pin:focus-visible { z-index: 4; }
 /* The cartography has a small painted margin for camera movement between detailed frames. */
 .prelaunch .dis-vector-map {
   --map-buffer: 48px;
@@ -994,6 +1000,8 @@ html:has(.prelaunch[data-postlaunch]) {
 .prelaunch .dis-map-status button {text-decoration:underline;}
 .prelaunch .dis-pin {
   position: absolute;
+  left: var(--pin-x, 0);
+  top: var(--pin-y, 0);
   z-index: 2;
   display: grid;
   place-items: center;

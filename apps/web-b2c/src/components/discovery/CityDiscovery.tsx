@@ -1,5 +1,5 @@
 import sanberImage from "../../assets/cities/sanber.webp";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import barPhoto from "../../assets/prelaunch/bares.webp";
@@ -291,7 +291,10 @@ export function CityDiscovery({
     if (!categories && wasChoosing.current) openLink.current?.focus({ preventScroll: true });
     wasChoosing.current = categories;
   }, [categories]);
-  const venues = (query.isError ? [] : (query.data ?? [])).filter(sanber ? inSanBernardino : inAsuncion);
+  const venues = useMemo(
+    () => (query.isError ? [] : (query.data ?? [])).filter(sanber ? inSanBernardino : inAsuncion),
+    [query.data, query.isError, sanber],
+  );
   const showCards = !mapOnly && !categories;
   const hour = Number(cityClock.format(Date.now()));
   const isNight = hour >= 18 || hour < 6;

@@ -1,6 +1,8 @@
 import {
   lazy,
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MutableRefObject,
@@ -23,7 +25,9 @@ import {
   mapWidth as width,
   mapHeight as height,
   projectPosition,
+  type MapFrame,
 } from "./map/projection";
+import { positionPins } from "./map/pinLayout";
 import { useVectorBasemap } from "./map/useVectorBasemap";
 import { CreditLinks, MapCredits } from "./map/MapCredits";
 import {
@@ -60,10 +64,11 @@ export type MapVenue = Pick<
 > & { cover_url?: string | null; attributes?: string[] };
 type Point = { x: number; y: number; venue: MapVenue; offset?: [number, number] };
 
-// Offsets are screen pixels. Navigation, camera bounds and directions keep the venue coordinates.
+// Mapbox accepts static pixel offsets for markers outside the local atlas.
 function separateSharedPins(points: Point[]) {
   const sites = new Map<string, Point[]>();
-  for (const point of points) {
+  const markers = points.map(p => ({ ...p }));
+  for (const point of markers) {
     const key = point.venue.latitude + "," + point.venue.longitude;
     // On the lakeside three distinct entrances occupy less than one pin at
     // the initial zoom. Keep each anchor exact and fan out its button only.
@@ -82,7 +87,7 @@ function separateSharedPins(points: Point[]) {
       point.offset = [Math.round(radius * Math.cos(angle)), Math.round(radius * Math.sin(angle))];
     });
   }
-  return points;
+  return markers;
 }
 
 function locate(venue: MapVenue): Point[] {
@@ -112,6 +117,11 @@ function MapCanvas({
   const surface = useRef<HTMLDivElement>(null);
   const plane = useRef<HTMLDivElement>(null);
   const basemap = useVectorBasemap(surface, inSanBernardino(points[0].venue));
+  const drawAtlas = basemap.draw;
+  const draw = useCallback((frame: MapFrame) => {
+    drawAtlas(frame);
+    if (!compact) positionPins(plane.current, points, frame, "venue");
+  }, [drawAtlas, points, compact]);
   const xs = points.map((point) => point.x),
     ys = points.map((point) => point.y);
   const camera = useMapCamera(
@@ -125,7 +135,7 @@ function MapCanvas({
     },
     group,
     memory,
-    basemap.draw,
+    draw,
   );
   const location = useLocation(),
     current = points.find((p) => p.venue.slug === selectedSlug) ?? points[0];
@@ -156,20 +166,11 @@ function MapCanvas({
             key={p.venue.id}
             className="dis-pin-anchor"
             style={{
-              transform:
-                "translate3d(calc(" +
-                p.x +
-                "px * var(--map-scale,1)),calc(" +
-                p.y +
-                "px * var(--map-scale,1)),0)",
+              left: "calc(" + p.x + "px * var(--map-scale,1))",
+              top: "calc(" + p.y + "px * var(--map-scale,1))",
             }}
           >
-            {p.offset && <span className="dis-pin-leader" aria-hidden="true" style={{
-              width: Math.hypot(...p.offset),
-              transform: "rotate(" + Math.atan2(p.offset[1], p.offset[0]) + "rad)",
-            }} />}
             <button
-              style={p.offset && { left: p.offset[0], top: p.offset[1] }}
               className={"dis-pin " + p.venue.type}
               aria-label={"Seleccionar " + p.venue.name}
               aria-pressed={p.venue.id === current?.venue.id}
@@ -330,7 +331,10 @@ export default function VenueMap({
   const { external, openPreferences } = useMediaPreferences();
   const [externalRequested, setExternalRequested] = useState(false),
     [externalId, setExternalId] = useState("");
-  const points = separateSharedPins(venues.filter((v) => !kind || v.type === kind).flatMap(locate));
+  const points = useMemo(
+    () => venues.filter((v) => !kind || v.type === kind).flatMap(locate),
+    [kind, venues],
+  );
   const key = points.map((p) => p.venue.id + ":" + p.x + ":" + p.y).join("|");
   useEffect(() => {
     if (expanded) dialog.current?.showModal();
@@ -353,7 +357,7 @@ export default function VenueMap({
             label="Mapa de establecimientos publicados"
             selectedId={selected?.id}
             onSelect={setExternalId}
-            points={points.map((p) => ({
+            points={separateSharedPins(points).map((p) => ({
               id: p.venue.id,
               title: p.venue.name,
               offset: p.offset,

@@ -3,6 +3,7 @@ import { Plus, Minus, RotateCcw } from "lucide-react";
 import { useMapCamera, type SavedCamera } from "../../discovery/useMapCamera";
 import { useVectorBasemap } from "../../discovery/map/useVectorBasemap";
 import { projectPosition, type MapFrame } from "../../discovery/map/projection";
+import { positionPins } from "../../discovery/map/pinLayout";
 import { CreditLinks } from "../../discovery/map/MapCredits";
 import type { Holiday } from "./program";
 
@@ -27,41 +28,7 @@ export function GuideAtlas({
   const draw = useCallback(
     (frame: MapFrame) => {
       drawAtlas(frame);
-      if (!plane.current) return;
-      // Spread close venues in screen pixels only. Leaders end at their geographic anchors.
-      const used: { x: number; y: number }[] = [];
-      points.forEach((point, i) => {
-        const originX = frame.width / 2 + (point.x - frame.x) * frame.scale;
-        const originY = frame.height / 2 + (point.y - frame.y) * frame.scale;
-        const anchor = plane.current?.children[i] as HTMLSpanElement | undefined;
-        if (!anchor) return;
-        let dx = 0,
-          dy = 0;
-        if (originX >= 0 && originY >= 0 && originX <= frame.width && originY <= frame.height) {
-          for (let j = 0; j < 130; j++) {
-            const x = originX + dx,
-              y = originY + dy;
-            if (
-              x >= 20 &&
-              y >= 20 &&
-              x <= frame.width - 20 &&
-              y <= frame.height - 24 &&
-              used.every((other) => Math.hypot(x - other.x, y - other.y) >= 41)
-            )
-              break;
-            const ring = Math.floor(j / 16) + 1,
-              angle = ((j % 16) * Math.PI) / 8;
-            dx = Math.round(Math.cos(angle) * ring * 22);
-            dy = Math.round(Math.sin(angle) * ring * 22);
-          }
-          if (Math.hypot(dx, dy) > 176) dx = dy = 0;
-          used.push({ x: originX + dx, y: originY + dy });
-        }
-        anchor.style.setProperty("--pin-x", dx + "px");
-        anchor.style.setProperty("--pin-y", dy + "px");
-        anchor.style.setProperty("--pin-width", Math.hypot(dx, dy) + "px");
-        anchor.style.setProperty("--pin-angle", Math.atan2(dy, dx) + "rad");
-      });
+      positionPins(plane.current, points, frame, "party");
     },
     [drawAtlas, points],
   );
