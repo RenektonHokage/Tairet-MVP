@@ -8,6 +8,31 @@ import {
 
 const mobile = { width: 390, height: 440, x: 1000, y: 790, scale: 0.37 };
 
+test("Initial framing and minimum zoom leave room to pan in both directions", () => {
+  for (const width of [350, 390, 880, 1375, 1534, 1920]) {
+    for (const x of [100, mapWidth / 2, mapWidth - 20]) {
+      const view = constrainMapCamera({ x, y: 1250, scale: 0 }, width, 340, true);
+      for (const dx of [-85, 85]) {
+        const next = constrainMapCamera({ ...view, x: view.x - dx / view.scale }, width, 340);
+        assert.ok(Math.abs((view.x - next.x) * view.scale - dx) < 0.01);
+      }
+    }
+  }
+});
+
+test("Three venues at one address form a triangle and each remains selectable", () => {
+  const site = { x: 1550, y: 1200 };
+  for (const scale of [0.35, 1.8, 4, 16]) {
+    const [a, b, c] = pinOffsets([site, site, site], { ...mobile, scale }, "venue");
+    assert.ok(a.y < 0 && b.x > 20 && c.x < -20 && b.y === c.y);
+    for (const [p, q] of [[a, b], [a, c], [b, c]]) {
+      assert.ok(Math.hypot(p.x - q.x, p.y - q.y) >= 49);
+    }
+    const pair = pinOffsets([site, site], { ...mobile, scale }, "venue");
+    assert.ok(Math.hypot(pair[1].x - pair[0].x, pair[1].y - pair[0].y) >= 49);
+  }
+});
+
 test("Both local atlases cover every camera tile, including the northern and southern edges", () => {
   for (const [file, origin] of [
     ["postlaunch/asuncion-vectors.json", grid],
@@ -112,7 +137,8 @@ test("Short maps reserve enough room above the tip of a shared venue pin", () =>
   const placed = pinOffsets(points, frame, "venue");
   const firstTip = frame.height / 2 - 40 + placed[0].y;
   assert.ok(firstTip >= 44);
-  assert.ok(placed[1].y - placed[0].y >= 44);
+  assert.ok(placed[1].x - placed[0].x >= 44);
+  assert.equal(placed[1].y, placed[0].y);
   assert.deepEqual(placed[2], { x: 0, y: 0 });
 });
 

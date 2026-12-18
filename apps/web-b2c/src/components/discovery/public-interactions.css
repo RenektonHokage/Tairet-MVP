@@ -349,88 +349,34 @@
     grid-template-columns: 1fr;
   }
 }
-/* Keep the navigation buttons clear of the changing venue card. */
-@media (max-width: 860px) {
-  .prelaunch .dis-map-preview { display: contents; }
-  .prelaunch .dis-map-preview a {
-    position: absolute;
-    z-index: 5;
-    inset-inline: 10px;
-    bottom: 10px;
-    padding: 9px 10px;
-    border: inherit;
-    border-radius: inherit;
-    background: inherit;
-    box-shadow: inherit;
-  }
-  .prelaunch .dis-map-cycle { inset: 8px auto auto 8px; z-index: 5; }
-  .prelaunch .dis-map-cycle button { width: 42px; height: 42px; }
-  .prelaunch .dis-map .dis-map-tools { top: 8px; right: 8px; }
-  .prelaunch .dis-map-preview :is(strong, small) {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
 @media (max-width: 860px) and (max-height: 750px) {
-  .prelaunch .dis-map-only .dis-map-heading { padding-block: 5px; }
-  .prelaunch .dis-map-only .dis-map-heading > div:first-child {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .prelaunch .dis-map-preview a { padding: 6px 8px; gap: 8px; bottom: 8px; }
+  .prelaunch .dis-map-preview { padding: 6px 8px; bottom: 8px; }
   .prelaunch .dis-map .dis-map-thumb { width: 52px; height: 52px; }
   .prelaunch .dis-map-preview strong { font-size: 20px; margin-block: 1px; }
   .prelaunch .dis-map-preview small:nth-of-type(2) { display: none; }
   .prelaunch .dis-map-preview b { margin: 0; }
-  .prelaunch .dis-map-cycle button,
-  .prelaunch .dis-map-only .dis-map-tools button { width: 36px; height: 36px; }
 }
-/* In landscape the dock and header leave little height. The controls and
-   card share the space beside the map, outside the clipped map window. */
-@media (max-width: 860px) and (max-height: 500px) and (orientation: landscape) {
-  .prelaunch .dis-map-only > .dis-wide { position: relative; --map-side: 242px; }
-  .prelaunch .dis-map-only .tc-change,
+@media (max-width: 860px) and (max-height: 500px) {
+  .prelaunch
+    .dis-map-only
+    .dis-map
+    > :is(.dis-map-surface, .dis-map-empty, .dis-external-map) {
+    min-height: 130px;
+  }
+  .prelaunch .dis-map-only .dis-map-preview {
+    left: 50%;
+    width: min(300px, 60%);
+    transform: translateX(-50%);
+  }
   .prelaunch .dis-map-only .dis-map-heading {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: var(--map-side);
-    min-height: 36px;
-    padding: 0 8px;
-    font-size: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 5px;
   }
-  .prelaunch .dis-map-only .tc-change a { min-height: 36px; gap: 4px; }
-  .prelaunch .dis-map-only .dis-map-heading { top: 40px; align-items: center; }
-  .prelaunch .dis-map-only .dis-pills { flex-wrap: nowrap; gap: 4px; }
-  .prelaunch .dis-map-only .dis-pills button { padding-inline: 11px; }
-  .prelaunch .dis-map-only .dis-map > .dis-map-surface {
-    align-self: flex-end;
-    width: calc(100% - var(--map-side));
-    overflow: visible;
-    min-height: 198px;
+  .prelaunch .dis-map-only .dis-map-heading h2 {
+    font-size: 23px;
   }
-  .prelaunch .dis-map-only .dis-map > .dis-map-surface .dis-map-window {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-  .prelaunch .dis-map-only .dis-map > .dis-map-surface .dis-map-preview a {
-    left: calc(8px - var(--map-side));
-    right: auto;
-    width: calc(var(--map-side) - 16px);
-  }
-  .prelaunch .dis-map-only .dis-map > .dis-map-surface .dis-map-cycle {
-    left: calc(10px - var(--map-side));
-    top: 83px;
-  }
-  .prelaunch .dis-map-only .dis-map > .dis-map-surface .dis-map-tools {
-    right: calc(100% + 10px);
-    top: 83px;
-  }
-  .prelaunch .dis-map-dialog .dis-map-preview a { max-width: 220px; }
 }
 @media (max-width: 860px), (hover: none) and (pointer: coarse) {
   .prelaunch .dis-map-zoom,

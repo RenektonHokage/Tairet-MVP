@@ -962,9 +962,6 @@ html:has(.prelaunch[data-postlaunch]) {
   touch-action: none;
   user-select: none;
 }
-.prelaunch .dis-map-surface:not(.dis-map-only *, dialog *) {
-  touch-action: pan-y;
-}
 .prelaunch .dis-map-surface:active {
   cursor: grabbing;
 }
@@ -977,15 +974,11 @@ html:has(.prelaunch[data-postlaunch]) {
   position: absolute;
   left: 0;
   top: 0;
-  height: 1px;
+  height: 2px;
   transform-origin: left center;
-  background: var(--ink);
-  box-shadow: 0 0 1px var(--bg);
+  background: #51515b;
+  box-shadow: 0 0 0 1px #ffffffa6;
   pointer-events: none;
-  opacity: 0.4;
-}
-.prelaunch .dis-map-plane .dis-pin-anchor:has([aria-pressed="true"])::before {
-  opacity: 1;
 }
 .prelaunch .dis-pin-anchor:has([aria-pressed="true"]), .prelaunch .dis-pin-anchor:focus-within { z-index: 1; }
 /* Keep the connector lines below all venue buttons, including the selected one. */
@@ -1014,8 +1007,7 @@ html:has(.prelaunch[data-postlaunch]) {
   place-items: center;
   width: 34px;
   height: 34px;
-  /* Anchor the bottom tip after the 45° rotation, including the rounded corner. */
-  margin: -39px 0 0 -17px;
+  margin: -34px 0 0 -17px;
   border-radius: 50% 50% 50% 4px;
   transform: rotate(-45deg);
   border: 2px solid white;
@@ -1477,6 +1469,9 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-map-only {
     padding-top: calc(var(--header) + 16px);
   }
+  .prelaunch .dis-map-surface:not(.dis-map-only *, dialog *) {
+    touch-action: pan-y;
+  }
   .prelaunch .dis-map-surface,
   .prelaunch .dis-map-empty {
     height: 440px;
@@ -1520,6 +1515,10 @@ html:has(.prelaunch[data-postlaunch]) {
   }
   .prelaunch .dis-search-intro h1 {
     font-size: 42px;
+  }
+  .prelaunch .dis-map-preview {
+    left: 10px;
+    width: calc(100% - 20px);
   }
   .prelaunch .dis-map-thumb {
     width: 64px;

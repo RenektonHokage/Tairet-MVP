@@ -4,6 +4,37 @@ type Point = { x: number; y: number };
 type PinKind = "venue" | "party";
 type Limits = { left: number; right: number; top: number; bottom: number };
 
+// Same fan as the original venue map. A shared address keeps one button
+// per venue. Nearby addresses return to their own anchors as we zoom in.
+function sharedPinOffsets(points: readonly Point[], scale: number) {
+  const offsets = points.map(() => ({ x: 0, y: 0 }));
+  const groups: number[][] = [];
+  const distance = (i: number, j: number) =>
+    Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y);
+  points.forEach((_, i) => {
+    const group = groups.find(indices => distance(indices[0], i) < 12);
+    if (group) group.push(i);
+    else groups.push([i]);
+  });
+  for (const group of groups) {
+    if (group.length < 2) continue;
+    group.sort((i, j) => points[i].y - points[j].y || points[i].x - points[j].x);
+    const radius = 28 / Math.sin(Math.PI / group.length);
+    const span = Math.max(...group.map(i => distance(i, group[0]))) * scale;
+    const spread = Math.max(0, 1 - span / 56);
+    group.forEach((i, index) => {
+      const angle = group.length === 2
+        ? (index === 0 ? Math.PI : 0)
+        : 2 * Math.PI * index / group.length - Math.PI / 2;
+      offsets[i] = {
+        x: spread * Math.round(radius * Math.cos(angle)),
+        y: spread * Math.round(radius * Math.sin(angle)),
+      };
+    });
+  }
+  return offsets;
+}
+
 // Relative distances depend on zoom alone. Keep offscreen anchors in the
 // calculation so dragging past the viewport edge never rearranges a group.
 export function pinOffsets(points: readonly Point[], { scale, width, height }: MapFrame, kind: PinKind) {
@@ -12,7 +43,9 @@ export function pinOffsets(points: readonly Point[], { scale, width, height }: M
   const right = Math.max(...points.map(p => p.x));
   // Leave space for the outer buttons at the initial fit. The reference
   // center belongs to the group, so moving the camera cannot change it.
-  const margin = Math.max(0, (width - (right - left) * scale - gap) / 2);
+  // Once the site group is wider than the screen, release the initial
+  // margin gradually so an outer pair can straddle its own address.
+  const margin = Math.abs(width - (right - left) * scale - gap) / 2;
   const ys = points.map(p => p.y);
   const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
   // A venue sits above its tip. A round party button straddles the anchor.
@@ -26,9 +59,10 @@ export function pinOffsets(points: readonly Point[], { scale, width, height }: M
   // Start on geographic axes. In a dense group, neighbours can already
   // provide some of the clearance sideways. Re-project once along those
   // directions to keep each button nearer its actual address.
-  const first = separate(points, scale, gap, limits);
+  const fan = kind === "venue" ? sharedPinOffsets(points, scale) : undefined;
+  const first = separate(points, scale, gap, limits, fan, fan);
   if (points.length < 3 || !first.some(p => p.x || p.y)) return first;
-  return separate(points, scale, gap, limits, first);
+  return separate(points, scale, gap, limits, first, fan);
 }
 
 function separate(
@@ -37,8 +71,15 @@ function separate(
   gap: number,
   limits: Limits[],
   initial?: Point[],
+  fan?: Point[],
 ) {
-  const offsets = points.map(() => ({ x: 0, y: 0 }));
+  const offsets = points.map((_, i) => {
+    const { left, right, top, bottom } = limits[i];
+    return {
+      x: Math.max(left, Math.min(right, fan?.[i].x ?? 0)),
+      y: Math.max(top, Math.min(bottom, fan?.[i].y ?? 0)),
+    };
+  });
   const pairs = [];
   for (let i = 0; i < points.length; i++) {
     for (let j = i + 1; j < points.length; j++) {

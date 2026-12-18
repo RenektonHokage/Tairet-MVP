@@ -47,16 +47,16 @@ export function useMapCamera(
     // Pins determine the initial framing, never the limits of the underlying map.
     const constrain = (candidate: Camera) => constrainMapCamera(candidate, w, h);
     const fit = (): Camera =>
-      constrain({
+      constrainMapCamera({
         x: (left + right) / 2,
         y: (top + bottom) / 2,
         scale: Math.min(
           1.8,
           Math.min(w * (w < h ? 0.86 : 0.68), Math.max(1, w - 48)) / Math.max(100, right - left),
           // Leave room for the controls and preview on short phone screens.
-          (h * (w < 560 && h < 390 ? 0.43 : 0.55)) / Math.max(80, bottom - top),
+          (h * (w < 560 && h < 480 ? 0.43 : 0.55)) / Math.max(80, bottom - top),
         ),
-      });
+      }, w, h, true);
     let view =
       memory.current?.group === group ? constrain(memory.current.view) : fit();
     let target = view,
@@ -65,7 +65,7 @@ export function useMapCamera(
     const pointers = new Map<number, Position>();
     let origin: Position = { x: 0, y: 0 },
       span = 0,
-      scrollPage = false,
+      horizontalOnly = false,
       moved = false,
       drawnScale = 0;
     const project = () => {
@@ -138,11 +138,16 @@ export function useMapCamera(
       if (
         (e.target as Element).closest(
           "a,.dis-map-preview,.dis-map-tools,.dis-map-zoom",
-        ) ||
-        !e.deltaY ||
-        (!e.ctrlKey && !e.metaKey && allowsPageScroll())
+        )
       )
         return;
+      if (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+        const dx = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1);
+        move({ ...target, x: target.x + dx / target.scale }, true);
+        return;
+      }
+      if (!e.deltaY || (!e.ctrlKey && !e.metaKey && allowsPageScroll())) return;
       e.preventDefault();
       const pixels =
         e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1);
@@ -164,11 +169,11 @@ export function useMapCamera(
         return;
       if (!pointers.size) {
         moved = false;
-        // On embedded maps, let one finger scroll the page and keep two for the camera.
-        scrollPage = e.pointerType === "touch" && allowsPageScroll();
+        // pan-y leaves vertical scrolling to the page. Horizontal drags
+        // still belong to the map, even with a single finger.
+        horizontalOnly = e.pointerType === "touch" && allowsPageScroll();
       }
       pointers.set(e.pointerId, offset(e));
-      if (scrollPage && pointers.size === 1) return;
       rebase();
       (
         (e.target as Element).closest(".dis-pin,.guide-pin") ??
@@ -178,8 +183,11 @@ export function useMapCamera(
     function drag(e: PointerEvent) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, offset(e));
-      if (scrollPage && pointers.size === 1) return;
       const g = gesture(pointers);
+      if (horizontalOnly && pointers.size === 1) {
+        if (!moved && Math.abs(g.center.x - origin.x) <= Math.abs(g.center.y - origin.y)) return;
+        g.center = { x: g.center.x, y: origin.y };
+      }
       if (
         !moved &&
         !span &&
