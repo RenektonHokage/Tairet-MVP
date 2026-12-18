@@ -126,6 +126,18 @@ const dockShape = (p) =>
     })),
   );
 try {
+  await check("El fin del clip anterior no acorta Manos arriba", async () => {
+    const { page, context } = await open(true);
+    try {
+      await visit(page, "inicio");
+      // Keep A16 mounted past its natural end, even on fast displays.
+      await page.addStyleTag({ content: ".home-reel video { transition-duration: 500ms !important }" });
+      const hands = await page.waitForSelector('.home-reel video[data-clip="B48m"]', { state: "attached" });
+      // Pin the first element so the next lap cannot hide an early skip.
+      await page.waitForFunction(video => !video.isConnected || video.currentTime >= video.duration - 0.55, hands);
+      assert.ok(await hands.evaluate(video => video.isConnected && video.currentTime >= video.duration - 0.55));
+    } finally { await context.close(); }
+  });
   await check(
     "Carga inicial con marca, transición lenta sin segundo splash y skeleton parcial",
     async () => {

@@ -53,8 +53,11 @@ export function HomeReel() {
     const playing = () => visible && !document.hidden && allowed();
     const shade = () => scene.style.setProperty("--shade", String(scenes[index].shade + (mobile ? .055 : 0)));
 
-    function remove(video: HTMLVideoElement) {
+    function detachHandlers(video: HTMLVideoElement) {
       video.onended = video.onerror = video.onplaying = video.onpause = null;
+    }
+    function remove(video: HTMLVideoElement) {
+      detachHandlers(video);
       video.pause();
       video.remove();
       video.removeAttribute("src");
@@ -115,6 +118,8 @@ export function HomeReel() {
         video.onended = advance;
         video.style.opacity = "1";
         if (previous) {
+          // The outgoing clip can end before the crossfade finishes. Only the new clip drives the loop.
+          detachHandlers(previous);
           const drop = () => { if (previous.isConnected) remove(previous); };
           video.addEventListener("transitionend", drop, { once: true, signal });
           window.setTimeout(drop, fade + 120);
