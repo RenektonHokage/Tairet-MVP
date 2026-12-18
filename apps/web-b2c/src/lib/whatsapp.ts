@@ -97,6 +97,7 @@ export function buildWhatsAppUrl(phone: string, message: string): string {
   return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
 }
 
-export function buildPublicWhatsAppUrl(number: string | null | undefined, message: string): string | null {
-  return number && /^\+?[1-9]\d{7,14}$/.test(number) ? buildWhatsAppUrl(number, message) : null;
+export function buildPublicWhatsAppUrl(number: string | null | undefined, message?: string): string | null {
+  if (!number || !/^\+?[1-9]\d{7,14}$/.test(number)) return null;
+  return message === undefined ? "https://wa.me/" + normalizeWhatsAppNumber(number) : buildWhatsAppUrl(number, message);
 }

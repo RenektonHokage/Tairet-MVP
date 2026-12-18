@@ -21,13 +21,7 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
     local.commercial_mode === "affiliated_active";
   const tags = [
     ...(affiliated ? ["Local adherido"] : []),
-    ...(local.attributes?.length
-      ? local.attributes
-      : [
-          local.type === "bar"
-            ? "Especialidad por confirmar"
-            : "Estilo musical por confirmar",
-        ]),
+    ...(local.attributes ?? []),
     ...(local.min_age != null ? [`+${local.min_age}`] : []),
   ];
   return (
@@ -46,7 +40,7 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
         )}
         {local.name}
       </h1>
-      <div className="flex flex-wrap gap-2">
+      {(tags.length > 0 || schedule) && <div className="flex flex-wrap gap-2">
         {tags.map((tag) => (
           <Badge key={tag} variant="secondary">
             {tag}
@@ -55,8 +49,8 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
         {schedule && <Badge variant="secondary" className="gap-1">
           <Clock size={12} aria-hidden="true" />{schedule}
         </Badge>}
-      </div>
-      <p>{local.description || "Descripción pendiente de confirmar."}</p>
+      </div>}
+      {local.description?.trim() && <p>{local.description}</p>}
     </header>
   );
 }

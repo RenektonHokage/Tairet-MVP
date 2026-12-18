@@ -19,6 +19,7 @@ interface BarReservationProps {
   localId: string;
   venueName: string;
   onlineEnabled: boolean;
+  fiweex?: string;
   contactInfo?: ContactInfo | null;
 }
 
@@ -27,6 +28,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
   venueName,
   contactInfo,
   onlineEnabled,
+  fiweex,
 }) => {
   const navigate = useNavigate();
   const { barId } = useParams();
@@ -54,7 +56,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
               <p className="text-muted-foreground text-sm md:text-base">
                 {onlineEnabled
                   ? "Enviá tu solicitud. El bar te confirma la disponibilidad."
-                  : contactInfo?.whatsapp || contactInfo?.phone
+                  : contactInfo?.whatsapp || contactInfo?.phone || fiweex
                     ? "Consultá la disponibilidad directamente con el bar."
                     : "Información de reservas pendiente de confirmar."}
               </p>
@@ -108,7 +110,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   </Button>
                 </>
               ) : (
-                <ReservationLink localId={localId} placement="bar_reservation" whatsapp={contactInfo?.whatsapp} context={"en " + venueName}
+                <ReservationLink localId={localId} placement="bar_reservation" whatsapp={contactInfo?.whatsapp} fiweex={fiweex} context={"en " + venueName}
                   message={buildWhatsAppInquiryMessage({venueType: "bar", venueName})} />
               )}
             </div>

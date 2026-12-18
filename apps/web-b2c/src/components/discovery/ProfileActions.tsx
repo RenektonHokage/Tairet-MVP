@@ -47,17 +47,26 @@ export function ProfileBack({ local }: { local: LocalInfo }) {
 export function ReservationLink({
   localId,
   whatsapp,
+  fiweex,
   placement,
   message,
   context,
 }: {
   localId: string;
   whatsapp?: string | null;
+  fiweex?: string;
   placement: "profile_location" | "bar_reservation" | "club_table";
   message: string;
   context: string;
 }) {
   const href = buildPublicWhatsAppUrl(whatsapp, message);
+  if (!href && fiweex) {
+    return (
+      <a className="dis-reserve-link" href={fiweex} target="_blank" rel="noopener noreferrer">
+        Reservar por Fiweex <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+    );
+  }
   const content = <>Reservar <ArrowUpRight size={16} aria-hidden="true" /></>;
   return href ? (
     <a className="dis-reserve-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={"Reservar " + context}

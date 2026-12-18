@@ -178,7 +178,7 @@ function normalizeDayText(value: string): string {
     .toLowerCase();
 }
 
-function getDayKeyFromOperationalIso(isoDate: string): OpeningHoursDayKey | null {
+export function getDayKeyFromOperationalIso(isoDate: string): OpeningHoursDayKey | null {
   const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
 
@@ -191,6 +191,7 @@ function getDayKeyFromOperationalIso(isoDate: string): OpeningHoursDayKey | null
   }
 
   const utcDate = new Date(Date.UTC(year, month - 1, day));
+  if (utcDate.toISOString().slice(0, 10) !== isoDate) return null;
   const dayMap: OpeningHoursDayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
   return dayMap[utcDate.getUTCDay()] ?? null;
 }
@@ -313,7 +314,9 @@ export function buildOpeningHoursWeekRows(openingHours: unknown) {
   });
 }
 
-export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_hours" | "hours"> & Partial<Pick<LocalInfo, "commercial_mode">>) {
+type ProfileSchedule = Pick<LocalInfo, "type" | "opening_hours" | "hours"> & Partial<Pick<LocalInfo, "commercial_mode">>;
+
+export function buildProfileHoursWeek(local: ProfileSchedule) {
   const structured = buildOpeningHoursWeekRows(local.opening_hours);
   if (structured.length) return { rows: structured, notes: [] as string[] };
   const notes: string[] = [];
@@ -328,10 +331,63 @@ export function buildProfileHoursWeek(local: Pick<LocalInfo, "type" | "opening_h
     }
   }
   const fallback = local.type === "club" && local.commercial_mode !== "informational" && !daily.size && !notes.length ? DEFAULT_CLUB_SCHEDULE : "Sin informar";
-  const rows = OPENING_DAY_ORDER.map(dayKey => ({
+  const rows = OPENING_DAY_ORDER.filter(key =>
+    local.commercial_mode !== "informational" || daily.has(key)
+  ).map(dayKey => ({
     dayKey, label: OPENING_DAY_LABELS[dayKey], hours: daily.get(dayKey)?.join(" / ") ?? fallback,
   }));
   return {rows, notes};
+}
+
+// Editorial hours can describe only some weekdays, separate months or individual dates.
+// Never turn those into a perpetual opening_hours schedule for reservations.
+const months = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+const monthLine = new RegExp("^(" + months.join("|") + ") (\\d{4}) · (.+)$", "i");
+const dateLine = /^(\d{2})\/(\d{2})\/(\d{4}): (.+)$/;
+
+export function profileHours(local: ProfileSchedule) {
+  const groups = new Map<string, string[]>();
+  const dates: { iso: string; label: string; hours: string }[] = [];
+  const weekly = isOpeningHoursV1(local.opening_hours);
+  if (!weekly && local.commercial_mode === "informational") {
+    for (const raw of Array.isArray(local.hours) ? local.hours : []) {
+      if (typeof raw !== "string") continue;
+      const line = raw.trim();
+      if (!line) continue;
+      const date = dateLine.exec(line);
+      if (date) {
+        const [, day, month, year, hours] = date;
+        const iso = [year, month, day].join("-");
+        const key = getDayKeyFromOperationalIso(iso);
+        if (key) {
+          dates.push({ iso, label: OPENING_DAY_LABELS[key] + " " + day + "/" + month, hours });
+        }
+        continue;
+      }
+      const period = monthLine.exec(line);
+      const month = period ? period[2] + "-" + String(months.indexOf(period[1].toLowerCase()) + 1).padStart(2, "0") : "";
+      groups.set(month, [...(groups.get(month) ?? []), period?.[3] ?? line]);
+    }
+  } else {
+    groups.set("", local.hours);
+  }
+  const weeks = Array.from(groups, ([month, hours]) => ({
+    month,
+    label: month ? new Intl.DateTimeFormat("es-PY", { month: "long", year: "numeric", timeZone: "UTC" })
+      .format(new Date(month + "-01T12:00:00Z")) : "",
+    ...buildProfileHoursWeek({ ...local, hours }),
+  }));
+  return { weeks, dates };
+}
+
+export function editorialHoursToday(local: ProfileSchedule, now = new Date()): string | null {
+  const day = getAsuncionOperationalDayIso(now);
+  const { weeks, dates } = profileHours(local);
+  const week = weeks.find(w => w.month === day.slice(0, 7)) ?? weeks.find(w => !w.month);
+  const key = getDayKeyFromOperationalIso(day);
+  return dates.find(d => d.iso === day)?.hours.split(" · ")[0]
+    ?? week?.rows.find(r => r.dayKey === key)?.hours
+    ?? null;
 }
 
 export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {

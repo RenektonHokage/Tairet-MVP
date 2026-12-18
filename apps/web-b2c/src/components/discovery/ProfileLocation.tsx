@@ -1,12 +1,14 @@
-import { Clock, MapPin, Navigation, Phone } from "lucide-react";
+import { MapPin, Navigation, Phone } from "lucide-react";
 import type { LocalInfo } from "@/lib/locals";
-import { buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
+import { trackWhatsappClick } from "@/lib/api";
+import { profileContacts } from "@/lib/profileContacts";
+import { buildPublicWhatsAppUrl, buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
 import ProfileHours from "./ProfileHours";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
 import VenueMap from "./VenueMap";
 import { ReservationLink } from "./ProfileActions";
-import { measure } from "../prelaunch/analyticsRuntime";
+import { measure, measureWhatsApp } from "../prelaunch/analyticsRuntime";
 
 export default function ProfileLocation({
   local,
@@ -15,18 +17,17 @@ export default function ProfileLocation({
   local: LocalInfo;
   additional?: string[];
 }) {
+  const informational = local.commercial_mode === "informational";
+  const contacts = profileContacts(additional, local.phone);
   const notes = new Map<string, string[]>();
-  if (local.type === "club") {
-    for (const label of ["Vestimenta", "Documentación", "Horarios de reserva"]) notes.set(label, []);
-  }
-  for (const line of additional) {
+  for (const line of new Set(contacts.notes)) {
     const parts = /^(Vestimenta|Documentación|Horarios de reserva): (.+)$/.exec(
       line,
     );
     const label = parts?.[1] ?? "";
     notes.set(label, [...(notes.get(label) ?? []), parts?.[2] ?? line]);
   }
-  if (local.type === "club") {
+  if (local.type === "club" && !informational) {
     if (!notes.get("Vestimenta")?.length) notes.set("Vestimenta", [
       "Elegante o smart casual. Evitá la ropa muy casual y el calzado deportivo.",
       "El local se reserva el derecho de admisión y permanencia.",
@@ -40,51 +41,50 @@ export default function ProfileLocation({
     ? ([local.longitude!, local.latitude!] as [number, number])
     : null;
   const canNavigate = Boolean(coords || local.address);
+  const area = venueLocation(local);
+  const address = local.address?.trim();
+  const phone = (local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
+  const canReserve = !informational || contacts.fiweex || buildPublicWhatsAppUrl(local.whatsapp);
   return (
     <section className="dis-location">
       <h2>Ubicación</h2>
       <div className="dis-location-grid">
-        {coords ? (
-          <VenueMap compact venues={[local]} />
-        ) : (
-          <p className="grid min-h-60 place-items-center rounded-lg bg-muted text-muted-foreground">
-            Punto del mapa pendiente de confirmar.
-          </p>
-        )}
+        {coords && <VenueMap compact venues={[local]} />}
         <div className="dis-location-details">
           <div className="dis-location-box">
-            <div>
+            {(area || address) && <div>
               <MapPin />
               <div>
                 <strong>Dirección</strong>
-                <p>{venueLocation(local)}</p>
-                <p>{local.address || "Dirección pendiente de confirmar."}</p>
+                {area && <p>{area}</p>}
+                {address && address !== local.location?.trim() && address !== area && <p>{address}</p>}
               </div>
-            </div>
-            <div>
-              <Clock />
-              <div>
-                <strong>Horarios</strong>
-                <ProfileHours local={local} />
-              </div>
-            </div>
-            <div>
+            </div>}
+            <ProfileHours local={local} />
+            {(phone || contacts.instagram) && <div>
               <Phone />
               <div>
-                <strong>Contacto</strong>
-                {local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
+                <strong>{contacts.inquiries ? "Consultas por WhatsApp" : "Contacto"}</strong>
+                {contacts.inquiries ? (
+                  <a className="dis-contact-number" href={contacts.inquiries} target="_blank" rel="noopener noreferrer"
+                    onClick={() => {
+                      void trackWhatsappClick(local.id, undefined, "profile_location");
+                      measureWhatsApp("profile_location");
+                    }}>
+                    {phone}
+                  </a>
+                ) : local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
                   <a className="dis-contact-number" href={"tel:" + local.phone}>
                     {local.phone}
                   </a>
-                ) : (
-                  <p>
-                    {local.phone ||
-                      local.whatsapp ||
-                      "Contacto pendiente de confirmar."}
-                  </p>
+                ) : phone && <p>{phone}</p>}
+                {contacts.instagram && (
+                  <a className="dis-contact-number" href={contacts.instagram} target="_blank" rel="noopener noreferrer">
+                    Instagram
+                  </a>
                 )}
               </div>
-            </div>
+            </div>}
             {canNavigate && (
               <a
                 href={buildGoogleMapsDirectionsUrl({
@@ -101,34 +101,28 @@ export default function ProfileLocation({
                 <Navigation size={16} /> Cómo llegar
               </a>
             )}
-            <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} context={"en " + local.name}
-              message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
-          </div>
-          <aside className="dis-location-box">
-            <h3 className="font-medium">Información adicional</h3>
-            {notes.size ? (
-              <>
-                {Array.from(notes, ([label, lines]) =>
-                  label ? (
-                    <details className="dis-regulation" key={label}>
-                      <summary>{label}</summary>
-                      {lines.length ? lines.map((line, i) => (
-                        <p key={i}>{line}</p>
-                      )) : <p>Información pendiente de confirmar.</p>}
-                    </details>
-                  ) : (
-                    <ul key="other">
-                      {lines.map((line, i) => (
-                        <li key={i}>{line}</li>
-                      ))}
-                    </ul>
-                  ),
-                )}
-              </>
-            ) : (
-              <p>Información adicional pendiente de confirmar.</p>
+            {canReserve && (
+              <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} fiweex={contacts.fiweex} context={"en " + local.name}
+                message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
             )}
-          </aside>
+          </div>
+          {notes.size > 0 && (
+            <aside className="dis-location-box">
+              <h3 className="font-medium">Información adicional</h3>
+              {Array.from(notes, ([label, lines]) =>
+                label ? (
+                  <details className="dis-regulation" key={label}>
+                    <summary>{label}</summary>
+                    {lines.map(line => <p key={line}>{line}</p>)}
+                  </details>
+                ) : (
+                  <ul key="other">
+                    {lines.map(line => <li key={line}>{line}</li>)}
+                  </ul>
+                ),
+              )}
+            </aside>
+          )}
         </div>
       </div>
     </section>

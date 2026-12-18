@@ -16,6 +16,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import VenuePromotions from "@/components/shared/VenuePromotions";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import { allowsCommercialTools } from "@/lib/locals";
+import { profileContacts } from "@/lib/profileContacts";
+import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
 import { usePublicProfile } from "@/hooks/usePublicProfile";
 import { hasReservationSchedule } from "@/lib/barReservationTime";
 import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
@@ -53,6 +55,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const localId = local.id;
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
+  const fiweex = informational ? profileContacts(local.additional_info ?? [], local.phone).fiweex : undefined;
   const galleryImages = getBarGalleryImages(local.gallery);
   const menus = local.gallery.filter(isMenuDocument);
   const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
@@ -113,7 +116,9 @@ function BarProfileContent({ slug }: { slug?: string }) {
         </section>
 
         {/* Reservation Section */}
-        <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} />
+        {(!informational || fiweex || buildPublicWhatsAppUrl(local.whatsapp)) && (
+          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} fiweex={fiweex} />
+        )}
 
         {/* Promociones vigentes de la API */}
         {localId && apiPromotions.length > 0 && (

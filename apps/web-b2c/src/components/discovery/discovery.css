@@ -1665,6 +1665,9 @@ html:has(.prelaunch[data-postlaunch]) {
 
 .prelaunch .dis-week-hours { display: grid; gap: 3px; margin-top: 3px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .prelaunch .dis-week-hours > div { display: grid; grid-template-columns: 42px 1fr; gap: 6px; }
+.prelaunch .dis-calendar-hours > div { grid-template-columns: 78px 1fr; }
+.prelaunch .dis-location-box .dis-hours-month { font-weight: 600; margin-top: 8px; color: var(--ink); }
+.prelaunch .dis-hours-month::first-letter { text-transform: uppercase; }
 .prelaunch .dis-week-hours [aria-current="date"] { color: var(--ink); font-weight: 750; }
 .prelaunch .dis-regulation { border-top: 1px solid var(--line); padding: 9px 0; }
 .prelaunch .dis-regulation:first-of-type { margin-top: 9px; }
@@ -1804,6 +1807,7 @@ html:has(.prelaunch[data-postlaunch]) {
   background: var(--ink); color: var(--bg); font: 600 14px/1.2 Inter, sans-serif;
 }
 .prelaunch .dis-location-box > .dis-reserve-link { width: 100%; }
+.prelaunch .dis-profile .dis-location-box > a + .dis-reserve-link { margin-top: 10px; }
 .prelaunch .dis-reserve-link:disabled { opacity: .55; cursor: default; }
 @media(max-width:600px){.prelaunch .dis-reservation .dis-reserve-link {width:100%;}}
 

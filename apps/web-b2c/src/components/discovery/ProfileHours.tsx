@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Clock } from "lucide-react";
 import {
-  buildProfileHoursWeek,
+  getDayKeyFromOperationalIso,
+  profileHours,
   getTodayScheduleLabel,
   type LocalInfo,
 } from "@/lib/locals";
@@ -13,8 +15,6 @@ function localDates() {
     serviceDay: getAsuncionOperationalDayIso(now),
   };
 }
-const weekday = (iso: string) =>
-  (new Date(iso + "T12:00:00Z").getUTCDay() + 6) % 7;
 
 export default function ProfileHours({ local }: { local: LocalInfo }) {
   const [{ date, serviceDay }, setDates] = useState(localDates);
@@ -39,7 +39,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     };
   }, []);
 
-  const {rows, notes} = buildProfileHoursWeek(local);
+  const { weeks, dates } = profileHours(local);
   const serviceDate = local.operational_date || serviceDay;
   const isCurrent = serviceDate === date || serviceDate === serviceDay;
   const hasOverride =
@@ -47,22 +47,46 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     (local.is_open_today === true && !!local.today_hours?.trim());
   const override =
     isCurrent && hasOverride ? getTodayScheduleLabel(local) : null;
-  return (<>
-      <dl className="dis-week-hours" aria-label={"Horario semanal de " + (local.city || local.name)}>
-        {rows.map((row, index) => (
-          <div
-            key={row.dayKey}
-            aria-current={index === weekday(date) ? "date" : undefined}
-          >
-            <dt>{row.label}:</dt>
-            <dd>
-              {override && index === weekday(serviceDate)
-                ? override.replace(/^Hoy:\s*/, "")
-                : row.hours}
-            </dd>
+  if (!dates.length && !weeks.length && !override) return null;
+  const today = getDayKeyFromOperationalIso(date);
+  const serviceKey = getDayKeyFromOperationalIso(serviceDate);
+  const applies = (month: string) => !month || serviceDate.startsWith(month + "-");
+  const overrideShown = dates.some(d => d.iso === serviceDate)
+    || weeks.some(w => applies(w.month) && w.rows.some(r => r.dayKey === serviceKey));
+  const replacement = override?.replace(/^Hoy:\s*/, "");
+  return (
+    <div>
+      <Clock />
+      <div>
+        <strong>Horarios</strong>
+        {override && !overrideShown && <p>{override}</p>}
+        {weeks.map(({ month, label, rows, notes }) => (
+          <div key={month}>
+            {label && <p className="dis-hours-month">{label}</p>}
+            {rows.length > 0 && (
+              <dl className="dis-week-hours" aria-label={"Horario semanal de " + (label || local.name)}>
+                {rows.map(row => (
+                  <div key={row.dayKey} aria-current={(!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
+                    <dt>{row.label}:</dt>
+                    <dd>{replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {notes.map((note, index) => <p key={index}>{note}</p>)}
           </div>
         ))}
-      </dl>
-      {notes.map((note, index) => <p key={index}>{note}</p>)}
-    </>);
+        {dates.length > 0 && (
+          <dl className="dis-week-hours dis-calendar-hours" aria-label="Fechas confirmadas">
+            {dates.map(entry => (
+              <div key={entry.iso} aria-current={entry.iso === date ? "date" : undefined}>
+                <dt><time dateTime={entry.iso}>{entry.label}</time></dt>
+                <dd>{replacement && entry.iso === serviceDate ? replacement : entry.hours}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
 }

@@ -424,7 +424,7 @@ try {
     await context.close();
   }
 
-  await check("Las dos plantillas conservan sus apartados cuando faltan datos", async () => {
+  await check("Las fichas informativas omiten datos y acciones sin confirmar", async () => {
     const { context, page } = await makeContext(1440, 900);
     try {
       for (const venue of [bar, club]) {
@@ -440,25 +440,14 @@ try {
         await go(page, routeFor(venue));
         await profile(page, venue);
         const view = page.locator(".dis-profile");
-        for (const text of ["Descripción pendiente de confirmar.", "Dirección pendiente de confirmar.",
-          "Contacto pendiente de confirmar."]) {
-          assert.equal(await view.getByText(text, { exact: true }).count(), 1);
-        }
+        assert.doesNotMatch(await view.innerText(), /pendiente de confirmar|sin informar|por confirmar/i);
+        assert.equal(await view.locator(".dis-week-hours, .dis-location-details aside, .dis-reserve-link").count(), 0);
         if (venue.type === "bar") {
-          assert.equal(await view.locator(".dis-week-hours dd").getByText("Sin informar", {exact:true}).count(), 7);
-          await view.getByText("Información adicional pendiente de confirmar.", {exact:true}).waitFor();
           assert.equal(await view.locator(".dis-bar-gallery button").count(), 5);
-          assert.equal(await view.getByText("Información de reservas pendiente de confirmar.").count(), 1);
+          assert.equal(await view.locator(".dis-reservation").count(), 0);
         } else {
-          assert.equal(await view.locator(".dis-week-hours dd").getByText("23:00–05:00 hs", {exact:true}).count(), 7);
-          for (const label of ["Vestimenta", "Documentación", "Horarios de reserva"]) {
-            const section = view.locator("details").filter({has:page.getByText(label, {exact:true})});
-            await section.locator("summary").click();
-            if (label === "Horarios de reserva") await section.getByText("Información pendiente de confirmar.", {exact:true}).waitFor();
-          }
-          for (const name of ["entradas", "mesas"]) {
-            assert.equal(await view.getByText("Información de " + name + " pendiente de confirmar.").count(), 1);
-          }
+          assert.equal(await view.locator(".dis-offer, .dis-regulation").count(), 0);
+          assert.doesNotMatch(await view.innerText(), /23:00–05:00 hs/);
         }
       }
     } finally { await context.close(); }
@@ -476,11 +465,10 @@ try {
       await go(page, routeFor(bar));
       await profile(page, bar);
       const hours = await page.locator(".dis-week-hours dd").allTextContents();
-      assert.equal(hours.length, 7);
-      for (const i of [0,1,2,4]) assert.match(hours[i], /18:00.*23:00.*23:30.*02:00/);
-      assert.equal(hours[3], "Sin informar");
-      assert.equal(hours[5], "Sin informar");
-      assert.equal(hours[6], "Cerrado");
+      assert.deepEqual(await page.locator(".dis-week-hours dt").allTextContents(), ["Lun:", "Mar:", "Mié:", "Vie:", "Dom:"]);
+      assert.equal(hours.length, 5);
+      for (const entry of hours.slice(0, 4)) assert.match(entry, /18:00.*23:00.*23:30.*02:00/);
+      assert.equal(hours[4], "Cerrado");
       await page.getByText("Horario especial por evento", {exact:true}).waitFor();
     } finally {await context.close();}
   });

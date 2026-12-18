@@ -144,6 +144,7 @@ export default function ClubEditorialOffers({
   items,
   unavailable,
 }: OfferProps & { unavailable: boolean }) {
+  if (!unavailable && !items.length && local.commercial_mode === "informational") return null;
   return (
     <section className="space-y-4" aria-label={title}>
       <h3 className="text-lg font-semibold text-foreground">{title}</h3>

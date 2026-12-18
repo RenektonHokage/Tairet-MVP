@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "tsx --test src/lib/accessPublicStatus.test.ts tests/public-seo.test.ts tests/yearEnd.test.ts tests/mapPins.test.ts",
+    "test": "tsx --test src/lib/accessPublicStatus.test.ts tests/public-seo.test.ts tests/yearEnd.test.ts tests/mapPins.test.ts tests/informationalHours.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
