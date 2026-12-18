@@ -3139,21 +3139,29 @@ html.light .year-guide {
 }
 .year-guide .hp .guide-map .guide-pin {
   position: absolute;
+  z-index: 1;
   transform: translate(-50%, -50%);
   width: 37px;
   height: 37px;
   background: #181a16;
-  color: #fff;
+  color: #ffdc93;
   border: 2px solid #fff;
   box-shadow: 0 3px 9px #0004;
   border-radius: 50%;
-  font-weight: 700;
+}
+.year-guide .hp .guide-map .guide-pin svg {
+  pointer-events: none;
+}
+.year-guide .hp .guide-map .guide-pin:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
 }
 .year-guide .hp .guide-map .guide-pin[aria-pressed="true"] {
   background: #eed099;
   color: #241608;
   border-color: #241608;
-  scale: 1.1;
+  box-shadow: 0 0 0 2px #ffdf9b, 0 2px 7px #0008;
+  scale: 1.08;
   transform-origin: 0 0;
 }
 .year-guide .guide-credit {
@@ -3268,6 +3276,7 @@ html.light .year-guide {
 .year-guide .guide-map .dis-pin-anchor::before {
   content: "";
   position: absolute;
+  z-index: -1;
   height: 1px;
   width: var(--pin-width);
   background: var(--ink);
