@@ -236,7 +236,8 @@ function Contact({
   const area = useRef<HTMLTextAreaElement>(null);
   if (!url) return null;
   const destination = new URL(url);
-  destination.searchParams.set("text", message);
+  const instagram = destination.hostname === "www.instagram.com";
+  if (!instagram) destination.searchParams.set("text", message);
   async function copy() {
     try {
       await navigator.clipboard.writeText(message);
@@ -253,16 +254,16 @@ function Contact({
         className={secondary ? "r-secondary" : "ep-action"}
         onClick={() => document.querySelector<HTMLDialogElement>("#" + id)?.showModal()}
       >
-        {label}
-        <MessageCircle size={17} />
+        {instagram ? "Consultar por Instagram" : label}
+        {instagram ? <Instagram size={17} /> : <MessageCircle size={17} />}
       </button>
       <Dialog id={id} title={title} onClose={() => setCopied(false)}>
         <label className="r-field">
-          Mensaje para WhatsApp
+          {instagram ? "Copiá el mensaje y envialo por Instagram" : "Mensaje para WhatsApp"}
           <textarea ref={area} readOnly value={message} rows={5} onFocus={(ev) => ev.target.select()} />
         </label>
         <Link href={destination.href}>
-          Abrir WhatsApp <ArrowUpRight size={17} />
+          {instagram ? "Abrir Instagram" : "Abrir WhatsApp"} <ArrowUpRight size={17} />
         </Link>
         <button className="fn-copy" onClick={copy}>
           {copied ? <Check size={15} /> : <Copy size={15} />}

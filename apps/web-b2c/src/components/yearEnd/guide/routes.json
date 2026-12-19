@@ -14,10 +14,24 @@
     "city": "Asunción"
   },
   {
+    "slug": "space-xmas",
+    "title": "Space · XMAS Edition",
+    "date": "2026-12-25",
+    "place": "Space",
+    "city": "Asunción"
+  },
+  {
     "slug": "la-dulceria-xmas",
     "title": "La Dulcería XMAS",
     "date": "2026-12-25",
     "place": "Wynwood",
+    "city": "Asunción"
+  },
+  {
+    "slug": "spinoel",
+    "title": "SPINOEL · Spin0rama",
+    "date": "2026-12-25",
+    "place": "Casa Colombo · Studio Colombo",
     "city": "Asunción"
   },
   {
@@ -116,6 +130,13 @@
     "title": "SAOKO · The First Night 2027",
     "date": "2027-01-01",
     "place": "SAOKO · LUX Club",
+    "city": "Asunción"
+  },
+  {
+    "slug": "la-ferneteria",
+    "title": "La Fernetería · The New Year’s Party",
+    "date": "2027-01-01",
+    "place": "La Fernetería · Rooftop del Sol",
     "city": "Asunción"
   }
 ]

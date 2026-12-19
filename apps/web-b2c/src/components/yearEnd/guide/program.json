@@ -134,6 +134,37 @@
     ]
   },
   {
+    "id": "2026-12-25-space-xmas",
+    "slug": "space-xmas",
+    "title": "Space · XMAS Edition",
+    "date": "2026-12-25",
+    "start": "01:00",
+    "end": "",
+    "age": "18",
+    "city": "Asunción",
+    "place": "Space",
+    "address": "Tte. Héctor Vera casi Senador Long",
+    "art": "/fin-de-ano/2026/fiestas/space-xmas.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "consultas",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "https://wa.me/595971795599",
+    "ask": "https://wa.me/595971795599",
+    "desc": "Festejá Navidad en Space después del brindis de Nochebuena.",
+    "services": "",
+    "conditions": "Consultá precios y reservas de mesas por WhatsApp.",
+    "artists": "",
+    "geo": [
+      -25.2865792,
+      -57.5769768
+    ],
+    "geoRef": "Sede",
+    "entries": [],
+    "tables": []
+  },
+  {
     "id": "2026-12-25-la-dulceria-xmas",
     "slug": "la-dulceria-xmas",
     "title": "La Dulcería XMAS",
@@ -215,6 +246,133 @@
         "drinks": "",
         "benefits": "Mozo exclusivo y 2 estacionamientos VIP.",
         "primary": "https://wa.me/595991663129",
+        "secondary": ""
+      }
+    ]
+  },
+  {
+    "id": "2026-12-25-spinoel",
+    "slug": "spinoel",
+    "title": "SPINOEL · Spin0rama",
+    "date": "2026-12-25",
+    "start": "01:30",
+    "end": "10:00",
+    "age": "",
+    "city": "Asunción",
+    "place": "Casa Colombo · Studio Colombo",
+    "address": "Eusebio Lillo Robles",
+    "art": "/fin-de-ano/2026/fiestas/spinoel.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "ticketera",
+    "provider": "Under Access",
+    "entryUrl": "https://underaccess.com/spinorama/spinoel",
+    "tableUrl": "https://www.instagram.com/spin0rama_/",
+    "ask": "https://wa.me/595985438400",
+    "desc": "Spin0rama celebra Navidad en Casa Colombo después del brindis.",
+    "services": "",
+    "conditions": "Under Access permite una entrada por operación. Adjuntá el comprobante de pago para recibirla por correo una vez confirmada. También hay venta en puerta. Las mesas se reservan por mensaje directo a @spin0rama_.",
+    "artists": "Mikes.wav, Leila Budz, Murilo b2b Renato y Cosmo b2b Octavio",
+    "geo": [
+      -25.287639,
+      -57.5774108
+    ],
+    "geoRef": "Sede",
+    "entries": [
+      {
+        "id": "2026-12-25-spinoel-anticipada",
+        "label": "Anticipada",
+        "batch": "Early Gift",
+        "price": 100000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": "https://underaccess.com/spinorama/spinoel"
+      },
+      {
+        "id": "2026-12-25-spinoel-puerta",
+        "label": "En puerta",
+        "batch": "Christmas Night",
+        "price": 150000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "2026-12-25-spinoel-main-box",
+        "name": "Main Box",
+        "sector": "Planta baja · 01",
+        "price": 1500000,
+        "passes": "",
+        "tickets": null,
+        "ticketType": "",
+        "credit": 1500000,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://www.instagram.com/spin0rama_/",
+        "secondary": ""
+      },
+      {
+        "id": "2026-12-25-spinoel-upper-floor",
+        "name": "Upper Floor",
+        "sector": "Planta alta · 15 a 18",
+        "price": 800000,
+        "passes": "",
+        "tickets": null,
+        "ticketType": "",
+        "credit": 800000,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://www.instagram.com/spin0rama_/",
+        "secondary": ""
+      },
+      {
+        "id": "2026-12-25-spinoel-private-box",
+        "name": "Private Box",
+        "sector": "Planta baja · 08 a 11",
+        "price": null,
+        "passes": "",
+        "tickets": null,
+        "ticketType": "",
+        "credit": null,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://www.instagram.com/spin0rama_/",
+        "secondary": ""
+      },
+      {
+        "id": "2026-12-25-spinoel-vip",
+        "name": "Mesa VIP",
+        "sector": "Planta alta",
+        "price": null,
+        "passes": "",
+        "tickets": null,
+        "ticketType": "",
+        "credit": null,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://www.instagram.com/spin0rama_/",
         "secondary": ""
       }
     ]
@@ -1717,5 +1875,36 @@
         "secondary": ""
       }
     ]
+  },
+  {
+    "id": "2027-01-01-la-ferneteria",
+    "slug": "la-ferneteria",
+    "title": "La Fernetería · The New Year’s Party",
+    "date": "2027-01-01",
+    "start": "",
+    "end": "",
+    "age": "21",
+    "city": "Asunción",
+    "place": "La Fernetería · Rooftop del Sol",
+    "address": "Av. Aviadores del Chaco, Shopping del Sol, local 909",
+    "art": "/fin-de-ano/2026/fiestas/la-ferneteria.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "consultas",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "https://wa.me/595981546736",
+    "ask": "https://wa.me/595981546736",
+    "desc": "Después del brindis del 31 de diciembre, recibí el 2027 en La Fernetería, en el rooftop del Shopping del Sol.",
+    "services": "Desayuno al amanecer con Bar Nacional y Gordito. Consultá el costo al reservar.",
+    "conditions": "Consultá las condiciones de ingreso y las reservas por WhatsApp.",
+    "artists": "DJ Monte · 01:00 del 1 de enero",
+    "geo": [
+      -25.2833532,
+      -57.5682751
+    ],
+    "geoRef": "Sede",
+    "entries": [],
+    "tables": []
   }
 ]

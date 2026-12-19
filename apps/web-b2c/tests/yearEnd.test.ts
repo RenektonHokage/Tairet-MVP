@@ -23,7 +23,7 @@ test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fech
   assert.equal(season(other), "Fin de Año");
   assert.deepEqual(dateOptions([other, ...parties, other]).map(item => item.label),
     ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 1 ene", "2 ene"]);
-  assert.equal(filterParties("25 dic", "").length, 4);
+  assert.equal(filterParties("25 dic", "").length, 6);
   assert.deepEqual(routes, parties.map(({slug, title, date, place, city}) => ({slug, title, date, place, city})));
 });
 
@@ -62,10 +62,10 @@ test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () 
 
 test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 17);
-  assert.equal(parties.filter((p) => !p.start).length, 5);
-  assert.equal(parties.flatMap((p) => p.entries).length, 27);
-  assert.equal(parties.flatMap((p) => p.tables).length, 48);
+  assert.equal(parties.length, 20);
+  assert.equal(parties.filter((p) => !p.start).length, 6);
+  assert.equal(parties.flatMap((p) => p.entries).length, 29);
+  assert.equal(parties.flatMap((p) => p.tables).length, 52);
   for (const p of parties) {
     assert.ok(p.id.startsWith(p.date + "-"));
     for (const row of [p, ...p.tables, ...p.entries]) {
@@ -75,19 +75,21 @@ test("Reviewed guide contains unique events, offers and verified pins", () => {
     const { x, y } = projectPosition(p.geo[0], p.geo[1]);
     assert.ok(x >= 0 && x < mapWidth && y >= 0 && y < mapHeight);
     if (p.mode === "ticketera")
-      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|dlirio\.entry\.com\.py|feverup\.com)\//);
+      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|dlirio\.entry\.com\.py|feverup\.com|underaccess\.com)\//);
     if (p.mode === "consultas") assert.equal(p.entryUrl, "");
     if (p.mode === "whatsapp") assert.match(p.entryUrl, /^https:\/\/wa\.me\/595\d{9}$/);
     if (p.mode === "instagram") assert.match(p.entryUrl, /^https:\/\/www\.instagram\.com\//);
     for (const t of p.tables) {
-      if (t.state !== "Agotado") assert.match(t.primary, /^https:\/\/wa\.me\/595\d{9}$/);
+      if (t.state === "Agotado") continue;
+      if (p.slug === "spinoel") assert.equal(t.primary, "https://www.instagram.com/spin0rama_/");
+      else assert.match(t.primary, /^https:\/\/wa\.me\/595\d{9}$/);
     }
   }
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
-  assert.equal(filterParties("", "2026-12-25").length, 4);
-  assert.equal(filterParties("", "2027-01-01").length, 13);
+  assert.equal(filterParties("", "2026-12-25").length, 6);
+  assert.equal(filterParties("", "2027-01-01").length, 14);
   assert.equal(filterParties("mcCarthys", "").length, 2);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
   assert.equal(bySlug("zazil").start, "");
@@ -104,6 +106,38 @@ test("Local dates, unknown hours, sales and time limits remain independent", () 
   assert.equal(bySlug("ce-la-vie").tables.filter((t) => t.state === "Agotado").length, 2);
   assert.equal(bySlug("wynwood-starlight").entries[0].reference, true);
   assert.equal(priceLabel(bySlug("la-dulceria-xmas"), "2026-12-23 21:24"), "Mesas");
+});
+
+test("Space y La Fernetería mantienen las consultas sin inventar tarifas ni horarios", () => {
+  const [space] = filterParties("space", "2026-12-25");
+  const [ferne] = filterParties("ferneteria", "2027-01-01");
+  assert.deepEqual([space.start, space.age, space.tableUrl], ["01:00", "18", "https://wa.me/595971795599"]);
+  assert.deepEqual([ferne.start, ferne.age, ferne.tableUrl], ["", "21", "https://wa.me/595981546736"]);
+  assert.match(ferne.artists, /Monte.*01:00/);
+  assert.equal(finished(ferne, "2027-01-01 01:00"), false);
+  for (const e of [space, ferne]) {
+    assert.equal(e.mode, "consultas");
+    assert.equal(e.entries.length + e.tables.length, 0);
+    assert.equal(priceLabel(e, e.date + " 01:00"), "Mesas");
+  }
+  assert.equal(filterParties("space", "2027-01-01")[0].entries[0].price, 140000);
+  assert.equal(filterParties("california", "").length, 0);
+});
+
+test("SPINOEL separa Under Access, puerta y mesas por mensaje directo", () => {
+  const [e] = filterParties("spinoel", "2026-12-25");
+  assert.deepEqual([e.start, e.end, e.age], ["01:30", "10:00", ""]);
+  assert.deepEqual([e.mode, e.provider, e.entryUrl],
+    ["ticketera", "Under Access", "https://underaccess.com/spinorama/spinoel"]);
+  assert.deepEqual(e.entries.map(r => [r.label, r.price, r.url]),
+    [["Anticipada", 100000, e.entryUrl], ["En puerta", 150000, ""]]);
+  assert.equal(e.tableUrl, "https://www.instagram.com/spin0rama_/");
+  assert.deepEqual(e.tables.map(t => [t.name, t.price, t.credit]), [
+    ["Main Box", 1500000, 1500000], ["Upper Floor", 800000, 800000],
+    ["Private Box", null, null], ["Mesa VIP", null, null],
+  ]);
+  assert.ok(e.tables.every(t => !t.passes && t.tickets === null && t.primary === e.tableUrl));
+  assert.equal(finished(e, "2026-12-25 10:00"), true);
 });
 
 test("Volantis changes admission at midnight and closes the next morning", () => {
