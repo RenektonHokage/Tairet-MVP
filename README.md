@@ -32,6 +32,7 @@ Puerto: típicamente `5173` si está libre (mirá el output del terminal).
 ## Docs
 
 - **[Contexto técnico canónico](docs/CONTEXT_INDEX.md)** - Estado, cierres y evidencia de las cuatro áreas
+- **[Cargar y actualizar fichas de TAIRET](docs/bars/POSTLANZAMIENTO_B2C.md#tandas-informativas)** · [Registro de tandas](docs/bars/REGISTRO_TANDAS_B2C.md)
 - **[AGENTS.md](AGENTS.md)** - Mapa y guardrails persistentes para agentes
 - **[docs/access-core/INDEX.md](docs/access-core/INDEX.md)** - Lectura mínima y fuentes canónicas de Access Core
 - **[docs/RUNBOOK.md](docs/RUNBOOK.md)** - Guía rápida para levantar servicios y verificar que todo funciona

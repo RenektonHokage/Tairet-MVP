@@ -13,6 +13,10 @@ La ficha de un establecimiento vive en `locals`. Los bares se publican con `is_p
 
 ## Cargar una ficha
 
+Consultar primero el [procedimiento de la tanda](POSTLANZAMIENTO_B2C.md#tandas-informativas). Elegir la acción que corresponda a la ficha. Los ejemplos de alta, edición y visibilidad son alternativas. No ejecutar todos los bloques seguidos.
+
+**Compatibilidad de altas.** Antes de `create`, comprobar si el destino exige `panel_handle` y si ofrece un valor automático. La [sentencia de alta V1](../../infra/sql/admin/informational_local.sql) omite esa columna y el JSON del ejecutor es estricto. En el lote de Sanber el destino la exigía y el alta autorizada asignó un valor único a partir del slug, sin el sufijo final `-bar` o `-pub` cuando correspondía. Si se repite esa condición, verificar colisiones y la adaptación del entorno administrativo antes del ensayo. No agregar el campo al JSON, crear usuarios ni cambiar el esquema. Si no hay una adaptación verificada, apartar esa alta y continuar con operaciones independientes.
+
 Usar la [plantilla JSON](../../infra/sql/admin/informational_local.example.json) y el [ejecutor](../../functions/api/scripts/informationalLocal.ts) con Node, las dependencias del workspace y `psql` en PATH o en `PSQL_BIN`. Los comandos parten de la raíz del repositorio. La conexión se selecciona con el servicio libpq o las variables PostgreSQL del entorno administrativo autorizado.
 
 1. Copiar la plantilla. Asignar un UUID nuevo al local y otro a cada promoción nueva. Conservarlos en las actualizaciones. Usar `bar` o `club`. Ingresar los atributos y la zona admitidos por el editor, y sólo datos confirmados. En `whatsapp` consignar el número comercial internacional, con código de país. Dejar `null` si no está confirmado, aunque exista un teléfono.
@@ -22,24 +26,37 @@ Usar la [plantilla JSON](../../infra/sql/admin/informational_local.example.json)
 ```sh
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts validate <ruta-absoluta-ficha.json>
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts create <ruta-absoluta-ficha.json> --dry-run
+```
+
+Revisar el resultado del ensayo antes de aplicar el alta oculta en el destino autorizado. El ensayo deja la base sin la fila nueva. La verificación y el cambio de visibilidad requieren que la ficha ya exista.
+
+```sh
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts create <ruta-absoluta-ficha.json>
 pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absoluta-ficha.json>
 ```
 
-4. El alta exige `visibility: "hidden"`. Para corregir datos o promociones del mismo UUID y slug, usar `update`. Las claves editoriales omitidas conservan sus valores. Un array enviado reemplaza ese campo completo. Las promociones se actualizan por UUID, se conservan las omitidas y una promoción se retira enviando `is_active: false`. Una promoción puede tener vencimiento, inicio, ambos o ninguno según las condiciones reales. Una colisión de promoción con otro local revierte toda la transacción.
-5. Cambiar `visibility` a `published` y usar la operación `visibility` para publicar. El resultado muestra la fila persistida y sus promociones. Comprobar el listado por tipo y el detalle público. Para retirar la ficha, repetir `visibility` con `hidden`. El comando `update` conserva el estado de publicación. Tanto `update` como `visibility` admiten `--dry-run`.
+El alta exige `visibility: "hidden"`. Para corregir datos o promociones del mismo UUID y slug, usar `update`. Las claves editoriales omitidas conservan sus valores. Un array enviado reemplaza ese campo completo. Las promociones se actualizan por UUID, se conservan las omitidas y una promoción se retira enviando `is_active: false`. Una promoción puede tener vencimiento, inicio, ambos o ninguno según las condiciones reales. Una colisión de promoción con otro local revierte toda la transacción.
+
+Cambiar `visibility` a `published` y usar la operación `visibility` para publicar. El resultado muestra la fila persistida y sus promociones. Comprobar el listado por tipo y el detalle público. Para retirar la ficha, repetir `visibility` con `hidden`. El comando `update` conserva el estado de publicación. Tanto `update` como `visibility` admiten `--dry-run`.
+
+Para cada cambio de una ficha existente, elegir una sola operación de esta tabla. Usar el JSON completo en sus campos obligatorios, incluidos nombre, UUID, slug, tipo, modalidad y visibilidad. Comparar la fila actual con lo esperado antes de aplicar.
+
+| Necesidad | Acción | Efecto |
+| --- | --- | --- |
+| Editar datos, galería o promociones | `update` | Conserva la visibilidad. |
+| Publicar, ocultar o recuperar | `visibility` | Aplica `published` o `hidden` a la identidad existente. |
 
 ```sh
-pnpm -C functions/api exec tsx scripts/informationalLocal.ts update <ruta-absoluta-ficha.json>
-pnpm -C functions/api exec tsx scripts/informationalLocal.ts visibility <ruta-absoluta-ficha.json>
-pnpm -C functions/api exec tsx scripts/informationalLocal.ts verify <ruta-absoluta-ficha.json>
+pnpm -C functions/api exec tsx scripts/informationalLocal.ts <accion> <ruta-absoluta-ficha.json> --dry-run
 ```
+
+Con el ensayo revisado y la operación autorizada, usar la misma acción y el mismo archivo sin `--dry-run`, y luego ejecutar `verify`. Comprobar el valor devuelto y su efecto en el listado, el detalle y los índices del B2C. La orden `verify` lee la ficha por identidad. Por sí sola no compara el contenido ni prueba la publicación pública.
 
 Para preparar el catálogo definitivo y retirar demostraciones de las superficies públicas, seguir el [procedimiento de postlanzamiento](POSTLANZAMIENTO_B2C.md).
 
 La cabecera de cada ficha combina la imagen `cover`, el nombre, las etiquetas y la descripción. Para usar un logo, cargarlo como `cover` y elegir la foto de ambiente como `hero`.
 
-En bares, la galería mantiene Comida, Interior, Carta y Tragos. Un elemento de tipo «cover» con el identificador «logo-portada» permite reutilizar ese mismo logo como foto principal cuando no hay una imagen «hero». En Carta se cargan el PDF original y al menos cuatro vistas de secciones distintas. Los PDF usan `kind: "menu"` y un `path` terminado en `.pdf`. Después vienen Reservas, las promociones vigentes cuando existan y Ubicación. En discotecas, la galería precede a Entradas y Mesas, seguidas por las promociones vigentes y Ubicación. Ambas plantillas reúnen Dirección, Horarios, Contacto e Información adicional en Ubicación. Todas las discotecas presentan Vestimenta, Documentación y Horarios de reserva como tres desplegables, con un aviso en los que falte información. Para discotecas sin horario se usa la franja de referencia de 23:00 a 05:00. Conservá los horarios específicos y los cierres informados por cada local.
+En bares, la galería mantiene Comida, Interior, Carta y Tragos. Un elemento de tipo «cover» con el identificador «logo-portada» permite reutilizar ese mismo logo como foto principal cuando no hay una imagen «hero». En Carta se cargan el PDF original y al menos cuatro vistas de secciones distintas. Los PDF usan `kind: "menu"` y un `path` terminado en `.pdf`. Después vienen Reservas, las promociones vigentes cuando existan y Ubicación. En discotecas, la galería precede a Entradas y Mesas, seguidas por las promociones vigentes y Ubicación. Ambas plantillas reúnen Dirección, Horarios, Contacto e Información adicional en Ubicación. Todas las discotecas presentan Vestimenta, Documentación y Horarios de reserva como tres desplegables, con un aviso en los que falte información. La franja de referencia de 23:00 a 05:00 de algunos listados no acredita el horario de un local. Respetar horarios y cierres confirmados. Una discoteca con fechas puntuales conserva su calendario y sus enlaces por fecha.
 
 Cuando un local anuncia una apertura a medianoche como parte de la noche anterior, la franja de esa discoteca puede llevar `start_day_offset: 1` junto a `start: "00:00"`. La ficha muestra el horario bajo la noche anunciada y el catálogo calcula «Abierto ahora» a partir de la medianoche siguiente. Las franjas sin esa indicación usan el día civil de apertura.
 

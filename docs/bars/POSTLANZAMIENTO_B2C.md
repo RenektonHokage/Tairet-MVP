@@ -1,24 +1,63 @@
-# B2C de postlanzamiento · Bares y Discotecas
+# TAIRET · Publicación del catálogo informativo del B2C
 
-## Tandas informativas de Sanber y Fin de Año
+## Tandas informativas
 
-Partir de la versión vigente y conservar el catálogo anterior. Contrastar las filas aprobadas del maestro con las fichas activas y ocultas. Para cada operación pedir el nombre, la acción, la ciudad, el identificador o URL si ya existe, los cambios confirmados y los medios originales. Separar los canales de consultas, reservas y venta externa. Estas fichas no habilitan cobros en TAIRET.
+**Procedimiento vigente.** Empezar por el [último cierre](REGISTRO_TANDAS_B2C.md). Para pedir una tanda alcanza con identificar las filas o URLs, el cambio, su vigencia y si corresponde preparar o publicar. Recuperar de las fuentes disponibles los datos ya aportados. Una corrección conserva ID, tipo, slug y URL. Usar la plantilla aprobada de cada tipo en ambas ciudades.
 
-**Locales.** Usar la [plantilla V1](../../infra/sql/admin/informational_local.example.json) y el [procedimiento informativo](LOCALES_INFORMATIVOS.md). Validar con `functions/api/scripts/informationalLocal.ts`. Comprobar nombre, UUID, slug y `panel_handle` antes del alta. En el destino con `panel_handle` obligatorio, usar la misma adaptación de alta del lote anterior para asignar el identificador único durante el INSERT. No crear usuarios de panel.
+### 1. Delimitar la tanda
 
-1. Preparar originales optimizados en `local-gallery/locales/<slug>/` con hash en el nombre y verificar su lectura. Usar `opening_hours` para semanas completas y `hours` para turnos parciales, meses o fechas.
-2. Dar de alta con `commercial_mode=informational`, `visibility=hidden` y `create`. Probar cada operación con `--dry-run` antes de aplicarla. Publicar con `visibility=published` y la acción `visibility`.
-3. Corregir con `update` sobre el mismo UUID, slug y tipo. [Ejemplo de corrección](../../apps/web-b2c/content/asuncion/mala-vecina.json). Los arrays sustituyen el campo entero. Retirar con `visibility=hidden` y la acción `visibility`. Conservar filas, medios e historial.
+1. Comprobar `git status`, actualizar la referencia con `git fetch origin main` y contrastar el SHA con el despliegue que sirve [el dominio público](https://www.tairet.com.py/). Una actualización documental puede adelantar Git respecto del B2C. Identificar la API, el almacenamiento y la base de cada entorno antes de probar escrituras. Respetar cambios ajenos.
+2. Preparar una lista por ficha con operación, ID o URL, fuente, valor anterior y nuevo, medios, vigencia y destino. Contrastar con el catálogo actual, también con los registros ocultos cuando se trate de altas. Una fila movida, un nombre parecido o una foto nueva por sí solos no justifican crear ni retirar una ficha.
+3. Separar las filas listas de las pendientes. Omitir datos opcionales sin confirmar. Si hay conflicto en identidad, ubicación, precio, horario, edad o canal, aislar la parte afectada y continuar con las demás. No inventar cierres ni usar datos de otra sede. Conservar las excepciones ya aprobadas hasta su revisión.
 
-Los datos de locales se leen de la API. Una ficha ya cubierta por la plantilla no necesita desplegar el B2C para cambiar horarios o contacto. Publicar el B2C si cambian miniaturas de `public/venue-previews`, índices de imágenes, estilos, rutas o metadatos estáticos.
+### 2. Leer la fuente correcta
 
-**Fiestas.** En `apps/web-b2c/src/components/yearEnd/guide/`, tomar como modelo en [program.json](../../apps/web-b2c/src/components/yearEnd/guide/program.json) la fila `ox-grupo-flo` para ticketera externa o `liv-xmas` para consultas. Para un alta, asignar ID y slug nuevos, renovar los ID de entradas y mesas y cargar el JPEG 1080 × 1350 en `apps/web-b2c/public/fin-de-ano/2026/fiestas/`. Verificar fecha civil y hora paraguaya, coordenadas y cobertura del mapa, precios, vigencia y enlace oficial. Las fechas sin hora anunciada llevan `start` vacío.
+Usar la planilla maestra de TAIRET indicada por el titular. Para la temporada 2026–27 se identifica en Drive como **TAIRET · Sanber, Navidad y Año Nuevo 2026–27**. Confirmar archivo, pestañas y encabezados antes de usar letras de columna. Si cambia la estructura, identificar los campos por nombre. Usar la principal, no las copias de consulta. Mantener en privado enlaces internos, credenciales y datos sin publicar.
 
-Mantener [routes.json](../../apps/web-b2c/src/components/yearEnd/guide/routes.json) en el mismo orden con `slug, title, date, place, city`. Corregir sin cambiar ID ni slug. Para retirar, quitar la entrada de ambos archivos y conservar el original en el historial. Actualizar los recuentos comprobados de `tests/yearEnd.test.ts`. Cada cambio de la guía requiere compilar y publicar el B2C. Esto regenera páginas y metadatos. Revisar el sitemap si cambia una sección indexable. Comprobar la URL directa, la guía, la imagen y el destino en móvil y escritorio. La convocatoria sigue en `/fin-de-ano`.
+| Fuente | Aplicación |
+| --- | --- |
+| Locales de Sanber o ficha de local aprobada | Leer estado, tipo, horario, reservas, contacto, galería, carta, logo y coordenadas. Confirmar las altas con la selección autorizada. «Publicado» identifica lo ya expuesto. Una fecha especial de una discoteca no es un horario semanal. |
+| Guía de carga y Lectura Codex | Consultar las reglas de canales y tarifas. Para fiestas seleccionar tipo `evento` y uso `Guía con hora` o `Guía sin hora`. Separar `REVISAR`, restricciones y pendientes. |
+| Perfiles, Entradas y Mesas | Unir desde la fila 4 por ID de evento, `Lectura Codex!AB` = `Perfiles!AA` = `Entradas!P` = `Mesas!X`. Una ficha por ID, una tarifa por `Entradas!Q` y una mesa por `Mesas!Y`. Estas tablas prevalecen sobre resúmenes libres. |
+| Medios y destinos | Verificar flyer principal en `Perfiles!U`, entradas en V, alternativas de mesa en W/X y consultas en Y. Comprobar el destino de cada tarifa, fecha o sector. Usar latitud y longitud en ese orden, con la referencia de la sede. |
 
-Antes de publicar, actualizar `origin/main`, comprobar el despliegue vigente y preservar el acceso privado de certificación, las variables de Auth, el checkout y los retornos. Ejecutar `pnpm -C apps/web-b2c test`, `typecheck` y `build`. Verificar la salida pública sin enviar mensajes ni iniciar compras.
+La carga es informativa. Separar consultas, reservas y venta externa. Confirmar importe, cargos, disponibilidad y vencimiento por lote. Omitir lo histórico y distinguir una referencia del precio vigente. Una tarifa publicada no garantiza cupo. En mesas, distinguir pases incluidos de entradas aparte y aplicar una sola condición de precio. No habilitar cobros de TAIRET, cuentas de panel ni herramientas comerciales.
+
+### 3. Usar los recursos de cada ficha
+
+**Locales.** Seguir los [comandos y controles del cargador V1](LOCALES_INFORMATIVOS.md#cargar-una-ficha) con la [plantilla](../../infra/sql/admin/informational_local.example.json). Validar formato, UUID, slug, tipo y posibles duplicados. `validate` es local. `--dry-run` ejecuta una transacción que termina en rollback en la base elegida. Confirmar el destino y el alcance autorizado antes de usarlo. Para cambios parciales, omitir lo que se conserva y revisar los arrays completos, incluida la galería. [Ejemplo de corrección](../../apps/web-b2c/content/asuncion/mala-vecina.json).
+
+- Verificar los originales y preparar versiones optimizadas en `local-gallery/locales/<slug>/` con nombre versionado. Respetar la marca, el encuadre y las categorías. En discotecas usar el logo o los afiches confirmados por fecha. Comprobar portada, miniatura y ampliación.
+- Usar `opening_hours` para semanas confirmadas y `hours` para fechas o turnos parciales. La semana estructurada tiene prioridad. Si se aprobó sustituirla por fechas, enviar en el mismo cambio `opening_hours: null` y el calendario completo en `hours`. Al volver a una semana, revisar las fechas anteriores y usar `hours: []` solo si se deben borrar. [Ejemplos de horarios](../../apps/web-b2c/tests/informationalHours.test.ts).
+- Revisar madrugada, turnos partidos y cierres diarios. Distinguir días sin datos de días cerrados. Verificar que tarjeta, ficha y mapa concuerden. Las [reglas de contacto](../../apps/web-b2c/src/lib/profileContacts.ts) distinguen «Sin reservas», consultas y reserva externa.
+- Alta informativa con `create` y `visibility: hidden`. Verificar con `verify` y publicar mediante `visibility` con `published` solo al ejecutar la tanda autorizada. Una corrección usa `update`. Una baja usa `visibility` con `hidden` y conserva historial y medios. Ensayar la operación antes de aplicarla. Una promoción se identifica por UUID y se retira con `is_active: false`.
+
+**Fiestas de Fin de Año.** Usar [program.json](../../apps/web-b2c/src/components/yearEnd/guide/program.json) y [routes.json](../../apps/web-b2c/src/components/yearEnd/guide/routes.json) en el mismo orden, con `slug, title, date, place, city` coincidentes. Ejemplos existentes incluyen `ox-grupo-flo` para ticketera y `liv-xmas` para consultas. Usar los IDs confirmados de cada alta y conservar los existentes al corregir. Para retirar, quitar de ambos archivos y comprobar la URL anterior, la guía y los favoritos.
+
+- Registrar fecha civil en `America/Asuncion`. Inicio desconocido se representa con `start` vacío. Reservar `00:00` para medianoche confirmada. Confirmar las condiciones de esa noche por separado del perfil habitual. Verificar que el día figure correctamente en tarjeta, filtro, ficha, mapa y enlace compartido.
+- Incluir el JPEG 1080 × 1350 en [fiestas](../../apps/web-b2c/public/fin-de-ano/2026/fiestas/). Revisar que el arte y el texto se vean completos. Mantener separados [guía pública](https://www.tairet.com.py/fin-de-ano/guia), [convocatoria](https://www.tairet.com.py/fin-de-ano) y [Eventos](https://www.tairet.com.py/eventos). No duplicar estas fiestas en el catálogo comercial.
+
+### 4. Decidir qué publicar
+
+| Cambio | Entrega en la misma tanda |
+| --- | --- |
+| Horarios, contacto, atributos o promociones que ya admite la plantilla | Actualizar datos y verificar la API y la web. Si no cambian recursos estáticos, basta la operación de datos. |
+| Alta, cambio de nombre o baja de local | Sincronizar la ruta pública y el nombre en [venues.public.json](../../apps/web-b2c/src/content/venues.public.json). En una baja retirar la entrada estática. Publicar también el B2C. |
+| Imágenes o enlaces incorporados al frontend | Revisar [miniaturas](../../apps/web-b2c/public/venue-previews/), [anchos](../../apps/web-b2c/src/lib/venuePreviewWidths.json), [iconos](../../apps/web-b2c/src/lib/venueLogoIcons.json), [dimensiones de promociones](../../apps/web-b2c/src/lib/venuePromoDimensions.json) y [entradas por fecha](../../apps/web-b2c/src/components/club-profile/clubTicketLinks.ts) según corresponda. Publicar el B2C si cambian. |
+| Alta, edición o retiro de fiesta de la guía | Incluir datos, rutas, flyer y recuentos contrastados en [las pruebas de la guía](../../apps/web-b2c/tests/yearEnd.test.ts). Compilar y publicar el B2C. |
+
+[La compilación](../../apps/web-b2c/publicPageEntries.ts) genera el HTML, los [metadatos](../../apps/web-b2c/src/lib/publicSeo.ts) y `dist/sitemap.xml` a partir del sitemap base y los índices. No duplicar fichas a mano en el XML base. Comprobar que cada ruta nueva figure una vez, cada retirada esté ausente y que el HTML inicial entregue título, descripción, canonical y datos sociales correctos. Preservar favicon y miniatura social.
+
+### 5. Verificar y cerrar
+
+- **Antes.** Mostrar las diferencias por ficha. Para el B2C ejecutar desde la raíz `pnpm -C apps/web-b2c test`, `pnpm -C apps/web-b2c typecheck` y `pnpm -C apps/web-b2c build`. Revisar el cambio limitado a la tanda. Probar los recorridos afectados con datos de prueba en escritorio y móvil, incluida la primera carga. Explicitar qué se emuló.
+- **Publicación.** Respetar la autorización vigente. Verificar de nuevo la base, el destino y los despliegues automáticos. Coordinar cambios compartidos con Events y certificación Bancard. Conservar acceso privado, Auth, checkout, retornos, medición y preferencias de privacidad. Preservar API, panel y worker si están fuera del alcance. Una revisión documental no requiere publicar la web.
+- **En el dominio.** Abrir cada URL afectada en sesión nueva, recargar y volver. Revisar listado, búsqueda, ciudad, mapa, imágenes, horarios y enlaces aplicables. Confirmar el destino sin enviar consultas ni comprar. Comparar una ficha intacta del mismo tipo cuando cambie una plantilla compartida. Si algo falla, aislar la ficha, restaurar los valores previos u ocultar el alta según corresponda. Para un fallo común, coordinar la vuelta a una versión compatible y verificarla.
+- **Registro.** Aplicar la [plantilla de cierre](REGISTRO_TANDAS_B2C.md#plantilla-de-cierre). Actualizar únicamente los estados y controles autorizados de la planilla después de verificar lo publicado. Conservar fórmulas, enlaces y formatos. Releer los resultados y conciliar los totales. Si hay una diferencia, dejar constancia del estado real y la acción pendiente. No marcar como publicado lo que quedó en preparación.
 
 ## Catálogo y convocatoria publicados
+
+El [registro de tandas](REGISTRO_TANDAS_B2C.md) contiene el cierre aceptado desde Sanber. Las siguientes referencias conservan el alcance y las fechas de las entregas anteriores.
 
 | Cierre en producción | Resultado aceptado |
 | --- | --- |
@@ -27,7 +66,7 @@ Antes de publicar, actualizar `origin/main`, comprobar el despliegue vigente y p
 | `4aa596a` y `54a93ed` | Siete logos con tamaños adaptados a la pantalla. La corrección posterior aisló los avisos de la navegación. El recorrido móvil por un perfil, Eventos y Atrás pasó en producción. |
 | `212b8d9` · 03/12 | Dominio canónico `www.tairet.com.py`, 34 documentos prerenderizados y ocho URLs vigentes en el sitemap. La guía de Halloween y sus ocho fiestas permanecen accesibles con `noindex`. El formulario de Fin de Año abrió y cerró en el paso 1 de 4. |
 
-`VERIFIED_RUNTIME` Estas comprobaciones constan en los expedientes de publicación del B2C, incluidos `publicacion-a4dd0ea/catalogo-publicado.json` y `publicacion-212b8d9/cierre.json`. La convocatoria recibe propuestas de organizadores. Los perfiles informativos derivan las consultas de reserva por WhatsApp. Cada local requiere adhesión y habilitación propias para operar dentro de TAIRET. [Modalidades](LOCALES_INFORMATIVOS.md) · [Estado de la medición](MEDICION_B2C.md)
+`VERIFIED_RUNTIME` Estas comprobaciones constan en los expedientes de publicación del B2C, incluidos `publicacion-a4dd0ea/catalogo-publicado.json` y `publicacion-212b8d9/cierre.json`. La convocatoria recibe propuestas de organizadores. Cada ficha conserva su canal confirmado o la indicación de que el local no toma reservas. Cada local requiere adhesión y habilitación propias para operar dentro de TAIRET. [Modalidades](LOCALES_INFORMATIVOS.md) · [Estado de la medición](MEDICION_B2C.md)
 
 ## Favicon oficial de TAIRET
 
@@ -43,7 +82,7 @@ Antes de publicar, ejecutar `pnpm -C apps/web-b2c build`. La compilación valida
 
 `VERIFIED_RUNTIME` Vercel publicó `c00d6ff` en `tairet.com.py` y `www.tairet.com.py` mediante `dpl_EhFBBBaNXdyYac3wWzy4HAWz1HdR`. La portada conservó los cinco accesos móviles. En Chrome se comprobaron los 19 logos del catálogo, los tres resultados de «Carmelitas» y la apertura de Ko’ape Rooftop desde las sugerencias con toque y teclado. Railway omitió el despliegue de la API y el panel conservó su versión.
 
-`VERIFIED_REPOSITORY` El encabezado y la barra inferior permanecen fijos. El mapa insertado permite desplazar la página con un dedo. Las sugerencias usan el logo registrado, el tipo y la ciudad de cada ficha. El barrio sigue participando en la búsqueda. [Buscador](../../apps/web-b2c/src/components/discovery/HeaderSearch.tsx) · [Pruebas](../../apps/web-b2c/tests/public-interactions.browser.mjs)
+`VERIFIED_REPOSITORY` El encabezado y la barra inferior permanecen fijos. Desde `d3e5acd`, un dedo dentro del mapa mueve el plano en ambos ejes. El desplazamiento de página se inicia fuera del mapa. Las sugerencias usan el logo registrado, el tipo y la ciudad de cada ficha. El barrio sigue participando en la búsqueda. [Buscador](../../apps/web-b2c/src/components/discovery/HeaderSearch.tsx) · [Pruebas](../../apps/web-b2c/tests/public-interactions.browser.mjs)
 
 `UNKNOWN` Quedan por validar la franja inferior, los toques y el teclado en un iPhone físico al cambiar las barras del navegador, y los gestos con el proveedor cartográfico externo activo.
 
@@ -69,7 +108,7 @@ Antes de publicar, ejecutar `pnpm -C apps/web-b2c build`. La compilación valida
 
 La carga inicial lenta muestra la marca TAIRET. Las navegaciones conservan la pantalla anterior mientras llega el módulo siguiente. Una línea discreta indica una espera prolongada. Los listados y los productos autorizados usan estados de carga parciales. La revalidación de una ficha abierta conserva su galería mientras se consulta y retira la ficha si el servidor informa su baja.
 
-En móvil, Inicio, Asunción, Mapa, Eventos e Información comparten una única barra. El footer de escritorio y sus grupos desplegables en Información móvil siguen la organización del sitio público. Hasta 760 px, Información reúne los grupos plegables. Desde 761 px, el pie se muestra en columnas, también en las páginas de zonas próximas. «Ver todos» abre la página de categorías de Asunción. Conserva el encabezado y la navegación inferior activos. En escritorio se vuelve con «Volver» junto al título y en móvil con la X. También funcionan Escape y Atrás. Las tarjetas de Asunción se recorren con puntos o deslizando. Con dos o más promociones vigentes, la fila se desplaza en bucle a 28 píxeles por segundo mientras esté visible, tanto en escritorio como en móvil. Una sola promoción permanece fija. Los lectores de pantalla y el recorrido con Tab encuentran cada promoción una vez. Se pueden recorrer deslizando o con el teclado. La fila mantiene el ritmo al pasar el mouse sobre las tarjetas. Se puede arrastrar con el mouse o deslizar con el dedo. La rotación continúa desde la posición elegida al soltar y se pausa mientras un enlace tenga foco. Respeta la preferencia de movimiento reducido.
+En móvil, Inicio, Ciudades, Mapa, Eventos e Información comparten una única barra. El footer de escritorio y sus grupos desplegables en Información móvil siguen la organización del sitio público. Hasta 760 px, Información reúne los grupos plegables. Desde 761 px, el pie se muestra en columnas, también en las páginas de zonas próximas. «Ver todos» mantiene la ciudad elegida al abrir Bares o Discotecas. Conserva el encabezado y la navegación inferior activos. En escritorio se vuelve con «Volver» junto al título y en móvil con la X. También funcionan Escape y Atrás. Las tarjetas de Asunción se recorren con puntos o deslizando. Con dos o más promociones vigentes, la fila se desplaza en bucle a 28 píxeles por segundo mientras esté visible, tanto en escritorio como en móvil. Una sola promoción permanece fija. Los lectores de pantalla y el recorrido con Tab encuentran cada promoción una vez. Se pueden recorrer deslizando o con el teclado. La fila mantiene el ritmo al pasar el mouse sobre las tarjetas. Se puede arrastrar con el mouse o deslizar con el dedo. La rotación continúa desde la posición elegida al soltar y se pausa mientras un enlace tenga foco. Respeta la preferencia de movimiento reducido.
 
 El mapa local admite rueda centrada en el cursor, arrastre, pinza y teclado. Durante un gesto reutiliza la cartografía ya dibujada mientras cubra la vista y vuelve a dibujarla a resolución nativa al terminar. Los botones de zoom se muestran en escritorio. En móvil la pinza permite acercar y alejar. La ruta Mapa aprovecha el alto disponible entre el encabezado y la barra inferior. La ampliación conserva la escala elegida. Las ubicaciones y la atribución cartográfica proceden de las mismas fuentes de la ficha.
 
@@ -87,9 +126,7 @@ Los datos derivados conservan la licencia ODbL 1.0 y la atribución a OpenStreet
 
 ## Incorporar establecimientos informativos
 
-1. Preparar una ficha por local con la plantilla V1. Asignar UUID y slug estables, indicar `visibility: "hidden"`, cargar sólo medios y datos comerciales confirmados. Para Bares, asignar categorías a las fotos. Para Discotecas, usar portada, hero y carrusel. Verificar que las coordenadas y el WhatsApp pertenecen al establecimiento.
-2. En el entorno administrativo autorizado, ejecutar `validate`, `create --dry-run`, `create` y `verify` según el procedimiento V1. Si hay cambios editoriales, usar `update` sobre los mismos identificadores. Una promoción se vincula por `local_id`.
-3. Tras la autorización de publicación, pasar la ficha a `published` mediante `visibility`. Comprobar el listado, la búsqueda por nombre, el mapa cuando existan coordenadas, el perfil por slug y el contacto. Comprobar que un informativo carece de reseñas y de controles de compra o reserva. La adhesión y la habilitación comercial requieren decisiones independientes. [Plantilla](../../infra/sql/admin/informational_local.example.json) · [Comandos y conversión](LOCALES_INFORMATIVOS.md)
+Seguir el [procedimiento de tandas](#tandas-informativas) y la [operación del cargador](LOCALES_INFORMATIVOS.md#cargar-una-ficha). Para recuperar una ficha oculta, comprobar primero su identidad y usar la misma fila.
 
 ## Retirar demostraciones autorizadas
 

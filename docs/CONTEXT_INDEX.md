@@ -1,10 +1,10 @@
 # TAIRET · Contexto técnico canónico
 
-Corte del **04/12/2026**, hora de Asunción. Los estados de publicación y de prueba proceden de los recibos de cada intervención. La última columna recoge las decisiones comerciales y los pendientes que siguen vigentes.
+El catálogo informativo tiene corte del **18/12/2026**, hora de Asunción. Las demás áreas conservan su corte del **04/12/2026** salvo fecha indicada. Para una carga, comenzar por el [procedimiento de tandas](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) y el [último cierre verificado](bars/REGISTRO_TANDAS_B2C.md).
 
 | Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md) | 19 fichas publicadas, 10 bares y 9 discotecas. Convocatoria de Fin de Año 2026 abierta. SEO público comprobado en `212b8d9`. | Contacto directo con los locales. Halloween se conserva como archivo con `noindex`. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `03d6e78` · 24 locales, 19 en Asunción y 5 en San Bernardino. Son 14 bares y 10 discotecas. La guía incluye 17 fiestas, 4 de Navidad y 13 de Año Nuevo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween permanece como archivo con `noindex`. |
 | [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
 | [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
 | [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
@@ -16,6 +16,10 @@ Corte del **04/12/2026**, hora de Asunción. Los estados de publicación y de pr
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
 ## Publicaciones de referencia
+
+`VERIFIED_RUNTIME` El 18/12/2026 el dominio público sirvió el B2C `03d6e78`. Se verificaron los metadatos iniciales de las 41 fichas y 53 URLs en el sitemap. [Registro y pendientes de la tanda](bars/REGISTRO_TANDAS_B2C.md). Estos números describen ese cierre. Para preparar la siguiente tanda, contrastar la rama y la publicación vigentes con los datos actuales.
+
+`REPORTED` Events y certificación Bancard avanzan en paralelo. Preservar el acceso privado, Auth, checkout y retornos. El estado de la certificación y cualquier habilitación comercial se determinan en su propio circuito.
 
 `VERIFIED_RUNTIME` El primer lote informativo y la convocatoria se publicaron en `b5dc54d`. El segundo lote llevó el catálogo a 19 establecimientos en `a4dd0ea`. La recuperación de navegación se publicó en `54a93ed`. En `212b8d9` se comprobaron 34 documentos públicos, ocho URLs en el sitemap y la exclusión de la guía de Halloween y sus ocho fiestas. [Operación del catálogo](bars/LOCALES_INFORMATIVOS.md) · [Cierres del B2C](bars/POSTLANZAMIENTO_B2C.md)
 
