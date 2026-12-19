@@ -20,6 +20,12 @@
   > header.header {
   --header-control-tint: rgb(255 255 255 / 56%);
   --header-hint: #24292f;
+  background: rgb(255 255 255 / 64%) !important;
+  border-bottom-color: rgb(20 22 25 / 12%) !important;
+}
+/* The campaign and its party profiles retain their original light theme. */
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]:where([data-route="fin-de-ano"], .holiday-shell)
+  > header.header {
   background: transparent !important;
   border-bottom-color: transparent !important;
   -webkit-backdrop-filter: none !important;
@@ -32,6 +38,17 @@
   --header-hint: #fff;
   --header-control-tint: rgb(12 14 16 / 48%);
   --header-control-edge: rgb(255 255 255 / 45%);
+}
+.prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]:not([data-route="fin-de-ano"], .holiday-shell)
+  > header.header[data-on-photo] {
+  background: rgb(10 12 14 / 50%) !important;
+  border-bottom-color: rgb(255 255 255 / 14%) !important;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]:not([data-route="fin-de-ano"], .holiday-shell)
+    > header.header:not([data-on-photo]) {
+    background: var(--bg) !important;
+  }
 }
 .prelaunch[data-postlaunch][data-route][data-concept][data-theme]
   > header.header::before {
@@ -196,12 +213,12 @@
     --header: var(--tairet-header-height) !important;
   }
   /* Keep the photo treatment at the top. Scrolling text must not show through. */
-  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  .prelaunch[data-postlaunch][data-route="fin-de-ano"][data-concept][data-theme="light"]
     > header.header:not([data-on-photo]) {
     background: var(--bg) !important;
     border-bottom-color: var(--line) !important;
   }
-  .prelaunch[data-postlaunch][data-route][data-concept][data-theme="light"]
+  .prelaunch[data-postlaunch][data-route="fin-de-ano"][data-concept][data-theme="light"]
     > header.header[data-on-photo].is-scroll-locked {
     background: #0b0d0f !important;
   }

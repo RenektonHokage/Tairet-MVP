@@ -114,9 +114,15 @@ html:has(.prelaunch[data-postlaunch]) {
   padding-bottom: 50px;
   min-height: 65vh;
 }
+/* Light public pages share a canvas and white surfaces. Campaigns keep their palette. */
+.prelaunch[data-theme="light"] :is(.pl-home, .discovery, .dis-profile) {
+  --bg: #f8f8fb;
+  --surface: #fff;
+  background-color: var(--bg);
+}
 .prelaunch[data-theme="light"] .discovery {
-  --paper: #fff;
-  --panel: #f5f6f8;
+  --paper: var(--bg);
+  --panel: var(--surface);
   --text: #111827;
   --sub: #5b6069;
   --edge: #d6d9d7;
@@ -1679,6 +1685,12 @@ html:has(.prelaunch[data-postlaunch]) {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px;
   padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: hsl(var(--secondary) / .55);
 }
+.prelaunch[data-theme="light"] .dis-profile {
+  --line: #eae6f0;
+}
+.prelaunch[data-theme="light"] .dis-profile :is(.dis-offer, .dis-ticket-dates) {
+  background-color: var(--surface);
+}
 .prelaunch .dis-offer-title, .prelaunch .dis-offer-title span, .prelaunch .dis-offer-action, .prelaunch .dis-offer-action a {
   display: flex; align-items: center; gap: 10px;
 }
@@ -1702,13 +1714,24 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-offer-ticket .dis-offer-action::before { top: -7px; }
 .prelaunch .dis-offer-ticket .dis-offer-action::after { bottom: -7px; }
-.prelaunch .dis-ticket-dates { font-size: 14px; }
-.prelaunch .dis-ticket-dates h4 { margin-bottom: 8px; font-weight: 600; }
-.prelaunch .dis-ticket-dates a {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
-  min-height: 44px; padding-block: 10px; border-top: 1px solid var(--line);
+.prelaunch .dis-ticket-dates {
+  padding: 0 clamp(14px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: hsl(var(--secondary) / .55);
+  font-size: 14px;
 }
-.prelaunch .dis-ticket-dates time { color: var(--sub); font-variant-numeric: tabular-nums; }
+.prelaunch .dis-ticket-provider {
+  padding-block: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.prelaunch .dis-ticket-dates a {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(8px, 2vw, 24px);
+  min-height: 48px; padding-block: 10px; border-top: 1px solid var(--line);
+}
+.prelaunch .dis-ticket-dates time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.prelaunch .dis-ticket-dates svg { color: var(--muted); }
 .prelaunch .dis-ticket-dates a:hover span { text-decoration: underline; }
 .prelaunch .dis-offer-benefits { grid-column: 1/-1; font-size: 14px; }
 .prelaunch .dis-offer-benefits summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 34px; cursor: pointer; list-style: none; }
@@ -1724,7 +1747,99 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-offer-action a { padding-inline: 12px; }
   .prelaunch .dis-offer-ticket { padding-block: 0; }
   .prelaunch .dis-offer-ticket .dis-offer-action { padding: 16px 0 16px 12px; }
+  .prelaunch .dis-ticket-dates { font-size: 13px; }
 }
+
+/* Informational paid tickets. The fade stops at the left inset. */
+.prelaunch .dis-offer-ticket[data-paid] {
+  --ticket-edge: #fff;
+  --ticket-canvas: hsl(var(--background));
+  --ticket-inset: clamp(12px, 4vw, 26px);
+  --ticket-cut: clamp(8px, 1vw, 10px);
+  grid-template-columns: minmax(0, 1fr) clamp(124px, 41%, 234px);
+  gap: 0;
+  padding: 0;
+  min-height: clamp(80px, 14vw, 100px);
+  border-radius: 16px;
+  border-left: 2px solid var(--ticket-edge);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--ticket-edge) 22%, transparent),
+    color-mix(in srgb, var(--ticket-edge) 5%, transparent) 44%, transparent);
+  background-size: var(--ticket-inset) 100%;
+  background-repeat: no-repeat;
+  box-shadow: 0 3px 12px #13102e06;
+  overflow: visible;
+}
+.prelaunch[data-theme="light"] .dis-offer-ticket[data-paid] {
+  --ticket-edge: #000;
+  --ticket-canvas: var(--bg);
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-title {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 8px 18px var(--ticket-inset);
+}
+.prelaunch .dis-offer-ticket[data-paid] h4 {
+  font-size: clamp(15px, 4.5vw, 22px);
+  letter-spacing: -.035em;
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-title span {
+  font-size: clamp(12px, 3vw, 14px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-action {
+  padding: 16px clamp(8px, 3vw, 20px);
+  gap: 9px;
+  border: none;
+  background: linear-gradient(color-mix(in srgb, var(--ink) 24%, transparent) 54%, transparent 54%)
+    left top / 1px 6px repeat-y;
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-action::before,
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-action::after {
+  left: .5px;
+  width: calc(2 * var(--ticket-cut));
+  height: calc(2 * var(--ticket-cut));
+  transform: translateX(-50%);
+  background: var(--ticket-canvas);
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-action::before {
+  top: calc(-1 * var(--ticket-cut));
+  clip-path: inset(42% 0 0);
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-action::after {
+  bottom: calc(-1 * var(--ticket-cut));
+  clip-path: inset(0 0 42%);
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-price {
+  font-size: clamp(16px, 4.7vw, 23px);
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+.prelaunch .dis-offer-ticket[data-paid] .dis-offer-price small {
+  font-weight: 500;
+  letter-spacing: -.02em;
+  font-size: .61em;
+}
+.prelaunch .dis-dates-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1.2vw, 10px);
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  font-size: clamp(11px, 3.3vw, 14px);
+  font-weight: 570;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.prelaunch .dis-dates-toggle:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.prelaunch .dis-dates-toggle svg { color: var(--muted); }
+.prelaunch .dis-dates-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.prelaunch .dis-dates-toggle:focus-visible { outline-color: var(--ink); outline-offset: 2px; }
 
 /* Keep the gallery trigger beside the artist and date on a 4:5 poster in the 16:9 carousel. */
 @media (max-width: 620px) {

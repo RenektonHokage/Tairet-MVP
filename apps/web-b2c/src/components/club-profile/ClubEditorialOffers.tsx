@@ -1,13 +1,13 @@
+import { useId, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { availableTicketDates, clubTicketLinks } from "./clubTicketLinks";
 import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
-import {
-  buildWhatsAppInquiryMessage,
+import { buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
 
-} from "@/lib/whatsapp";
+const externalFeeNote = /^El primer lote de All Ingressos incluye Gs\. ([\d.]+) de servicio\.?$/i;
 
 export function clubProfileNotes(info: string[]) {
   const tickets: string[] = [],
@@ -22,8 +22,10 @@ export function clubProfileNotes(info: string[]) {
     }
     const match = /^(entradas|mesas):\s*(.+)$/i.exec(line.trim());
     previousWasTable = match?.[1].toLowerCase() === "mesas";
-    if (!match && !extra) additional.push(line);
-    else if (match)
+    if (!match && !extra) {
+      // Keep the amount in the venue notes. The seller is identified beside the links.
+      additional.push(line.trim().replace(externalFeeNote, "El primer lote incluye $1 Gs de servicio."));
+    } else if (match)
       (match[1].toLowerCase() === "entradas" ? tickets : tables).push(match[2]);
   }
   return { tickets, tables, additional };
@@ -51,22 +53,58 @@ function OfferPrice({ value }: { value: string }) {
   );
 }
 
-function ExternalTickets({ local }: { local: LocalInfo }) {
+type TicketProps = {
+  name: string;
+  price: ReactNode;
+  paid: boolean;
+};
+
+function TicketCard({ name, price, paid, fee, children }: TicketProps & { fee?: boolean; children?: ReactNode }) {
+  return (
+    <article className="dis-offer dis-offer-ticket" data-paid={paid || undefined}>
+      <div className="dis-offer-title">
+        <h4>{paid && name === "Entrada" ? "Entrada general" : name}</h4>
+        {fee && <span>Primer lote con servicio incluido</span>}
+      </div>
+      <div className="dis-offer-action">
+        {price}
+        {children}
+      </div>
+    </article>
+  );
+}
+
+function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const { serviceDay, date } = useProfileDay(local);
   const dates = availableTicketDates(local, serviceDay, date);
-  if (!dates.length) return null;
+  const fee = local.additional_info?.some(line => externalFeeNote.test(line.trim()));
   return (
-    <div className="dis-ticket-dates">
-      <h4>Entradas por fecha en All Ingressos</h4>
-      {dates.map(({ iso, label, hours, url }) => (
-        <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
-          aria-label={`Entradas en All Ingressos · ${label} · ${hours}`}>
-          <time dateTime={iso}>{label}</time>
-          <span>{hours}</span>
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
-      ))}
-    </div>
+    <>
+      <TicketCard {...ticket} fee={fee}>
+        {dates.length > 0 && (
+          <button className="dis-dates-toggle" type="button" aria-expanded={open} aria-controls={panelId}
+            onClick={() => setOpen(value => !value)}>
+            {open ? "Ocultar fechas" : "Ver fechas"}
+            <ChevronDown size={17} aria-hidden="true" />
+          </button>
+        )}
+      </TicketCard>
+      {dates.length > 0 && (
+        <div id={panelId} className="dis-ticket-dates" hidden={!open}>
+          <div className="dis-ticket-provider">Venta externa · All Ingressos</div>
+          {dates.map(({ iso, label, hours, url }) => (
+            <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
+              aria-label={`${label} · ${hours} · Venta externa en All Ingressos, abre en otra pestaña`}>
+              <time dateTime={iso}>{label}</time>
+              <span>{hours}</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -85,23 +123,16 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
     });
     const amounts = rates.flatMap(rate => rate.amount == null ? [] : [rate.amount]);
     const lowest = amounts.length ? Math.min(...amounts) : null;
-    const dated = clubTicketLinks(local);
-    const includesFee = dated && local.additional_info?.some(line =>
-      /^El primer lote de All Ingressos incluye Gs\. [\d.]+ de servicio\.?$/i.test(line.trim()));
-    return (
-      <>
-        <article className="dis-offer dis-offer-ticket">
-          <div className="dis-offer-title">
-            <h4>{rates.length === 1 ? rates[0].name : "Entrada"}</h4>
-            {includesFee && <span>Primer lote con servicio incluido</span>}
-          </div>
-          <div className="dis-offer-action">{lowest !== null
-            ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
-            : rates.length === 1 && rates[0].price}</div>
-        </article>
-        {dated && <ExternalTickets local={local} />}
-      </>
-    );
+    const offer = {
+      name: rates.length === 1 ? rates[0].name : "Entrada",
+      paid: local.commercial_mode === "informational" && lowest !== null && lowest > 0,
+      price: lowest !== null
+        ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
+        : rates.length === 1 && rates[0].price,
+    };
+    return clubTicketLinks(local)
+      ? <DatedTicket key={local.id} local={local} {...offer} />
+      : <TicketCard {...offer} />;
   }
   return (
     <>

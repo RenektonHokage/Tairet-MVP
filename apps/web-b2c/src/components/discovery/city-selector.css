@@ -325,6 +325,12 @@ html.light :is(#destinos, #selector) {
 @media (min-width: 861px) {
   .prelaunch .tc-change .tc-map-link { display: none; }
 }
+/* Hide the city cover links on phones and tablets, including landscape. */
+@media (max-width: 1024px), (max-width: 1366px) and (pointer: coarse) {
+  .prelaunch .dis-city:not(.dis-map-only) .tc-change {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   #selector {
     padding-block: max(60px, env(safe-area-inset-top)) calc(60px + var(--tairet-dock-height, 60px));
@@ -339,9 +345,6 @@ html.light :is(#destinos, #selector) {
   .prelaunch .tc-change {
     font-size: 13px;
     min-height: 44px;
-  }
-  .prelaunch .dis-city:not(.dis-map-only) .tc-change {
-    margin-block: 4px -16px;
   }
   .prelaunch .tc-sb {
     padding-top: calc(var(--header) + 4px);
@@ -513,18 +516,5 @@ html.light :is(#destinos, #selector) {
   }
   .prelaunch :is(.dis-section-head a, .text-link, .join-inner button):hover svg {
     transform: translateX(3px);
-  }
-}
-
-@media (max-width: 860px) {
-  .prelaunch .dis-city:not(.dis-map-only) .tc-change {
-    position: absolute;
-    inset: var(--header) 0 auto;
-    z-index: 2;
-    margin: 0;
-    padding: 0 18px;
-    color: white;
-    text-shadow: 0 1px 5px #000;
-    background: linear-gradient(#090b0e80, transparent);
   }
 }
