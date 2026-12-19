@@ -4,6 +4,22 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 19/12/2026 · Navidad y Año Nuevo · Tres altas en Asunción
+
+`VERIFIED_RUNTIME` · 19:07 de Paraguay. [Guía pública](https://www.tairet.com.py/fin-de-ano/guia) actualizada de `03d6e78` a [03450ef](https://github.com/RenektonHokage/Tairet-MVP/commit/03450ef2800e6a57a43ca72ae17a66e4e866c68e). Las 17 fiestas anteriores se conservaron sin cambios. La guía pasó de 4 a 6 fiestas de Navidad y de 13 a 14 de Año Nuevo. No hubo bajas ni modificaciones en los 24 locales.
+
+| Alta | Fecha local | Comprobación |
+| --- | --- | --- |
+| [Space · XMAS Edition](https://www.tairet.com.py/fin-de-ano/fiesta/space-xmas) | 25/12/2026 · 01:00 | Consultas de mesas por WhatsApp. Tarifas y paquetes de Año Nuevo separados. |
+| [SPINOEL · Spin0rama](https://www.tairet.com.py/fin-de-ano/fiesta/spinoel) | 25/12/2026 · 01:30 a 10:00 | Under Access para anticipadas. Tarifa de puerta separada. Cuatro opciones de mesa por Instagram. Main Box y Upper Floor tienen crédito de consumo. Private Box y Mesa VIP figuran a consultar. |
+| [La Fernetería · The New Year’s Party](https://www.tairet.com.py/fin-de-ano/fiesta/la-ferneteria) | Madrugada del 01/01/2027 | Mesa por WhatsApp. La 01:00 corresponde a DJ Monte. Se omitió el inicio exacto. |
+
+**Verificación.** Pasaron 64 pruebas, el control de tipos del proyecto, ESLint en los archivos modificados y la compilación. La comparación adicional en modo estricto con los alias del proyecto mantuvo los 54 diagnósticos de la base. En Chrome de escritorio y con ancho móvil emulado se comprobaron navegación, recarga, búsquedas, filtros, mapas, fechas, precios y destinos. Se cotejaron los tres archivos publicados con los originales preparados. Se verificaron en producción las opciones de mesa, los mensajes y los destinos de las tres altas, además de los canales preexistentes de Space y JACK’S. Sin compras, envíos de mensajes ni cambios de habilitación comercial.
+
+**Conciliación.** 20 eventos, 29 tarifas y 52 opciones de mesa con identificadores coincidentes en el maestro y en el [programa](https://github.com/RenektonHokage/Tairet-MVP/blob/03450ef2800e6a57a43ca72ae17a66e4e866c68e/apps/web-b2c/src/components/yearEnd/guide/program.json). La guía y las 44 fichas respondieron con título y canonical. El sitemap contiene 56 URLs únicas. California quedó fuera de selección.
+
+**Pendientes y recuperación.** `UNKNOWN` · SPINOEL no publicó edad ni pases incluidos por mesa en las fuentes revisadas. Revisar esos campos y las tarifas al recibir un anuncio actualizado. La disponibilidad se consulta a cada organizador. La prueba móvil fue emulada. Si alguna ficha requiere corrección, conservar su ID y su URL. Para revertir toda la tanda, recuperar el B2C anterior y conciliar el maestro.
+
 ## 18/12/2026 · Sanber y Fin de Año · Estabilización aceptada
 
 `VERIFIED_RUNTIME` · [www.tairet.com.py](https://www.tairet.com.py/) · B2C [03d6e78](https://github.com/RenektonHokage/Tairet-MVP/commit/03d6e785eb9024d22a511d852d92099cf6495174). Primera publicación de Sanber en `7ad876f` y cierre de estabilización en `03d6e78`. El panel conservó su versión previa. Railway omitió la publicación de la API y el worker conservó su versión. Sin habilitación comercial.
