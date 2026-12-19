@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 19/12/2026 · Portadas de ciudad y fichas de locales
+
+`VERIFIED_RUNTIME` · 19:58 de Paraguay. [B2C 1796b10](https://github.com/RenektonHokage/Tairet-MVP/commit/1796b10b67619be598e598a02959c67cdbdecbf3) en [Asunción](https://www.tairet.com.py/asuncion) y [San Bernardino](https://www.tairet.com.py/san-bernardino). Se ocultó la fila «Atrás» y «Ver mapa» de las portadas en celular y tablet. Se conservan «Atrás» en escritorio y los controles del mapa dedicado. [Papaya Park](https://www.tairet.com.py/club/sanber-papaya-park) mantiene seis enlaces de venta externa bajo «Ver fechas» y reservas de mesas independientes. [Wynwood](https://www.tairet.com.py/club/wynwood-asuncion) mantiene el precio mínimo. Se ajustaron las tarjetas de locales y el encabezado en modo claro.
+
+**Comprobación.** 64 pruebas del B2C. Se verificaron las portadas, el regreso desde el mapa, las entradas y las mesas con Chrome y los recorridos de ciudad en WebKit emulado. Sin dispositivos físicos, compras ni envíos de consultas. Se conservan 24 locales y 20 fiestas en las 56 URL únicas del sitemap. El formato de entradas y mesas de Fin de Año se mantiene separado del de las discotecas. Sin altas, bajas, cambios de planilla ni habilitación comercial.
+
+**Despliegue.** El panel conservó su versión al cancelar su compilación automática. Railway omitió la API y el worker conservó su despliegue. La versión anterior del B2C fue `c99f454`. Continúan los pendientes de la tanda previa.
+
 ## 19/12/2026 · Navidad y Año Nuevo · Tres altas en Asunción
 
 `VERIFIED_RUNTIME` · 19:07 de Paraguay. [Guía pública](https://www.tairet.com.py/fin-de-ano/guia) actualizada de `03d6e78` a [03450ef](https://github.com/RenektonHokage/Tairet-MVP/commit/03450ef2800e6a57a43ca72ae17a66e4e866c68e). Las 17 fiestas anteriores se conservaron sin cambios. La guía pasó de 4 a 6 fiestas de Navidad y de 13 a 14 de Año Nuevo. No hubo bajas ni modificaciones en los 24 locales.
