@@ -2,10 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
+import { YearEndCTA } from "@/components/yearEnd/YearEndCTA";
+import guide from "@/components/yearEnd/guide/routes.json";
+import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
 import { listEvents } from "../lib/eventsCatalog";
 import { formatEventStart } from "../lib/events-v1-contracts/publicEventPresentation";
 
 export default function Eventos() {
+  const today = getAsuncionOperationalDayIso(new Date(), 0);
+  const showGuide = guide.some(({ date }) => date >= today);
   const events = useQuery({
     queryKey: ["public", "events", "catalog"],
     queryFn: ({ signal }) => listEvents(signal),
@@ -19,6 +24,7 @@ export default function Eventos() {
             <ArrowLeft size={16} /> Volver a inicio
           </Link>
           <h1>Eventos</h1>
+          {showGuide && <div className="mb-6"><YearEndCTA /></div>}
           {events.isError ? (
             <div className="dis-status" role="alert">
               <p>No pudimos consultar los eventos.</p>
@@ -31,7 +37,7 @@ export default function Eventos() {
               <i />
             </div>
           ) : events.data.length === 0 ? (
-            <p>No hay eventos publicados.</p>
+            showGuide ? null : <p>No hay eventos publicados.</p>
           ) : (
             <ul className="grid gap-4 md:grid-cols-2">
               {events.data.map((event) => (

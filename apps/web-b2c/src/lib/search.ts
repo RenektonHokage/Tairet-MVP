@@ -164,6 +164,10 @@ export function normalizeForSearch(value: string): string {
     .toLowerCase();
 }
 
+export function normalizeDiscoveryText(value: string): string {
+  return normalizeForSearch(value).replace(/\bregueton\b/g, "reggaeton");
+}
+
 function includesNormalized(haystack: string, needle: string): boolean {
   return normalizeForSearch(haystack).includes(needle);
 }

@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { barStatusLabel, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
+import { barStatusLabel, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
-import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+import { availableTicketDates, clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+
+test("El turno estimado se identifica solo mientras se conserve esa franja", () => {
+  const local = { ...asuncionBar("kilkenny"), slug: "sanber-hetu", city: "San Bernardino" };
+  assert.equal(displayBarHours(local, "18:00–02:00 hs"), "18:00–02:00 hs aprox.");
+  assert.equal(displayBarHours(local, "18:00–01:00 hs"), "18:00–01:00 hs");
+  assert.equal(displayBarHours(local, "Cerrado"), "Cerrado");
+});
 
 const bar = { type: "bar", commercial_mode: "informational", opening_hours: null } as const;
 
@@ -52,16 +59,20 @@ test("La cocina de Mala Vecina cierra antes que el bar y el aviso de reservas no
   assert.equal(profileOpenNow(local, new Date("2026-12-18T23:30:00-03:00")), true);
 });
 
-test("Se respetan los cierres expresos del día y no se cambian otros locales ni verticales", () => {
+test("Todos los bares informativos con horarios usan el mismo estado y respetan cierres expresos", () => {
   const local = asuncionBar("kilkenny");
   const now = new Date("2026-12-18T22:00:00-03:00");
   assert.equal(profileOpenNow({ ...local, operational_date: "2026-12-18", is_open_today: false }, now), false);
   assert.equal(barStatusLabel({ ...local, is_open_now: true }), "Abierto");
   assert.equal(barStatusLabel({ ...local, is_open_now: false }), "Cerrado");
+  for (const bar of [{ ...local, slug: "bar-nacional" }, { ...local, slug: "otro", city: "San Bernardino" }]) {
+    assert.equal(profileOpenNow(bar, now), true);
+    assert.equal(barStatusLabel({ ...bar, is_open_now: true }), "Abierto");
+    assert.equal(barStatusLabel({ ...bar, is_open_now: null }), null);
+    assert.equal(profileOpenNow({ ...bar, opening_hours: null }, now), null);
+  }
   for (const other of [
     { ...local, slug: "mccarthys-irish-pub", type: "club" as const },
-    { ...local, slug: "bar-nacional" },
-    { ...local, city: "San Bernardino" },
     { ...local, commercial_mode: "affiliated_active" as const },
   ]) {
     assert.equal(profileOpenNow(other, now), null);
@@ -153,6 +164,18 @@ test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sá
   assert.ok(links);
   assert.deepEqual([...links.keys()], ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30", "2027-02-06"]);
   assert.equal(new Set(links.values()).size, 6);
+  // The informational patch preserves the API calendar and never creates dates by itself.
+  assert.deepEqual(availableTicketDates(patch, "2026-12-18"), []);
+  const profile = { ...patch, hours: ["02/01", "09/01", "16/01", "23/01", "30/01", "06/02", "13/02"]
+    .map(day => day + "/2027: 23:00 hs") };
+  assert.equal(availableTicketDates(profile, "2026-12-18").length, 6);
+  assert.equal(availableTicketDates(profile, "2027-01-03").length, 5);
+  const corrected = { ...profile, is_open_today: true, today_hours: "22:00 hs", operational_date: "2027-01-09" };
+  assert.equal(availableTicketDates(corrected, "2027-01-09")[0].hours, "22:00 hs");
+  assert.equal(availableTicketDates(corrected, "2027-01-09")[1].hours, "23:00 hs");
+  assert.equal(availableTicketDates({ ...profile, is_open_today: false, operational_date: "2027-01-09" },
+    "2027-01-09")[0].iso, "2027-01-16");
+  assert.deepEqual(availableTicketDates(profile, "2027-02-07"), []);
   for (const url of links.values()) assert.equal(new URL(url).origin, "https://www.allingressos.com.py");
   for (const change of [{ type: "bar" }, { slug: "wynwood-asuncion" }, { id: "otro" }, { commercial_mode: "affiliated_active" }]) {
     assert.equal(clubTicketLinks({ ...patch, ...change }), undefined);

@@ -1702,6 +1702,14 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-offer-ticket .dis-offer-action::before { top: -7px; }
 .prelaunch .dis-offer-ticket .dis-offer-action::after { bottom: -7px; }
+.prelaunch .dis-ticket-dates { font-size: 14px; }
+.prelaunch .dis-ticket-dates h4 { margin-bottom: 8px; font-weight: 600; }
+.prelaunch .dis-ticket-dates a {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  min-height: 44px; padding-block: 10px; border-top: 1px solid var(--line);
+}
+.prelaunch .dis-ticket-dates time { color: var(--sub); font-variant-numeric: tabular-nums; }
+.prelaunch .dis-ticket-dates a:hover span { text-decoration: underline; }
 .prelaunch .dis-offer-benefits { grid-column: 1/-1; font-size: 14px; }
 .prelaunch .dis-offer-benefits summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 34px; cursor: pointer; list-style: none; }
 .prelaunch .dis-offer-benefits summary::-webkit-details-marker { display: none; }

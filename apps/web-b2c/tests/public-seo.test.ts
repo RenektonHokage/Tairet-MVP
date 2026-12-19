@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import venues from "../src/content/venues.public.json";
 import { octoberPaths, resolvePublicEntry } from "../src/components/prelaunch/publicPaths";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
+
+test("Los perfiles públicos tienen una única URL y metadatos propios antes de cargar React", () => {
+  for (const [path, name] of Object.entries(venues)) {
+    const entry = publicSeo(path);
+    assert.deepEqual(entry, publicSeo(path, name));
+    assert.equal(publicSeo(path, "Nombre vigente")?.heading, "Nombre vigente");
+    assert.match(path, /^\/(bar|club)\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.equal(entry?.title, name + " | TAIRET");
+    assert.equal(entry?.canonical, siteOrigin + path);
+    assert.equal(entry?.archived, false);
+  }
+});
 
 test("public documents have canonical URLs and only the finished campaign is excluded", () => {
   for (const path of ["/", ...octoberPaths, "/halloween/fiesta/wave-milena-adamis"]) {

@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { addDaysToIso } from "../../../lib/operationalDay";
 import program from "./program.json";
+import { dateOptions, season, when } from "./calendar";
+export { season, when };
 
 export type Holiday = (typeof program)[number];
 export type Table = Holiday["tables"][number];
 export const parties: Holiday[] = program;
 export const guidePath = "/fin-de-ano/guia";
 export const eventUrl = (e: Holiday) => "/fin-de-ano/fiesta/" + e.slug;
-export const season = (e: Holiday) => (e.date === "2026-12-25" ? "Navidad" : "Año Nuevo");
 export const money = (n: number) => "Gs. " + n.toLocaleString("es-PY");
-export const when = (e: Holiday) => (e.date.endsWith("12-25") ? "25 dic" : "1 ene");
 export const dateAndTime = (e: Holiday) => [when(e), e.start].filter(Boolean).join(" · ");
 const clock = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Asuncion",
@@ -71,11 +71,7 @@ export function priceLabel(e: Holiday, now: string) {
   if (e.mode === "ticketera") return "Ver en " + e.provider;
   return e.entries.length ? "A consultar" : "Mesas";
 }
-export const dates = [
-  { id: "", label: "Todas las fechas" },
-  { id: "2026-12-25", label: "Navidad · 25 dic" },
-  { id: "2027-01-01", label: "Año Nuevo · 1 ene" },
-];
+export const dates = dateOptions(parties);
 const normal = (s: string) =>
   s
     .toLocaleLowerCase("es")
@@ -85,7 +81,7 @@ export function filterParties(query: string, date: string) {
   const terms = normal(query).trim().split(/\s+/);
   return parties.filter((e) => {
     if (date && e.date !== date) return false;
-    const haystack = normal([e.title, e.city, e.place, season(e), e.address, e.artists, e.desc].join(" "));
+    const haystack = normal([e.title, e.city, e.place, season(e), when(e), e.address, e.artists, e.desc].join(" "));
     return terms.every((t) => haystack.includes(t));
   });
 }

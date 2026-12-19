@@ -1048,6 +1048,16 @@
   filter: drop-shadow(0 18px 24px #0006);
 }
 
+.ny-campaign .ny-art-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f1d5a6;
+  font: 800 clamp(34px, 7vw, 80px)/1 var(--tairet-brand-family, sans-serif);
+  letter-spacing: -.025em;
+}
+
 .ny-campaign .ny-hero-artwork .ny-art-image {
   display: block;
   position: absolute;

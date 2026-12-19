@@ -21,17 +21,11 @@ export function CampaignTagline() {
 
 export function CampaignArtwork({ cover }: { cover?: HTMLImageElement }) {
   const [poster] = useState(() => cover?.src ?? artworkPoster());
-  const [hasArtwork, setHasArtwork] = useState(() => !cover || cover.naturalWidth > 0);
+  const [posterReady, setPosterReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const frame = useRef<HTMLVideoElement>(null);
   const { external } = useMediaPreferences();
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!cover) return;
-    const ready = () => setHasArtwork(true);
-    if (cover.naturalWidth) ready();
-    else cover.addEventListener("load", ready);
-    return () => cover.removeEventListener("load", ready);
-  }, [cover]);
   useEffect(() => {
     const video = frame.current;
     if (!video || failed) return;
@@ -41,9 +35,26 @@ export function CampaignArtwork({ cover }: { cover?: HTMLImageElement }) {
     let visible = false;
     let active = true;
     let pending = 0;
+    let frameId: number | undefined;
+    const cancelFrame = () => {
+      if (frameId !== undefined) video.cancelVideoFrameCallback(frameId);
+      frameId = undefined;
+    };
+    // Keep the transparent image visible until the browser presents a frame.
+    const revealFrame = () => {
+      cancelFrame();
+      if (typeof video.requestVideoFrameCallback === "function") {
+        frameId = video.requestVideoFrameCallback(() => {
+          if (active && !video.paused && video.readyState >= 2) setPlaying(true);
+        });
+      } else if (video.readyState >= 2) setPlaying(true);
+    };
+    video.addEventListener("playing", revealFrame);
     const update = () => {
       const attempt = ++pending;
       if ((remote && !external) || motion.matches || connection?.saveData) {
+        cancelFrame();
+        setPlaying(false);
         if (video.hasAttribute("src")) { video.removeAttribute("src"); video.load(); }
         return;
       }
@@ -65,6 +76,8 @@ export function CampaignArtwork({ cover }: { cover?: HTMLImageElement }) {
     document.addEventListener("visibilitychange", update);
     return () => {
       active = false;
+      cancelFrame();
+      video.removeEventListener("playing", revealFrame);
       observer.disconnect();
       motion.removeEventListener("change", update);
       connection?.removeEventListener("change", update);
@@ -73,13 +86,14 @@ export function CampaignArtwork({ cover }: { cover?: HTMLImageElement }) {
     };
   }, [external, failed]);
   const label = "TAIRET, Fin de Año 2026";
+  const showVideo = playing && !failed;
   return <>
-    {!hasArtwork && <span className="ny-art-loading">Fin de Año 2026</span>}
-    {failed ? (
-      <img className="ny-art-image" width={1448} height={1086} src={poster} alt={label} onLoad={() => setHasArtwork(true)} />
-    ) : (
+    {!posterReady && !showVideo && <span className="ny-art-loading">Fin de Año 2026</span>}
+    <img className="ny-art-image" width={1448} height={1086} src={poster} alt={label}
+      fetchPriority="high" onLoad={() => setPosterReady(true)} style={{ opacity: posterReady && !showVideo ? 1 : 0 }} />
+    {!failed && (
       <video ref={frame} className="ny-art-image" width={2896} height={2172} aria-label={label}
-        poster={poster} autoPlay muted playsInline loop preload="none" onLoadedData={() => setHasArtwork(true)} onError={() => setFailed(true)} />
+        style={{ opacity: showVideo ? 1 : 0 }} muted playsInline loop preload="none" onError={() => setFailed(true)} />
     )}
   </>;
 }

@@ -14,6 +14,18 @@ import {
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
 import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
+import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
+import routes from "../src/components/yearEnd/guide/routes.json";
+
+test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fecha civil de cada fiesta", () => {
+  const other = { date: "2027-01-02" };
+  assert.equal(when(other), "2 ene");
+  assert.equal(season(other), "Fin de Año");
+  assert.deepEqual(dateOptions([other, ...parties, other]).map(item => item.label),
+    ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 1 ene", "2 ene"]);
+  assert.equal(filterParties("25 dic", "").length, 4);
+  assert.deepEqual(routes, parties.map(({slug, title, date, place, city}) => ({slug, title, date, place, city})));
+});
 
 test("Guide and organizer pages have distinct public URLs and canonical metadata", () => {
   assert.match(publicSeo(guidePath)!.title, /Guía de fiestas/);

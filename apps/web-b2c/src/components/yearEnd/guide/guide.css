@@ -2421,6 +2421,7 @@ html:has(.year-guide dialog[open]) {
   outline: none;
 }
 .year-guide #hw-catalog .hw-dates {
+  flex-wrap: wrap;
   justify-content: center;
   max-width: 100%;
   margin-right: 0;

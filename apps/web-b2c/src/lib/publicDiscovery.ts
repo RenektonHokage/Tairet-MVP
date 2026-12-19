@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
   DEFAULT_CLUB_SCHEDULE,
   barStatusLabel,
+  displayBarHours,
   editorialHoursToday,
   getDetailTodayScheduleLabel,
   type LocalInfo,
@@ -9,7 +10,7 @@ import {
   getTodayScheduleLabel,
   type LocalListItem,
 } from "./locals";
-import { normalizeForSearch } from "./search";
+import { normalizeDiscoveryText, normalizeForSearch } from "./search";
 import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime";
 
 export type Venue = LocalListItem;
@@ -54,7 +55,7 @@ export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
 export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | "is_open_today" | "is_open_now" | "today_hours" | "city"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
   if (v.is_open_today === false) return getTodayScheduleLabel(v);
   const status = barStatusLabel(v);
-  if (v.today_hours?.trim()) return [status, v.today_hours.trim()].filter(Boolean).join(" · ");
+  if (v.today_hours?.trim()) return [status, displayBarHours(v, v.today_hours.trim())].filter(Boolean).join(" · ");
   if (v.commercial_mode === "informational" && !v.opening_hours) {
     return v.hours?.length ? editorialHoursToday({ ...v, opening_hours: null, hours: v.hours }) : null;
   }
@@ -65,19 +66,21 @@ export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | 
   }
   return v.type === "club" && !inSanBernardino(v) ? DEFAULT_CLUB_SCHEDULE : null;
 }
-export function matchesQuery(venue: Venue, raw: string) {
-  const text = normalizeForSearch(
+export function matchesQuery(venue: Pick<Venue, "name" | "location" | "city" | "attributes" | "type">, raw: string) {
+  const text = normalizeDiscoveryText(
     [
       venue.name,
       venue.location,
       venue.city,
+      inSanBernardino(venue) ? "sanber san bernardino" : "",
       ...venue.attributes,
       singular[venue.type],
+      categoryName[venue.type],
     ]
       .filter(Boolean)
       .join(" "),
   );
-  return normalizeForSearch(raw)
+  return normalizeDiscoveryText(raw)
     .split(/\s+/)
     .every((word) => text.includes(word));
 }

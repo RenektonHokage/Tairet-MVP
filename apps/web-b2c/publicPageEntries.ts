@@ -1,8 +1,11 @@
 import type { Plugin } from "vite";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { verifyFavicons } from "./scripts/verifyFavicons";
 import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
-import { discoveryLinks, publicSeo, type PublicSeo } from "./src/lib/publicSeo";
+import venues from "./src/content/venues.public.json";
+import { discoveryLinks, publicSeo, siteOrigin, type PublicSeo } from "./src/lib/publicSeo";
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -34,7 +37,9 @@ function renderPage(template: string, page?: PublicSeo) {
 
 export function publicPageEntries(): Plugin {
   const archive = new Map(program.events.map(event => ["/halloween/fiesta/" + event.slug, event.name]));
-  const paths = new Set<string>([...octoberPaths, ...yearEndPaths, ...archive.keys()]);
+  // Only approved public names are prerendered. Profiles still read their live data from the API.
+  const profiles = [...Object.keys(venues), ...yearEndPaths];
+  const paths = new Set<string>([...octoberPaths, ...profiles, ...archive.keys()]);
 
   return {
     name: "tairet-public-page-entries",
@@ -91,8 +96,11 @@ export function publicPageEntries(): Plugin {
         </script>`;
         const template = String(index.source).replace("</head>", warm + "</head>");
         index.source = renderPage(template, publicSeo("/"));
-        // Venue data is live. A deep link must not declare the home page as its canonical before it loads.
+        // Newly published venues without a static entry still use the neutral fallback.
         this.emitFile({ type: "asset", fileName: "venue-entry.html", source: renderPage(template) });
+        const sitemap = readFileSync(resolve(__dirname, "public/sitemap.xml"), "utf8");
+        const links = profiles.map(path => "  <url><loc>" + siteOrigin + path + "</loc></url>").join("\n");
+        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap.replace("</urlset>", links + "\n</urlset>") });
         for (const path of paths) {
           const page = publicSeo(path, archive.get(path));
           if (!page) this.error("Faltan metadatos públicos para " + path);

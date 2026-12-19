@@ -472,15 +472,17 @@ function getAsuncionNowParts(now: Date): { iso: string; minutes: number } {
 
 type PublicBar = Pick<LocalInfo, "slug" | "type" | "city" | "commercial_mode">;
 
-// Only bars with a confirmed week display a live status. The catalogue
-// already includes the API's current state, including any daily closure.
-const liveBars = new Map([
-  ["Asunción", new Set(["kilkenny", "chinchilla", "mala-vecina"])],
-  ["San Bernardino", new Set(["sanber-hetu", "sanber-kessel", "sanber-purapinta", "sanber-villa-aurora"])],
-]);
+// The source confirms opening at 18:00 only. Keep the qualification scoped
+// to this exact provisional shift so a new schedule does not inherit it.
+const estimatedClosings = new Map([["sanber-hetu", "18:00–02:00 hs"]]);
+export function displayBarHours(local: PublicBar, hours: string) {
+  return showsBarStatus(local) && estimatedClosings.get(local.slug) === hours
+    ? hours + " aprox." : hours;
+}
+
+// Discovery provides a nullable live status. Profiles require a structured week.
 function showsBarStatus(local: PublicBar) {
-  return local.type === "bar" && local.commercial_mode === "informational"
-    && liveBars.get(local.city ?? "")?.has(local.slug) === true;
+  return local.type === "bar" && local.commercial_mode === "informational";
 }
 
 export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null }) {
@@ -488,8 +490,8 @@ export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null
   return local.is_open_now ? "Abierto" : "Cerrado";
 }
 
-// The detail endpoint returns the week instead of is_open_now. These bars
-// close before the 06:00 service-day boundary. The end time is exclusive.
+// The detail endpoint returns the week instead of is_open_now.
+// Local service days start at 06:00. The end time is exclusive.
 export function profileOpenNow(
   local: PublicBar & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today">,
   now: Date,

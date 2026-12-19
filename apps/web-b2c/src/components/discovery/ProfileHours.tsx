@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Clock } from "lucide-react";
-import { clubTicketLinks } from "@/components/club-profile/clubTicketLinks";
+import { Clock } from "lucide-react";
 import {
   getDayKeyFromOperationalIso,
+  displayBarHours,
   profileOpenNow,
   profileHours,
   getTodayScheduleLabel,
@@ -20,8 +20,8 @@ function localDates(local: LocalInfo) {
   };
 }
 
-export default function ProfileHours({ local }: { local: LocalInfo }) {
-  const [{ date, serviceDay, open }, setDates] = useState(() => localDates(local));
+export function useProfileDay(local: LocalInfo) {
+  const [current, setDates] = useState(() => localDates(local));
   useEffect(() => {
     let timer: number;
     function refresh() {
@@ -42,7 +42,11 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [local]);
+  return current;
+}
 
+export default function ProfileHours({ local }: { local: LocalInfo }) {
+  const { date, serviceDay, open } = useProfileDay(local);
   const { weeks, dates } = profileHours(local);
   const serviceDate = local.operational_date || serviceDay;
   const isCurrent = serviceDate === date || serviceDate === serviceDay;
@@ -58,11 +62,6 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
   const overrideShown = dates.some(d => d.iso === serviceDate)
     || weeks.some(w => applies(w.month) && w.rows.some(r => r.dayKey === serviceKey));
   const replacement = override?.replace(/^Hoy:\s*/, "");
-  const tickets = clubTicketLinks(local);
-  const ticketFor = (iso: string) =>
-    iso < serviceDay || (isCurrent && iso === serviceDate && local.is_open_today === false)
-      ? undefined
-      : tickets?.get(iso);
   return (
     <div>
       <Clock />
@@ -77,7 +76,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
                 {rows.map(row => (
                   <div key={row.dayKey} aria-current={(!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
                     <dt>{row.label}:</dt>
-                    <dd>{replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours}</dd>
+                    <dd>{displayBarHours(local, replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours)}</dd>
                   </div>
                 ))}
               </dl>
@@ -85,23 +84,14 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
             {notes.map((note, index) => <p key={index}>{note}</p>)}
           </div>
         ))}
-        {tickets && dates.some(entry => ticketFor(entry.iso)) && <p>Entradas por fecha en All Ingressos</p>}
         {dates.length > 0 && (
           <dl className="dis-week-hours dis-calendar-hours" aria-label="Fechas confirmadas">
             {dates.map(entry => {
               const hours = replacement && entry.iso === serviceDate ? replacement : entry.hours;
-              const url = ticketFor(entry.iso);
               return (
                 <div key={entry.iso} aria-current={entry.iso === date ? "date" : undefined}>
                   <dt><time dateTime={entry.iso}>{entry.label}</time></dt>
-                  <dd>
-                    {url ? (
-                      <a className="dis-contact-number" href={url} target="_blank" rel="noopener noreferrer"
-                        aria-label={`Entradas en All Ingressos · ${entry.label} · ${hours}`}>
-                        {hours} <ArrowUpRight className="inline !size-3.5" aria-hidden="true" />
-                      </a>
-                    ) : hours}
-                  </dd>
+                  <dd>{hours}</dd>
                 </div>
               );
             })}

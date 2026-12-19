@@ -1,7 +1,10 @@
 import yearEnd from "../components/yearEnd/guide/routes.json";
+import { season, when } from "../components/yearEnd/guide/calendar";
+import venueNames from "../content/venues.public.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 
 export const siteOrigin = "https://www.tairet.com.py";
+const publishedNames: Record<string, string> = venueNames;
 const homeHeading = "Bares, discotecas y eventos en Paraguay";
 const homeDescription = "Descubrí bares, discotecas, eventos y promociones en Paraguay. Próximamente, reservá mesas, conseguí Free Pass y comprá tus entradas.";
 
@@ -59,7 +62,8 @@ export function publicSeo(pathname: string, profileName?: string): PublicSeo | u
   if (path.startsWith("/fin-de-ano/fiesta/")) {
     const event = yearEnd.find(row => "/fin-de-ano/fiesta/" + row.slug === path);
     if (!event) return;
-    const night = event.date === "2026-12-25" ? "Navidad 2026" : "Año Nuevo 2027";
+    const occasion = season(event);
+    const night = (occasion === "Fin de Año" ? when(event) : occasion) + " " + event.date.slice(0, 4);
     return { heading:event.title, title:event.title + " | " + night + " | TAIRET", canonical, archived:false,
       description:night + " en " + event.place + ", " + event.city + ". Consultá los detalles de " + event.title + ", la ubicación y las condiciones de ingreso." };
   }
@@ -74,7 +78,9 @@ export function publicSeo(pathname: string, profileName?: string): PublicSeo | u
     return { heading, title: heading + " | Archivo de TAIRET", canonical, archived: true,
       description: "Archivo de Halloween 2026 en Paraguay. La edición finalizó. Los horarios, precios y condiciones publicados corresponden a esa fecha." };
   }
-  if (venuePath.test(path) && profileName) {
+  if (venuePath.test(path)) {
+    profileName = profileName || publishedNames[path];
+    if (!profileName) return;
     const kind = path.startsWith("/bar/") ? "bar" : "discoteca";
     return { heading: profileName, title: profileName + " | TAIRET", canonical, archived: false,
       description: "Consultá la ubicación, los horarios y la información de " + profileName + " en su perfil de " + kind + " en TAIRET." };

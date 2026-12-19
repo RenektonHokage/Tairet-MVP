@@ -1,4 +1,6 @@
-import { ChevronDown, Users } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
+import { availableTicketDates, clubTicketLinks } from "./clubTicketLinks";
+import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
@@ -49,6 +51,25 @@ function OfferPrice({ value }: { value: string }) {
   );
 }
 
+function ExternalTickets({ local }: { local: LocalInfo }) {
+  const { serviceDay, date } = useProfileDay(local);
+  const dates = availableTicketDates(local, serviceDay, date);
+  if (!dates.length) return null;
+  return (
+    <div className="dis-ticket-dates">
+      <h4>Entradas por fecha en All Ingressos</h4>
+      {dates.map(({ iso, label, hours, url }) => (
+        <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
+          aria-label={`Entradas en All Ingressos · ${label} · ${hours}`}>
+          <time dateTime={iso}>{label}</time>
+          <span>{hours}</span>
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
 export function ClubOfferRows({ local, title, items }: OfferProps) {
   const ticket = title === "Entradas";
   if (ticket) {
@@ -64,12 +85,23 @@ export function ClubOfferRows({ local, title, items }: OfferProps) {
     });
     const amounts = rates.flatMap(rate => rate.amount == null ? [] : [rate.amount]);
     const lowest = amounts.length ? Math.min(...amounts) : null;
-    return <article className="dis-offer dis-offer-ticket">
-      <div className="dis-offer-title"><h4>{rates.length === 1 ? rates[0].name : "Entrada"}</h4></div>
-      <div className="dis-offer-action">{lowest !== null
-        ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
-        : rates.length === 1 && rates[0].price}</div>
-    </article>;
+    const dated = clubTicketLinks(local);
+    const includesFee = dated && local.additional_info?.some(line =>
+      /^El primer lote de All Ingressos incluye Gs\. [\d.]+ de servicio\.?$/i.test(line.trim()));
+    return (
+      <>
+        <article className="dis-offer dis-offer-ticket">
+          <div className="dis-offer-title">
+            <h4>{rates.length === 1 ? rates[0].name : "Entrada"}</h4>
+            {includesFee && <span>Primer lote con servicio incluido</span>}
+          </div>
+          <div className="dis-offer-action">{lowest !== null
+            ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
+            : rates.length === 1 && rates[0].price}</div>
+        </article>
+        {dated && <ExternalTickets local={local} />}
+      </>
+    );
   }
   return (
     <>

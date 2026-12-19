@@ -253,9 +253,10 @@ try {
         await page
           .getByRole("status", { name: "Abriendo página" })
           .waitFor({ state: "hidden" });
-        await page
-          .getByText("No hay eventos publicados.", { exact: true })
-          .waitFor();
+        await page.locator(".dis-events").waitFor();
+        await page.locator(".dis-event-loading").waitFor({ state: "hidden" });
+        assert.equal(await page.locator(".dis-events .nycta-design").count() +
+          await page.getByText("No hay eventos publicados.", {exact:true}).count(), 1);
         await page.route("**/api/public/locals?*discovery=1*", async (r) => {
           await api.promise;
           await r.continue();
