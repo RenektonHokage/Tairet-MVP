@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 19/12/2026 · Mapa de fiestas y carga de la guía
+
+`VERIFIED_RUNTIME` · 20:58 de Paraguay. [B2C ec29fe0](https://github.com/RenektonHokage/Tairet-MVP/commit/ec29fe08a808541b06b4372bbbd55c307601f2d4) en la [guía de Fin de Año](https://www.tairet.com.py/fin-de-ano/guia). El mapa normal y ampliado ofrece Todas, Navidad y Año Nuevo. Al regresar de una ficha recupera la celebración, la fiesta, el encuadre y el zoom. Los flyers del mapa se muestran completos en proporción 4:5. Se difiere la descarga de los afiches y los fondos fuera de pantalla. Los corazones y la lista «Mis fiestas» siguen disponibles.
+
+**Comprobación.** Pasaron las 67 pruebas del B2C, la compilación y el control de tipos del proyecto. El análisis estricto adicional conserva los 54 diagnósticos de la base. En el dominio se verificaron 78 combinaciones de tamaño, filtro y vista del mapa, los 20 perfiles, sus imágenes, títulos y enlaces, y 56 URL únicas en el sitemap. Se comprobó el regreso desde Vértigo y Space en Chrome y WebKit con emulación móvil. En la prueba de 384 × 636 px se descargaron dos flyers inicialmente y los 20 al recorrer el catálogo. Sin dispositivos físicos, compras ni consultas.
+
+**Alcance.** El B2C anterior fue `1796b10`. Se canceló la compilación automática del panel y Railway omitió la de la API. El worker mantuvo su versión. Sin cambios de fichas, planilla, precios, medios originales, permisos de venta ni configuración de certificación.
+
 ## 19/12/2026 · Portadas de ciudad y fichas de locales
 
 `VERIFIED_RUNTIME` · 19:58 de Paraguay. [B2C 1796b10](https://github.com/RenektonHokage/Tairet-MVP/commit/1796b10b67619be598e598a02959c67cdbdecbf3) en [Asunción](https://www.tairet.com.py/asuncion) y [San Bernardino](https://www.tairet.com.py/san-bernardino). Se ocultó la fila «Atrás» y «Ver mapa» de las portadas en celular y tablet. Se conservan «Atrás» en escritorio y los controles del mapa dedicado. [Papaya Park](https://www.tairet.com.py/club/sanber-papaya-park) mantiene seis enlaces de venta externa bajo «Ver fechas» y reservas de mesas independientes. [Wynwood](https://www.tairet.com.py/club/wynwood-asuncion) mantiene el precio mínimo. Se ajustaron las tarjetas de locales y el encabezado en modo claro.
