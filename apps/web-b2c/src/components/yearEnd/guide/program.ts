@@ -72,6 +72,19 @@ export function priceLabel(e: Holiday, now: string) {
   return e.entries.length ? "A consultar" : "Mesas";
 }
 export const dates = dateOptions(parties);
+export const mapFilters = ["Todas", "Navidad", "Año Nuevo"] as const;
+export type MapFilter = (typeof mapFilters)[number];
+
+export function mapFilterForDate(date: string): MapFilter {
+  const occasion = season({ date });
+  return occasion === "Fin de Año" ? "Todas" : occasion;
+}
+
+export function mapParties(query: string, filter: MapFilter) {
+  const matches = query.trim() ? filterParties(query, "") : parties;
+  return filter === "Todas" ? matches : matches.filter(e => season(e) === filter);
+}
+
 const normal = (s: string) =>
   s
     .toLocaleLowerCase("es")

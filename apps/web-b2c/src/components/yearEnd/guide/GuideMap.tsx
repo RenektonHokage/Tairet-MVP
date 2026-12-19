@@ -1,36 +1,40 @@
-import { lazy, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
-import { eventUrl, dateAndTime, priceLabel, type Holiday } from "./program";
+import { dateAndTime, eventUrl, mapFilterForDate, mapFilters, mapParties, priceLabel } from "./program";
 import { LazySection } from "../../layout/LazySection";
 import type { SavedCamera } from "../../discovery/useMapCamera";
+import { readGuideReturn, saveGuideReturn } from "./guideReturn";
 
 // Keep map code off the guide's initial loading path.
 const GuideAtlas = lazy(() => import("./GuideAtlas").then(({ GuideAtlas }) => ({ default: GuideAtlas })));
 
 export function GuideMap({
-  parties,
+  date,
+  query,
   saved,
   now,
   onFavorite,
-  summary,
 }: {
-  parties: Holiday[];
+  date: string;
+  query: string;
   saved: string[];
   now: string;
   onFavorite: (id: string) => void;
-  summary: string;
 }) {
-  const [favoritesOnly, setFavoritesOnly] = useState(false),
-    [selectedId, setSelectedId] = useState(""),
-    [expanded, setExpanded] = useState(false);
+  // Start with the catalog's date. Changing tabs here must not resize the list above the map.
+  const [resume] = useState(() => readGuideReturn(window.history.state, query));
+  useLayoutEffect(() => {
+    // Returning from a later catalog card must not reopen an old map dialog.
+    if (window.history.state?.tairetGuideMap) saveGuideReturn(null);
+  }, []);
+  const [filter, setFilter] = useState(resume?.filter ?? mapFilterForDate(date)),
+    [selectedId, setSelectedId] = useState(resume?.selectedId ?? ""),
+    [expanded, setExpanded] = useState(resume?.expanded ?? false);
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLButtonElement>(null);
-  const cameraMemory = useRef<SavedCamera>(null);
-  const visible = useMemo(
-    () => (favoritesOnly ? parties.filter((e) => saved.includes(e.id)) : parties),
-    [parties, favoritesOnly, saved],
-  );
+  const cameraMemory = useRef<SavedCamera>(resume?.camera ?? null);
+  const visible = useMemo(() => mapParties(query, filter), [query, filter]);
   const selected = visible.find((e) => e.id === selectedId) ?? visible[0];
   const index = selected ? visible.indexOf(selected) : -1;
   useEffect(() => {
@@ -50,17 +54,21 @@ export function GuideMap({
     <div className="hp-map-panel">
       <div className="hp-map-toolbar">
         <div className="hp-map-tabs" role="group" aria-label="Fiestas en el mapa">
-          <button aria-pressed={!favoritesOnly} onClick={() => setFavoritesOnly(false)}>
-            Todas
-          </button>
-          <button aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(true)}>
-            Mis fiestas
-          </button>
+          {mapFilters.map(option => (
+            <button key={option} type="button" aria-pressed={filter === option}
+              onClick={() => {
+                if (option === filter) return;
+                cameraMemory.current = null;
+                setFilter(option);
+              }}>
+              {option}
+            </button>
+          ))}
         </div>
         <div className="hp-map-summary">
-          <span>{summary}</span>
+          {query.trim() && <span title={query.trim()}>{query.trim()}</span>}
           <small role="status">
-            {visible.length} {visible.length === 1 ? "fiesta en el mapa" : "fiestas en el mapa"}
+            {visible.length} {visible.length === 1 ? "fiesta" : "fiestas"}<span> en el mapa</span>
           </small>
         </div>
       </div>
@@ -71,7 +79,6 @@ export function GuideMap({
             unavailable={<div className="guide-map dis-map-empty" role="status">No se pudo cargar el mapa.</div>}
           >
             <GuideAtlas
-              key={visible.map((e) => e.id).join()}
               memory={cameraMemory}
               events={visible}
               selected={selected}
@@ -99,15 +106,22 @@ export function GuideMap({
                 <ArrowRight size={15} />
               </button>
             </div>
-            <img className="hp-map-poster" src={selected.art} alt="" loading="lazy" />
-            <h3>{selected.title}</h3>
-            <p className="hp-map-date">{dateAndTime(selected)}</p>
-            <p>
-              {selected.place} · {selected.city}
-            </p>
-            <strong className="hp-map-price">{priceLabel(selected, now)}</strong>
+            <div className="hp-map-info" aria-live="polite" aria-atomic="true">
+              <img className="hp-map-poster" loading="lazy" decoding="async" src={selected.art} alt="" />
+              <h3>{selected.title}</h3>
+              <p className="hp-map-date">{dateAndTime(selected)}</p>
+              <p>{selected.place} · {selected.city}</p>
+              <strong className="hp-map-price">{priceLabel(selected, now)}</strong>
+            </div>
             <div className="hp-map-actions">
-              <Link to={eventUrl(selected)} state={{ fromGuide: true }} onClick={() => setExpanded(false)}>
+              <Link
+                to={eventUrl(selected)}
+                state={{ fromGuide: true }}
+                onClick={event => {
+                  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  saveGuideReturn({ filter, selectedId: selected.id, expanded, camera: cameraMemory.current });
+                }}
+              >
                 Abrir ficha <ArrowUpRight size={16} />
               </Link>
               <button
@@ -122,16 +136,8 @@ export function GuideMap({
         </div>
       ) : (
         <div className="hp-map-empty" role="status">
-          <h3>
-            {favoritesOnly
-              ? "No hay favoritas con ubicación para estos filtros."
-              : "No hay ubicaciones confirmadas para estos filtros."}
-          </h3>
-          <p>
-            {favoritesOnly
-              ? "Guardá una fiesta con el corazón o elegí Todas."
-              : "Las fiestas con ubicación confirmada aparecerán acá."}
-          </p>
+          <h3>No hay fiestas para estos filtros.</h3>
+          <p>{filter === "Todas" ? "Probá otra búsqueda." : "Elegí Todas o probá otra búsqueda."}</p>
         </div>
       )}
     </div>

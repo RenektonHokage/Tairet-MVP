@@ -38,7 +38,7 @@ function sharedPinOffsets(points: readonly Point[], scale: number) {
 // Relative distances depend on zoom alone. Keep offscreen anchors in the
 // calculation so dragging past the viewport edge never rearranges a group.
 export function pinOffsets(points: readonly Point[], { scale, width, height }: MapFrame, kind: PinKind) {
-  const gap = kind === "venue" ? 45 : 42;
+  const gap = kind === "venue" ? 45 : height < 265 ? 40 : 42;
   const left = Math.min(...points.map(p => p.x));
   const right = Math.max(...points.map(p => p.x));
   // Leave space for the outer buttons at the initial fit. The reference

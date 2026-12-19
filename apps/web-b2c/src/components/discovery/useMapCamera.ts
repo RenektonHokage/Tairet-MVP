@@ -35,6 +35,7 @@ export function useMapCamera(
   group: string,
   memory: MutableRefObject<SavedCamera>,
   drawMap: (frame: MapFrame) => void,
+  initialView?: (width: number, height: number) => Camera | undefined,
 ) {
   const controls = useRef<Controls>(inertControls);
   useLayoutEffect(() => {
@@ -47,7 +48,7 @@ export function useMapCamera(
     // Pins determine the initial framing, never the limits of the underlying map.
     const constrain = (candidate: Camera) => constrainMapCamera(candidate, w, h);
     const fit = (): Camera =>
-      constrainMapCamera({
+      initialView?.(w, h) ?? constrainMapCamera({
         x: (left + right) / 2,
         y: (top + bottom) / 2,
         scale: Math.min(
@@ -280,6 +281,6 @@ export function useMapCamera(
       resize.disconnect();
       controls.current = inertControls;
     };
-  }, [surface, plane, left, right, top, bottom, group, memory, drawMap]);
+  }, [surface, plane, left, right, top, bottom, group, memory, drawMap, initialView]);
   return controls;
 }

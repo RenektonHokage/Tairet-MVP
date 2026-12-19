@@ -78,9 +78,6 @@ export default function YearEndGuide() {
   const collection = saved.flatMap((id) => parties.filter((p) => p.id === id));
   const plan = collection.filter((p) => !excluded.includes(p.id));
   const filtered = useMemo(() => filterParties(query, date), [query, date]);
-  const summary = [dates.find((t) => t.id === date)?.label || "Todas las fechas", query.trim()]
-    .filter(Boolean)
-    .join(" · ");
   const clearPlan = () => {
     setNotice("");
     setShare("");
@@ -213,8 +210,9 @@ export default function YearEndGuide() {
                     <article className="hw-event" key={id} data-event-id={p.slug}>
                       <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}>
                         <div className="hw-event-art">
-                          <img className="hw-poster" src={p.art} alt="" width={p.width} height={p.height}
-                            loading="lazy" decoding="async" />
+                          {/* Set loading before src so the browser can defer offscreen flyers at mount. */}
+                          <img className="hw-poster" loading="lazy" decoding="async"
+                            width={p.width} height={p.height} src={p.art} alt="" />
                         </div>
                         <div className="hw-event-body">
                           <div className="hw-event-title">
@@ -262,11 +260,11 @@ export default function YearEndGuide() {
           <section aria-labelledby="group-title" className="hw-group">
             <img
               className="section-scene-photo"
+              loading="lazy"
+              decoding="async"
               src={groupPhoto}
               alt=""
               aria-hidden="true"
-              loading="lazy"
-              decoding="async"
             />
             <div className="hw-shell group-inner">
               <div className="group-copy">
@@ -285,7 +283,7 @@ export default function YearEndGuide() {
               >
                 {fan.map((p) => (
                   <div key={p.slug} className="fan-poster">
-                    <img src={p.art} alt="" loading="lazy" decoding="async" />
+                    <img loading="lazy" decoding="async" src={p.art} alt="" />
                     <strong>{p.title}</strong>
                     <small>
                       {when(p)} · {p.city}
@@ -311,11 +309,12 @@ export default function YearEndGuide() {
           </section>
           <section className="hp bridge">
             <GuideMap
-              parties={filtered}
+              key={date}
+              date={date}
+              query={query}
               saved={saved}
               now={now}
               onFavorite={toggleFavorite}
-              summary={summary}
             />
             <dialog
               ref={savedDialog}
@@ -349,7 +348,7 @@ export default function YearEndGuide() {
                         const id = p.id;
                         return (
                           <article className="hp-saved-item" key={id}>
-                            <img src={p.art} alt="" />
+                            <img loading="lazy" decoding="async" src={p.art} alt="" />
                             <div>
                               <button
                                 className="hp-saved-title"
@@ -428,7 +427,7 @@ export default function YearEndGuide() {
             </dialog>
           </section>
           <section className="brief-organizer" id="organizer54" aria-labelledby="org54-title">
-            <img className="brief-org-photo" src={orgPhoto} alt="" loading="lazy" decoding="async" />
+            <img className="brief-org-photo" loading="lazy" decoding="async" src={orgPhoto} alt="" />
             <div className="hw-shell brief-org-layout">
               <div className="brief-org-copy">
                 <h2 id="org54-title">Tu fiesta tiene que estar acá.</h2>

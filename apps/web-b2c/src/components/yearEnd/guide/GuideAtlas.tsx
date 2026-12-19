@@ -6,6 +6,7 @@ import { projectPosition, type MapFrame } from "../../discovery/map/projection";
 import { positionPins } from "../../discovery/map/pinLayout";
 import { CreditLinks } from "../../discovery/map/MapCredits";
 import { season, type Holiday } from "./program";
+import { fitGuideCamera } from "./guideCamera";
 
 function HolidaySymbol({ christmas }: { christmas: boolean }) {
   return christmas ? (
@@ -61,6 +62,12 @@ export function GuideAtlas({
   );
   const xs = points.map((p) => p.x),
     ys = points.map((p) => p.y);
+  const group = events.map((e) => e.id).join();
+  const initialView = useCallback(
+    (width: number, height: number) =>
+      matchMedia("(max-width: 720px)").matches ? fitGuideCamera(points, width, height) : undefined,
+    [points],
+  );
   const camera = useMapCamera(
     surface,
     plane,
@@ -70,16 +77,19 @@ export function GuideAtlas({
       top: Math.min(...ys),
       bottom: Math.max(...ys),
     },
-    events.map((e) => e.id).join(),
+    group,
     memory,
     draw,
+    initialView,
   );
-  const previous = useRef(selected.id);
+  const previous = useRef({ group, id: selected.id });
   const active = points.find((p) => p.event.id === selected.id)!;
   useEffect(() => {
-    if (previous.current !== selected.id) camera.current.center({ x: active.x, y: active.y });
-    previous.current = selected.id;
-  }, [camera, selected.id, active.x, active.y]);
+    if (previous.current.group === group && previous.current.id !== selected.id) {
+      camera.current.center({ x: active.x, y: active.y });
+    }
+    previous.current = { group, id: selected.id };
+  }, [camera, group, selected.id, active.x, active.y]);
   return (
     <div
       ref={surface}
@@ -108,7 +118,7 @@ export function GuideAtlas({
                 aria-pressed={selected.id === p.event.id}
                 onClick={() => {
                   // Only the previous/next controls should move the map.
-                  previous.current = p.event.id;
+                  previous.current = { group, id: p.event.id };
                   onSelect(p.event.id);
                 }}
                 aria-label={label}

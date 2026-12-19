@@ -2514,9 +2514,6 @@ html:has(.year-guide dialog[open]) {
   padding-block: clamp(45px, 5.2vw, 78px);
   background: transparent;
 }
-.year-guide .hw-page .bridge .hp-map-panel .hp-map-poster {
-  object-fit: cover;
-}
 .year-guide .hw-page .bridge .hp-map-detail .hp-map-actions button {
   color: var(--ink);
 }
@@ -2708,11 +2705,17 @@ html.light .year-guide .hw-page .hp.bridge p {
   text-align: right;
   font-size: 12px;
   max-width: 55%;
-  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.prelaunch .year-guide .hp-map-summary > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .prelaunch .year-guide .hp-map-summary small {
+  display: block;
   font-size: 11px;
-  margin-top: 4px;
   color: var(--hp-muted);
 }
 .prelaunch .year-guide .hp-map-layout {
@@ -2828,12 +2831,15 @@ html.light .year-guide .hw-page .hp.bridge p {
   opacity: 0.35;
 }
 .prelaunch .year-guide .hp-map-poster {
+  display: block;
   width: 100%;
-  height: 190px;
+  max-width: 152px;
+  height: auto;
+  aspect-ratio: 4 / 5;
   object-fit: contain;
   background: var(--hp-bg);
   border-radius: 5px;
-  margin-bottom: 18px;
+  margin: 0 auto 18px;
 }
 .prelaunch .year-guide .hp .hp-map-detail h3,
 .prelaunch .year-guide .hp .hp-map-detail h3 {
@@ -2980,36 +2986,164 @@ html.light .year-guide .hw-page .hp.bridge p {
     margin-top: 20px;
   }
   .prelaunch .year-guide .hp-map-toolbar {
-    align-items: start;
-    flex-direction: column;
-    padding: 14px;
+    gap: 6px;
+    padding: 7px 11px 7px 9px;
+  }
+  .prelaunch .year-guide .hp-map-tabs {
+    padding: 2px;
+  }
+  .prelaunch .year-guide .hp .hp-map-tabs button {
+    padding: 6px clamp(9px, 3vw, 16px);
   }
   .prelaunch .year-guide .hp-map-summary {
-    text-align: left;
-    max-width: 100%;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .prelaunch .year-guide .hp-map-summary small span {
+    display: none;
   }
   .prelaunch .year-guide .hp-map-layout {
-    grid-template-columns: 1fr;
-  }
-  .prelaunch .year-guide .hp-geo-wrap {
-    min-height: 340px;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
   .prelaunch .year-guide .hp-map-detail {
+    --poster-width: 72px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
     border-left: 0;
     border-top: 1px solid var(--hp-line);
-    padding: 18px;
+    padding: 12px 12px 8px;
   }
-  .prelaunch .year-guide .hp-map-poster {
-    height: 180px;
+  .prelaunch .year-guide .hp-map-info {
+    grid-area: 1 / 1 / 2 / -1;
+    display: grid;
+    grid-template-columns: var(--poster-width) minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--hp-line);
+  }
+  .prelaunch .year-guide .hp-map-info .hp-map-poster {
+    grid-row: 1 / 5;
+    align-self: start;
+    margin: 0;
+  }
+  .prelaunch .year-guide .hp .hp-map-info h3 {
+    font-size: 17px;
+    line-height: 1.14;
+    letter-spacing: -0.5px;
+    margin: 0 0 2px;
+    text-wrap: pretty;
+  }
+  .prelaunch .year-guide .hp-map-detail .hp-map-info p {
+    line-height: 1.32;
+    margin: 0;
+  }
+  .prelaunch .year-guide .hp-map-price {
+    padding: 0;
+    margin: 2px 0 0;
+    border: 0;
+    line-height: 1.23;
+  }
+  .prelaunch .year-guide .hp-map-detail-head {
+    grid-area: 2 / 1;
+    gap: 0;
+    margin: 0;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .prelaunch .year-guide .hp-map-detail-head > span:first-child {
+    display: none;
+  }
+  .prelaunch .year-guide .hp-map-detail-head > span:nth-child(2) {
+    width: 44px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .prelaunch .year-guide .hp-map-detail-head button:first-of-type {
+    order: -1;
+  }
+  .prelaunch .year-guide .hp .hp-map-detail-head button {
+    width: 40px;
+    min-height: 40px;
+    color: var(--hp-ink);
+  }
+  .prelaunch .year-guide .hp-map-actions {
+    grid-area: 2 / 2;
+    justify-content: flex-end;
+    gap: clamp(8px, 3.8vw, 16px);
+    margin: 0;
+  }
+  .prelaunch .year-guide .hp-map-actions a {
+    gap: 5px;
   }
   .prelaunch .year-guide .hp .hp-map-dialog {
-    width: calc(100% - 16px);
-    padding: 12px;
-    max-height: 94dvh;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    /* Limit the height on tall narrow screens so both edges of the atlas remain visible. */
+    max-height: min(100dvh, 145vw + 270px);
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
   }
-  .prelaunch .year-guide .hp .hp-map-dialog > header h2,
+  .prelaunch .year-guide .hp .hp-map-dialog[open],
+  .prelaunch .year-guide .hp-map-dialog .hp-map-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .prelaunch .year-guide .hp-map-dialog .hp-map-panel {
+    flex: 1 0 auto;
+    border-radius: 0;
+    border-inline: none;
+  }
+  .prelaunch .year-guide .hp-map-dialog .hp-map-layout {
+    flex: 1 0 auto;
+    grid-template-rows: minmax(231px, 1fr) auto;
+  }
+  .prelaunch .year-guide .hp-map-dialog > header {
+    min-height: 52px;
+    margin: 0 12px;
+  }
   .prelaunch .year-guide .hp .hp-map-dialog > header h2 {
-    font-size: 23px;
+    font-size: 18px;
+    letter-spacing: -0.5px;
+  }
+}
+@media (max-width: 365px) {
+  .prelaunch .year-guide .hp .hp-map-section.hp-shell {
+    width: calc(100% - 22px);
+  }
+  .prelaunch .year-guide .hp .hp-map-tabs button {
+    padding-inline: 8px;
+  }
+  .prelaunch .year-guide .hp-map-detail {
+    --poster-width: 66px;
+    padding: 10px 8px 7px;
+  }
+  .prelaunch .year-guide .hp .hp-map-info h3 {
+    font-size: 15.5px;
+  }
+  .prelaunch .year-guide .hp-map-info p {
+    font-size: 11.5px;
+  }
+  .prelaunch .year-guide .hp-map-actions a {
+    font-size: 12px;
+  }
+}
+@media (max-width: 720px) and (max-height: 619px) {
+  .prelaunch .year-guide .hp-map-toolbar {
+    padding-block: 4px;
+  }
+  .prelaunch .year-guide .hp-map-detail {
+    --poster-width: 64px;
+    padding-block: 8px 5px;
+  }
+  .prelaunch .year-guide .hp-map-info {
+    padding-bottom: 5px;
+    margin-bottom: 3px;
   }
 }
 
@@ -3196,9 +3330,6 @@ html.light .year-guide {
   font-size: 10px;
   padding: 3px;
 }
-.year-guide .hw-page .hp-map-detail .hp-map-poster {
-  object-fit: contain;
-}
 .year-guide .hp-map-actions a {
   display: flex;
   align-items: center;
@@ -3217,11 +3348,6 @@ html.light .year-guide {
   font-size: 14px;
   line-height: 1.7;
   margin-top: 11px;
-}
-@media (max-width: 720px) {
-  .year-guide .hp .guide-map {
-    min-height: 340px;
-  }
 }
 @media (max-width: 600px) {
   .year-guide .guide-actions {
@@ -3315,6 +3441,73 @@ html.light .year-guide {
 }
 .year-guide .hp .guide-credit a {
   color: #191919;
+}
+@media (max-width: 720px) {
+  .year-guide .hp .guide-map {
+    /* Reserve room for the header, dock, tabs and event details even with browser bars visible. */
+    height: clamp(231px, 100svh - 360px - env(safe-area-inset-bottom), 418px);
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    container: party-map / size;
+  }
+  .year-guide .hp .hp-map-dialog .guide-map {
+    height: 100%;
+  }
+  .year-guide .hp .guide-map .dis-map-tools {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+  .year-guide .hp .guide-map button.guide-pin {
+    width: 31px;
+    height: 31px;
+    min-height: 31px;
+    border-width: 1.6px;
+  }
+  .year-guide .hp .guide-map button.guide-pin[aria-pressed="true"] {
+    scale: 1.16;
+    z-index: 5;
+  }
+  .year-guide .hp .guide-map .guide-pin::after {
+    content: "";
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+  .year-guide .hp .guide-map .guide-pin svg {
+    width: 20px;
+    height: 20px;
+  }
+  .year-guide .hp .guide-credit {
+    padding: 2px 6px;
+    line-height: 1.45;
+    border-top-left-radius: 4px;
+    background: color-mix(in srgb, var(--hp-panel) 92%, transparent);
+    color: var(--hp-ink);
+  }
+  .year-guide .hp .guide-credit a {
+    color: inherit;
+  }
+}
+@container party-map (height < 265px) or (aspect-ratio > 5/3) {
+  .year-guide .hp .guide-map .dis-map-tools {
+    top: 2px;
+    left: 3px;
+    right: auto;
+  }
+  .year-guide .hp .guide-map button.guide-pin {
+    width: 29px;
+    height: 29px;
+    min-height: 29px;
+  }
+  .year-guide .hp .guide-credit {
+    line-height: 1.25;
+  }
 }
 .year-guide .hp .hp-checkbox input {
   accent-color: var(--gold);

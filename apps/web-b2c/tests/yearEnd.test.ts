@@ -5,17 +5,84 @@ import {
   parties,
   eventUrl,
   filterParties,
+  mapFilterForDate,
+  mapFilters,
+  mapParties,
   currentEntries,
   freeAdmission,
   finished,
   priceLabel,
   guidePath,
 } from "../src/components/yearEnd/guide/program";
+import { fitGuideCamera } from "../src/components/yearEnd/guide/guideCamera";
+import { readGuideReturn, saveGuideReturn } from "../src/components/yearEnd/guide/guideReturn";
+import { pinOffsets } from "../src/components/discovery/map/pinLayout";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
 import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
 import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
+
+test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
+  assert.deepEqual(mapFilters, ["Todas", "Navidad", "Año Nuevo"]);
+  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [20, 6, 14]);
+  assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [2, 1, 1]);
+  assert.deepEqual(mapFilters.map(f => mapParties("Vértigo", f).length), [1, 0, 1]);
+  assert.equal(mapFilterForDate(""), "Todas");
+  for (const date of ["2026-12-24", "2026-12-25"]) assert.equal(mapFilterForDate(date), "Navidad");
+  for (const date of ["2026-12-31", "2027-01-01"]) assert.equal(mapFilterForDate(date), "Año Nuevo");
+  assert.equal(mapFilterForDate("2027-01-02"), "Todas");
+});
+
+test("Al volver desde una ficha se recuperan filtro, fiesta y cámara solo para resultados compatibles", () => {
+  const events = mapParties("", "Año Nuevo");
+  const selectedId = events.find(e => e.slug === "vertigo-austria")!.id;
+  const camera = { group: events.map(e => e.id).join(), view: { x: 1550, y: 1290, scale: 1.2 } };
+  const saved = { selectedId, filter: "Año Nuevo" as const, camera, expanded: true };
+  const state = { tairetGuideMap: saved };
+  const routerState = { idx: 3, key: "guia", usr: { from: "inicio" } };
+  const history = {
+    state: { ...routerState },
+    replaceState(data: typeof routerState) { this.state = data; },
+  };
+  saveGuideReturn(saved, history);
+  assert.deepEqual(history.state, { ...routerState, ...state });
+  saveGuideReturn(null, history);
+  assert.deepEqual(history.state, routerState);
+  assert.deepEqual(readGuideReturn(state, ""), saved);
+  assert.deepEqual(readGuideReturn(state, "Vértigo"), { ...saved, camera: null });
+  assert.equal(readGuideReturn(state, "Space"), undefined);
+  assert.equal(readGuideReturn(null, ""), undefined);
+  assert.equal(readGuideReturn({ tairetGuideMap: { ...saved, selectedId: "inexistente" } }, ""), undefined);
+  assert.equal(readGuideReturn({ tairetGuideMap: { ...saved, filter: "Navidad" } }, ""), undefined);
+  const invalid = { ...camera, view: { ...camera.view, scale: NaN } };
+  assert.equal(readGuideReturn({ tairetGuideMap: { ...saved, camera: invalid } }, "")?.camera, null);
+});
+
+test("Los tres filtros del mapa móvil dejan los pines dentro del marco y fuera de los controles", () => {
+  for (const filter of mapFilters) {
+    const events = mapParties("", filter);
+    const points = events.map(e => projectPosition(e.geo[0], e.geo[1]));
+    for (const [width, height] of [
+      [296, 231], [322, 253], [336, 280], [346, 276], [352, 380], [374, 418],
+      [384, 350], [390, 547], [412, 260], [430, 564], [680, 271],
+    ]) {
+      const camera = fitGuideCamera(points, width, height)!;
+      const offsets = pinOffsets(points, { ...camera, width, height }, "party");
+      const short = height < 265 || width > height * 5 / 3;
+      const radius = short ? 17 : 18;
+      points.forEach((point, i) => {
+        const x = width / 2 + (point.x - camera.x) * camera.scale + offsets[i].x;
+        const y = height / 2 + (point.y - camera.y) * camera.scale + offsets[i].y;
+        const label = [filter, events[i].slug, width, height, x, y].join(" ");
+        assert.ok(x >= radius && x <= width - radius, label);
+        assert.ok(y >= radius && y <= height - (short ? 15 : 17) - radius, label);
+        const underTools = short ? x < 119 + radius : x > width - 124 - radius;
+        if (underTools) assert.ok(y >= (short ? 38 : 44) + radius, label);
+      });
+    }
+  }
+});
 
 test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fecha civil de cada fiesta", () => {
   const other = { date: "2027-01-02" };
