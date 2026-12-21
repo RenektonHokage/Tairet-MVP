@@ -12,7 +12,7 @@ import { useProfileViewOnce } from "@/hooks/useProfileViewOnce";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ArrowUpRight, FileText, Grid3X3, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import VenuePromotions from "@/components/shared/VenuePromotions";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import { allowsCommercialTools } from "@/lib/locals";
@@ -146,6 +146,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Galería de {venueDisplayName}</DialogTitle>
+            <DialogDescription className="sr-only">Elegí una categoría para ver las fotos o consultar la carta.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 auto-rows-[120px] gap-3 mt-4">
             {categoryTitles.map(categoryButton)}

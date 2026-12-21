@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, normalizePath } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { publicPageEntries } from "./publicPageEntries";
@@ -23,10 +23,35 @@ function checkCertificationConfig(mode: string) {
 
 export default defineConfig(({ mode }) => {
   checkCertificationConfig(mode);
+  let entry: string | undefined;
   return {
     envDir: __dirname,
     server: { host: true, port: 5174 },
-    plugins: [react(), publicPageEntries()],
+    plugins: [
+      react(),
+      publicPageEntries(),
+      {
+        name: "tairet-identify-html-entry",
+        generateBundle: {
+          order: "pre",
+          handler(_options, bundle) {
+            const html = normalizePath(path.resolve(__dirname, "index.html"));
+            entry = Object.values(bundle).find(item =>
+              item.type === "chunk" && item.isEntry && item.facadeModuleId === html
+            )?.fileName;
+          },
+        },
+      },
+    ],
+    build: {
+      modulePreload: {
+        // Lazy pages import shared helpers from the already executing entry.
+        // Use its exact filename: several unrelated chunks are also named index.
+        resolveDependencies(_filename, deps, { hostType }) {
+          return hostType === "js" && entry ? deps.filter(file => file !== entry) : deps;
+        },
+      },
+    },
     resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   };
 });

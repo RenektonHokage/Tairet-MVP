@@ -5,13 +5,35 @@ import { verifyFavicons } from "./scripts/verifyFavicons";
 import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
+import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
 import { discoveryLinks, publicSeo, siteOrigin, type PublicSeo } from "./src/lib/publicSeo";
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-const navigation = discoveryLinks.map(([path, label]) => `<li><a href="${path}">${label}</a></li>`).join("");
+// Use only the published indexes for the initial HTML. The React catalog still owns
+// filtering, availability and the visible layout after startup.
+export function publicNavigation(page: PublicSeo) {
+  const path = new URL(page.canonical).pathname;
+  const links = new Map<string, string>(discoveryLinks);
+  const city = links.get(path);
+  if (city && (path === "/asuncion" || path === "/san-bernardino")) {
+    links.set(path + "/bares", "Bares en " + city);
+    links.set(path + "/discotecas", "Discotecas en " + city);
+  }
+  if (path === "/bares" || path === "/discotecas") {
+    const prefix = path === "/bares" ? "/bar/" : "/club/";
+    for (const [href, name] of Object.entries(venues)) {
+      if (href.startsWith(prefix)) links.set(href, name);
+    }
+  }
+  if (path === "/fin-de-ano/guia") {
+    for (const event of holidayRoutes) links.set("/fin-de-ano/fiesta/" + event.slug, event.title);
+  }
+  return Array.from(links, ([href, label]) =>
+    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join("");
+}
 
 function renderPage(template: string, page?: PublicSeo) {
   let head = "<title>TAIRET</title>";
@@ -29,7 +51,7 @@ function renderPage(template: string, page?: PublicSeo) {
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">`;
     if (page.archived) head += '\n    <meta name="robots" content="noindex, follow">';
-    summary = `<main><h1>${escapeHtml(page.heading)}</h1><p>${description}</p><nav aria-label="Explorar TAIRET"><ul>${navigation}</ul></nav></main>`;
+    summary = `<main><h1>${escapeHtml(page.heading)}</h1><p>${description}</p><nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
   }
   return template.replace("<!-- public-page-head -->", () => head)
     .replace("<!-- public-page-summary -->", () => summary);

@@ -55,7 +55,7 @@
       "permanent": true
     },
     {
-      "source": "/:section(inicio|asuncion|bares|discotecas|mapa|fin-de-ano)",
+      "source": "/:section(inicio|asuncion|san-bernardino|bares|discotecas|mapa|eventos|fin-de-ano)",
       "has": [
         {
           "type": "host",
@@ -66,14 +66,26 @@
       "permanent": true
     },
     {
-      "source": "/asuncion/:section(bares|discotecas|categorias)",
+      "source": "/:city(asuncion|san-bernardino)/:section(bares|discotecas|categorias)",
       "has": [
         {
           "type": "host",
           "value": "tairet.com.py"
         }
       ],
-      "destination": "https://www.tairet.com.py/asuncion/:section",
+      "destination": "https://www.tairet.com.py/:city/:section",
+      "permanent": true
+    },
+    {
+      "source": "/fin-de-ano/guia",
+      "has": [{ "type": "host", "value": "tairet.com.py" }],
+      "destination": "https://www.tairet.com.py/fin-de-ano/guia",
+      "permanent": true
+    },
+    {
+      "source": "/fin-de-ano/fiesta/:slug",
+      "has": [{ "type": "host", "value": "tairet.com.py" }],
+      "destination": "https://www.tairet.com.py/fin-de-ano/fiesta/:slug",
       "permanent": true
     }
   ]

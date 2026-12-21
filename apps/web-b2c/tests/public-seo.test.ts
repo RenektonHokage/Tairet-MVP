@@ -1,8 +1,33 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { publicNavigation } from "../publicPageEntries";
 import venues from "../src/content/venues.public.json";
-import { octoberPaths, resolvePublicEntry } from "../src/components/prelaunch/publicPaths";
+import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
+
+test("El HTML inicial enlaza el catálogo público completo sin depender de JavaScript", () => {
+  const source = readFileSync("public/sitemap.xml", "utf8");
+  const paths = [
+    ...Array.from(source.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname),
+    ...Object.keys(venues),
+    ...yearEndPaths,
+  ];
+  const published = new Set(paths);
+  assert.equal(published.size, paths.length);
+  const reached = new Set(["/"]);
+  for (const path of reached) {
+    const page = publicSeo(path)!;
+    assert.equal(page?.canonical, siteOrigin + path);
+    assert.equal(page.archived, false);
+    for (const [, href] of publicNavigation(page).matchAll(/<a href="([^"]+)"/g)) {
+      assert.ok(published.has(href), href);
+      reached.add(href);
+    }
+  }
+  assert.deepEqual(reached, published);
+  assert.match(publicSeo("/fin-de-ano/guia")!.title, /Navidad 2026 y Año Nuevo 2027/);
+});
 
 test("Los perfiles públicos tienen una única URL y metadatos propios antes de cargar React", () => {
   for (const [path, name] of Object.entries(venues)) {
