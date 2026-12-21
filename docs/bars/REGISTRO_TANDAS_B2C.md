@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 21/12/2026 · Enlaces públicos, JACK’S y Volantis
+
+`VERIFIED_RUNTIME` · 14:06 de Paraguay. Ambos dominios sirvieron el [B2C d6bce2a](https://github.com/RenektonHokage/Tairet-MVP/commit/d6bce2a1290ab7e7e7c34e65baf7145d3b4f90e9), integrado sobre `722d38f`. Versión anterior recuperable `ec29fe0`. Se canceló la compilación automática del panel de este commit y Railway omitió la API. Panel, API y worker mantuvieron sus despliegues. Sin cambios en Auth, acceso privado de certificación, checkout, retornos, base de datos ni planilla.
+
+**Dos correcciones contrastadas por ID con la planilla.** [JACK’S 2027](https://www.tairet.com.py/fin-de-ano/fiesta/jacks-ologram-groovers) muestra el 01/01/2027 de 00:30 a 11:00 y conserva Ticketea. [Volantis · XMAS Trip](https://www.tairet.com.py/fin-de-ano/fiesta/volantis-xmas-trip) incorpora sus cinco sets y mantiene el horario del 25/12 a las 23:00 al 26/12 a las 06:30. Sin altas, bajas ni cambios de URL, flyer, precio o canal. Se mantienen 20 fiestas (6 de Navidad y 14 de Año Nuevo) y 24 locales informativos (19 de Asunción y 5 de San Bernardino).
+
+**Comprobaciones.** Compilación, tipos del proyecto y 68 pruebas aprobadas. El análisis estricto adicional conserva los 54 diagnósticos previos. En el dominio se alcanzaron las 56 URL únicas del [sitemap](https://www.tairet.com.py/sitemap.xml) desde Inicio sin JavaScript. Todas devolvieron 200, título propio y canónica correcta. Las 55 rutas internas sin www redirigieron con 308 a su canónica. Se preservó el comportamiento de la raíz. En Chrome de escritorio y Chrome y WebKit móviles emulados se probaron la apertura, recarga y vuelta desde ambas fichas, el acceso desde portada, búsqueda, mapas y navegación de Sanber. Sin teléfono físico, envíos de formularios ni compras.
+
+**Search Console.** Tras el reenvío, el 21/12 a las 14:11 el informe de sitemaps indicaba lectura del día, estado correcto y 56 páginas descubiertas. Google aceptó nueve solicitudes de rastreo prioritario. La consulta individual posterior de las 14:11 mostró la guía, San Bernardino y Volantis indexadas. LIV XMAS figuraba descubierta sin indexar. Google aún no reconocía las URL de JACK’S, McCarthy’s Merry Grinchmas, Space XMAS, La Dulcería XMAS y SPINOEL. Revisar esas seis URL antes de Navidad. Esta observación se limita a las nueve prioridades.
+
 ## 19/12/2026 · Mapa de fiestas y carga de la guía
 
 `VERIFIED_RUNTIME` · 20:58 de Paraguay. [B2C ec29fe0](https://github.com/RenektonHokage/Tairet-MVP/commit/ec29fe08a808541b06b4372bbbd55c307601f2d4) en la [guía de Fin de Año](https://www.tairet.com.py/fin-de-ano/guia). El mapa normal y ampliado ofrece Todas, Navidad y Año Nuevo. Al regresar de una ficha recupera la celebración, la fiesta, el encuadre y el zoom. Los flyers del mapa se muestran completos en proporción 4:5. Se difiere la descarga de los afiches y los fondos fuera de pantalla. Los corazones y la lista «Mis fiestas» siguen disponibles.
