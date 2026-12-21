@@ -4,6 +4,18 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 21/12/2026 · Tres altas de Navidad y actualización de canales
+
+`VERIFIED_RUNTIME` · 19:55 de Paraguay. [B2C a71a547](https://github.com/RenektonHokage/Tairet-MVP/commit/a71a54710ebfcad50ff9c717b85fbf3f591b1e20) sobre `b5a6461`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) pasó de 20 a 23 fiestas, 9 de Navidad y 14 de Año Nuevo, sin bajas. Coincide con los 23 ID seleccionados en la planilla. Siguen los 24 locales informativos, 19 de Asunción y 5 de San Bernardino. No se incorporaron pendientes.
+
+- **25 de diciembre.** [SAOKO XMAS](https://www.tairet.com.py/fin-de-ano/fiesta/saoko-xmas) a la 01:00 con cuatro paquetes de mesas. [Q House](https://www.tairet.com.py/fin-de-ano/fiesta/q-house-merry-xmas) a la 01:00 y [The Last of aNormal](https://www.tairet.com.py/fin-de-ano/fiesta/the-last-of-anormal) sin hora anunciada, ambas solo consultas. Los tres flyers originales se exportaron completos en 4:5. [SPINOEL](https://www.tairet.com.py/fin-de-ano/fiesta/spinoel) identifica como vendidas al 21/12 únicamente las mesas 18 y 08. Comprobar novedades antes de la fiesta.
+- **1 de enero.** [Vértigo](https://www.tairet.com.py/fin-de-ano/fiesta/vertigo-austria) en Casa Austria usa Entry para la general y la mesa de pista de diez personas con catering. WhatsApp queda para consultas. [JACK’S](https://www.tairet.com.py/fin-de-ano/fiesta/jacks-ologram-groovers) informa la referencia de Ticketea de Gs. 150.000 a 220.000. Revisar antes de cambiar de tanda de precio.
+- **Sanber.** [Papaya Park](https://www.tairet.com.py/club/sanber-papaya-park) enlaza cada uno de sus seis sábados con Passline desde Gs. 100.000. Los enlaces de mesas siguen en WhatsApp. Se validó y ensayó con reversión la actualización informativa. En la ficha pública solo cambió `additional_info`. Se preservaron UUID, galería, fechas, edad y visibilidad.
+
+**Verificación.** Pasaron compilación, tipos del proyecto y 71 pruebas. La verificación estricta adicional conserva los 54 diagnósticos del cierre anterior. En producción se validaron las 59 URL únicas del sitemap y sus enlaces en HTML, las 58 redirecciones internas, los 23 JPEG de 1080 × 1350, y las siete fichas en escritorio y móvil emulado con Chrome y WebKit. El mapa de fiestas en vista normal y ampliada pasó 78 combinaciones con los tres filtros y 1196 comprobaciones de selección. Sin teléfono físico, compras ni mensajes. El recuento del sitemap no acredita indexación en Google.
+
+**Alcance y recuperación.** Se canceló la compilación del panel de este commit. La API omitió el despliegue y el worker mantuvo su versión. Sin cambios en Auth, checkout, retornos o acceso privado. El B2C anterior es `d6bce2a`. Si se revierte la ticketera, coordinar también las notas de la misma ficha de Papaya con el archivo de datos anterior y comprobar el destino y el importe en el sitio.
+
 ## 21/12/2026 · Enlaces públicos, JACK’S y Volantis
 
 `VERIFIED_RUNTIME` · 14:06 de Paraguay. Ambos dominios sirvieron el [B2C d6bce2a](https://github.com/RenektonHokage/Tairet-MVP/commit/d6bce2a1290ab7e7e7c34e65baf7145d3b4f90e9), integrado sobre `722d38f`. Versión anterior recuperable `ec29fe0`. Se canceló la compilación automática del panel de este commit y Railway omitió la API. Panel, API y worker mantuvieron sus despliegues. Sin cambios en Auth, acceso privado de certificación, checkout, retornos, base de datos ni planilla.
