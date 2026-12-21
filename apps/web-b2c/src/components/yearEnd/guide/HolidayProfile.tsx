@@ -30,6 +30,7 @@ import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
   parties,
   currentEntries,
+  hasTables,
   freeAdmission,
   finished,
   useLocalTime,
@@ -177,7 +178,7 @@ function Details({ e, wide }: PartyProps & { wide: boolean }) {
         {e.age && (
           <div className="r-fact r-age">
             <Users />
-            <span>+{e.age} años</span>
+            <span>+{e.age} años{e.ageFromProfile && <small>Según el perfil</small>}</span>
           </div>
         )}
       </div>
@@ -569,6 +570,7 @@ function Tables({ e }: PartyProps) {
       />
     );
   const conditional = t.rule === "Según entradas";
+  const externalPackage = e.mode === "ticketera" && !!t.primary && t.primary === e.entryUrl;
   const message =
     "Hola, quisiera consultar por " +
     unit(n, "mesa") +
@@ -597,9 +599,10 @@ function Tables({ e }: PartyProps) {
               disabled={disabled}
               selected={t.id === r.id}
               choose={() => setId(r.id)}
-              detail={
-                disabled ? "Agotado" : r.sector && !norm(r.name).includes(norm(r.sector)) ? r.sector : null
-              }
+              detail={disabled ? "Agotado" : [
+                r.sector && !norm(r.name).includes(norm(r.sector)) ? r.sector : null,
+                r.state,
+              ].filter(Boolean).join(" · ")}
               price={disabled ? null : cond ? null : r.price != null ? money(r.price) : "A consultar"}
               basis="Por mesa"
             />
@@ -619,28 +622,38 @@ function Tables({ e }: PartyProps) {
         </dl>
       )}
       <Contents t={t} />
-      <Quantity n={n} update={setN} subject="mesas" />
-      {!conditional && t.price != null && <Total n={n} price={t.price} />}
-      {t.secondary && (
-        <Link href={t.secondary}>
-          Ver paquete en {e.provider}
-          <ArrowUpRight size={16} />
-        </Link>
+      {externalPackage ? (
+        <>
+          <Link href={t.primary}>Ver mesa en {e.provider} <ArrowUpRight size={16} /></Link>
+          <Contact id="table-message" url={e.ask} secondary
+            message={"Hola, quisiera más información sobre " + e.title + " del " + fullDate(e) + "."} />
+        </>
+      ) : (
+        <>
+          <Quantity n={n} update={setN} subject="mesas" />
+          {!conditional && t.price != null && <Total n={n} price={t.price} />}
+          {t.secondary && (
+            <Link href={t.secondary}>
+              Ver paquete en {e.provider}
+              <ArrowUpRight size={16} />
+            </Link>
+          )}
+          <Contact
+            id="table-message"
+            title="Consulta de mesas"
+            url={t.primary}
+            message={message}
+            secondary={!!t.secondary}
+          />
+        </>
       )}
-      <Contact
-        id="table-message"
-        title="Consulta de mesas"
-        url={t.primary}
-        message={message}
-        secondary={!!t.secondary}
-      />
     </>
   );
 }
 function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean }) {
   const [tab, setTab] = useState("tickets");
   const et = e.entries.length > 0,
-    mt = !!e.tableUrl || e.tables.length > 0,
+    mt = hasTables(e),
     both = et && mt;
   if (ended)
     return (
@@ -677,7 +690,7 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
       ) : (
         <>
           <header className="ep-access-heading">
-            <h2>{mt ? "Mesas" : "Entradas"}</h2>
+            <h2>{mt ? "Mesas" : et ? "Entradas" : "Consultas"}</h2>
           </header>
           {mt ? <Tables e={e} /> : <Entries e={e} now={now} />}
         </>

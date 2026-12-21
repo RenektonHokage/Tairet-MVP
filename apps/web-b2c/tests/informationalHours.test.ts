@@ -158,8 +158,9 @@ test("Papaya conserva su calendario al añadir el género y la edad de ingreso",
 test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sábado", () => {
   const patch = JSON.parse(readFileSync("content/san-bernardino/sanber-papaya-park.json", "utf8"));
   assert.deepEqual(patch.additional_info.filter((s: string) => /^(Entradas|Mesas):/.test(s)), [
-    "Entradas: Entrada · Desde Gs. 115.000", "Mesas: Mesa",
+    "Entradas: Entrada · Desde Gs. 100.000", "Mesas: Mesa",
   ]);
+  assert.doesNotMatch(patch.additional_info.join(" "), /servicio|All Ingressos|115\.000/i);
   const links = clubTicketLinks(patch);
   assert.ok(links);
   assert.deepEqual([...links.keys()], ["2027-01-02", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30", "2027-02-06"]);
@@ -176,7 +177,10 @@ test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sá
   assert.equal(availableTicketDates({ ...profile, is_open_today: false, operational_date: "2027-01-09" },
     "2027-01-09")[0].iso, "2027-01-16");
   assert.deepEqual(availableTicketDates(profile, "2027-02-07"), []);
-  for (const url of links.values()) assert.equal(new URL(url).origin, "https://www.allingressos.com.py");
+  assert.deepEqual([...links.values()], [
+    "diego-maciel-en-papaya", "nati-barsotti-en-papaya", "papaya-night",
+    "dormun-en-papaya", "darell-en-papaya", "lazaro-boldrini-papaya-war-gta",
+  ].map(slug => "https://www.passline.com/eventos/" + slug));
   for (const change of [{ type: "bar" }, { slug: "wynwood-asuncion" }, { id: "otro" }, { commercial_mode: "affiliated_active" }]) {
     assert.equal(clubTicketLinks({ ...patch, ...change }), undefined);
   }

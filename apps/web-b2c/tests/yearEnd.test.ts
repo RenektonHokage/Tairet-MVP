@@ -10,6 +10,7 @@ import {
   mapParties,
   currentEntries,
   freeAdmission,
+  hasTables,
   finished,
   priceLabel,
   guidePath,
@@ -25,7 +26,7 @@ import routes from "../src/components/yearEnd/guide/routes.json";
 
 test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Navidad", "Año Nuevo"]);
-  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [20, 6, 14]);
+  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [23, 9, 14]);
   assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [2, 1, 1]);
   assert.deepEqual(mapFilters.map(f => mapParties("Vértigo", f).length), [1, 0, 1]);
   assert.equal(mapFilterForDate(""), "Todas");
@@ -64,7 +65,7 @@ test("Los tres filtros del mapa móvil dejan los pines dentro del marco y fuera 
     const events = mapParties("", filter);
     const points = events.map(e => projectPosition(e.geo[0], e.geo[1]));
     for (const [width, height] of [
-      [296, 231], [322, 253], [336, 280], [346, 276], [352, 380], [374, 418],
+      [288, 231], [296, 231], [296, 265], [310, 241], [322, 253], [336, 280], [346, 276], [352, 380], [374, 418],
       [384, 350], [390, 547], [412, 260], [430, 564], [680, 271],
     ]) {
       const camera = fitGuideCamera(points, width, height)!;
@@ -75,6 +76,11 @@ test("Los tres filtros del mapa móvil dejan los pines dentro del marco y fuera 
         const x = width / 2 + (point.x - camera.x) * camera.scale + offsets[i].x;
         const y = height / 2 + (point.y - camera.y) * camera.scale + offsets[i].y;
         const label = [filter, events[i].slug, width, height, x, y].join(" ");
+        for (let j = 0; j < i; j++) {
+          const dx = (point.x - points[j].x) * camera.scale + offsets[i].x - offsets[j].x;
+          const dy = (point.y - points[j].y) * camera.scale + offsets[i].y - offsets[j].y;
+          assert.ok(Math.hypot(dx, dy) >= radius * 2, label);
+        }
         assert.ok(x >= radius && x <= width - radius, label);
         assert.ok(y >= radius && y <= height - (short ? 15 : 17) - radius, label);
         const underTools = short ? x < 119 + radius : x > width - 124 - radius;
@@ -90,7 +96,7 @@ test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fech
   assert.equal(season(other), "Fin de Año");
   assert.deepEqual(dateOptions([other, ...parties, other]).map(item => item.label),
     ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 1 ene", "2 ene"]);
-  assert.equal(filterParties("25 dic", "").length, 6);
+  assert.equal(filterParties("25 dic", "").length, 9);
   assert.deepEqual(routes, parties.map(({slug, title, date, place, city}) => ({slug, title, date, place, city})));
 });
 
@@ -129,10 +135,10 @@ test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () 
 
 test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 20);
-  assert.equal(parties.filter((p) => !p.start).length, 6);
-  assert.equal(parties.flatMap((p) => p.entries).length, 29);
-  assert.equal(parties.flatMap((p) => p.tables).length, 52);
+  assert.equal(parties.length, 23);
+  assert.equal(parties.filter((p) => !p.start).length, 7);
+  assert.equal(parties.flatMap((p) => p.entries).length, 28);
+  assert.equal(parties.flatMap((p) => p.tables).length, 56);
   for (const p of parties) {
     assert.ok(p.id.startsWith(p.date + "-"));
     for (const row of [p, ...p.tables, ...p.entries]) {
@@ -142,20 +148,21 @@ test("Reviewed guide contains unique events, offers and verified pins", () => {
     const { x, y } = projectPosition(p.geo[0], p.geo[1]);
     assert.ok(x >= 0 && x < mapWidth && y >= 0 && y < mapHeight);
     if (p.mode === "ticketera")
-      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|dlirio\.entry\.com\.py|feverup\.com|underaccess\.com)\//);
+      assert.match(p.entryUrl, /^https:\/\/(ticketea\.com\.py|(?:dlirio|vertigo)\.entry\.com\.py|feverup\.com|underaccess\.com)\//);
     if (p.mode === "consultas") assert.equal(p.entryUrl, "");
     if (p.mode === "whatsapp") assert.match(p.entryUrl, /^https:\/\/wa\.me\/595\d{9}$/);
     if (p.mode === "instagram") assert.match(p.entryUrl, /^https:\/\/www\.instagram\.com\//);
     for (const t of p.tables) {
       if (t.state === "Agotado") continue;
       if (p.slug === "spinoel") assert.equal(t.primary, "https://www.instagram.com/spin0rama_/");
+      else if (p.slug === "vertigo-austria") assert.equal(t.primary, p.entryUrl);
       else assert.match(t.primary, /^https:\/\/wa\.me\/595\d{9}$/);
     }
   }
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
-  assert.equal(filterParties("", "2026-12-25").length, 6);
+  assert.equal(filterParties("", "2026-12-25").length, 9);
   assert.equal(filterParties("", "2027-01-01").length, 14);
   assert.equal(filterParties("mcCarthys", "").length, 2);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
@@ -166,13 +173,42 @@ test("Local dates, unknown hours, sales and time limits remain independent", () 
   assert.equal(currentEntries(free, "2026-12-25 01:30").length, 0);
   assert.equal(priceLabel(free, "2026-12-25 01:30"), "Consultar ingreso");
   const jacks = bySlug("jacks-ologram-groovers");
-  assert.equal(currentEntries(jacks, "2026-12-20 23:59").length, 2);
-  assert.equal(currentEntries(jacks, "2026-12-21 00:00").length, 0);
+  assert.deepEqual(currentEntries(jacks, "2026-12-21 00:00").map(t => [t.price, t.maximum, t.reference, t.batch]),
+    [[150000, 220000, true, ""]]);
+  assert.equal(jacks.end, "11:00");
   assert.match(priceLabel(jacks, "2026-12-21 00:00"), /Ticketea/);
   assert.equal(finished(bySlug("ox-grupo-flo"), "2027-01-01 06:00"), true);
   assert.equal(bySlug("ce-la-vie").tables.filter((t) => t.state === "Agotado").length, 2);
   assert.equal(bySlug("wynwood-starlight").entries[0].reference, true);
   assert.equal(priceLabel(bySlug("la-dulceria-xmas"), "2026-12-23 21:24"), "Mesas");
+});
+
+test("Las fichas de consulta no anuncian mesas, entradas ni una apertura sin confirmar", () => {
+  for (const [slug, time] of [["q-house-merry-xmas", "01:00"], ["the-last-of-anormal", ""]]) {
+    const event = parties.find(p => p.slug === slug)!;
+    assert.deepEqual([event.date, event.start, event.age, event.ageFromProfile], ["2026-12-25", time, "18", true]);
+    assert.equal(event.entries.length, 0);
+    assert.equal(hasTables(event), false);
+    assert.match(event.ask, /^https:\/\/wa\.me\/595\d{9}$/);
+    assert.equal(priceLabel(event, "2026-12-24 23:00"), "Consultas");
+  }
+});
+
+test("SAOKO Navidad tiene cuatro paquetes de mesa, con pases y crédito incluidos", () => {
+  const [s] = filterParties("saoko", "2026-12-25");
+  assert.deepEqual([s.start, s.age, s.entries.length, s.entryUrl], ["01:00", "18", 0, ""]);
+  assert.equal(priceLabel(s, "2026-12-25 00:30"), "Mesas");
+  assert.deepEqual(s.tables.map(t => [t.price, t.tickets]), [[500000,10],[500000,12],[600000,15],[2000000,20]]);
+  assert.ok(s.tables.every(t => t.primary === s.tableUrl && t.passes === "Incluidas" && t.credit === t.price));
+});
+
+test("Vértigo dirige los dos productos vigentes a Entry y separa las consultas", () => {
+  const [e] = filterParties("Vértigo", "2027-01-01");
+  assert.equal(e.entryUrl, "https://vertigo.entry.com.py/ano-nuevo-2027");
+  assert.equal(e.tableUrl, e.entryUrl);
+  assert.match(e.ask, /^https:\/\/wa\.me\/595\d{9}$/);
+  assert.deepEqual(e.entries.map(t => [t.batch,t.price,t.url]), [["Tier 1",100000,e.entryUrl]]);
+  assert.deepEqual(e.tables.map(t => [t.price,t.tickets,t.benefits,t.primary]), [[1500000,10,"Catering inicial.",e.entryUrl]]);
 });
 
 test("Space y La Fernetería mantienen las consultas sin inventar tarifas ni horarios", () => {
@@ -204,6 +240,8 @@ test("SPINOEL separa Under Access, puerta y mesas por mensaje directo", () => {
     ["Private Box", null, null], ["Mesa VIP", null, null],
   ]);
   assert.ok(e.tables.every(t => !t.passes && t.tickets === null && t.primary === e.tableUrl));
+  assert.deepEqual(e.tables.filter(t => t.state).map(t => [t.name,t.state]),
+    [["Upper Floor","Mesa 18 vendida al 21/12"],["Private Box","Mesa 08 vendida al 21/12"]]);
   assert.equal(finished(e, "2026-12-25 10:00"), true);
 });
 

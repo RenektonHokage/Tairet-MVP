@@ -21,6 +21,20 @@
     "city": "Asunción"
   },
   {
+    "slug": "saoko-xmas",
+    "title": "SAOKO XMAS",
+    "date": "2026-12-25",
+    "place": "SAOKO · LUX Club",
+    "city": "Asunción"
+  },
+  {
+    "slug": "q-house-merry-xmas",
+    "title": "Merry Xmas · Q House",
+    "date": "2026-12-25",
+    "place": "Q+ · Plaza Moiety",
+    "city": "Asunción"
+  },
+  {
     "slug": "la-dulceria-xmas",
     "title": "La Dulcería XMAS",
     "date": "2026-12-25",
@@ -39,6 +53,13 @@
     "title": "Volantis · XMAS Trip",
     "date": "2026-12-25",
     "place": "Terraza D’Lirio",
+    "city": "Asunción"
+  },
+  {
+    "slug": "the-last-of-anormal",
+    "title": "The Last of aNormal",
+    "date": "2026-12-25",
+    "place": "Wynwood · aNormal",
     "city": "Asunción"
   },
   {
@@ -80,7 +101,7 @@
     "slug": "vertigo-austria",
     "title": "Año Nuevo Vértigo",
     "date": "2027-01-01",
-    "place": "Austria Eventos",
+    "place": "Casa Austria",
     "city": "Asunción"
   },
   {

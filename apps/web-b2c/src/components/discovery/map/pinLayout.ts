@@ -48,13 +48,18 @@ export function pinOffsets(points: readonly Point[], { scale, width, height }: M
   const margin = Math.abs(width - (right - left) * scale - gap) / 2;
   const ys = points.map(p => p.y);
   const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  // The mobile guide reserves the toolbar and attribution before centering
+  // the separated pins. Limit their spread, independently of pan position.
+  const compact = height < 265 || width > height * 5 / 3;
+  const reserved = kind === "party" && width <= 720 ? (compact ? 38 + 15 : 44 + 17) : 0;
+  const partyInset = (gap + reserved) / 2;
   // A venue sits above its tip. A round party button straddles the anchor.
   // Bounds only limit displacement, never drag an offscreen point onscreen.
   const limits = points.map(p => ({
     left: (left - p.x) * scale - margin,
     right: (right - p.x) * scale + margin,
-    top: Math.min(0, (midY - p.y) * scale - height / 2 + (kind === "venue" ? 44 : gap / 2)),
-    bottom: Math.max(0, (midY - p.y) * scale + height / 2 - (kind === "venue" ? 5 : gap / 2)),
+    top: Math.min(0, (midY - p.y) * scale - height / 2 + (kind === "venue" ? 44 : partyInset)),
+    bottom: Math.max(0, (midY - p.y) * scale + height / 2 - (kind === "venue" ? 5 : partyInset)),
   }));
   // Start on geographic axes. In a dense group, neighbours can already
   // provide some of the clearance sideways. Re-project once along those

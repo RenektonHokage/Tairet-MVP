@@ -62,6 +62,10 @@ export function freeAdmission(entries: ReturnType<typeof currentEntries>) {
     detail: paid ? "Después, " + money(paid.price) + "." : "Para ingresar después, consultá con el local.",
   };
 }
+export function hasTables(e: Holiday) {
+  return !!e.tableUrl || e.tables.length > 0;
+}
+
 export function priceLabel(e: Holiday, now: string) {
   if (finished(e, now)) return "Finalizada";
   const entries = currentEntries(e, now);
@@ -69,7 +73,8 @@ export function priceLabel(e: Holiday, now: string) {
   const prices = entries.filter((row) => !row.reference).map((row) => row.price);
   if (prices.length) return (prices.length > 1 ? "Desde " : "") + money(Math.min(...prices));
   if (e.mode === "ticketera") return "Ver en " + e.provider;
-  return e.entries.length ? "A consultar" : "Mesas";
+  if (e.entries.length) return "A consultar";
+  return hasTables(e) ? "Mesas" : "Consultas";
 }
 export const dates = dateOptions(parties);
 export const mapFilters = ["Todas", "Navidad", "Año Nuevo"] as const;

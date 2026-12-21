@@ -1,13 +1,13 @@
 import { profileHours, type LocalInfo } from "@/lib/locals";
 
 // Locales de Sanber, M4. Each listing belongs to one night, not to the venue in general.
-const papayaTickets: ReadonlyMap<string, `https://www.allingressos.com.py/${string}`> = new Map([
-  ["2027-01-02", "https://www.allingressos.com.py/diego-maciel-papaya-park-5"],
-  ["2027-01-09", "https://www.allingressos.com.py/nati-barsotti-papaya-park-67"],
-  ["2027-01-16", "https://www.allingressos.com.py/papaya-night-ale-barrios"],
-  ["2027-01-23", "https://www.allingressos.com.py/dormun-papaya-park-66"],
-  ["2027-01-30", "https://www.allingressos.com.py/darell-papaya-park-18"],
-  ["2027-02-06", "https://www.allingressos.com.py/lazaro-boldrini-papaya-park-66"],
+const papayaTickets: ReadonlyMap<string, `https://www.passline.com/eventos/${string}`> = new Map([
+  ["2027-01-02", "https://www.passline.com/eventos/diego-maciel-en-papaya"],
+  ["2027-01-09", "https://www.passline.com/eventos/nati-barsotti-en-papaya"],
+  ["2027-01-16", "https://www.passline.com/eventos/papaya-night"],
+  ["2027-01-23", "https://www.passline.com/eventos/dormun-en-papaya"],
+  ["2027-01-30", "https://www.passline.com/eventos/darell-en-papaya"],
+  ["2027-02-06", "https://www.passline.com/eventos/lazaro-boldrini-papaya-war-gta"],
 ]);
 
 export function clubTicketLinks(local: Pick<LocalInfo, "id" | "slug" | "type" | "commercial_mode">) {

@@ -7,8 +7,6 @@ import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
 import { buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
 
-const externalFeeNote = /^El primer lote de All Ingressos incluye Gs\. ([\d.]+) de servicio\.?$/i;
-
 export function clubProfileNotes(info: string[]) {
   const tickets: string[] = [],
     tables: string[] = [],
@@ -23,8 +21,7 @@ export function clubProfileNotes(info: string[]) {
     const match = /^(entradas|mesas):\s*(.+)$/i.exec(line.trim());
     previousWasTable = match?.[1].toLowerCase() === "mesas";
     if (!match && !extra) {
-      // Keep the amount in the venue notes. The seller is identified beside the links.
-      additional.push(line.trim().replace(externalFeeNote, "El primer lote incluye $1 Gs de servicio."));
+      additional.push(line.trim());
     } else if (match)
       (match[1].toLowerCase() === "entradas" ? tickets : tables).push(match[2]);
   }
@@ -59,12 +56,11 @@ type TicketProps = {
   paid: boolean;
 };
 
-function TicketCard({ name, price, paid, fee, children }: TicketProps & { fee?: boolean; children?: ReactNode }) {
+function TicketCard({ name, price, paid, children }: TicketProps & { children?: ReactNode }) {
   return (
     <article className="dis-offer dis-offer-ticket" data-paid={paid || undefined}>
       <div className="dis-offer-title">
         <h4>{paid && name === "Entrada" ? "Entrada general" : name}</h4>
-        {fee && <span>Primer lote con servicio incluido</span>}
       </div>
       <div className="dis-offer-action">
         {price}
@@ -79,10 +75,9 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
   const panelId = useId();
   const { serviceDay, date } = useProfileDay(local);
   const dates = availableTicketDates(local, serviceDay, date);
-  const fee = local.additional_info?.some(line => externalFeeNote.test(line.trim()));
   return (
     <>
-      <TicketCard {...ticket} fee={fee}>
+      <TicketCard {...ticket}>
         {dates.length > 0 && (
           <button className="dis-dates-toggle" type="button" aria-expanded={open} aria-controls={panelId}
             onClick={() => setOpen(value => !value)}>
@@ -93,10 +88,10 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
       </TicketCard>
       {dates.length > 0 && (
         <div id={panelId} className="dis-ticket-dates" hidden={!open}>
-          <div className="dis-ticket-provider">Venta externa · All Ingressos</div>
+          <div className="dis-ticket-provider">Venta externa · Passline</div>
           {dates.map(({ iso, label, hours, url }) => (
             <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
-              aria-label={`${label} · ${hours} · Venta externa en All Ingressos, abre en otra pestaña`}>
+              aria-label={`${label} · ${hours} · Venta externa en Passline, abre en otra pestaña`}>
               <time dateTime={iso}>{label}</time>
               <span>{hours}</span>
               <ArrowUpRight size={16} aria-hidden="true" />
