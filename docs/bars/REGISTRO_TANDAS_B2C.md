@@ -4,6 +4,17 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 21/12/2026 · NAVIKILK, After Navi y tarifas de JACK’S
+
+`VERIFIED_RUNTIME` · 21:13 de Paraguay. Ambos dominios sirvieron el [B2C be3a544](https://github.com/RenektonHokage/Tairet-MVP/commit/be3a544de26ee14d5974e9ca9811d35950e72832) sobre `d2f74a9`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) pasó de 23 a 25 fiestas con ID y rutas únicos, 11 de Navidad y 14 de Año Nuevo. Coincide con la selección de Lectura Codex hasta la fila 37. Sin bajas ni altas de pendientes.
+
+- **Navidad.** Fila 36, [NAVIKILK · Kilkenny](https://www.tairet.com.py/fin-de-ano/fiesta/navikilk) el 25/12 a las 00:30. Fila 37, [After Navi · Noche Retro Latina](https://www.tairet.com.py/fin-de-ano/fiesta/after-navi-capitao) en Capitão el 25/12 con Jadiyi, sin hora. Ambas +18, consultas y reservas por WhatsApp, sin tarifa individual. Se revisaron los dos originales de Drive. Se ajustó la nitidez del centro del calendario de Capitão y la posición de los controles para dejar libres los logos.
+- **Año Nuevo.** [JACK’S 2027](https://www.tairet.com.py/fin-de-ano/fiesta/jacks-ologram-groovers) mantiene URL, Ticketea y cuatro mesas. General ₲150.000 y Backstage ₲220.000 incluyen Ologram y Groovers.
+
+**Verificación.** Pasaron compilación, tipos del proyecto, lint de los archivos TypeScript modificados y 72 pruebas. El control estricto adicional conserva los 54 diagnósticos previos. En el sitio se validaron las 61 URL del sitemap, sus enlaces en HTML, las 60 redirecciones internas y los 25 flyers completos de 1080 × 1350. Se comprobaron tarjetas entre 320 y 1440 px y las tres fichas en escritorio y móvil emulado con Chrome y WebKit, incluidos destinos, mensajes de reserva y ubicaciones. En las fichas móviles la etiqueta del mapa queda encima del pin para evitar los créditos. El mapa de la guía pasó 1300 comprobaciones en 78 combinaciones. Sin teléfono físico, mensajes enviados ni compras.
+
+**Alcance y recuperación.** Solo B2C. Panel cancelado para este commit, API omitida y worker sin cambios. Sin escrituras en la base, planilla ni Drive. Se conservan Auth, certificación, checkout y retornos. La versión pública anterior es `a71a547`.
+
 ## 21/12/2026 · Tres altas de Navidad y actualización de canales
 
 `VERIFIED_RUNTIME` · 19:55 de Paraguay. [B2C a71a547](https://github.com/RenektonHokage/Tairet-MVP/commit/a71a54710ebfcad50ff9c717b85fbf3f591b1e20) sobre `b5a6461`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) pasó de 20 a 23 fiestas, 9 de Navidad y 14 de Año Nuevo, sin bajas. Coincide con los 23 ID seleccionados en la planilla. Siguen los 24 locales informativos, 19 de Asunción y 5 de San Bernardino. No se incorporaron pendientes.
