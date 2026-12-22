@@ -4,6 +4,18 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 22/12/2026 · Nápoles, Amelia Sanber y orden diario de la guía
+
+`VERIFIED_RUNTIME` · 16:19 de Paraguay. [B2C 45e4423](https://github.com/RenektonHokage/Tairet-MVP/commit/45e4423cbe6d94b6a34debb8af46391ffe23870a) en ambos dominios, incluye `6df7eca` sobre `9440d1e`. Las 26 fiestas (12 de Navidad y 14 de Año Nuevo) y los 25 locales informativos (19 en Asunción y 6 en San Bernardino) tienen identidades únicas. BORA y demás pendientes siguen afuera.
+
+- **[Guía](https://www.tairet.com.py/fin-de-ano/guia)**. [Nápoles](https://www.tairet.com.py/fin-de-ano/fiesta/napoles-el-grinch-quiere-perreo) el 26/12 sin hora. General ₲20.000, mujeres sin cargo en General, VIP ₲40.000. Solo consultas y reservas. [Zazil](https://www.tairet.com.py/fin-de-ano/fiesta/zazil) anuncia entradas desde el 23/12 y últimas mesas sin disponibilidad por sector. Se verificó la rotación dentro de los tres niveles y el cambio de celebración. La planilla maestra conserva las 26 prioridades en Perfiles, columna AF.
+- **[Amelia Sanber](https://www.tairet.com.py/club/sanber-amelia)**. Alta oculta, verificación y publicación con el pin de la nueva sede. Apertura pública +18 el 02/01 a las 21:30 y Lauta el 03/01 a las 03:00. Linke-Arte desde el 23/12 y tres mesas por Instagram con consumición del 100 % y entradas aparte. Sin confirmar cargos ni cupos. Tres medios verificados. Locales de Sanber fila 21 y Lectura Codex fila 39 conciliadas.
+- **Horarios y datos**. Excepciones de PuraPinta, Chinchilla, Ko’ape, Kilkenny y Capitão Carmelitas en [el calendario del B2C](../../apps/web-b2c/src/lib/specialHours.ts). Se preservaron las semanas habituales. [McCarthy’s](https://www.tairet.com.py/club/mccarthys-irish-pub) sigue como discoteca, viernes y sábados desde las 22:00, sin inferir cierre. Se quitó únicamente el aforo de [La Fernetería](https://www.tairet.com.py/bar/la-ferneteria).
+
+**Verificación.** Compilación, tipos y 79 pruebas aprobadas. El control estricto adicional conserva los 54 diagnósticos anteriores. Se ensayó la carga con reversión y la adaptación documentada de `panel_handle`, con verificación de los valores antes y después de cada operación. En producción se probaron las diez fichas y dos controles en escritorio y celular emulado con Chrome y WebKit. Se validaron 26 flyers, 63 URL con metadatos, 62 redirecciones y 1352 selecciones del mapa. Los inicios de venta del 23/12 y la rotación de fechas futuras se probaron con reloj simulado. Sin mensajes enviados, compras ni teléfono físico.
+
+**Recuperación.** El panel conservó su despliegue, la API omitió el despliegue y el worker siguió en su versión. Sin cambios en certificación, Auth, checkout o retornos. Si se vuelve al B2C `be3a544`, coordinar la visibilidad de Amelia y verificar las dos correcciones de datos de forma independiente. Conservar UUID, medios e historial.
+
 ## 21/12/2026 · NAVIKILK, After Navi y tarifas de JACK’S
 
 `VERIFIED_RUNTIME` · 21:13 de Paraguay. Ambos dominios sirvieron el [B2C be3a544](https://github.com/RenektonHokage/Tairet-MVP/commit/be3a544de26ee14d5974e9ca9811d35950e72832) sobre `d2f74a9`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) pasó de 23 a 25 fiestas con ID y rutas únicos, 11 de Navidad y 14 de Año Nuevo. Coincide con la selección de Lectura Codex hasta la fila 37. Sin bajas ni altas de pendientes.
