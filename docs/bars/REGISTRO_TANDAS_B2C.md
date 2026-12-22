@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 22/12/2026 · Retiro de la única fiesta con inicio el 26/12
+
+`VERIFIED_RUNTIME` · 16:51 de Paraguay. [B2C 11ea246](https://github.com/RenektonHokage/Tairet-MVP/commit/11ea246a91d7b95588e8bcb2a980198ee8d00561) sobre `a5683ae`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) conserva 25 fiestas con los mismos ID, URL, prioridades y datos que antes del retiro. Son 11 de Navidad y 14 de Año Nuevo. Se conservan el cierre de Volantis de madrugada y las excepciones horarias de los locales.
+
+- **Baja.** Se retiraron la ficha de Nápoles, las tres tarifas, la ruta y el flyer público. La ficha y el archivo devuelven 404. Se conciliaron los 25 ID y sus prioridades con la planilla maestra. Se conservaron las demás fichas y los enlaces a las filas del archivo. Amelia sigue publicada. Los originales de Drive permanecen intactos.
+- **Comprobaciones.** Pasaron las 79 pruebas, la compilación y el control de tipos del proyecto. Se verificaron 62 URL con metadatos, 61 redirecciones, los 25 flyers, los tres filtros, favoritos, la rotación y 1300 selecciones del mapa en 78 combinaciones. Escritorio y móvil emulado en Chrome y WebKit. Sin cambios en la base, el panel, la API ni el worker.
+- **Recuperación.** Versión anterior `45e4423`. Una eventual reposición debe conservar la identidad de la ficha y conciliarse con la planilla antes de volver a publicarla.
+
 ## 22/12/2026 · Nápoles, Amelia Sanber y orden diario de la guía
 
 `VERIFIED_RUNTIME` · 16:19 de Paraguay. [B2C 45e4423](https://github.com/RenektonHokage/Tairet-MVP/commit/45e4423cbe6d94b6a34debb8af46391ffe23870a) en ambos dominios, incluye `6df7eca` sobre `9440d1e`. Las 26 fiestas (12 de Navidad y 14 de Año Nuevo) y los 25 locales informativos (19 en Asunción y 6 en San Bernardino) tienen identidades únicas. BORA y demás pendientes siguen afuera.
