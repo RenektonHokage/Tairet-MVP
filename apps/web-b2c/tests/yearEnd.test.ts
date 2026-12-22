@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   parties,
+  editorialOrder,
   eventUrl,
   filterParties,
   mapFilterForDate,
@@ -24,6 +25,38 @@ import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/pu
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
 import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
+
+test("La prioridad editorial rota por día paraguayo y conserva el orden al filtrar", () => {
+  const initial = parties.map(e => e.id);
+  const today = editorialOrder("2026-12-22 00:00");
+  assert.equal(new Set(today.map(e => e.id)).size, parties.length);
+  assert.deepEqual(today.slice(0, 3).map(e => e.slug), ["liv-xmas", "la-dulceria-xmas", "ox-grupo-flo"]);
+  assert.deepEqual(today.map(e => e.priority), [
+    ...Array(7).fill("Alta"), ...Array(7).fill("Normal"), ...Array(12).fill("Estándar"),
+  ]);
+  assert.deepEqual(editorialOrder("2026-12-22 23:59"), today);
+  const tomorrow = editorialOrder("2026-12-23 00:00");
+  assert.equal(tomorrow[0].slug, "la-dulceria-xmas");
+  for (const priority of ["Alta", "Normal", "Estándar"]) {
+    for (const name of ["Navidad", "Año Nuevo"]) {
+      const group = (events: typeof parties) => events.filter(e => season(e) === name && e.priority === priority);
+      const current = group(today);
+      assert.deepEqual(group(tomorrow), [...current.slice(1), current[0]]);
+    }
+  }
+  assert.deepEqual(filterParties("", "2027-01-01", tomorrow), tomorrow.filter(e => e.date === "2027-01-01"));
+  assert.deepEqual(filterParties("LIV", "", tomorrow), tomorrow.filter(e => e.slug.startsWith("liv-")));
+  assert.deepEqual(parties.map(e => e.id), initial);
+});
+
+test("La guía prioriza Año Nuevo el 26 y deja las fiestas finalizadas al final", () => {
+  assert.equal(season(editorialOrder("2026-12-25 00:01")[0]), "Navidad");
+  const at = "2026-12-26 00:00";
+  const result = editorialOrder(at);
+  assert.equal(season(result[0]), "Año Nuevo");
+  assert.ok(result.find(e => e.slug.startsWith("napoles-")));
+  assert.deepEqual(result, [...result.filter(e => !finished(e, at)), ...result.filter(e => finished(e, at))]);
+});
 
 test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Navidad", "Año Nuevo"]);

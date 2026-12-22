@@ -8,6 +8,7 @@ import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
 import {
   parties,
+  editorialOrder,
   filterParties,
   eventUrl,
   dates,
@@ -77,7 +78,7 @@ export default function YearEndGuide() {
   const saved = useMemo(() => favorites.filter((id) => parties.some((p) => p.id === id)), [favorites]);
   const collection = saved.flatMap((id) => parties.filter((p) => p.id === id));
   const plan = collection.filter((p) => !excluded.includes(p.id));
-  const filtered = useMemo(() => filterParties(query, date), [query, date]);
+  const filtered = useMemo(() => filterParties(query, date, editorialOrder(now)), [query, date, now]);
   const clearPlan = () => {
     setNotice("");
     setShare("");

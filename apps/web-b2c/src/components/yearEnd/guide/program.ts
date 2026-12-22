@@ -104,11 +104,33 @@ const normal = (s: string) =>
     .toLocaleLowerCase("es")
     .normalize("NFD")
     .replace(/[\u0300-\u036f'’]/g, "");
-export function filterParties(query: string, date: string) {
+export function filterParties(query: string, date: string, source: readonly Holiday[] = parties) {
   const terms = normal(query).trim().split(/\s+/);
-  return parties.filter((e) => {
+  return source.filter((e) => {
     if (date && e.date !== date) return false;
     const haystack = normal([e.title, e.city, e.place, season(e), when(e), e.address, e.artists, e.desc].join(" "));
     return terms.every((t) => haystack.includes(t));
   });
+}
+
+// Rotate the full catalog before filtering, so a search or a return from a
+// profile preserves the relative order. Favorites and map pins have their own order.
+export function editorialOrder(now: string): Holiday[] {
+  const day = now.slice(0, 10); // useLocalTime supplies Paraguay's civil date.
+  const offset = (Date.parse(day + "T00:00:00Z") - Date.UTC(2026, 11, 22)) / 86_400_000;
+  const preferred = day <= "2026-12-25" ? "Navidad" : "Año Nuevo";
+  const groups: Holiday[][] = Array.from({ length: 6 }, () => []);
+  for (const event of parties) {
+    const tier = event.priority === "Alta" ? 0 : event.priority === "Normal" ? 1 : 2;
+    groups[tier * 2 + (season(event) === preferred ? 0 : 1)].push(event);
+  }
+  const active: Holiday[] = [], ended: Holiday[] = [];
+  for (const group of groups) {
+    if (!group.length) continue;
+    const first = offset % group.length;
+    for (const event of [...group.slice(first), ...group.slice(0, first)]) {
+      (finished(event, now) ? ended : active).push(event);
+    }
+  }
+  return [...active, ...ended];
 }

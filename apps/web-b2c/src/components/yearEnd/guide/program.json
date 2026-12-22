@@ -2,6 +2,7 @@
   {
     "id": "2026-12-25-mccarthys-grinchmas",
     "slug": "mccarthys-grinchmas",
+    "priority": "Estándar",
     "title": "McCarthy’s · Merry Grinchmas",
     "date": "2026-12-25",
     "start": "00:30",
@@ -45,6 +46,7 @@
   {
     "id": "2026-12-25-navikilk",
     "slug": "navikilk",
+    "priority": "Estándar",
     "title": "NAVIKILK · Kilkenny",
     "date": "2026-12-25",
     "start": "00:30",
@@ -77,6 +79,7 @@
   {
     "id": "2026-12-25-liv-xmas",
     "slug": "liv-xmas",
+    "priority": "Alta",
     "title": "LIV · XMAS Party",
     "date": "2026-12-25",
     "start": "01:00",
@@ -168,6 +171,7 @@
   {
     "id": "2026-12-25-space-xmas",
     "slug": "space-xmas",
+    "priority": "Normal",
     "title": "Space · XMAS Edition",
     "date": "2026-12-25",
     "start": "01:00",
@@ -199,6 +203,7 @@
   {
     "id": "2026-12-25-saoko-xmas",
     "slug": "saoko-xmas",
+    "priority": "Normal",
     "title": "SAOKO XMAS",
     "date": "2026-12-25",
     "start": "01:00",
@@ -303,6 +308,7 @@
   {
     "id": "2026-12-25-q-house-merry-xmas",
     "slug": "q-house-merry-xmas",
+    "priority": "Estándar",
     "title": "Merry Xmas · Q House",
     "date": "2026-12-25",
     "start": "01:00",
@@ -335,6 +341,7 @@
   {
     "id": "2026-12-25-la-dulceria-xmas",
     "slug": "la-dulceria-xmas",
+    "priority": "Alta",
     "title": "La Dulcería XMAS",
     "date": "2026-12-25",
     "start": "01:30",
@@ -421,6 +428,7 @@
   {
     "id": "2026-12-25-spinoel",
     "slug": "spinoel",
+    "priority": "Estándar",
     "title": "SPINOEL · Spin0rama",
     "date": "2026-12-25",
     "start": "01:30",
@@ -548,6 +556,7 @@
   {
     "id": "2026-12-25-volantis-xmas-trip",
     "slug": "volantis-xmas-trip",
+    "priority": "Estándar",
     "title": "Volantis · XMAS Trip",
     "date": "2026-12-25",
     "start": "23:00",
@@ -602,6 +611,7 @@
   {
     "id": "2026-12-25-the-last-of-anormal",
     "slug": "the-last-of-anormal",
+    "priority": "Estándar",
     "title": "The Last of aNormal",
     "date": "2026-12-25",
     "start": "",
@@ -634,6 +644,7 @@
   {
     "id": "2026-12-25-after-navi-capitao",
     "slug": "after-navi-capitao",
+    "priority": "Estándar",
     "title": "After Navi · Noche Retro Latina",
     "date": "2026-12-25",
     "start": "",
@@ -666,6 +677,7 @@
   {
     "id": "2026-12-26-napoles-el-grinch-quiere-perreo",
     "slug": "napoles-el-grinch-quiere-perreo",
+    "priority": "Estándar",
     "title": "El Grinch quiere perreo · Nápoles",
     "date": "2026-12-26",
     "start": "",
@@ -732,6 +744,7 @@
   {
     "id": "2027-01-01-ox-grupo-flo",
     "slug": "ox-grupo-flo",
+    "priority": "Alta",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
     "start": "00:00",
@@ -805,6 +818,7 @@
   {
     "id": "2027-01-01-wynwood-starlight",
     "slug": "wynwood-starlight",
+    "priority": "Alta",
     "title": "Starlight · Wynwood",
     "date": "2027-01-01",
     "start": "00:00",
@@ -903,6 +917,7 @@
   {
     "id": "2027-01-01-jacks-ologram-groovers",
     "slug": "jacks-ologram-groovers",
+    "priority": "Alta",
     "title": "JACK’S 2027",
     "date": "2027-01-01",
     "start": "00:30",
@@ -1030,6 +1045,7 @@
   {
     "id": "2027-01-01-boticario",
     "slug": "boticario",
+    "priority": "Normal",
     "title": "Boticario New Year",
     "date": "2027-01-01",
     "start": "00:30",
@@ -1193,6 +1209,7 @@
   {
     "id": "2027-01-01-dlirio-noche-blanca",
     "slug": "dlirio-noche-blanca",
+    "priority": "Alta",
     "title": "Noche Blanca · D’Lirio",
     "date": "2027-01-01",
     "start": "01:00",
@@ -1338,6 +1355,7 @@
   {
     "id": "2027-01-01-vertigo-austria",
     "slug": "vertigo-austria",
+    "priority": "Normal",
     "title": "Año Nuevo Vértigo",
     "date": "2027-01-01",
     "start": "01:00",
@@ -1400,6 +1418,7 @@
   {
     "id": "2027-01-01-space-new-year",
     "slug": "space-new-year",
+    "priority": "Normal",
     "title": "Space · New Year 2027",
     "date": "2027-01-01",
     "start": "01:00",
@@ -1480,6 +1499,7 @@
   {
     "id": "2027-01-01-liv-new-year",
     "slug": "liv-new-year",
+    "priority": "Alta",
     "title": "LIV · New Year’s 2027",
     "date": "2027-01-01",
     "start": "01:00",
@@ -1571,6 +1591,7 @@
   {
     "id": "2027-01-01-oleary",
     "slug": "oleary",
+    "priority": "Estándar",
     "title": "O’Leary Club Rooftop",
     "date": "2027-01-01",
     "start": "",
@@ -1644,6 +1665,7 @@
   {
     "id": "2027-01-01-ce-la-vie",
     "slug": "ce-la-vie",
+    "priority": "Normal",
     "title": "Cé La Vie",
     "date": "2027-01-01",
     "start": "",
@@ -1807,6 +1829,7 @@
   {
     "id": "2027-01-01-zazil",
     "slug": "zazil",
+    "priority": "Estándar",
     "title": "Zazil New Year",
     "date": "2027-01-01",
     "start": "",
@@ -1954,6 +1977,7 @@
   {
     "id": "2027-01-01-mccarthys-first-night",
     "slug": "mccarthys-first-night",
+    "priority": "Estándar",
     "title": "McCarthy’s · The First Night",
     "date": "2027-01-01",
     "start": "",
@@ -2063,6 +2087,7 @@
   {
     "id": "2027-01-01-saoko-the-first-night",
     "slug": "saoko-the-first-night",
+    "priority": "Normal",
     "title": "SAOKO · The First Night 2027",
     "date": "2027-01-01",
     "start": "",
@@ -2179,6 +2204,7 @@
   {
     "id": "2027-01-01-la-ferneteria",
     "slug": "la-ferneteria",
+    "priority": "Estándar",
     "title": "La Fernetería · The New Year’s Party",
     "date": "2027-01-01",
     "start": "",
