@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 22/12/2026 · Mis fiestas y avisos de reserva en los flyers
+
+`VERIFIED_RUNTIME` · 20:38 de Paraguay. [B2C 3ec8b52](https://github.com/RenektonHokage/Tairet-MVP/commit/3ec8b528ae9033b7903f5adc6b1375bc38b777f9) en ambos dominios. Incluye `f76ccc8` sobre `3e2a404`. Se mantienen las 25 fiestas de la [guía](https://www.tairet.com.py/fin-de-ano/guia), 11 de Navidad y 14 de Año Nuevo, con los mismos ID, URL, orden editorial y condiciones. Sin cambios de filas, estados ni originales en Drive.
+
+- **Mis fiestas.** Límite de cinco desde tarjetas y mapa. Las listas anteriores más largas se conservan. Al compartir por WhatsApp o copiar el plan, [una fiesta](https://www.tairet.com.py/plan?f=nk) abre su ficha y [varias](https://www.tairet.com.py/plan?f=wy.jk) abren la selección ordenada sin modificar los favoritos del destinatario. Mantener los códigos ya asignados en [planLinks.ts](../../apps/web-b2c/src/components/yearEnd/guide/planLinks.ts).
+- **Medios.** Se quitaron los avisos y números de reserva impresos en los flyers de [NAVIKILK](https://www.tairet.com.py/fin-de-ano/fiesta/navikilk), [La Fernetería](https://www.tairet.com.py/fin-de-ano/fiesta/la-ferneteria) y [After Navi](https://www.tairet.com.py/fin-de-ano/fiesta/after-navi-capitao). Se eliminó también el sticker de NAVIKILK. Las fichas conservan los contactos.
+- **Comprobaciones.** Compilación, tipos y 83 pruebas aprobadas. En producción, Chrome y WebKit con escritorio y móviles emulados. Se probaron selección, límite, copia, enlace anterior, recarga, regreso y contacto sin enviar mensajes. Los tres JPEG de 1080 × 1350 coincidieron con la candidata. El HTML de `/plan` tiene `noindex` y canónica de la guía. El sitemap conserva 62 URL. El envío desde WhatsApp en teléfono físico sigue sin probar.
+- **Despliegue.** Vercel reasignó automáticamente el panel al mismo commit. Tras comprobar que los archivos del panel y sus dependencias eran idénticos, se restableció el despliegue previo `c99f454` y se verificaron sus tres dominios. La API omitió la compilación y el worker mantuvo su versión. Sin cambios en base de datos, certificación, Auth, checkout ni retornos.
+- **Recuperación.** El B2C previo `11ea246` carece de la ruta corta. En caso de reversión, preservar la resolución de los enlaces ya compartidos y la clave local de favoritos.
+
 ## 22/12/2026 · Retiro de la única fiesta con inicio el 26/12
 
 `VERIFIED_RUNTIME` · 16:51 de Paraguay. [B2C 11ea246](https://github.com/RenektonHokage/Tairet-MVP/commit/11ea246a91d7b95588e8bcb2a980198ee8d00561) sobre `a5683ae`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) conserva 25 fiestas con los mismos ID, URL, prioridades y datos que antes del retiro. Son 11 de Navidad y 14 de Año Nuevo. Se conservan el cierre de Volantis de madrugada y las excepciones horarias de los locales.
