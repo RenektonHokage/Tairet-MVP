@@ -2056,6 +2056,7 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 
 /* San Bernardino · same framing for the stored covers and the local previews. */
+.prelaunch img[src*="/locales/sanber-amelia/logo-"], .dis-profile img[src*="/locales/sanber-amelia/logo-"] { background-color: #000; object-fit: contain !important; object-position: center !important; }
 .prelaunch img[src$="/locales/sanber-papaya-park/logo-9c9aed34d908.png"], .dis-profile img[src$="/locales/sanber-papaya-park/logo-9c9aed34d908.png"] { background-color: #C13737; object-fit: contain !important; object-position: center !important; }
 .prelaunch img[src$="/locales/sanber-hetu/logo-3c9ffbbaf04f.png"], .dis-profile img[src$="/locales/sanber-hetu/logo-3c9ffbbaf04f.png"] { background-color: #EDEFE5; object-fit: contain !important; object-position: center !important; }
 .prelaunch img[src$="/locales/sanber-purapinta/logo-0c017acf44c7.png"], .dis-profile img[src$="/locales/sanber-purapinta/logo-0c017acf44c7.png"] { background-color: #FFFFFF; object-fit: contain !important; object-position: center !important; }

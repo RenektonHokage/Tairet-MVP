@@ -30,6 +30,7 @@ import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
   parties,
   currentEntries,
+  upcomingSale,
   hasTables,
   freeAdmission,
   finished,
@@ -390,7 +391,8 @@ function Entries({ e, now }: PartyProps & { now: string }) {
       </>
     );
   }
-  if (e.mode === "whatsapp" && t)
+  const announcement = upcomingSale(e, now);
+  if (e.mode === "whatsapp" && t && !announcement)
     return (
       <>
         <fieldset className="r-options">
@@ -446,12 +448,20 @@ function Entries({ e, now }: PartyProps & { now: string }) {
                 )}
               </dt>
               <dd>
-                {money(r.price)}
+                {r.price === 0 ? "Sin cargo" : money(r.price)}
                 {r.maximum ? " – " + money(r.maximum) : ""}
               </dd>
             </div>
           ))}
         </dl>
+      )}
+      {announcement && <p className="fn-missing">{announcement}</p>}
+      {e.mode === "reservas" && e.ask && (
+        <Contact
+          id="reserve-message"
+          url={e.ask}
+          message={"Hola, quisiera consultar por una reserva para " + name + "."}
+        />
       )}
       {e.mode === "ticketera" && (
         <>
@@ -587,6 +597,7 @@ function Tables({ e }: PartyProps) {
     ".\n¿Me confirman la disponibilidad y el total?";
   return (
     <>
+      {e.tableNotice && <p className="fn-missing">{e.tableNotice}</p>}
       <fieldset className="r-options">
         <legend className="sr-only">Elegí una mesa</legend>
         {e.tables.map((r) => {

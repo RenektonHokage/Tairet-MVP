@@ -10,6 +10,22 @@ const papayaTickets: ReadonlyMap<string, `https://www.passline.com/eventos/${str
   ["2027-02-06", "https://www.passline.com/eventos/lazaro-boldrini-papaya-war-gta"],
 ]);
 
+// Only this announced opening uses Linke-Arte. The promoter takes table requests separately.
+export function hasOpeningOffer(local: LocalInfo) {
+  return local.type === "club" && local.commercial_mode === "informational" &&
+    local.slug === "sanber-amelia" && local.id === "7dda8372-8623-4866-b03d-ebbe9b08bb14";
+}
+
+export function openingOffer(local: LocalInfo, serviceDay: string, date: string) {
+  const night = "2027-01-02";
+  if (!hasOpeningOffer(local) || !profileHours(local).dates.some(d => d.iso === night)) return;
+  return {
+    ended: serviceDay > night || (local.operational_date === night && local.is_open_today === false),
+    onSale: date >= "2026-12-23",
+    url: "https://linke-arte.com/py/es-mx/2027-amelialauta-en-vivo",
+  };
+}
+
 export function clubTicketLinks(local: Pick<LocalInfo, "id" | "slug" | "type" | "commercial_mode">) {
   if (local.type === "club" && local.commercial_mode === "informational" &&
       local.slug === "sanber-papaya-park" && local.id === "3b498707-8abe-4d25-92f1-9298aac9c762") {

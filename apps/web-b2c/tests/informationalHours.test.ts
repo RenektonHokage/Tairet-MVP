@@ -3,7 +3,55 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { barStatusLabel, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
-import { availableTicketDates, clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
+import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
+
+test("Los horarios especiales reemplazan solo la noche indicada de la sede informativa", () => {
+  const kil = asuncionBar("kilkenny");
+  const shifts = specialSchedule(kil, "2026-12-22");
+  assert.deepEqual(shifts.map(s => [s.date, s.label]), [
+    ["2026-12-25", "Desde las 00:30 · NAVIKILK"], ["2026-12-25", "Cerrado por la noche"],
+  ]);
+  assert.equal(profileOpenNow(kil, new Date("2026-12-25T00:29:00-03:00")), false);
+  assert.equal(profileOpenNow(kil, new Date("2026-12-25T00:31:00-03:00")), null);
+  assert.equal(profileOpenNow(kil, new Date("2026-12-25T20:00:00-03:00")), false);
+  assert.equal(profileOpenNow(kil, new Date("2026-12-26T20:00:00-03:00")), true);
+  assert.equal(specialSchedule({ ...kil, id:"otro" }, "2026-12-22").length, 0);
+  assert.equal(specialSchedule({ ...kil, commercial_mode:"affiliated_active" }, "2026-12-22").length, 0);
+  const koape = { id:"b982bf19-b6d2-562b-b68c-8bbf45b43239", slug:"koape-rooftop", type:"bar" as const,
+    commercial_mode:"informational" as const, name:"Ko’ape", city:"Asunción", cover_url:null, location:null, attributes:[] };
+  const status = (time:string) => applySpecialHours(koape, new Date("2026-12-28T"+time+":00-03:00")).is_open_now;
+  assert.deepEqual(["16:59","17:00","19:59","20:00"].map(status), [false,true,true,false]);
+  assert.equal(specialToday(koape,new Date("2027-01-02T15:00:00Z")), undefined);
+  const extra = specialToday(asuncionBar("chinchilla"), new Date("2026-12-22T22:00:00Z"));
+  assert.equal(extra?.label, "Apertura especial");
+  assert.equal(extra?.open, null);
+});
+
+test("McCarthy’s conserva la categoría sin inventar un cierre. La Fernetería queda sin aforo", () => {
+  const mc = JSON.parse(readFileSync("content/asuncion/mccarthys-irish-pub.json","utf8"));
+  assert.equal(mc.type, "club");
+  assert.equal(mc.opening_hours, null);
+  assert.deepEqual(profileHours(mc).weeks[0].rows.map(r=>r.hours),
+    ["Cerrado","Cerrado","Cerrado","Cerrado","Desde las 22:00","Desde las 22:00","Cerrado"]);
+  const f = JSON.parse(readFileSync("content/asuncion/la-ferneteria.json","utf8"));
+  assert.deepEqual(f.additional_info, []);
+});
+
+test("Amelia abre el sábado, separa Linke-Arte de las mesas por Instagram y respeta el pin nuevo", () => {
+  const a = JSON.parse(readFileSync("content/san-bernardino/sanber-amelia.json", "utf8"));
+  assert.deepEqual([a.latitude,a.longitude,a.min_age],[-25.321532,-57.2843212,18]);
+  assert.equal(profileHours(a).dates[0].iso, "2027-01-02");
+  assert.equal(openingOffer(a,"2026-12-22","2026-12-22")?.onSale,false);
+  const sale = openingOffer(a,"2026-12-22","2026-12-23");
+  assert.equal(sale?.onSale,true);
+  assert.match(sale!.url,/^https:\/\/linke-arte\.com\//);
+  assert.equal(openingOffer(a,"2027-01-03","2027-01-03")?.ended,true);
+  assert.equal(openingOffer({...a,id:"otro"},"2027-01-02","2027-01-02"),undefined);
+  assert.equal(a.whatsapp,null);
+  assert.equal(profileContacts(a.additional_info,a.phone).instagram,"https://www.instagram.com/amelia_sanber/");
+  assert.equal(a.additional_info.filter((s:string)=>s.startsWith("Mesas:") && s.includes("No incluye entradas")).length,3);
+});
 
 test("El turno estimado se identifica solo mientras se conserve esa franja", () => {
   const local = { ...asuncionBar("kilkenny"), slug: "sanber-hetu", city: "San Bernardino" };

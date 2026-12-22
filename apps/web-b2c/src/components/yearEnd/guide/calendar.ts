@@ -8,7 +8,7 @@ export function when({ date }: { date: string }) {
 
 export function season({ date }: { date: string }) {
   const day = date.slice(5);
-  if (day === "12-24" || day === "12-25") return "Navidad";
+  if (day === "12-24" || day === "12-25" || date === "2026-12-26") return "Navidad";
   if (day === "12-31" || day === "01-01") return "Año Nuevo";
   return "Fin de Año";
 }

@@ -7,6 +7,7 @@ import { API_URL } from "@/constants";
 import type { ApiPromotion } from "./types";
 import { formatHoursDisplay } from "./hours";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
+import { applySpecialHours, specialToday } from "./specialHours";
 
 function getApiBase(): string {
   return import.meta.env?.VITE_API_URL || API_URL || "http://localhost:4000";
@@ -493,10 +494,12 @@ export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null
 // The detail endpoint returns the week instead of is_open_now.
 // Local service days start at 06:00. The end time is exclusive.
 export function profileOpenNow(
-  local: PublicBar & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today">,
+  local: PublicBar & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today"> & { id?: string },
   now: Date,
   serviceDay = getAsuncionOperationalDayIso(now),
 ) {
+  const special = specialToday(local, now, serviceDay);
+  if (special) return special.open;
   if (!showsBarStatus(local) || !isOpeningHoursV1(local.opening_hours)) return null;
   const key = getDayKeyFromOperationalIso(serviceDay);
   if (!key) return null;
@@ -704,7 +707,10 @@ export async function getLocalsList(
       throw new Error(`Error al listar locales: ${response.status}`);
     }
 
-    return response.json();
+    const venues: LocalListItem[] = await response.json();
+    const now = new Date();
+    const day = getAsuncionOperationalDayIso(now);
+    return venues.map(venue => applySpecialHours(venue, now, day));
   } catch (error) {
     if (error instanceof TypeError && error.message.includes("fetch")) {
       throw new Error("Error de conexión con la API");

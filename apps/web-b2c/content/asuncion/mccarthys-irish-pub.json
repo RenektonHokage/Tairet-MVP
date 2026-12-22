@@ -1,0 +1,18 @@
+{
+  "id": "ca37882f-4b4c-5efd-aed6-5e06227d8f22",
+  "name": "McCarthy’s Irish Pub",
+  "slug": "mccarthys-irish-pub",
+  "type": "club",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "opening_hours": null,
+  "hours": [
+    "Lun: Cerrado",
+    "Mar: Cerrado",
+    "Mié: Cerrado",
+    "Jue: Cerrado",
+    "Vie: Desde las 22:00",
+    "Sáb: Desde las 22:00",
+    "Dom: Cerrado"
+  ]
+}

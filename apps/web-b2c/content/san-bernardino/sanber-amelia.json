@@ -1,0 +1,60 @@
+{
+  "id": "7dda8372-8623-4866-b03d-ebbe9b08bb14",
+  "slug": "sanber-amelia",
+  "name": "Amelia Sanber",
+  "type": "club",
+  "commercial_mode": "informational",
+  "visibility": "hidden",
+  "city": "San Bernardino",
+  "location": null,
+  "address": "MPH8+97M",
+  "latitude": -25.321532,
+  "longitude": -57.2843212,
+  "min_age": 18,
+  "attributes": [],
+  "description": "Amelia estrena su nueva sede en San Bernardino. El sábado 2 de enero abre a las 21:30 y Lauta toca en vivo a las 03:00 del domingo 3.",
+  "additional_info": [
+    "Entradas: Hot Tickets · Gs. 100.000",
+    "Mesas: El Botiquín · Gs. 500.000 · Consumición: 500.000 Gs · Accesos: No incluye entradas",
+    "Mesas: La Alquimia · Gs. 700.000 · Consumición: 700.000 Gs · Accesos: No incluye entradas",
+    "Mesas: El Elixir · Gs. 1.000.000 · Consumición: 1.000.000 Gs · Accesos: No incluye entradas",
+    "Instagram: https://www.instagram.com/amelia_sanber/",
+    "Reservas de mesas por mensaje directo a @amelia_sanber. El 100 % del importe queda en consumición. Entradas aparte."
+  ],
+  "hours": [
+    "02/01/2027: 21:30 hs · Apertura con Lauta"
+  ],
+  "opening_hours": null,
+  "phone": null,
+  "whatsapp": null,
+  "gallery": [
+    {
+      "id": "logo-portada",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-amelia/logo-93936c656c1d.png",
+      "kind": "cover",
+      "path": "locales/sanber-amelia/logo-93936c656c1d.png",
+      "order": 0
+    },
+    {
+      "id": "portada-logo",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-amelia/logo-93936c656c1d.png",
+      "kind": "hero",
+      "path": "locales/sanber-amelia/logo-93936c656c1d.png",
+      "order": 1
+    },
+    {
+      "id": "2027-01-02-lauta",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-amelia/2027-01-02-lauta-04dd82a2ea22.jpg",
+      "kind": "carousel",
+      "path": "locales/sanber-amelia/2027-01-02-lauta-04dd82a2ea22.jpg",
+      "order": 2
+    },
+    {
+      "id": "2027-01-02-mesas",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-amelia/2027-01-02-mesas-7fc3fdc8e201.jpg",
+      "kind": "carousel",
+      "path": "locales/sanber-amelia/2027-01-02-mesas-7fc3fdc8e201.jpg",
+      "order": 3
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+import type { LocalListItem } from "./locals";
+import { addDaysToIso, getAsuncionOperationalDayIso } from "./operationalDay";
+
+type Venue = Pick<LocalListItem, "slug" | "commercial_mode" | "type"> & { id?: string };
+type Shift = {
+  day: string;
+  closed?: boolean;
+  start?: string;
+  end?: string;
+  nextDay?: boolean;
+  note?: string;
+};
+
+// Dates identify the night in Paraguay. A show after midnight may belong to the previous service day.
+const holidays: Record<string, { id: string; shifts: Shift[] }> = {
+  "sanber-purapinta": {
+    id: "fed7dbf2-f67f-49fb-9997-acadfde9ccf8",
+    shifts: [
+      { day: "2026-12-26", start: "18:00" },
+      { day: "2026-12-27", start: "18:00" },
+    ],
+  },
+  chinchilla: {
+    id: "7524584a-710b-5c66-964f-cd2bc235e81c",
+    shifts: [
+      { day: "2026-12-22", note: "Apertura especial" },
+      { day: "2026-12-24", closed: true },
+      { day: "2026-12-28", note: "Apertura especial" },
+      { day: "2026-12-29", note: "Apertura especial" },
+      { day: "2026-12-30", note: "Fiesta de cierre" },
+      { day: "2026-12-31", closed: true },
+      { day: "2027-01-01", closed: true },
+    ],
+  },
+  "koape-rooftop": {
+    id: "b982bf19-b6d2-562b-b68c-8bbf45b43239",
+    shifts: [
+      { day: "2026-12-24", closed: true },
+      { day: "2026-12-25", closed: true },
+      { day: "2026-12-28", start: "17:00", end: "20:00", note: "After office" },
+      { day: "2026-12-31", closed: true },
+      { day: "2027-01-01", closed: true },
+    ],
+  },
+  kilkenny: {
+    id: "5018364f-1352-582a-b697-b09e85072691",
+    shifts: [
+      { day: "2026-12-24", nextDay: true, start: "00:30", note: "NAVIKILK" },
+      { day: "2026-12-25", closed: true, note: "por la noche" },
+    ],
+  },
+  "capitao-bar-carmelitas": {
+    id: "6fc2df8f-f69b-5715-b01d-5fa366102a2e",
+    shifts: [
+      { day: "2026-12-24", closed: true },
+      { day: "2026-12-25", note: "After Navi · Noche Retro Latina" },
+    ],
+  },
+};
+
+export function specialSchedule(local: Venue, serviceDay: string) {
+  const schedule = holidays[local.slug];
+  if (!schedule || local.id !== schedule.id || local.type !== "bar" || local.commercial_mode !== "informational") return [];
+  return schedule.shifts.filter(s => s.day >= serviceDay).map(s => {
+    const date = s.nextDay ? addDaysToIso(s.day, 1) : s.day;
+    const hours = s.start && (s.end ? s.start + "–" + s.end + " hs" : "Desde las " + s.start);
+    const label = s.closed ? ["Cerrado", s.note].filter(Boolean).join(" ") : [hours, s.note].filter(Boolean).join(" · ");
+    return { ...s, date, label };
+  });
+}
+
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Asuncion", hourCycle: "h23", hour: "2-digit", minute: "2-digit",
+});
+
+export function specialToday(local: Venue, now: Date, day = getAsuncionOperationalDayIso(now)) {
+  const shift = specialSchedule(local, day).find(s => s.day === day);
+  if (!shift) return;
+  const date = getAsuncionOperationalDayIso(now, 0);
+  const at = date + " " + clock.format(now);
+  // An opening without a closing time does not prove that the venue is still open.
+  const open = shift.closed || (shift.start && at < shift.date + " " + shift.start) ? false
+    : shift.end ? at < shift.date + " " + shift.end : null;
+  const label = (date < shift.date ? shift.date.slice(8) + "/" + shift.date.slice(5, 7) + " · " : "") + shift.label;
+  return { label, open, closed: !!shift.closed };
+}
+
+export function applySpecialHours(venue: LocalListItem, now: Date, day = getAsuncionOperationalDayIso(now)) {
+  const shift = specialToday(venue, now, day);
+  if (!shift) return venue;
+  return { ...venue, is_open_today: !shift.closed, is_open_now: shift.open, today_hours: shift.label, operational_date: day };
+}

@@ -28,7 +28,7 @@ import {
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
-import { useVenueHours } from "./useVenueHours";
+import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
 
 import barScene from "../../assets/prelaunch/bares.webp";
 import clubScene from "../../assets/prelaunch/discotecas.webp";
@@ -200,6 +200,8 @@ export default function VenueCatalog({
   const zones = [
     ...new Set(venues.map((v) => v.location).filter((z): z is string => !!z)),
   ].sort((a, b) => a.localeCompare(b, "es"));
+  const editorial = useEditorialOpenings(venues, !!state.openToday);
+  const pending = query.isPending || editorial.pending;
   const selected = venues.filter(
     (v) =>
       matchesQuery(v, state.q) &&
@@ -213,7 +215,7 @@ export default function VenueCatalog({
         state.zones.some(
           (z) => normalizeForSearch(z) === normalizeForSearch(v.location ?? ""),
         )) &&
-      (!state.openToday || v.is_open_today === true) &&
+      (!state.openToday || v.is_open_today === true || editorial.open.has(v.id)) &&
       (params.get("openNow") !== "1" || v.is_open_now === true) &&
       (!state.promos || !!v.promotions?.length),
   );
@@ -530,7 +532,7 @@ export default function VenueCatalog({
           </dialog>
           <div className="dis-count">
             <span role="status">
-              {query.isPending
+              {pending
                 ? "\u00a0"
                 : query.isError
                   ? ""
@@ -562,9 +564,9 @@ export default function VenueCatalog({
                 ? "Todas las discotecas"
                 : "Resultados"}
           </h2>
-          {query.isPending || query.isError || selected.length === 0 ? (
+          {pending || query.isError || selected.length === 0 ? (
             <CatalogStatus
-              loading={query.isPending}
+              loading={pending}
               error={query.isError}
               retry={() => void query.refetch()}
               empty={

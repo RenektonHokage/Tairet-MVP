@@ -12,6 +12,7 @@ import {
   freeAdmission,
   hasTables,
   finished,
+  upcomingSale,
   priceLabel,
   guidePath,
 } from "../src/components/yearEnd/guide/program";
@@ -26,11 +27,11 @@ import routes from "../src/components/yearEnd/guide/routes.json";
 
 test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Navidad", "Año Nuevo"]);
-  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [25, 11, 14]);
+  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [26, 12, 14]);
   assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [2, 1, 1]);
   assert.deepEqual(mapFilters.map(f => mapParties("Vértigo", f).length), [1, 0, 1]);
   assert.equal(mapFilterForDate(""), "Todas");
-  for (const date of ["2026-12-24", "2026-12-25"]) assert.equal(mapFilterForDate(date), "Navidad");
+  for (const date of ["2026-12-24", "2026-12-25", "2026-12-26"]) assert.equal(mapFilterForDate(date), "Navidad");
   for (const date of ["2026-12-31", "2027-01-01"]) assert.equal(mapFilterForDate(date), "Año Nuevo");
   assert.equal(mapFilterForDate("2027-01-02"), "Todas");
 });
@@ -95,7 +96,7 @@ test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fech
   assert.equal(when(other), "2 ene");
   assert.equal(season(other), "Fin de Año");
   assert.deepEqual(dateOptions([other, ...parties, other]).map(item => item.label),
-    ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 1 ene", "2 ene"]);
+    ["Todas las fechas", "Navidad · 25 dic", "Navidad · 26 dic", "Año Nuevo · 1 ene", "2 ene"]);
   assert.equal(filterParties("25 dic", "").length, 11);
   assert.deepEqual(routes, parties.map(({slug, title, date, place, city}) => ({slug, title, date, place, city})));
 });
@@ -135,9 +136,9 @@ test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () 
 
 test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 25);
-  assert.equal(parties.filter((p) => !p.start).length, 8);
-  assert.equal(parties.flatMap((p) => p.entries).length, 29);
+  assert.equal(parties.length, 26);
+  assert.equal(parties.filter((p) => !p.start).length, 9);
+  assert.equal(parties.flatMap((p) => p.entries).length, 32);
   assert.equal(parties.flatMap((p) => p.tables).length, 56);
   for (const p of parties) {
     assert.ok(p.id.startsWith(p.date + "-"));
@@ -159,6 +160,34 @@ test("Reviewed guide contains unique events, offers and verified pins", () => {
       else assert.match(t.primary, /^https:\/\/wa\.me\/595\d{9}$/);
     }
   }
+});
+
+test("Navidad del 26 tiene tres tarifas informativas y WhatsApp solo para reservas", () => {
+  const matches = filterParties("napoles", "2026-12-26");
+  assert.equal(matches.length, 1);
+  const [event] = matches;
+  assert.equal(event.start, "");
+  assert.equal(event.age, "18");
+  assert.equal(event.mode, "reservas");
+  assert.equal(event.entryUrl, "");
+  assert.equal(event.ask, "https://wa.me/595984676969");
+  assert.deepEqual(event.entries.map(t => [t.label, t.price, t.url]), [
+    ["General", 20000, ""], ["General · mujeres", 0, ""], ["VIP", 40000, ""],
+  ]);
+  assert.equal(priceLabel(event, "2026-12-22 12:00"), "Desde Gs. 20.000");
+  assert.equal(mapParties("Napoles", "Navidad")[0], event);
+  assert.match(publicSeo(eventUrl(event))!.title, /Navidad 2026/);
+});
+
+test("Zazil distingue el anuncio de la venta de entradas y conserva los cinco sectores", () => {
+  const [z] = filterParties("Zazil", "2027-01-01");
+  assert.equal(upcomingSale(z, "2026-12-22 23:59"), "Venta desde el 23 dic");
+  assert.equal(upcomingSale(z, "2026-12-23 00:00"), null);
+  assert.equal(priceLabel(z, "2026-12-23 00:00"), "Desde Gs. 40.000");
+  assert.deepEqual(z.entries.map(t => t.price), [40000, 60000]);
+  assert.equal(z.tables.length, 5);
+  assert.match(z.tableNotice!, /Últimas mesas anunciadas el 22\/12/);
+  assert.ok(z.tables.every(t => t.state !== "Agotado"));
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {

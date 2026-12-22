@@ -2432,6 +2432,17 @@ html:has(.year-guide dialog[open]) {
   color: var(--ref-ink) !important;
   border-color: var(--hw-line) !important;
 }
+@media (max-width: 560px) {
+  .year-guide #hw-catalog .hw-dates:has(> button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .year-guide #hw-catalog .hw-dates button {
+    justify-content: center;
+    text-align: center;
+  }
+}
 .year-guide #hw-catalog .hw-dates button[aria-pressed="true"] {
   background: var(--gold) !important;
   color: var(--on) !important;

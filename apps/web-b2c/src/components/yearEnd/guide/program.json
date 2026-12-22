@@ -664,6 +664,72 @@
     "tables": []
   },
   {
+    "id": "2026-12-26-napoles-el-grinch-quiere-perreo",
+    "slug": "napoles-el-grinch-quiere-perreo",
+    "title": "El Grinch quiere perreo · Nápoles",
+    "date": "2026-12-26",
+    "start": "",
+    "end": "",
+    "age": "18",
+    "ageFromProfile": true,
+    "city": "Asunción",
+    "place": "Nápoles",
+    "address": "Palma esq. Garibaldi",
+    "art": "/fin-de-ano/2026/fiestas/napoles-el-grinch-quiere-perreo.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "reservas",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "",
+    "ask": "https://wa.me/595984676969",
+    "desc": "Nápoles celebra una Navidad poco santa el sábado 26 con baile y sorteo de vales de consumición.",
+    "services": "",
+    "conditions": "Las mujeres ingresan sin cargo a General toda la noche. El acceso VIP se paga por separado. WhatsApp solo para consultas y reservas.",
+    "artists": "",
+    "geo": [
+      -25.278141,
+      -57.6418184
+    ],
+    "geoRef": "Sede",
+    "entries": [
+      {
+        "id": "2026-12-26-napoles-el-grinch-quiere-perreo-general",
+        "label": "General",
+        "batch": "",
+        "price": 20000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      },
+      {
+        "id": "2026-12-26-napoles-el-grinch-quiere-perreo-general-mujeres",
+        "label": "General · mujeres",
+        "batch": "",
+        "price": 0,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      },
+      {
+        "id": "2026-12-26-napoles-el-grinch-quiere-perreo-vip",
+        "label": "VIP",
+        "batch": "",
+        "price": 40000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      }
+    ],
+    "tables": []
+  },
+  {
     "id": "2027-01-01-ox-grupo-flo",
     "slug": "ox-grupo-flo",
     "title": "OX × Grupo Flo",
@@ -1759,7 +1825,9 @@
     "ask": "",
     "desc": "Año Nuevo con Joaco Ojeda en el Complejo Barrail, sobre la Costanera.",
     "services": "",
-    "conditions": "Elegí Pista o VIP. Para reservar una mesa, indicá el sector y el combo.",
+    "salesFrom": "2026-12-23",
+    "tableNotice": "Últimas mesas anunciadas el 22/12. Consultá la disponibilidad por sector.",
+    "conditions": "Entradas de lanzamiento desde el 23/12, sujetas a disponibilidad. Para reservar una mesa, indicá el sector y el combo por WhatsApp.",
     "artists": "Joaco Ojeda",
     "geo": [
       -25.272043,

@@ -9,6 +9,7 @@ import {
   type LocalInfo,
 } from "@/lib/locals";
 import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
+import { specialSchedule } from "@/lib/specialHours";
 
 function localDates(local: LocalInfo) {
   const now = new Date();
@@ -48,14 +49,16 @@ export function useProfileDay(local: LocalInfo) {
 export default function ProfileHours({ local }: { local: LocalInfo }) {
   const { date, serviceDay, open } = useProfileDay(local);
   const { weeks, dates } = profileHours(local);
+  const specials = specialSchedule(local, serviceDay);
+  const specialNight = specials.some(row => row.day === serviceDay);
   const serviceDate = local.operational_date || serviceDay;
   const isCurrent = serviceDate === date || serviceDate === serviceDay;
   const hasOverride =
     local.is_open_today === false ||
     (local.is_open_today === true && !!local.today_hours?.trim());
   const override =
-    isCurrent && hasOverride ? getTodayScheduleLabel(local) : null;
-  if (!dates.length && !weeks.length && !override) return null;
+    isCurrent && hasOverride && !specialNight ? getTodayScheduleLabel(local) : null;
+  if (!dates.length && !weeks.length && !override && !specials.length) return null;
   const today = getDayKeyFromOperationalIso(open ? serviceDay : date);
   const serviceKey = getDayKeyFromOperationalIso(serviceDate);
   const applies = (month: string) => !month || serviceDate.startsWith(month + "-");
@@ -67,6 +70,20 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
       <Clock />
       <div>
         <strong>Horarios{open != null && (open ? " · Abierto" : " · Cerrado")}</strong>
+        {specials.length > 0 && (
+          <>
+            <p className="dis-hours-month">Horarios especiales</p>
+            <dl className="dis-week-hours dis-calendar-hours mb-3" aria-label="Horarios especiales">
+              {specials.map(shift => (
+                <div key={shift.day} aria-current={shift.day === serviceDay ? "date" : undefined}>
+                  <dt><time dateTime={shift.date}>{shift.date.slice(8)}/{shift.date.slice(5, 7)}</time></dt>
+                  <dd>{shift.label}</dd>
+                </div>
+              ))}
+            </dl>
+            {weeks.length > 0 && <p className="dis-hours-month">Horario habitual</p>}
+          </>
+        )}
         {override && !overrideShown && <p>{override}</p>}
         {weeks.map(({ month, label, rows, notes }) => (
           <div key={month}>
@@ -74,7 +91,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
             {rows.length > 0 && (
               <dl className="dis-week-hours" aria-label={"Horario semanal de " + (label || local.name)}>
                 {rows.map(row => (
-                  <div key={row.dayKey} aria-current={(!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
+                  <div key={row.dayKey} aria-current={!specialNight && (!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
                     <dt>{row.label}:</dt>
                     <dd>{displayBarHours(local, replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours)}</dd>
                   </div>
