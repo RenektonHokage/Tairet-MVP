@@ -1823,9 +1823,6 @@
   color: var(--ref-muted) !important;
 }
 
-.year-guide #hw-saved-dialog {
-  width: min(670px, calc(100% - 28px));
-}
 .year-guide .hw-empty {
   color: var(--ref-ink);
 }
@@ -2365,22 +2362,6 @@
 }
 html:has(.year-guide dialog[open]) {
   overflow: hidden;
-}
-.year-guide .hp-saved-dialog .hp-saved-item > img {
-  height: auto;
-  aspect-ratio: 4/5;
-  object-fit: cover;
-}
-.year-guide .hp-saved-dialog .hp-share-selection {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-}
-.year-guide .hp-saved-dialog .hp-empty {
-  padding-block: 23px 14px;
-}
-.year-guide .hp-saved-dialog .hp-empty button {
-  margin-top: 12px;
 }
 .year-guide .hw-page {
   font: 15px/1.6 var(--ui);
@@ -3285,15 +3266,6 @@ html.light .year-guide {
   --hp-button: var(--gold);
   --hp-on: var(--on);
 }
-.year-guide .hp-saved-dialog textarea {
-  display: block;
-  width: 100%;
-  padding: 12px;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
 .year-guide .hp .guide-map {
   /* Keep the camera still when the selected title or address wraps. */
   min-height: 540px;
@@ -3523,7 +3495,4 @@ html.light .year-guide {
   .year-guide .hp .guide-credit {
     line-height: 1.25;
   }
-}
-.year-guide .hp .hp-checkbox input {
-  accent-color: var(--gold);
 }

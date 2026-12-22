@@ -25,6 +25,54 @@ import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/pu
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
 import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
+import { MAX_FAVORITES, planMessage, readSharedPlan, validFavorites, whatsappPlan } from "../src/components/yearEnd/guide/partyPlan";
+
+test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enlace", () => {
+  const slugs = ["la-ferneteria", "saoko-the-first-night", "mccarthys-first-night", "zazil", "ce-la-vie"];
+  const selected = slugs.map(slug => parties.find(p => p.slug === slug)!);
+  const text = planMessage(selected);
+  assert.equal(MAX_FAVORITES, 5);
+  assert.deepEqual(text.split("\n").filter(line => /^\d\./.test(line)), [
+    "1. La Fernetería", "2. SAOKO", "3. McCarthy’s", "4. Zazil", "5. Cé La Vie",
+  ]);
+  assert.equal(text.match(/Asunción/g)?.length, 1);
+  assert.equal(text.match(/1 ene/g)?.length, 1);
+  assert.equal(text.match(/https:\/\//g)?.length, 1);
+  const url = new URL(text.split("\n").at(-1)!);
+  assert.equal(url.origin + url.pathname, siteOrigin + guidePath);
+  const plan = url.searchParams.get("plan")!;
+  assert.equal(plan, "lf.sa.mc.za.cl");
+  assert.deepEqual(readSharedPlan(plan), selected);
+  assert.ok(resolvePublicEntry(url, true)?.endsWith("#" + guidePath + url.search));
+  const wa = new URL(whatsappPlan(selected)!);
+  assert.equal(wa.origin + wa.pathname, "https://wa.me/");
+  assert.equal(wa.searchParams.get("text"), planMessage(selected, true));
+  assert.equal(whatsappPlan([]), undefined);
+  assert.equal(whatsappPlan([...selected, parties[0]]), undefined);
+});
+
+test("El plan usa solo fichas públicas y mantiene ciudad, fecha y hora cuando corresponden", () => {
+  const events = ["navikilk", "ox-grupo-flo"].map(slug => parties.find(e => e.slug === slug)!);
+  const text = planMessage(events);
+  assert.match(text, /25 dic · 00:30 · Asunción/);
+  assert.match(text, /1 ene · 00:00 · Luque/);
+  assert.ok(planMessage([events[0]]).endsWith(siteOrigin + eventUrl(events[0])));
+  assert.deepEqual(readSharedPlan("nk.nk.unknown.ox"), events);
+  assert.deepEqual(readSharedPlan("constructor.__proto__.malicious"), []);
+  assert.equal(readSharedPlan("nk.ox.lf.sa.mc.za.cl").length, MAX_FAVORITES);
+  for (const party of parties) {
+    const other = parties.find(p => p.id !== party.id)!;
+    const link = new URL(planMessage([party, other]).split("\n").at(-1)!);
+    assert.deepEqual(readSharedPlan(link.searchParams.get("plan")!), [party, other]);
+  }
+});
+
+test("Conserva favoritos anteriores al límite sin compartir datos corruptos ni fichas retiradas", () => {
+  const ids = parties.slice(0, 8).map(p => p.id);
+  assert.deepEqual(validFavorites(JSON.stringify([...ids, null, ids[0], "retirada"])), ids);
+  assert.deepEqual(validFavorites(null), []);
+  assert.deepEqual(validFavorites("oops"), []);
+});
 
 test("La prioridad editorial rota por día paraguayo y conserva el orden al filtrar", () => {
   const initial = parties.map(e => e.id);

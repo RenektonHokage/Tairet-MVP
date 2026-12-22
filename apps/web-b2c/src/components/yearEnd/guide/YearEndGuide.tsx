@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ArrowUpRight, Heart, Copy, Check, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowDown, ArrowUp, ArrowUpRight, Heart } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure } from "../../prelaunch/analyticsRuntime";
 import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
@@ -14,10 +14,11 @@ import {
   dates,
   useLocalTime,
   when,
-  dateAndTime,
   priceLabel,
 } from "./program";
 import { GuideMap } from "./GuideMap";
+import PartyPlanDialog from "./PartyPlanDialog";
+import { FAVORITES_KEY, MAX_FAVORITES, readSharedPlan, validFavorites } from "./partyPlan";
 import groupPhoto from "./navidad-grupo.jpg";
 import orgPhoto from "./fuegos.jpg";
 import "../campaign.css";
@@ -25,13 +26,10 @@ import "../../halloweenPost/halloween-post.css";
 import "../../halloweenPost/halloween-ui.css";
 import "./guide.css";
 import "./cover.css";
-const KEY = "tairet:fin-2026:guardadas";
+
 function readSaved() {
   try {
-    const values = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(values)
-      ? [...new Set<string>(values.filter((v) => typeof v === "string"))].slice(0, 30)
-      : [];
+    return validFavorites(localStorage.getItem(FAVORITES_KEY));
   } catch {
     return [];
   }
@@ -40,7 +38,6 @@ function readSaved() {
 export default function YearEndGuide() {
   const [cover] = useState(prepareGuidePoster);
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const query = params.get("q") || "";
   const date = dates.find((d) => d.id === params.get("fecha"))?.id || "";
   const change = (q: string, day: string) => {
@@ -68,52 +65,44 @@ export default function YearEndGuide() {
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       });
   }
-  const [favorites, setFavorites] = useState(readSaved);
-  const [excluded, setExcluded] = useState<string[]>([]);
-  const [share, setShare] = useState(""),
-    [notice, setNotice] = useState("");
-  const field = useRef<HTMLInputElement>(null),
-    savedDialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const saved = useMemo(() => favorites.filter((id) => parties.some((p) => p.id === id)), [favorites]);
-  const collection = saved.flatMap((id) => parties.filter((p) => p.id === id));
-  const plan = collection.filter((p) => !excluded.includes(p.id));
+  const [saved, setSaved] = useState(readSaved);
+  const [excluded, setExcluded] = useState(() => saved.slice(MAX_FAVORITES));
+  const [dialog, setDialog] = useState<"saved" | "limit" | null>(null);
+  const [temporary, setTemporary] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const sharedPlan = params.get("plan");
+  const mode = sharedPlan !== null ? "shared" : dialog;
+  const collection = saved.flatMap(id => parties.filter(p => p.id === id));
   const filtered = useMemo(() => filterParties(query, date, editorialOrder(now)), [query, date, now]);
-  const clearPlan = () => {
-    setNotice("");
-    setShare("");
-  };
+  const n = saved.length;
+
   function openSaved() {
-    clearPlan();
-    opener.current = document.activeElement as HTMLElement;
-    savedDialog.current?.showModal();
+    setDialog("saved");
+  }
+  function closeSaved() {
+    setDialog(null);
+    if (sharedPlan !== null) {
+      const next = new URLSearchParams(params);
+      next.delete("plan");
+      setParams(next, { replace: true, preventScrollReset: true });
+    }
   }
   function toggleFavorite(id: string) {
-    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id];
-    clearPlan();
-    setFavorites(next);
-    setExcluded((old) => old.filter((x) => x !== id));
+    const removing = saved.includes(id);
+    if (!removing && n >= MAX_FAVORITES) {
+      setDialog("limit");
+      return;
+    }
+    const next = removing ? saved.filter(x => x !== id) : [...saved, id];
+    setSaved(next);
+    if (removing) setExcluded(ids => ids.filter(x => x !== id));
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+      setTemporary(false);
     } catch {
-      setNotice("Favoritos guardados solo para esta visita.");
+      setTemporary(true);
     }
   }
-  async function copySelection() {
-    const text = [
-      "TAIRET · Fin de Año 2026",
-      ...plan.map((p) => [dateAndTime(p), p.title, p.city, location.origin + eventUrl(p)].join(" · ")),
-    ].join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setNotice("Plan copiado.");
-      setShare("");
-    } catch {
-      setShare(text);
-      setNotice("Seleccioná el texto para copiar tu plan.");
-    }
-  }
-  const n = saved.length;
 
   function reset() {
     change("", "");
@@ -317,115 +306,18 @@ export default function YearEndGuide() {
               now={now}
               onFavorite={toggleFavorite}
             />
-            <dialog
-              ref={savedDialog}
-              className="hp-dialog hp-saved-dialog"
-              aria-labelledby="hp-saved-title"
-              onClose={() => opener.current?.focus({ preventScroll: true })}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) e.currentTarget.close();
-              }}
-            >
-              <div className="hp-dialog-header">
-                <h2 id="hp-saved-title">Mis fiestas{n ? " · " + n : ""}</h2>
-                <p>Elegí tus favoritas y pasá el plan al grupo.</p>
-                <button
-                  className="hp-close"
-                  aria-label="Cerrar Mis fiestas"
-                  onClick={() => savedDialog.current?.close()}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <div className="hp-dialog-body">
-                {n ? (
-                  <>
-                    <p className="hp-kicker">Tu selección</p>
-                    <p role="status">
-                      {plan.length === 1 ? "1 fiesta seleccionada" : plan.length + " fiestas seleccionadas"}
-                    </p>
-                    <div className="hp-saved-list">
-                      {collection.map((p) => {
-                        const id = p.id;
-                        return (
-                          <article className="hp-saved-item" key={id}>
-                            <img loading="lazy" decoding="async" src={p.art} alt="" />
-                            <div>
-                              <button
-                                className="hp-saved-title"
-                                onClick={() => {
-                                  savedDialog.current?.close();
-                                  navigate(eventUrl(p), { state: { fromGuide: true } });
-                                }}
-                              >
-                                {p.title}
-                              </button>
-                              <p>
-                                {when(p)} · {p.place}
-                              </p>
-                              <label className="hp-checkbox">
-                                <input
-                                  type="checkbox"
-                                  checked={!excluded.includes(id)}
-                                  onChange={() => {
-                                    clearPlan();
-                                    setExcluded((prev) =>
-                                      prev.includes(id) ? prev.filter((k) => k !== id) : [...prev, id],
-                                    );
-                                  }}
-                                />
-                                Incluir en el plan
-                              </label>
-                            </div>
-                            <button
-                              type="button"
-                              aria-label={"Quitar " + p.title + " de Mis fiestas"}
-                              onClick={() => toggleFavorite(id)}
-                            >
-                              <X size={18} />
-                            </button>
-                          </article>
-                        );
-                      })}
-                    </div>
-                    <button
-                      className="hp-button hp-share-selection"
-                      disabled={!plan.length}
-                      onClick={copySelection}
-                    >
-                      {notice === "Plan copiado." ? <Check size={16} /> : <Copy size={16} />}Copiar plan
-                    </button>
-                    {share && (
-                      <label>
-                        Tu plan
-                        <textarea
-                          rows={5}
-                          aria-label="Texto del plan"
-                          readOnly
-                          value={share}
-                          onFocus={(e) => e.target.select()}
-                        />
-                      </label>
-                    )}
-                    {notice && <p role="status">{notice}</p>}
-                  </>
-                ) : (
-                  <div className="hp-empty">
-                    <h3>Guardá tus favoritas</h3>
-                    <p>Tocá el corazón de una fiesta para encontrarla acá.</p>
-                    <button
-                      className="hp-button"
-                      onClick={() => {
-                        savedDialog.current?.close();
-                        document.getElementById("hw-catalog")?.scrollIntoView();
-                      }}
-                    >
-                      Explorar fiestas
-                    </button>
-                  </div>
-                )}
-              </div>
-            </dialog>
+            {mode && (
+              <PartyPlanDialog
+                key={sharedPlan ?? "mine"}
+                entries={sharedPlan === null ? collection : readSharedPlan(sharedPlan)}
+                mode={mode}
+                excluded={excluded}
+                onSelection={setExcluded}
+                temporary={temporary}
+                onRemove={toggleFavorite}
+                onClose={closeSaved}
+              />
+            )}
           </section>
           <section className="brief-organizer" id="organizer54" aria-labelledby="org54-title">
             <img className="brief-org-photo" loading="lazy" decoding="async" src={orgPhoto} alt="" />
@@ -462,8 +354,8 @@ export default function YearEndGuide() {
             <details>
               <summary>¿Cómo uso «Mis fiestas»?</summary>
               <p>
-                Guardá tus favoritas con el corazón y compartí la selección con tu grupo. Los guardados se
-                conservan en este navegador. Guardar una fiesta no reserva entradas.
+                Guardá hasta 5 fiestas con el corazón. En «Mis fiestas», elegí cuáles compartir por WhatsApp o
+                copiá el plan. Tus favoritas quedan en este navegador. Guardar una fiesta no reserva entradas.
               </p>
             </details>
             <details>

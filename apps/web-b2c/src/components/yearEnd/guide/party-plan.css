@@ -1,0 +1,186 @@
+.year-guide .party-plan {
+  width: min(508px, calc(100% - 28px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 24px 80px #0004;
+  overflow: hidden;
+  --gutter: clamp(16px, 4.5vw, 24px);
+  font-family: var(--tairet-font-family);
+}
+.year-guide .party-plan::backdrop { background: #060804ab; backdrop-filter: blur(5px); }
+.year-guide .party-plan .pp-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 34px);
+}
+.party-plan .pp-head {
+  position: relative;
+  padding: 22px calc(var(--gutter) + 38px) 18px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.party-plan .pp-heading { display: flex; align-items: center; gap: 12px; }
+.year-guide .party-plan .pp-head h2 {
+  margin: 0;
+  outline: none;
+  font: 700 clamp(22px, 5.8vw, 27px)/1.15 var(--tairet-font-family);
+  letter-spacing: -.045em;
+}
+.party-plan .pp-count {
+  padding: 4px 9px;
+  border-radius: 100px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.year-guide .party-plan .pp-intro, .year-guide .party-plan .pp-empty p {
+  color: var(--muted);
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.year-guide .party-plan .pp-icon {
+  width: 42px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  flex: none;
+}
+.year-guide .party-plan .pp-head .pp-icon {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+  color: var(--ink);
+}
+.party-plan .pp-list {
+  margin: 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.party-plan .pp-item { display: flex; align-items: center; gap: 2px; padding: 12px 0; }
+.party-plan .pp-item + .pp-item { border-top: 1px solid var(--line); }
+.year-guide .party-plan .pp-item .pp-icon { margin-right: -11px; }
+.party-plan .pp-pick {
+  width: 40px;
+  height: 48px;
+  margin-left: -11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  position: relative;
+}
+.party-plan .pp-pick input { position: absolute; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.party-plan .pp-pick span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  color: transparent;
+}
+.party-plan .pp-pick input:disabled { cursor: not-allowed; }
+.party-plan .pp-pick input:disabled + span { opacity: .5; }
+.party-plan .pp-pick input:checked + span {
+  color: var(--on);
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.year-guide .party-plan .pp-profile {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 13px;
+  min-width: 0;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 6px;
+}
+.party-plan .pp-profile img { width: 44px; height: 55px; border-radius: 6px; flex: none; object-fit: contain; }
+.party-plan .pp-profile span { flex: 1; overflow-wrap: anywhere; }
+.party-plan .pp-profile strong { display: block; font-size: 15px; line-height: 1.25; letter-spacing: -.022em; font-weight: 650; }
+.party-plan .pp-profile small { display: block; margin-top: 5px; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.party-plan .pp-profile svg { color: var(--accent); flex-shrink: 0; }
+.party-plan .pp-footer {
+  padding: 17px var(--gutter) 14px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.party-plan .pp-actions { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+.year-guide .party-plan :is(.pp-primary, .pp-copy) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 7px;
+  min-height: 48px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  border-radius: 12px;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+.year-guide .party-plan .pp-primary { background: var(--gold); color: var(--on); border-color: transparent; }
+.party-plan .pp-footer button:disabled { opacity: .5; cursor: default; }
+.year-guide .party-plan .pp-footer p { margin: 12px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.party-plan textarea {
+  display: block;
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 16px;
+  color: var(--ink);
+  resize: none;
+}
+.party-plan .pp-empty { padding: 30px var(--gutter); text-align: center; overflow-y: auto; }
+.party-plan .pp-empty > svg { margin: 0 auto 12px; color: var(--accent); }
+.year-guide .party-plan .pp-empty h3 { font-size: 20px; font-weight: 650; letter-spacing: -.03em; }
+.year-guide .party-plan .pp-empty button { margin-top: 22px; }
+.year-guide .party-plan :is(a, button, textarea):focus-visible, .party-plan .pp-pick input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .year-guide .party-plan :is(.pp-copy, .pp-icon):not(:disabled):hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+  .year-guide .party-plan .pp-primary:not(:disabled):hover { filter: brightness(1.09); }
+  .party-plan .pp-profile:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 420px) {
+  .party-plan .pp-item { padding: 10px 0; }
+  .party-plan .pp-profile img { width: 40px; height: 50px; }
+  .year-guide .party-plan .pp-profile { gap: 10px; }
+  .party-plan .pp-profile strong { font-size: 14px; }
+  .year-guide .party-plan :is(.pp-primary, .pp-copy) { font-size: 13px; gap: 6px; }
+}
+@media (max-width: 359px) {
+  .party-plan .pp-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .year-guide .party-plan :is(.pp-primary, .pp-copy) { font-size: 12px; padding-inline: 4px; }
+}
+@media (max-height: 480px) {
+  .party-plan .pp-head, .party-plan .pp-footer { padding-block: 10px; }
+  .year-guide .party-plan .pp-head .pp-icon { top: 2px; }
+  .year-guide .party-plan .pp-footer p { margin-top: 6px; }
+  .party-plan textarea { max-height: 56px; }
+}
