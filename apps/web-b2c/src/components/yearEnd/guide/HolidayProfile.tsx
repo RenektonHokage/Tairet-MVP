@@ -564,9 +564,11 @@ function Tables({ e }: PartyProps) {
     ) : (
       <Contact
         id="reserve-message"
-        label="Consultar mesas por WhatsApp"
+        label={e.mode === "reservas" ? "Consultar por WhatsApp" : "Consultar mesas por WhatsApp"}
         url={e.tableUrl}
-        message={"Hola, ¿tienen mesas para " + e.title + " del " + fullDate(e) + "?"}
+        message={e.mode === "reservas"
+          ? "Hola, quisiera consultar por una reserva para " + e.title + " del " + fullDate(e) + "."
+          : "Hola, ¿tienen mesas para " + e.title + " del " + fullDate(e) + "?"}
       />
     );
   const conditional = t.rule === "Según entradas";
@@ -690,7 +692,7 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
       ) : (
         <>
           <header className="ep-access-heading">
-            <h2>{mt ? "Mesas" : et ? "Entradas" : "Consultas"}</h2>
+            <h2>{e.mode === "reservas" ? "Consultas y reservas" : mt ? "Mesas" : et ? "Entradas" : "Consultas"}</h2>
           </header>
           {mt ? <Tables e={e} /> : <Entries e={e} now={now} />}
         </>

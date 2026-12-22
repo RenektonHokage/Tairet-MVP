@@ -3413,6 +3413,10 @@ html.light .year-guide {
 .year-guide .hw-catalog [data-event-id="mccarthys-grinchmas"] .hw-save {
   top: 60px;
 }
+/* Keep the sponsor at the upper right of the calendar artwork visible. */
+.year-guide .hw-catalog .hw-event[data-event-id="after-navi-capitao"] .hw-save {
+  top: 15%;
+}
 .year-guide .guide-credit a {
   color: inherit;
 }

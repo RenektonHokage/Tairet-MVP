@@ -7,6 +7,13 @@
     "city": "Asunción"
   },
   {
+    "slug": "navikilk",
+    "title": "NAVIKILK · Kilkenny",
+    "date": "2026-12-25",
+    "place": "Kilkenny Irish Pub",
+    "city": "Asunción"
+  },
+  {
     "slug": "liv-xmas",
     "title": "LIV · XMAS Party",
     "date": "2026-12-25",
@@ -60,6 +67,13 @@
     "title": "The Last of aNormal",
     "date": "2026-12-25",
     "place": "Wynwood · aNormal",
+    "city": "Asunción"
+  },
+  {
+    "slug": "after-navi-capitao",
+    "title": "After Navi · Noche Retro Latina",
+    "date": "2026-12-25",
+    "place": "Capitão Bar Carmelitas",
     "city": "Asunción"
   },
   {

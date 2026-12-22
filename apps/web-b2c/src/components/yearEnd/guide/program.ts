@@ -69,6 +69,7 @@ export function hasTables(e: Holiday) {
 export function priceLabel(e: Holiday, now: string) {
   if (finished(e, now)) return "Finalizada";
   const entries = currentEntries(e, now);
+  if (e.mode === "reservas") return "Consultas y reservas";
   if (e.mode === "libre") return freeAdmission(entries).label;
   const prices = entries.filter((row) => !row.reference).map((row) => row.price);
   if (prices.length) return (prices.length > 1 ? "Desde " : "") + money(Math.min(...prices));

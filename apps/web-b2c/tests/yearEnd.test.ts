@@ -26,7 +26,7 @@ import routes from "../src/components/yearEnd/guide/routes.json";
 
 test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Navidad", "Año Nuevo"]);
-  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [23, 9, 14]);
+  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [25, 11, 14]);
   assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [2, 1, 1]);
   assert.deepEqual(mapFilters.map(f => mapParties("Vértigo", f).length), [1, 0, 1]);
   assert.equal(mapFilterForDate(""), "Todas");
@@ -96,7 +96,7 @@ test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fech
   assert.equal(season(other), "Fin de Año");
   assert.deepEqual(dateOptions([other, ...parties, other]).map(item => item.label),
     ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 1 ene", "2 ene"]);
-  assert.equal(filterParties("25 dic", "").length, 9);
+  assert.equal(filterParties("25 dic", "").length, 11);
   assert.deepEqual(routes, parties.map(({slug, title, date, place, city}) => ({slug, title, date, place, city})));
 });
 
@@ -135,9 +135,9 @@ test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () 
 
 test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 23);
-  assert.equal(parties.filter((p) => !p.start).length, 7);
-  assert.equal(parties.flatMap((p) => p.entries).length, 28);
+  assert.equal(parties.length, 25);
+  assert.equal(parties.filter((p) => !p.start).length, 8);
+  assert.equal(parties.flatMap((p) => p.entries).length, 29);
   assert.equal(parties.flatMap((p) => p.tables).length, 56);
   for (const p of parties) {
     assert.ok(p.id.startsWith(p.date + "-"));
@@ -162,7 +162,7 @@ test("Reviewed guide contains unique events, offers and verified pins", () => {
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
-  assert.equal(filterParties("", "2026-12-25").length, 9);
+  assert.equal(filterParties("", "2026-12-25").length, 11);
   assert.equal(filterParties("", "2027-01-01").length, 14);
   assert.equal(filterParties("mcCarthys", "").length, 2);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
@@ -173,14 +173,35 @@ test("Local dates, unknown hours, sales and time limits remain independent", () 
   assert.equal(currentEntries(free, "2026-12-25 01:30").length, 0);
   assert.equal(priceLabel(free, "2026-12-25 01:30"), "Consultar ingreso");
   const jacks = bySlug("jacks-ologram-groovers");
-  assert.deepEqual(currentEntries(jacks, "2026-12-21 00:00").map(t => [t.price, t.maximum, t.reference, t.batch]),
-    [[150000, 220000, true, ""]]);
+  assert.deepEqual(currentEntries(jacks, "2026-12-21 00:00").map(t => [t.label, t.price, t.maximum, t.reference, t.batch]),
+    [["General", 150000, null, false, ""], ["Backstage", 220000, null, false, ""]]);
+  assert.equal(jacks.entryUrl, "https://ticketea.com.py/events/ano-nuevo-jack-s-ologram-groovers");
+  assert.ok(jacks.entries.every(t => t.url === jacks.entryUrl));
+  assert.match(jacks.conditions, /General y Backstage incluyen acceso a las dos pistas/);
+  assert.equal(jacks.tables.length, 4);
   assert.equal(jacks.end, "11:00");
-  assert.match(priceLabel(jacks, "2026-12-21 00:00"), /Ticketea/);
+  assert.equal(priceLabel(jacks, "2026-12-21 00:00"), "Desde Gs. 150.000");
   assert.equal(finished(bySlug("ox-grupo-flo"), "2027-01-01 06:00"), true);
   assert.equal(bySlug("ce-la-vie").tables.filter((t) => t.state === "Agotado").length, 2);
   assert.equal(bySlug("wynwood-starlight").entries[0].reference, true);
   assert.equal(priceLabel(bySlug("la-dulceria-xmas"), "2026-12-23 21:24"), "Mesas");
+});
+
+test("NAVIKILK y After Navi ofrecen solo consultas y reservas, con sus horarios y contactos propios", () => {
+  const [kilkenny] = filterParties("navikilk", "2026-12-25");
+  const [capitao] = filterParties("Jadiyi", "2026-12-25");
+  assert.deepEqual([kilkenny.slug, kilkenny.start, kilkenny.place], ["navikilk", "00:30", "Kilkenny Irish Pub"]);
+  assert.deepEqual([capitao.slug, capitao.start, capitao.place], ["after-navi-capitao", "", "Capitão Bar Carmelitas"]);
+  assert.equal(capitao.artists, "Jadiyi");
+  assert.notEqual(kilkenny.ask, capitao.ask);
+  for (const e of [kilkenny, capitao]) {
+    assert.deepEqual([e.age, e.ageFromProfile, e.end, e.mode], ["18", true, "", "reservas"]);
+    assert.equal(e.entries.length + e.tables.length, 0);
+    assert.equal(e.entryUrl, "");
+    assert.match(e.ask, /^https:\/\/wa\.me\/595\d{9}$/);
+    assert.equal(e.ask, e.tableUrl);
+    assert.equal(priceLabel(e, "2026-12-24 22:00"), "Consultas y reservas");
+  }
 });
 
 test("Las fichas de consulta no anuncian mesas, entradas ni una apertura sin confirmar", () => {

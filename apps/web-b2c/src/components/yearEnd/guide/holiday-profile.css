@@ -1242,6 +1242,9 @@ html:has(.holiday-shell .event-profile dialog[open]) {
     opacity: 0;
     transition: opacity 0.15s;
   }
+  .holiday-shell .event-profile[data-design="A"][data-portrait][data-slug="after-navi-capitao"] .d-enlarge svg {
+    top: 17%;
+  }
   .holiday-shell .event-profile[data-design="A"][data-portrait] .d-enlarge:is(:hover, :focus-visible) svg {
     opacity: 1;
   }
@@ -1568,6 +1571,13 @@ html:has(.holiday-shell .event-profile dialog[open]) {
 .holiday-shell .fn-profile .ep-map-pin span {
   max-width: min(232px, calc(100vw - 184px));
   text-wrap: balance;
+}
+@media (max-width: 639px) {
+  /* Dejar libres los créditos en el mapa compacto de la ficha. */
+  .holiday-shell .fn-profile .ep-map-frame .ep-map-pin span {
+    top: auto;
+    bottom: 52px;
+  }
 }
 @media (min-width: 940px) {
   .prelaunch.holiday-shell[data-route="perfil"] .fn-profile dialog.ep-map-dialog {
