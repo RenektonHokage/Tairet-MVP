@@ -1,4 +1,5 @@
 import yearEndRoutes from "../yearEnd/guide/routes.json";
+import { partyCode, planPath } from "../yearEnd/guide/planLinks";
 // Public destinations linked by the October edition. Operational routes keep their HashRouter URLs.
 export const linkedPaths = [
   "/ciudades", "/san-bernardino", "/san-bernardino/categorias", "/mapa/asuncion", "/mapa/san-bernardino",
@@ -20,6 +21,14 @@ const partyPath = /^\/halloween\/fiesta\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Resolve a public bookmark before the existing HashRouter reads the location. */
 export function resolvePublicEntry({ pathname, search, hash }: { pathname: string; search: string; hash: string }, keepDocumentPath = false): string | undefined {
   const path = pathname.replace(/\/(?:index\.html)?$/, "");
+  // Resolve only the published catalog. Never trust a shared string as a destination.
+  if (path === planPath && !hash) {
+    const codes = new URLSearchParams(search).get("f");
+    const single = yearEndRoutes.find(event => partyCode(event.slug) === codes);
+    const target = single ? "/fin-de-ano/fiesta/" + single.slug : "/fin-de-ano/guia";
+    const query = !single && codes !== null ? "?plan=" + encodeURIComponent(codes) : "";
+    return (keepDocumentPath ? target : "/") + "#" + target + query;
+  }
   if (!publicPaths.has(path) && !partyPath.test(path) && !venuePath.test(path)) return;
   if (venuePath.test(path) && hash && hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "") !== path) return;
   const route = path === "/inicio" ? "/" : path;

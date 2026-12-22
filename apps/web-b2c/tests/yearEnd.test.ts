@@ -39,11 +39,14 @@ test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enla
   assert.equal(text.match(/1 ene/g)?.length, 1);
   assert.equal(text.match(/https:\/\//g)?.length, 1);
   const url = new URL(text.split("\n").at(-1)!);
-  assert.equal(url.origin + url.pathname, siteOrigin + guidePath);
-  const plan = url.searchParams.get("plan")!;
+  assert.equal(url.origin + url.pathname, siteOrigin + "/plan");
+  const plan = url.searchParams.get("f")!;
   assert.equal(plan, "lf.sa.mc.za.cl");
   assert.deepEqual(readSharedPlan(plan), selected);
-  assert.ok(resolvePublicEntry(url, true)?.endsWith("#" + guidePath + url.search));
+  const previous = new URL(siteOrigin + guidePath + "?plan=" + plan);
+  assert.ok(url.href.length < previous.href.length);
+  assert.equal(resolvePublicEntry(url, true), guidePath + "#" + guidePath + previous.search);
+  assert.equal(resolvePublicEntry(previous, true), resolvePublicEntry(url, true));
   const wa = new URL(whatsappPlan(selected)!);
   assert.equal(wa.origin + wa.pathname, "https://wa.me/");
   assert.equal(wa.searchParams.get("text"), planMessage(selected, true));
@@ -51,19 +54,35 @@ test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enla
   assert.equal(whatsappPlan([...selected, parties[0]]), undefined);
 });
 
+test("WhatsApp comparte Wynwood y JACK’S con título de texto y un solo enlace corto", () => {
+  const selected = ["wynwood-starlight", "jacks-ologram-groovers"].map(slug => parties.find(p => p.slug === slug)!);
+  const body = new URL(whatsappPlan(selected)!).searchParams.get("text")!;
+  assert.equal(body, [
+    "*¿A cuál vamos?*", "Año Nuevo en Asunción · 1 ene", "",
+    "1. Starlight · Wynwood · 00:00", "2. JACK’S · 00:30", "",
+    "Ver el plan en TAIRET", siteOrigin + "/plan?f=wy.jk",
+  ].join("\n"));
+  assert.equal(planMessage(selected), body.replaceAll("*", ""));
+  assert.equal(resolvePublicEntry(new URL(siteOrigin + "/plan/?f=wy.jk&utm_source=whatsapp")), "/#" + guidePath + "?plan=wy.jk");
+  assert.equal(resolvePublicEntry(new URL(siteOrigin + "/plan?f=wy.jk#/auth/login")), undefined);
+  assert.equal(resolvePublicEntry(new URL(siteOrigin + "/plan")), "/#" + guidePath);
+});
+
 test("El plan usa solo fichas públicas y mantiene ciudad, fecha y hora cuando corresponden", () => {
   const events = ["navikilk", "ox-grupo-flo"].map(slug => parties.find(e => e.slug === slug)!);
   const text = planMessage(events);
   assert.match(text, /25 dic · 00:30 · Asunción/);
   assert.match(text, /1 ene · 00:00 · Luque/);
-  assert.ok(planMessage([events[0]]).endsWith(siteOrigin + eventUrl(events[0])));
+  assert.ok(planMessage([events[0]]).endsWith(siteOrigin + "/plan?f=nk"));
   assert.deepEqual(readSharedPlan("nk.nk.unknown.ox"), events);
   assert.deepEqual(readSharedPlan("constructor.__proto__.malicious"), []);
   assert.equal(readSharedPlan("nk.ox.lf.sa.mc.za.cl").length, MAX_FAVORITES);
   for (const party of parties) {
+    const single = new URL(planMessage([party]).split("\n").at(-1)!);
+    assert.equal(resolvePublicEntry(single, true), eventUrl(party) + "#" + eventUrl(party));
     const other = parties.find(p => p.id !== party.id)!;
     const link = new URL(planMessage([party, other]).split("\n").at(-1)!);
-    assert.deepEqual(readSharedPlan(link.searchParams.get("plan")!), [party, other]);
+    assert.deepEqual(readSharedPlan(link.searchParams.get("f")!), [party, other]);
   }
 });
 

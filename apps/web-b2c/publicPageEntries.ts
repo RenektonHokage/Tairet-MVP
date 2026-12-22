@@ -6,6 +6,7 @@ import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPat
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
 import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
+import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, publicSeo, siteOrigin, type PublicSeo } from "./src/lib/publicSeo";
 
 function escapeHtml(text: string) {
@@ -35,7 +36,7 @@ export function publicNavigation(page: PublicSeo) {
     `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join("");
 }
 
-function renderPage(template: string, page?: PublicSeo) {
+function renderPage(template: string, page?: PublicSeo, noindex = page?.archived) {
   let head = "<title>TAIRET</title>";
   let summary = "";
   if (page) {
@@ -50,11 +51,23 @@ function renderPage(template: string, page?: PublicSeo) {
     <meta property="og:url" content="${canonical}">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">`;
-    if (page.archived) head += '\n    <meta name="robots" content="noindex, follow">';
+    if (noindex) head += '\n    <meta name="robots" content="noindex, follow">';
     summary = `<main><h1>${escapeHtml(page.heading)}</h1><p>${description}</p><nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
   }
   return template.replace("<!-- public-page-head -->", () => head)
     .replace("<!-- public-page-summary -->", () => summary);
+}
+
+// The share link has a short preview. Keep selections out of the sitemap and
+// use only the public guide for its canonical URL and fallback navigation.
+function renderPlan(template: string) {
+  return renderPage(template, {
+    title: "Plan compartido | TAIRET",
+    heading: "Plan compartido",
+    description: "Mirá las fiestas que te compartieron para Navidad y Año Nuevo.",
+    canonical: siteOrigin + "/fin-de-ano/guia",
+    archived: false,
+  }, true);
 }
 
 export function publicPageEntries(): Plugin {
@@ -74,7 +87,7 @@ export function publicPageEntries(): Plugin {
       handler(html, context) {
         if (!context.server) return;
         const path = (context.originalUrl ?? context.path).split(/[?#]/, 1)[0].replace(/\/(?:index\.html)?$/, "") || "/";
-        return renderPage(html, publicSeo(path, archive.get(path)));
+        return path === planPath ? renderPlan(html) : renderPage(html, publicSeo(path, archive.get(path)));
       },
     },
     generateBundle: {
@@ -118,6 +131,7 @@ export function publicPageEntries(): Plugin {
         </script>`;
         const template = String(index.source).replace("</head>", warm + "</head>");
         index.source = renderPage(template, publicSeo("/"));
+        this.emitFile({ type: "asset", fileName: planPath.slice(1) + "/index.html", source: renderPlan(template) });
         // Newly published venues without a static entry still use the neutral fallback.
         this.emitFile({ type: "asset", fileName: "venue-entry.html", source: renderPage(template) });
         const sitemap = readFileSync(resolve(__dirname, "public/sitemap.xml"), "utf8");
