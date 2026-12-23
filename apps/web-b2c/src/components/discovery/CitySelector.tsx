@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { categoryName, categoryUrl, type Kind } from "@/lib/publicDiscovery";
+import { warmDiscovery } from "@/lib/publicQueryClient";
 import "./city-selector.css";
 
 const places = [
@@ -157,6 +158,19 @@ export function CitySelector({ inline = false, map = false }: { inline?: boolean
   const kind = type === "bar" || type === "club" ? type : null;
   const canReturn = kind && state?.fromCategory === true && window.history.state?.idx > 0;
   const selector = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = selector.current;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!node || connection?.saveData || connection?.effectiveType?.includes("2g") || !window.IntersectionObserver) return;
+    // Both choices use the same public catalog. Don't compete with the initial home reel.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      warmDiscovery();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     if (kind) selector.current?.focus({ preventScroll: true });
   }, [kind]);
@@ -175,7 +189,7 @@ export function CitySelector({ inline = false, map = false }: { inline?: boolean
     </div>
   );
   return inline ? (
-    <section id="destinos" tabIndex={-1} className="gateway cinema-gateway" aria-label="Explorá por ciudad">
+    <section ref={selector} id="destinos" tabIndex={-1} className="gateway cinema-gateway" aria-label="Explorá por ciudad">
       {choices}
     </section>
   ) : (

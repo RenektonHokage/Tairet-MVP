@@ -1,4 +1,5 @@
 import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
+import ProfileImage from "@/components/shared/ProfileImage";
 import { ArrowRight, Clock, Star, Image as ImageIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useVenueHours } from "./useVenueHours";
@@ -60,8 +61,19 @@ export function VenueCard({
       state={{ from: location.pathname + location.search }}
     >
       <div className="dis-card-img">
-        {venue.cover_url ? <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
-          : <span className="dis-card-initials" aria-hidden="true">{venue.name.split(" ").slice(0,2).map(w=>w[0]).join("")}</span>}
+        {!venue.cover_url ? (
+          <span className="dis-card-initials" aria-hidden="true">{venue.name.split(" ").slice(0,2).map(w=>w[0]).join("")}</span>
+        ) : city ? (
+          <ProfileImage
+            src={venue.cover_url}
+            alt={venue.name}
+            className="dis-city-cover"
+            primary={priority}
+            sizes="(max-width: 700px) calc(100vw - 24px), (max-width: 860px) calc(50vw - 18px), (min-width: 1584px) 372px, calc(25vw - 24px)"
+          />
+        ) : (
+          <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
+        )}
       </div>
       <div className="dis-card-copy">
         <div className="dis-card-name">

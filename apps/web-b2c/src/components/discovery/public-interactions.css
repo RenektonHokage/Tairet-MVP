@@ -79,7 +79,9 @@
 }
 .prelaunch .dis-city-skeletons {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
   margin-top: 16px;
+  padding-block: 0;
 }
 .prelaunch .dis-card-skeleton {
   min-width: 0;
@@ -97,9 +99,6 @@
 .prelaunch .dis-card-skeleton i {
   aspect-ratio: 4/3;
 }
-.prelaunch .dis-city-skeletons i {
-  aspect-ratio: 16/9;
-}
 .prelaunch .dis-card-skeleton b {
   width: 62%;
   height: 20px;
@@ -108,6 +107,51 @@
 .prelaunch .dis-card-skeleton em {
   width: 38%;
   height: 11px;
+}
+/* Keep the same frame while waiting for the catalog and for each cover. */
+.prelaunch .dis-city-skeletons i,
+.prelaunch .city-card .profile-photo-wait {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(115deg, var(--edge), color-mix(in srgb, var(--panel) 65%, var(--edge)));
+}
+.prelaunch .dis-city-skeletons i {
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+.prelaunch[data-theme="light"] .dis-city-skeletons i {
+  border-radius: 9px;
+}
+.prelaunch .dis-city-skeletons i::before,
+.prelaunch .city-card .profile-photo-wait::before {
+  content: "";
+  width: 78px;
+  height: 32px;
+  background: url("../../assets/postlaunch/tairet-wordmark.png") center / contain no-repeat;
+  mix-blend-mode: lighten;
+  opacity: .75;
+}
+.prelaunch[data-theme="light"] :is(.dis-city-skeletons i, .city-card .profile-photo-wait)::before {
+  filter: invert(1);
+  mix-blend-mode: darken;
+}
+.prelaunch .dis-city-skeletons :is(b, em) {
+  background: var(--edge);
+}
+.prelaunch .dis-city-skeletons b {
+  margin: 16px 0 12px;
+}
+.prelaunch .dis-city-skeletons .dis-card-skeleton::after {
+  content: "";
+  display: block;
+  height: 40px;
+  margin-top: 18px;
+  border-top: 1px solid var(--edge);
+  background: linear-gradient(var(--edge), var(--edge)) left 15px / 44% 10px no-repeat;
+}
+.prelaunch[data-theme="light"] .dis-city-skeletons .dis-card-skeleton::after {
+  /* Light-mode tags have an additional 3px of padding on each side. */
+  height: 46px;
 }
 .prelaunch .dis-hero-skeleton {
   position: absolute;
@@ -261,12 +305,7 @@
   .prelaunch .dis-venue-skeletons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .prelaunch .dis-city-skeletons {
-    display: block;
-  }
-  .prelaunch .dis-city-skeletons .dis-card-skeleton:not(:first-of-type) {
-    display: none;
-  }
+  .prelaunch .dis-city-skeletons { gap: 12px; }
   .prelaunch[data-route="mapa"] {
     min-height: 100dvh;
   }
@@ -337,11 +376,27 @@
   .prelaunch .dis-tonight-grid > .city-card {
     flex-basis: 100%;
   }
+  .prelaunch .dis-city-skeletons {
+    display: block;
+    /* Reserve the rail controls without showing inactive buttons. */
+    padding-bottom: 22px;
+  }
+  .prelaunch .dis-city-skeletons .dis-card-skeleton:not(:first-of-type) {
+    display: none;
+  }
 }
 @media (min-width: 701px) and (max-width: 860px) {
   .prelaunch .dis-tonight-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Reserve one schedule line even when both clubs in a row have only dated openings. */
+  .prelaunch .city-card .dis-card-copy:not(:has(.dis-time))::after {
+    content: "";
+    grid-row: 2;
+    font-size: 11.5px;
+    height: 1.5em;
+    margin-top: 8px;
   }
 }
 @media (max-width: 560px) {

@@ -233,6 +233,11 @@ try {
             await r.continue();
           },
         );
+        // The selector can now request the catalog while Inicio is still visible.
+        await page.route("**/api/public/locals?*discovery=1*", async (r) => {
+          await api.promise;
+          await r.continue();
+        });
         const navigation = page.goto(origin + "/#/inicio", {
           waitUntil: "commit",
         });
@@ -279,10 +284,6 @@ try {
         await page.locator(".dis-event-loading").waitFor({ state: "hidden" });
         assert.equal(await page.locator(".dis-events .nycta-design").count() +
           await page.getByText("No hay eventos publicados.", {exact:true}).count(), 1);
-        await page.route("**/api/public/locals?*discovery=1*", async (r) => {
-          await api.promise;
-          await r.continue();
-        });
         await page.route(
           (url) =>
             /\/(?:assets\/LinkedPage-[^/]+\.js|src\/components\/prelaunch\/LinkedPage\.tsx)$/.test(
@@ -518,6 +519,68 @@ try {
       assert.deepEqual(await rows.locator("strong").allTextContents(), ["Prueba"]);
     } finally { await context.close(); }
   });
+  for (const [width, path, city, theme] of [
+    [390, "san-bernardino", "San Bernardino", "dark"],
+    [768, "asuncion", "Asunción", "light"],
+    [1440, "san-bernardino", "San Bernardino", "light"],
+  ]) {
+    await check(`Explorar conserva la portada mientras espera catálogo y fotos en ${city} a ${width}px`, async () => {
+      const { context, page } = await open(width < 861, theme);
+      const data = deferred(), photos = deferred();
+      let requests = 0;
+      try {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.route("**/api/public/locals?*discovery=1*", async route => {
+          requests++;
+          await data.promise;
+          await route.fulfill({ json: Array.from({ length: 4 }, (_, i) => ({
+            id: String(i), type: "bar", slug: "prueba-" + i, city, name: "Local " + i,
+            attributes: ["Terraza"], is_published: true, cover_url: "/prueba-" + i + ".svg",
+          })) });
+        });
+        await page.route("**/prueba-*.svg", async route => {
+          await photos.promise;
+          await route.fulfill({ contentType: "image/svg+xml",
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="red"/></svg>' });
+        });
+        const requested = page.waitForRequest("**/api/public/locals?*discovery=1*");
+        await visit(page, width === 390 ? "inicio" : "ciudades");
+        const destination = page.locator(`.destination[href="/${path}"]`);
+        await destination.scrollIntoViewIfNeeded();
+        await requested;
+        await destination.click();
+        const placeholders = page.locator(".dis-city-skeletons i:visible");
+        await placeholders.first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await placeholders.count(), width === 390 ? 1 : 4);
+        const before = await placeholders.first().boundingBox();
+        const secondRow = width === 768 && await placeholders.nth(2).boundingBox();
+        const hasMark = item => item.evaluate(el => getComputedStyle(el, "::before").backgroundImage !== "none");
+        assert.ok(await hasMark(placeholders.first()));
+        data.resolve();
+        const first = page.locator(".city-card").first();
+        const waiting = first.locator(".profile-photo-wait");
+        await waiting.waitFor();
+        assert.ok(await hasMark(waiting));
+        assert.deepEqual(await waiting.boundingBox(), before);
+        if (secondRow) {
+          const third = await page.locator(".city-card .dis-card-img").nth(2).boundingBox();
+          assert.ok(Math.abs(third.y - secondRow.y) <= 1);
+        }
+        assert.equal(await first.getAttribute("href"), "/bar/prueba-0");
+        photos.resolve();
+        await first.locator('img[data-photo-state="ready"]').waitFor();
+        assert.equal(await waiting.count(), 0);
+        assert.deepEqual(await first.locator(".dis-card-img").boundingBox(), before);
+        assert.equal(requests, 1);
+      } finally {
+        data.resolve();
+        photos.resolve();
+        await context.close();
+      }
+    });
+  }
   await check("La última tarjeta y el mapa se pueden ver con el aviso abierto", async () => {
     const { context, page } = await open(true, "dark", true);
     try {
