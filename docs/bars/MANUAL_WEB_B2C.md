@@ -1,0 +1,68 @@
+# TAIRET · Manual de cambios y publicación de la web
+
+Usar antes de modificar la web pública, incluso para cambios pequeños. El [último cierre verificado](REGISTRO_TANDAS_B2C.md) identifica la versión y los totales de referencia. Si hay una decisión nueva del titular, aplicarla al alcance pedido y actualizar el punto correspondiente de este manual en el cierre.
+
+## 1. Cómo pedir una tanda
+
+> **Preparar** o **publicar** · URL, local o fila · cambio exacto · desde cuándo y hasta cuándo · fuente o archivo nuevo · qué se conserva.
+
+Ejemplo de contenido. «Prepará el nuevo horario de PuraPinta según la fila confirmada. Conservá ubicación, contacto, galería y URL». Ejemplo de interfaz. «Corregí la espera en las tarjetas de ambas ciudades. Conservá selección, orden, gestos y aspecto final. Mostrame la prueba».
+
+Codex recupera los datos disponibles. Si se pide revisar, inspecciona y presenta hallazgos sin editar. Si se pide preparar cambios, entrega una candidata local. Para publicar hace falta autorización para esa tanda. Una aprobación de diseño o una fila lista no habilitan una publicación ni ventas.
+
+## 2. Antes de editar
+
+- [ ] **Delimitar.** Anotar el resultado esperado, las rutas y los campos o archivos que pueden cambiar. Registrar una referencia que debe quedar igual, por ejemplo otra ficha de la misma plantilla. Separar otros hallazgos.
+- [ ] **Verificar la base.** Comprobar repositorio, rama, cambios locales y preparados. Actualizar `origin/main` y cotejarlo con el despliegue que sirve cada dominio. Una actualización documental puede adelantar Git. Conservar el trabajo ajeno.
+- [ ] **Reproducir.** Abrir la URL directa y entrar desde la pantalla anterior. Guardar el estado previo en celular y escritorio. Para una carga, probar con caché vacía y retrasar por separado los datos y las imágenes.
+- [ ] **Elegir la intervención mínima.** Revisar quién más usa el componente, la consulta o el estilo. Si el cambio pertenece a una sola vista, limitarlo a ella. Evitar cambios globales de tema, tipografía, navegación o formato por una corrección puntual.
+
+## 3. Qué se actualiza
+
+| Pedido | Procedimiento |
+| --- | --- |
+| Horarios, atributos, contacto o promoción de un local | Usar el [cargador informativo](LOCALES_INFORMATIVOS.md#cargar-una-ficha). Conservar UUID, tipo, slug y URL. Validar el JSON, revisar el destino y ensayar la operación autorizada. El ensayo usa una transacción en la base elegida. Si solo cambian datos que la ficha ya lee, verificar API y web. |
+| Alta, baja, nombre o medios de un local | Seguir las [tandas informativas](POSTLANZAMIENTO_B2C.md#tandas-informativas). Crear oculto, verificar y dar visibilidad en la publicación autorizada. Retirar ocultando. Revisar originales, variantes y [páginas de locales](../../apps/web-b2c/src/content/venues.public.json). Publicar el B2C cuando cambien entradas, enlaces o medios estáticos. |
+| Fiesta de la guía | Cruzar las tablas por ID. Actualizar [programa](../../apps/web-b2c/src/components/yearEnd/guide/program.json), [rutas](../../apps/web-b2c/src/components/yearEnd/guide/routes.json), flyer 1080 × 1350 y pruebas afectadas en la misma tanda. Preservar los [códigos compartidos](../../apps/web-b2c/src/components/yearEnd/guide/planLinks.ts). Publicar el B2C. |
+| Interfaz, navegación o rendimiento | Reproducir el defecto, corregirlo en la vista responsable y añadir una prueba que lo detecte. Conservar el catálogo, los medios y los contratos de datos. |
+
+En altas y bajas comprobar duplicados, índices, título, descripción, canónica, imagen social y sitemap generado. Cada URL vigente debe aparecer una vez donde corresponda. Las correcciones mantienen identidad y enlaces. Trabajar en hora de Paraguay. Omitir datos sin confirmar y separar los pendientes del lote listo.
+
+## 4. Qué debe seguir funcionando
+
+Elegir las filas afectadas y una vista de control. Comparar antes y después con el mismo tamaño, tema, datos y fecha.
+
+| Superficie | Comprobación de regresión |
+| --- | --- |
+| Inicio y ciudades | Conservar «¿Dónde salimos hoy?», póster y secuencia A16 → B48 → C29, accesos y selector. Desde Inicio, Bares y Discotecas permiten elegir ciudad. Desde «Ver todos» se conserva la ciudad. Probar enlace directo, recarga y vuelta. |
+| Para explorar | En ambas ciudades, mantener el carrusel en celular, dos columnas en tablet y cuatro en escritorio. Sin huecos negros entre catálogo y logo. Una consulta inicial compartida en el catálogo vigente. Probar deslizamiento, indicadores, reintento, ahorro de datos y movimiento reducido. |
+| Buscador y mapas | Comparar sugerencias y resultados de Ko’ape y McCarthy’s con apóstrofo recto, curvo y sin él. Probar arrastre en ambos ejes, zoom, bordes y pines cercanos separados. Comprobar que la ficha corresponde al pin. |
+| Bares y discotecas | Misma plantilla por tipo en ambas ciudades. Comparar horarios, madrugada y estado en tarjeta, ficha y mapa. Revisar galería y contacto. Mala Vecina conserva «Sin reservas». McCarthy’s sigue como discoteca. Papaya usa Passline por fecha y separa mesas. |
+| Entradas y mesas | Distinguir Free Pass, entradas pagas, reservas, puerta y venta externa. Mantener el verde para Free Pass y el acento lateral de las entradas pagas. Las fichas de fiestas conservan su propio formato de Entradas y Mesas. |
+| Fin de Año | Separar [guía](https://www.tairet.com.py/fin-de-ano/guia), [convocatoria](https://www.tairet.com.py/fin-de-ano) y [Eventos](https://www.tairet.com.py/eventos). Un solo aviso de carga al abrir la guía. Verificar vigencia del acceso en Eventos según las fechas. Probar flyer completo, filtros, mapa Todas / Navidad / Año Nuevo, hasta cinco favoritos y [plan compartido](https://www.tairet.com.py/plan?f=wy.jk) sin reemplazar los favoritos del destinatario. |
+| Elementos compartidos | Verificar cabecera, navegación móvil, pie, temas claro y oscuro, preferencias y apertura y cierre de formularios. Conservar medición, acceso privado de certificación, Auth, checkout y retornos. Las pruebas públicas de esta clase son de lectura, sin mensajes, reservas ni compras. |
+
+## 5. Antes de publicar
+
+- [ ] Comparar la lista de archivos, el contenido del cambio y la versión preparada contra la base. Incluir archivos nuevos y eliminados. Si aparece algo ajeno, aislarlo sin borrar trabajo de terceros.
+- [ ] Ejecutar los controles del B2C desde la raíz, el análisis de los archivos modificados y las pruebas de navegador aplicables. Para la guía fuera de temporada, simular en la prueba una fecha vigente y comprobar también la vista fuera de vigencia.
+- [ ] Probar en móvil, tablet y escritorio cuando cambie el diseño adaptable. Distinguir emulación de dispositivo físico. Verificar la consola, respuestas de red y las vistas de control. Conservar capturas si hay cambios visuales.
+
+```sh
+git status --short --branch
+git diff --stat origin/main
+git diff --cached --name-status
+git diff --check origin/main
+pnpm -C apps/web-b2c test
+pnpm -C apps/web-b2c typecheck
+pnpm -C apps/web-b2c build
+```
+
+Las [pruebas de interacción](../../apps/web-b2c/tests/public-interactions.browser.mjs) requieren una vista local con datos de prueba. El control de tipos del proyecto y los análisis adicionales se registran por separado.
+
+## 6. Publicar y cerrar
+
+1. **Confirmar el alcance.** Registrar la candidata revisada y la versión recuperable de cada servicio compartido. Si la rama remota avanzó, detener el envío y revisar lo nuevo. Preparar la tanda sobre la base acordada y repetir los controles y la revisión independiente antes de publicar. Conservar los cambios ajenos y evitar envíos forzados.
+2. **Vigilar los destinos.** Un envío a `main` puede iniciar compilaciones del B2C y del panel, incluso con documentos. Verificar proyecto, entorno, rama y SHA antes de intervenir. Si solo se autorizó la web, impedir que se active otra compilación de esta misma tanda. Respetar trabajos concurrentes y comprobar también API y worker.
+3. **Verificar el dominio.** Confirmar la versión que sirven `www.tairet.com.py` y `tairet.com.py`. Repetir en sesión nueva los recorridos afectados y el de control. Si falla, acotar el defecto y recuperar una versión compatible dentro de la autorización. Revertir la web no revierte datos ni medios.
+4. **Cerrar.** Registrar versión efectiva, enlaces, resultados, límites de prueba, recuperación y pendientes en el [registro](REGISTRO_TANDAS_B2C.md#plantilla-de-cierre) y actualizar el [índice](../CONTEXT_INDEX.md). Conciliar solo las celdas autorizadas tras verificar lo público. Si se envía el cierre documental por separado, comprobar que siga activa la misma versión de la web.

@@ -2,6 +2,8 @@
 
 ## Tandas informativas
 
+Para modificar la web o publicar una tanda, usar el [manual de cambios y publicación](MANUAL_WEB_B2C.md) junto con este procedimiento de carga.
+
 **Procedimiento vigente.** Empezar por el [último cierre](REGISTRO_TANDAS_B2C.md). Para pedir una tanda alcanza con identificar las filas o URLs, el cambio, su vigencia y si corresponde preparar o publicar. Recuperar de las fuentes disponibles los datos ya aportados. Una corrección conserva ID, tipo, slug y URL. Usar la plantilla aprobada de cada tipo en ambas ciudades.
 
 ### 1. Delimitar la tanda

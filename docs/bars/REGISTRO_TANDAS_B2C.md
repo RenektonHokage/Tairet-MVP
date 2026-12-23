@@ -1,8 +1,17 @@
 # TAIRET · Registro de tandas informativas
 
-[Procedimiento vigente](POSTLANZAMIENTO_B2C.md#tandas-informativas) · [Plantilla de cierre](#plantilla-de-cierre)
+[Manual de la web](MANUAL_WEB_B2C.md) · [Procedimiento vigente](POSTLANZAMIENTO_B2C.md#tandas-informativas) · [Plantilla de cierre](#plantilla-de-cierre)
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
+
+## 23/12/2026 · Carga de ciudades y guía, búsqueda con apóstrofos
+
+`VERIFIED_RUNTIME` · 14:00 de Paraguay. [B2C 6977d57](https://github.com/RenektonHokage/Tairet-MVP/commit/6977d572627353dafa003f07907cfb4a98451158) activo en ambos dominios. Incluye `9f56a3f` sobre `0e4c959`. La versión web anterior recuperable es `3ec8b52`. Se conservan 25 locales, 14 bares y 11 discotecas, y 25 fiestas, 11 de Navidad y 14 de Año Nuevo. Sin altas, bajas ni cambios de precios, planilla, medios o base de datos.
+
+- **Ciudades.** En [Asunción](https://www.tairet.com.py/asuncion) y [San Bernardino](https://www.tairet.com.py/san-bernardino) se frenaron por separado catálogo e imágenes en el navegador. Una consulta inicial por recorrido. La sección mantuvo la altura en celular y escritorio, con un píxel de diferencia en tablet. Probados carrusel, recarga, categorías, regreso, mapas con 19 y 6 pines, McCarthy’s como discoteca y los seis enlaces externos de Papaya a Passline.
+- **Búsqueda y guía.** Se comprobaron 19 consultas por motor, incluidas variantes de Ko’ape y McCarthy’s. Desde [Eventos](https://www.tairet.com.py/eventos) el acceso a la [guía](https://www.tairet.com.py/fin-de-ano/guia) muestra un solo aviso. Se verificaron las 25 tarjetas, el filtro de texto, tres fichas, los enlaces de plan y las 62 URL del sitemap frente al archivo generado.
+- **Pruebas.** Compilación, control de tipos del proyecto, análisis de los archivos modificados y 85 pruebas aprobadas. Se probaron Chrome en escritorio, tablet y móvil emulados, y WebKit móvil emulado. Sin prueba en teléfono físico. El control estricto adicional conserva 54 diagnósticos previos ajenos al cambio. Revisar la fecha simulada de la prueba de acceso desde Eventos al terminar la temporada.
+- **Servicios.** Se canceló la compilación automática del panel vinculada únicamente a esta versión antes de que reemplazara la activa. Sus tres dominios mantuvieron `c99f454`. Railway omitió la API y se conservaron los despliegues de API y worker. Sin cambios de certificación, Auth, checkout ni retornos.
 
 ## 22/12/2026 · Mis fiestas y avisos de reserva en los flyers
 

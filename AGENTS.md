@@ -6,6 +6,10 @@ Start with the [canonical context index](docs/CONTEXT_INDEX.md) for Bares, Disco
 
 Read the minimum route required by the task. Do not load every historical document by default.
 
+## TAIRET public website changes
+
+Before modifying or releasing the public B2C, read the [website change and release manual](docs/bars/MANUAL_WEB_B2C.md) and the latest [verified release](docs/bars/REGISTRO_TANDAS_B2C.md). Identify the requested change, what must remain unchanged and an unaffected comparison view. Review the actual diff against that scope and test the affected flows. Keep unrelated findings separate. Apply the current user's instructions when they change an approved behavior.
+
 ## TAIRET public catalog batches
 
 Before preparing, changing, publishing or retiring an informational venue, promotion, holiday party or its media, read the [B2C batch procedure](docs/bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) and the latest entry in the [batch register](docs/bars/REGISTRO_TANDAS_B2C.md). For venues, also follow the [informational loader procedure](docs/bars/LOCALES_INFORMATIVOS.md#cargar-una-ficha). This applies even in a fresh chat.
