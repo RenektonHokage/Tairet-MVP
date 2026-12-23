@@ -6,7 +6,7 @@ import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
-import { buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
+import { buildWhatsAppReservationMessage } from "@/lib/whatsapp";
 
 export function clubProfileNotes(info: string[]) {
   const tickets: string[] = [],
@@ -187,7 +187,7 @@ export function ClubOfferRows({ local, title, items, opening }: OfferProps & { o
                 </a>
               ) : (
                 <ReservationLink localId={local.id} placement="club_table" whatsapp={local.whatsapp} context={name + " en " + local.name}
-                  message={buildWhatsAppInquiryMessage({venueType: "club", venueName: local.name, tableType: name})} />
+                  message={buildWhatsAppReservationMessage({venueType: "club", venueName: local.name, tableType: name})} />
               )}
             </div>
             {detailLines.length > 0 && (

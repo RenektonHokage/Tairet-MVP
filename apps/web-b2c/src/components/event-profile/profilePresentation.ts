@@ -1,4 +1,4 @@
-import { buildPublicWhatsAppUrl } from "../../lib/whatsapp";
+import { buildPublicWhatsAppUrl, venueWhatsAppMessage } from "../../lib/whatsapp";
 import type { EventPublicProfile } from "../../lib/eventsCatalog";
 
 export type EditorialTable = EventPublicProfile["tables"][number];
@@ -37,10 +37,9 @@ export function profileSchedule(startAt: string, endAt: string | null, zone: str
 
 export function tableInquiry(number: string | null, event: string, date: string, table: EditorialTable, people: number) {
   if (!date) return null;
-  const message = [
-    "Hola, quisiera consultar por " + table.name + " para " + event + " del " + date + ".",
-    "La consulta es para " + people + (people === 1 ? " persona." : " personas."),
-    "¿Me confirman la disponibilidad y las condiciones?",
-  ].join("\n");
+  const group = people === 1 ? "1 persona" : people + " personas";
+  const message = venueWhatsAppMessage(
+    `Me interesa «${table.name}» para ${event} del ${date}.\n¿Me confirman disponibilidad y condiciones para ${group}?`,
+  );
   return buildPublicWhatsAppUrl(number, message);
 }

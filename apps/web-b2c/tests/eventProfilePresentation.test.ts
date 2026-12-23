@@ -38,9 +38,9 @@ test("la consulta de mesa codifica el destinatario y la misma mesa, fecha y pers
   assert.equal(url.hash, "");
   assert.deepEqual([...url.searchParams.keys()], ["text"]);
   assert.equal(url.searchParams.get("text"), [
-    "Hola, quisiera consultar por Mesa Río & Sol para Ensayo Río & Luz #2 del sábado 14 de noviembre de 2026.",
-    "La consulta es para 3 personas.",
-    "¿Me confirman la disponibilidad y las condiciones?",
+    "¡Hola! Vengo de TAIRET.",
+    "Me interesa «Mesa Río & Sol» para Ensayo Río & Luz #2 del sábado 14 de noviembre de 2026.",
+    "¿Me confirman disponibilidad y condiciones para 3 personas?",
   ].join("\n"));
   for (const number of [null, "", "javascript:alert(1)", "0999-local"]) {
     assert.equal(tableInquiry(number, title, day, table, 1), null);

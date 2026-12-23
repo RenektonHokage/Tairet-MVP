@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { barStatusLabel, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
+import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
 import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
 import { normalizeDiscoveryText } from "../src/lib/search";
@@ -245,12 +246,33 @@ test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sá
   }
 });
 
+test("WhatsApp de reservas identifica el local y solo incluye los datos elegidos", () => {
+  const bar = buildWhatsAppReservationMessage({ venueType: "bar", venueName: " Kilkenny Irish Pub " });
+  assert.equal(bar, "¡Hola! Vengo de TAIRET.\nQuisiera reservar una mesa en Kilkenny Irish Pub. ¿Tienen disponibilidad?");
+  const club = { venueType: "club" as const, venueName: "Wynwood" };
+  const selected = buildWhatsAppReservationMessage({ ...club, tableType: "Mesa Alta" });
+  assert.equal(selected, "¡Hola! Vengo de TAIRET.\nQuisiera reservar la opción «Mesa Alta» en Wynwood. ¿Tienen disponibilidad?");
+  assert.equal(buildWhatsAppReservationMessage({ ...club, tableType: "Mesa" }), buildWhatsAppReservationMessage(club));
+  const extra = buildWhatsAppReservationMessage({
+    ...club, tableType: "Río & Luz #2", dateText: "03/01", timeText: "22:00", peopleText: "4",
+  });
+  assert.match(extra, /el 03\/01 a las 22:00 para 4 personas/);
+  const url = buildPublicWhatsAppUrl("+595911000000", extra);
+  assert.ok(url);
+  assert.deepEqual([...new URL(url).searchParams], [["text", extra]]);
+});
+
 test("Los contactos de consultas requieren autorización expresa y se separan de las notas", () => {
   const phone = "+12025550199";
   assert.equal(profileContacts([], phone).inquiries, undefined);
-  const result = profileContacts(["Consultas por WhatsApp", "Admite mascotas.", " "], phone);
+  const result = profileContacts(["Consultas por WhatsApp", "Admite mascotas.", " "], phone, "Villa Aurora");
   assert.deepEqual(result.notes, ["Admite mascotas."]);
-  assert.equal(result.inquiries, "https://wa.me/12025550199");
+  assert.ok(result.inquiries);
+  const inquiry = new URL(result.inquiries);
+  assert.equal(inquiry.origin, "https://wa.me");
+  assert.equal(inquiry.pathname, "/" + phone.slice(1));
+  assert.equal(inquiry.searchParams.get("text"), "¡Hola! Vengo de TAIRET.\nQuisiera hacerles una consulta sobre Villa Aurora.");
+  assert.equal(profileContacts(["Consultas por WhatsApp"], null, "Villa Aurora").inquiries, undefined);
   assert.equal(result.fiweex, undefined);
   const invalid = profileContacts(["Instagram: javascript:alert(1)", "Reservas por Fiweex: https://fiweex.com.example.net/"], null);
   assert.equal(invalid.fiweex, undefined);

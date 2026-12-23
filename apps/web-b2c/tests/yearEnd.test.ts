@@ -17,6 +17,7 @@ import {
   priceLabel,
   guidePath,
 } from "../src/components/yearEnd/guide/program";
+import { buildPartyWhatsAppMessage } from "../src/lib/whatsapp";
 import { fitGuideCamera } from "../src/components/yearEnd/guide/guideCamera";
 import { readGuideReturn, saveGuideReturn } from "../src/components/yearEnd/guide/guideReturn";
 import { pinOffsets } from "../src/components/discovery/map/pinLayout";
@@ -26,6 +27,22 @@ import { projectPosition, mapWidth, mapHeight } from "../src/components/discover
 import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
 import { MAX_FAVORITES, planMessage, readSharedPlan, validFavorites, whatsappPlan } from "../src/components/yearEnd/guide/partyPlan";
+
+test("WhatsApp de fiestas conserva la fecha civil y distingue consultas, cantidades y sectores", () => {
+  const party = { title: "Zazil New Year", date: "2027-01-01" };
+  const tickets = buildPartyWhatsAppMessage(party, { kind: "entrada", count: 2, option: "VIP · Hot Tickets" });
+  assert.equal(tickets, "¡Hola! Vengo de TAIRET.\nMe interesa Zazil New Year del 01/01/2027.\n¿Me confirman disponibilidad y precio total por 2 entradas (VIP · Hot Tickets)?");
+  const table = buildPartyWhatsAppMessage(party, { kind: "mesa", count: 1, option: "Amigos Especiales · Pista" });
+  assert.match(table, /1 mesa \(Amigos Especiales · Pista\)/);
+  assert.match(buildPartyWhatsAppMessage(party, { kind: "package", option: "Mesa pista" }), /incluye «Mesa pista»/);
+  for (const kind of ["admission", "tables", "reservation"] as const) {
+    const message = buildPartyWhatsAppMessage({ title: "After Navi", date: "2026-12-25" }, { kind });
+    assert.ok(message.startsWith("¡Hola! Vengo de TAIRET.\n"));
+    assert.match(message, /After Navi del 25\/12\/2026/);
+    assert.doesNotMatch(message, /00:00|\[|undefined/);
+    assert.match(message, { admission: /ingreso/, tables: /mesas/, reservation: /reserva/ }[kind]);
+  }
+});
 
 test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enlace", () => {
   const slugs = ["la-ferneteria", "saoko-the-first-night", "mccarthys-first-night", "zazil", "ce-la-vie"];

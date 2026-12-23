@@ -25,6 +25,7 @@ import {
   Armchair,
   type LucideIcon,
 } from "lucide-react";
+import { buildPartyWhatsAppMessage } from "@/lib/whatsapp";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
@@ -378,7 +379,6 @@ function Entries({ e, now }: PartyProps & { now: string }) {
   const [id, setId] = useState<string | null>(null),
     [n, setN] = useState(1);
   const t = list.find((t) => t.id === id) || list[0];
-  const name = e.title + " del " + fullDate(e);
   if (e.mode === "libre") {
     const admission = freeAdmission(list);
     return (
@@ -418,15 +418,9 @@ function Entries({ e, now }: PartyProps & { now: string }) {
           url={t.url || e.entryUrl}
           label="Continuar por WhatsApp"
           title="Consulta de entradas"
-          message={
-            "Hola, quisiera consultar por " +
-            unit(n, "entrada") +
-            " para " +
-            name +
-            ".\n" +
-            [t.label, t.batch].filter(Boolean).join(" · ") +
-            ".\n¿Me confirman la disponibilidad y el total?"
-          }
+          message={buildPartyWhatsAppMessage(e, {
+            kind: "entrada", count: n, option: [t.label, t.batch].filter(Boolean).join(" · "),
+          })}
         />
       </>
     );
@@ -460,7 +454,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
         <Contact
           id="reserve-message"
           url={e.ask}
-          message={"Hola, quisiera consultar por una reserva para " + name + "."}
+          message={buildPartyWhatsAppMessage(e, { kind: "reservation" })}
         />
       )}
       {e.mode === "ticketera" && (
@@ -481,11 +475,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
         <Contact
           id="request-message"
           url={e.ask}
-          message={
-            "Hola, quisiera información sobre el ingreso a " +
-            name +
-            ". ¿Me indican cómo se accede y el precio vigente?"
-          }
+          message={buildPartyWhatsAppMessage(e, { kind: "admission" })}
         />
       )}
     </>
@@ -576,25 +566,17 @@ function Tables({ e }: PartyProps) {
         id="reserve-message"
         label={e.mode === "reservas" ? "Consultar por WhatsApp" : "Consultar mesas por WhatsApp"}
         url={e.tableUrl}
-        message={e.mode === "reservas"
-          ? "Hola, quisiera consultar por una reserva para " + e.title + " del " + fullDate(e) + "."
-          : "Hola, ¿tienen mesas para " + e.title + " del " + fullDate(e) + "?"}
+        message={buildPartyWhatsAppMessage(e, { kind: e.mode === "reservas" ? "reservation" : "tables" })}
       />
     );
   const conditional = t.rule === "Según entradas";
   const externalPackage = e.mode === "ticketera" && !!t.primary && t.primary === e.entryUrl;
-  const message =
-    "Hola, quisiera consultar por " +
-    unit(n, "mesa") +
-    " para " +
-    e.title +
-    " del " +
-    fullDate(e) +
-    ".\n" +
-    [t.name, t.sector && !norm(t.name).includes(norm(t.sector)) ? t.sector : null]
-      .filter(Boolean)
-      .join(" · ") +
-    ".\n¿Me confirman la disponibilidad y el total?";
+  const option = [t.name, t.sector && !norm(t.name).includes(norm(t.sector)) ? t.sector : null]
+    .filter(Boolean)
+    .join(" · ");
+  const message = t.primary.startsWith("https://www.instagram.com/")
+    ? `Hola, quisiera consultar por ${unit(n, "mesa")} para ${e.title} del ${fullDate(e)}.\n${option}.\n¿Me confirman la disponibilidad y el total?`
+    : buildPartyWhatsAppMessage(e, { kind: "mesa", count: n, option });
   return (
     <>
       {e.tableNotice && <p className="fn-missing">{e.tableNotice}</p>}
@@ -639,7 +621,7 @@ function Tables({ e }: PartyProps) {
         <>
           <Link href={t.primary}>Ver mesa en {e.provider} <ArrowUpRight size={16} /></Link>
           <Contact id="table-message" url={e.ask} secondary
-            message={"Hola, quisiera más información sobre " + e.title + " del " + fullDate(e) + "."} />
+            message={buildPartyWhatsAppMessage(e, { kind: "package", option })} />
         </>
       ) : (
         <>

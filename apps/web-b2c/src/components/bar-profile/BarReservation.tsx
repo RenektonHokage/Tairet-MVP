@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { type ContactInfo } from "@/lib/contact";
 import {
-  buildWhatsAppInquiryMessage,
   buildWhatsAppReservationMessage,
   buildWhatsAppUrl,
   hasWhatsAppNumber,
@@ -111,7 +110,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                 </>
               ) : (
                 <ReservationLink localId={localId} placement="bar_reservation" whatsapp={contactInfo?.whatsapp} fiweex={fiweex} context={"en " + venueName}
-                  message={buildWhatsAppInquiryMessage({venueType: "bar", venueName})} />
+                  message={buildWhatsAppReservationMessage({venueType: "bar", venueName})} />
               )}
             </div>
           </div>

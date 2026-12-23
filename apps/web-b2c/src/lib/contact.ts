@@ -3,7 +3,7 @@
  * Incluye sanitización de números y fallbacks.
  */
 
-import { buildWhatsAppUrl, normalizeWhatsAppNumber } from "./whatsapp";
+import { buildWhatsAppContactMessage, buildWhatsAppUrl, normalizeWhatsAppNumber } from "./whatsapp";
 
 export interface ContactInfo {
   phone: string | null;
@@ -32,7 +32,7 @@ export function openContactChannel(
   message?: string
 ): boolean {
   if (contact.whatsapp) {
-    const whatsappUrl = buildWhatsAppUrl(contact.whatsapp, message ?? "");
+    const whatsappUrl = buildWhatsAppUrl(contact.whatsapp, message?.trim() || buildWhatsAppContactMessage());
     if (whatsappUrl) {
       window.open(whatsappUrl, "_blank");
       return true;

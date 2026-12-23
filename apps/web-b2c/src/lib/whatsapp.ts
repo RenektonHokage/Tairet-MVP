@@ -35,60 +35,56 @@ export function hasWhatsAppNumber(contact: ContactLike): boolean {
   return !!resolveWhatsAppNumber(contact);
 }
 
-export function buildWhatsAppReservationMessage(args: WhatsAppReservationArgs): string {
-  const venueName = clean(args.venueName) || (args.venueType === "club" ? "el club" : "el bar");
-  const dateText = clean(args.dateText);
-  const timeText = clean(args.timeText);
-  const peopleText = clean(args.peopleText);
-
-  if (args.venueType === "club") {
-    const tableType = clean(args.tableType) || "(especificar)";
-    return [
-      `Hola ${venueName} 👋`,
-      `Vengo de Tairet para reservar una mesa: ${tableType}.`,
-      "",
-      `📅 Fecha: ${dateText}`,
-      "",
-      "Mis datos:",
-      "* Nombre y apellido: ",
-      "* Cédula: ",
-      "* Celular:",
-    ].join("\n");
-  }
-
-  const reservationPlace = clean(args.reservationPlace) || "(mesa / barra / terraza)";
-  return [
-    `Hola ${venueName} 👋`,
-    `Vengo de Tairet para reservar una mesa: ${reservationPlace}.`,
-    "",
-    `📅 Fecha: ${dateText}`,
-    `🕒 Hora aprox: ${timeText}`,
-    `👥 Personas: ${peopleText}`,
-    "",
-    "Mis datos:",
-    "* Nombre y apellido: ",
-    "* Celular:",
-  ].join("\n");
+// Only messages addressed to a venue or organizer. Shared plans and TAIRET forms
+// have their own recipients and must not get this greeting.
+export function venueWhatsAppMessage(request: string): string {
+  return "¡Hola! Vengo de TAIRET.\n" + request;
 }
 
-export function buildWhatsAppInquiryMessage(args: WhatsAppReservationArgs & { ticketType?: string }): string {
-  const venueName = clean(args.venueName) || (args.venueType === "club" ? "el club" : "el bar");
+export function buildWhatsAppContactMessage(venueName?: string): string {
+  const name = clean(venueName);
+  return venueWhatsAppMessage("Quisiera hacerles una consulta" + (name ? " sobre " + name : "") + ".");
+}
+
+export function buildWhatsAppReservationMessage(args: WhatsAppReservationArgs & { ticketType?: string }): string {
+  const venue = clean(args.venueName) || (args.venueType === "club" ? "el club" : "el bar");
   const ticket = clean(args.ticketType);
   const table = clean(args.tableType) || clean(args.reservationPlace);
+  const option = table && !/^mesa$/i.test(table) ? `la opción «${table}»` : "una mesa";
+  const date = clean(args.dateText);
+  const time = clean(args.timeText);
+  const people = clean(args.peopleText);
+  const when = (date ? " el " + date : "") + (time ? " a las " + time : "");
+  const group = people ? ` para ${people} ${people === "1" ? "persona" : "personas"}` : "";
   const request = ticket
-    ? `Quisiera consultar disponibilidad de entradas para ${venueName} (${ticket}).`
-    : `Quisiera reservar una mesa en ${venueName}${table ? " (" + table + ")" : ""}.`;
-  return [
-    "¡Hola! Vengo de TAIRET 👋",
-    request,
-    "",
-    "Nombre y apellido: [mi nombre]",
-    "Fecha: " + (clean(args.dateText) || "[día/mes]"),
-    "Hora: " + (clean(args.timeText) || "[hora de llegada]"),
-    (ticket ? "Cantidad de entradas: " : "Cantidad de personas: ") + (clean(args.peopleText) || "[cantidad]"),
-    "",
-    "¿Me confirman disponibilidad para esa fecha? ¡Gracias!",
-  ].join("\n");
+    ? `Quisiera consultar por entradas «${ticket}» para ${venue}`
+    : `Quisiera reservar ${option} en ${venue}`;
+  return venueWhatsAppMessage(request + when + group + ". ¿Tienen disponibilidad?");
+}
+
+type PartyRequest =
+  | { kind: "reservation" | "admission" | "tables" }
+  | { kind: "package"; option: string }
+  | { kind: "entrada" | "mesa"; option: string; count: number };
+
+export function buildPartyWhatsAppMessage(party: { title: string; date: string }, request: PartyRequest): string {
+  // Keep the advertised civil date even when the sender is in another time zone.
+  const event = party.title + " del " + party.date.split("-").reverse().join("/");
+  switch (request.kind) {
+    case "reservation":
+      return venueWhatsAppMessage(`Quisiera hacer una reserva para ${event}. ¿Tienen disponibilidad?`);
+    case "admission":
+      return venueWhatsAppMessage(`¿Cómo es el ingreso a ${event} y cuánto cuesta la entrada?`);
+    case "tables":
+      return venueWhatsAppMessage(`¿Tienen mesas disponibles para ${event}?`);
+    case "package":
+      return venueWhatsAppMessage(`¿Me cuentan qué incluye «${request.option}» para ${event} y si hay disponibilidad?`);
+    default: {
+      const quantity = request.count + " " + request.kind + (request.count === 1 ? "" : "s");
+      const option = request.option ? " (" + request.option + ")" : "";
+      return venueWhatsAppMessage(`Me interesa ${event}.\n¿Me confirman disponibilidad y precio total por ${quantity}${option}?`);
+    }
+  }
 }
 
 export function buildWhatsAppUrl(phone: string, message: string): string {

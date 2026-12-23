@@ -2,7 +2,7 @@ import { MapPin, Navigation, Phone } from "lucide-react";
 import type { LocalInfo } from "@/lib/locals";
 import { trackWhatsappClick } from "@/lib/api";
 import { profileContacts } from "@/lib/profileContacts";
-import { buildPublicWhatsAppUrl, buildWhatsAppInquiryMessage } from "@/lib/whatsapp";
+import { buildPublicWhatsAppUrl, buildWhatsAppReservationMessage } from "@/lib/whatsapp";
 import ProfileHours from "./ProfileHours";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
 import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
@@ -18,7 +18,7 @@ export default function ProfileLocation({
   additional?: string[];
 }) {
   const informational = local.commercial_mode === "informational";
-  const contacts = profileContacts(additional, local.phone);
+  const contacts = profileContacts(additional, local.phone, local.name);
   const notes = new Map<string, string[]>();
   for (const line of new Set(contacts.notes)) {
     const parts = /^(Vestimenta|Documentación|Horarios de reserva): (.+)$/.exec(
@@ -103,7 +103,7 @@ export default function ProfileLocation({
             )}
             {canReserve && (
               <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} fiweex={contacts.fiweex} context={"en " + local.name}
-                message={buildWhatsAppInquiryMessage({venueType: local.type, venueName: local.name})} />
+                message={buildWhatsAppReservationMessage({venueType: local.type, venueName: local.name})} />
             )}
           </div>
           {notes.size > 0 && (

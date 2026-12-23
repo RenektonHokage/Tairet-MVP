@@ -42,6 +42,8 @@ Elegir las filas afectadas y una vista de control. Comparar antes y después con
 | Fin de Año | Separar [guía](https://www.tairet.com.py/fin-de-ano/guia), [convocatoria](https://www.tairet.com.py/fin-de-ano) y [Eventos](https://www.tairet.com.py/eventos). Un solo aviso de carga al abrir la guía. Verificar vigencia del acceso en Eventos según las fechas. Probar flyer completo, filtros, mapa Todas / Navidad / Año Nuevo, hasta cinco favoritos y [plan compartido](https://www.tairet.com.py/plan?f=wy.jk) sin reemplazar los favoritos del destinatario. |
 | Elementos compartidos | Verificar cabecera, navegación móvil, pie, temas claro y oscuro, preferencias y apertura y cierre de formularios. Conservar medición, acceso privado de certificación, Auth, checkout y retornos. Las pruebas públicas de esta clase son de lectura, sin mensajes, reservas ni compras. |
 
+**Mensajes a locales y organizadores.** Usar el [saludo común](../../apps/web-b2c/src/lib/whatsapp.ts) «¡Hola! Vengo de TAIRET.» y una consulta breve según el botón. Incluir local o fiesta y solo datos conocidos de fecha, mesa, entrada, sector o cantidad. Omitir formularios y datos personales. Verificar número, vista previa, copia y texto del enlace sin enviar. Mantener separados los mensajes de «Mis fiestas», Instagram y los formularios dirigidos a TAIRET.
+
 ## 5. Antes de publicar
 
 - [ ] Comparar la lista de archivos, el contenido del cambio y la versión preparada contra la base. Incluir archivos nuevos y eliminados. Si aparece algo ajeno, aislarlo sin borrar trabajo de terceros.
