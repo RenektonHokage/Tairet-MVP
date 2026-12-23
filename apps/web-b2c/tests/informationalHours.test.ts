@@ -5,6 +5,17 @@ import { barStatusLabel, displayBarHours, editorialHoursToday, profileHours, pro
 import { profileContacts } from "../src/lib/profileContacts";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
 import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
+import { normalizeDiscoveryText } from "../src/lib/search";
+
+test("El buscador reconoce los nombres publicados con o sin apóstrofos de teclado móvil", () => {
+  const names = JSON.parse(readFileSync("src/content/venues.public.json", "utf8"));
+  for (const mark of ["", "'", "’", "‘", "ʼ", "ʻ", "＇", "´", "`"]) {
+    assert.equal(normalizeDiscoveryText(names["/bar/koape-rooftop"]), normalizeDiscoveryText("KO" + mark + "APE Rooftop"));
+    assert.equal(normalizeDiscoveryText(names["/club/mccarthys-irish-pub"]), normalizeDiscoveryText("mccarthy" + mark + "s irish pub"));
+  }
+  assert.equal(normalizeDiscoveryText("  HETŪ   reguetón "), "hetu reggaeton");
+  assert.notEqual(normalizeDiscoveryText("'"), "");
+});
 
 test("Los horarios especiales reemplazan solo la noche indicada de la sede informativa", () => {
   const kil = asuncionBar("kilkenny");

@@ -49,8 +49,9 @@ class RouteErrorBoundary extends Component<RouteBoundaryProps, RouteBoundaryStat
 
 export function RouteProgress() {
   const { destination: pending, displayedPath } = useSlowDestination();
-  // The home ticket shows its own progress in place, clear of the search field.
-  if (pending === "/fin-de-ano/guia" && (displayedPath === "/" || displayedPath === "/inicio")) return null;
+  // Both Home and Eventos show progress inside the guide ticket.
+  if (pending === "/fin-de-ano/guia" &&
+      (displayedPath === "/" || displayedPath === "/inicio" || displayedPath === "/eventos")) return null;
   return pending ? (
     <div
       className="pointer-events-none fixed right-4 top-3 z-50 rounded-full border bg-background px-3 py-1 text-sm font-medium text-foreground shadow-sm"

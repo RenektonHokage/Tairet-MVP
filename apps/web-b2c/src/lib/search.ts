@@ -158,10 +158,12 @@ export function setSearchParams(
 }
 
 export function normalizeForSearch(value: string): string {
-  return normalizeQueryInput(value)
+  const folded = normalizeQueryInput(value)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+  // Treat keyboard variants alike, without turning a lone quote into a match for every venue.
+  return folded.replace(/['‘’ʼʻ＇´`]/g, "").trim() || folded;
 }
 
 export function normalizeDiscoveryText(value: string): string {

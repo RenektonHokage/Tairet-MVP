@@ -180,6 +180,28 @@ try {
       await context.close();
     }
   });
+  await check("Desde Eventos solo el ticket anuncia la carga de la guía", async () => {
+    const { page, context } = await open(true);
+    const guide = deferred();
+    try {
+      await page.route(
+        url => /\/(?:YearEndGuide-[^/]+\.js|YearEndGuide\.tsx)$/.test(url.pathname),
+        async route => { await guide.promise; await route.continue(); },
+      );
+      await visit(page, "eventos");
+      const ticket = page.locator(".nycta-design");
+      await ticket.tap();
+      await ticket.getByText("Cargando fiestas…").waitFor();
+      assert.equal(await ticket.getAttribute("aria-busy"), "true");
+      assert.equal(await page.locator(".tairet-route-progress").count(), 0);
+      guide.resolve();
+      await page.locator(".year-guide .hw-event").first().waitFor();
+      assert.equal(await page.locator(".ny-guide-loading, .tairet-route-progress").count(), 0);
+    } finally {
+      guide.resolve();
+      await context.close();
+    }
+  });
   await check("El fin del clip anterior no acorta Manos arriba", async () => {
     const { page, context } = await open(true);
     try {
@@ -274,7 +296,7 @@ try {
         );
         await page
           .locator(".dock")
-          .getByRole("link", { name: "Asunción" })
+          .getByRole("link", { name: "Ciudades" })
           .click();
         await Promise.race([
           sharedRequested.promise,
@@ -286,11 +308,12 @@ try {
         await page.getByRole("status", { name: "Abriendo página" }).waitFor();
         assert.ok(await page.locator(".dis-events").isVisible());
         sharedModule.resolve();
-        await page.locator(".dis-map-heading").waitFor();
+        await page.locator('#selector a[href="/mapa/asuncion"]').waitFor();
         await page
           .locator(".dock")
-          .getByRole("link", { name: "Asunción" })
+          .getByRole("link", { name: "Ciudades" })
           .click();
+        await page.locator('#selector a[href="/asuncion"]').click();
         await page.locator(".dis-city-skeletons").waitFor();
         assert.equal(await mark.isVisible(), false);
         await shot(page, "carga-parcial-ciudad");
@@ -348,7 +371,7 @@ try {
           await page
             .getByRole("status", { name: "Cargando opciones del local" })
             .waitFor();
-          assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
+          assert.equal(await page.locator(".dis-profile-skeleton, .venue-skeleton").count(), 0);
           products.resolve();
           await page
             .getByRole("button", { name: "Seleccionar", exact: true })
@@ -376,7 +399,7 @@ try {
             throw Error("No hubo revalidación");
           }),
         ]);
-        assert.equal(await page.locator(".dis-profile-skeleton").count(), 0);
+        assert.equal(await page.locator(".dis-profile-skeleton, .venue-skeleton").count(), 0);
         assert.ok(await dialog.isVisible());
         refresh.resolve();
       } finally {
@@ -433,7 +456,11 @@ try {
         assert.equal((await header.boundingBox()).y, 0);
         assert.ok(await header.evaluate(el => {
           const style = getComputedStyle(el);
-          return style.backgroundColor.startsWith("rgb(") && style.color !== style.backgroundColor;
+          const glass = CSS.supports("backdrop-filter", "blur(1px)");
+          const background = glass
+            ? style.backgroundColor === "rgba(255, 255, 255, 0.64)" && style.backdropFilter === "blur(16px)"
+            : style.backgroundColor.startsWith("rgb(");
+          return background && style.color !== style.backgroundColor;
         }));
         assert.equal((await dock.boundingBox()).y + bottom.height, height);
         assert.deepEqual(await dock.evaluate(el => {
@@ -441,6 +468,28 @@ try {
           return [2, innerWidth - 2].map(x =>
             document.elementFromPoint(x, top + height / 2)?.closest("a")?.dataset.nav);
         }), ["home", "informacion"]);
+      }
+    } finally { await context.close(); }
+  });
+  await check("Los apóstrofos del teclado no cambian las sugerencias ni los resultados", async () => {
+    const { context, page } = await open(true);
+    try {
+      const venue = { attributes: [], city: "Asunción", is_published: true, cover_url: null, location: null };
+      await page.route("**/api/public/locals?*discovery=1*", route => route.fulfill({ json: [
+        { ...venue, id: "1", name: "Ko’ape Rooftop", type: "bar", slug: "koape-rooftop" },
+        { ...venue, id: "2", name: "McCarthy’s Irish Pub", type: "club", slug: "mccarthys-irish-pub" },
+      ] }));
+      for (const [query, name, path] of [
+        ["koape", "Ko’ape Rooftop", "/bar/koape-rooftop"],
+        ["mccarthy's", "McCarthy’s Irish Pub", "/club/mccarthys-irish-pub"],
+      ]) {
+        await visit(page, "inicio");
+        const input = page.locator(".discovery-search input");
+        await input.fill(query);
+        await page.locator(`.search-venue[href="${path}"]`).waitFor();
+        await input.press("Enter");
+        await page.locator(`.dis-results a[href="${path}"]`).waitFor();
+        assert.deepEqual(await page.locator(".dis-results h3").allTextContents(), [name]);
       }
     } finally { await context.close(); }
   });

@@ -280,10 +280,17 @@ test("Zazil distingue el anuncio de la venta de entradas y conserva los cinco se
   assert.ok(z.tables.every(t => t.state !== "Agotado"));
 });
 
+test("La guía y el mapa encuentran las mismas fiestas con y sin apóstrofos", () => {
+  assert.equal(filterParties("mcCarthys", "").length, 2);
+  for (const spelling of ["McCarthy's", "McCarthy’s", "McCarthyʼs", "McCarthy´s"]) {
+    assert.deepEqual(filterParties(spelling, ""), filterParties("mccarthys", ""));
+    assert.deepEqual(mapParties(spelling, "Navidad"), filterParties("mccarthys", "2026-12-25"));
+  }
+});
+
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
   assert.equal(filterParties("", "2026-12-25").length, 11);
   assert.equal(filterParties("", "2027-01-01").length, 14);
-  assert.equal(filterParties("mcCarthys", "").length, 2);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
   assert.equal(bySlug("zazil").start, "");
   assert.equal(bySlug("ox-grupo-flo").start, "00:00");

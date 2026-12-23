@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDaysToIso } from "../../../lib/operationalDay";
+import { normalizeForSearch } from "../../../lib/search";
 import program from "./program.json";
 import { dateOptions, season, when } from "./calendar";
 export { season, when };
@@ -99,16 +100,11 @@ export function mapParties(query: string, filter: MapFilter) {
   return filter === "Todas" ? matches : matches.filter(e => season(e) === filter);
 }
 
-const normal = (s: string) =>
-  s
-    .toLocaleLowerCase("es")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f'’]/g, "");
 export function filterParties(query: string, date: string, source: readonly Holiday[] = parties) {
-  const terms = normal(query).trim().split(/\s+/);
+  const terms = normalizeForSearch(query).split(/\s+/);
   return source.filter((e) => {
     if (date && e.date !== date) return false;
-    const haystack = normal([e.title, e.city, e.place, season(e), when(e), e.address, e.artists, e.desc].join(" "));
+    const haystack = normalizeForSearch([e.title, e.city, e.place, season(e), when(e), e.address, e.artists, e.desc].join(" "));
     return terms.every((t) => haystack.includes(t));
   });
 }
