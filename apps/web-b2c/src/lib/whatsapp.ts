@@ -63,7 +63,8 @@ export function buildWhatsAppReservationMessage(args: WhatsAppReservationArgs & 
 }
 
 type PartyRequest =
-  | { kind: "reservation" | "admission" | "tables" }
+  | { kind: "reservation" | "tables" }
+  | { kind: "admission"; hasPrices?: boolean }
   | { kind: "package"; option: string }
   | { kind: "entrada" | "mesa"; option: string; count: number };
 
@@ -74,7 +75,9 @@ export function buildPartyWhatsAppMessage(party: { title: string; date: string }
     case "reservation":
       return venueWhatsAppMessage(`Quisiera hacer una reserva para ${event}. ¿Tienen disponibilidad?`);
     case "admission":
-      return venueWhatsAppMessage(`¿Cómo es el ingreso a ${event} y cuánto cuesta la entrada?`);
+      return venueWhatsAppMessage(request.hasPrices
+        ? `¿Me indican cómo ingresar a ${event} y si hay disponibilidad?`
+        : `¿Cómo es el ingreso a ${event} y cuánto cuesta la entrada?`);
     case "tables":
       return venueWhatsAppMessage(`¿Tienen mesas disponibles para ${event}?`);
     case "package":

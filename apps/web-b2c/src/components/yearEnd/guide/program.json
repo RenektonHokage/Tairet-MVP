@@ -41,7 +41,8 @@
         "url": ""
       }
     ],
-    "tables": []
+    "tables": [],
+    "ageFromProfile": true
   },
   {
     "id": "2026-12-25-navikilk",
@@ -94,11 +95,11 @@
     "mode": "consultas",
     "provider": "",
     "entryUrl": "",
-    "tableUrl": "https://wa.me/595983778666",
-    "ask": "https://wa.me/595983778666",
+    "tableUrl": "",
+    "ask": "https://www.instagram.com/liv.asuncion/",
     "desc": "LIV celebra Navidad en Carmelitas con opciones de mesa alta y sofá.",
     "services": "",
-    "conditions": "",
+    "conditions": "Consultas de ingreso y mesas por Instagram. Confirmá el canal de reserva y pago con LIV.",
     "artists": "",
     "geo": [
       -25.2868063,
@@ -145,7 +146,7 @@
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595983778666",
+        "primary": "",
         "secondary": ""
       },
       {
@@ -163,10 +164,11 @@
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595983778666",
+        "primary": "",
         "secondary": ""
       }
-    ]
+    ],
+    "ageFromProfile": true
   },
   {
     "id": "2026-12-25-space-xmas",
@@ -360,7 +362,7 @@
     "ask": "https://wa.me/595991663129",
     "desc": "La Dulcería se muda a Wynwood para una noche de Navidad con fiesta y after en espacios interiores y al aire libre.",
     "services": "",
-    "conditions": "Reservas por paquete de mesa.",
+    "conditions": "Reservas por paquete de mesa. Se reciben donaciones voluntarias de alimentos no perecederos, agua potable y artículos de higiene.",
     "artists": "Melgar, Mart, Monte, Intriga y Rocco",
     "geo": [
       -25.2865395,
@@ -423,7 +425,8 @@
         "primary": "https://wa.me/595991663129",
         "secondary": ""
       }
-    ]
+    ],
+    "ageFromProfile": true
   },
   {
     "id": "2026-12-25-spinoel",
@@ -433,7 +436,7 @@
     "date": "2026-12-25",
     "start": "01:30",
     "end": "10:00",
-    "age": "",
+    "age": "21",
     "city": "Asunción",
     "place": "Casa Colombo · Studio Colombo",
     "address": "Eusebio Lillo Robles",
@@ -447,7 +450,7 @@
     "ask": "https://wa.me/595985438400",
     "desc": "Spin0rama celebra Navidad en Casa Colombo después del brindis.",
     "services": "",
-    "conditions": "Under Access permite una entrada por operación. Adjuntá el comprobante de pago para recibirla por correo una vez confirmada. También hay venta en puerta. Las mesas se reservan por mensaje directo a @spin0rama_.",
+    "conditions": "Para la anticipada, adjuntá el comprobante en Under Access. Recibís el pase por correo cuando Spin0rama confirma el pago. También hay venta en puerta. Mesas por mensaje directo a @spin0rama_.",
     "artists": "Mikes.wav, Leila Budz, Murilo b2b Renato y Cosmo b2b Octavio",
     "geo": [
       -25.287639,
@@ -506,7 +509,7 @@
         "tickets": null,
         "ticketType": "",
         "credit": 800000,
-        "state": "Mesa 18 vendida al 21/12",
+        "state": "Mesa 18 vendida",
         "rule": "",
         "min": null,
         "other": null,
@@ -524,7 +527,7 @@
         "tickets": null,
         "ticketType": "",
         "credit": null,
-        "state": "Mesa 08 vendida al 21/12",
+        "state": "Mesa 08 vendida",
         "rule": "",
         "min": null,
         "other": null,
@@ -575,7 +578,7 @@
     "ask": "",
     "desc": "Volantis celebra Navidad en Terraza D’Lirio desde las 23:00 del viernes 25 hasta las 06:30 del sábado 26.",
     "services": "Sonido Funktion-One y DJs nacionales toda la noche.",
-    "conditions": "Entrada libre desde las 23:00 del 25 hasta la medianoche. Luego se cobra ₲100.000. D’Lirio indica +21 en su perfil.",
+    "conditions": "Entrada libre desde las 23:00 del 25 hasta la medianoche. Después se cobra ₲100.000.",
     "artists": "Tron-Key b2b Bastian (vinilos), Ariel Me Llamo b2b Forma (vinilos), Groovers, Rocco b2b Mart y Sama b2b Intriga",
     "geo": [
       -25.2912701,
@@ -606,7 +609,8 @@
         "url": ""
       }
     ],
-    "tables": []
+    "tables": [],
+    "ageFromProfile": true
   },
   {
     "id": "2026-12-25-the-last-of-anormal",
@@ -680,7 +684,7 @@
     "priority": "Alta",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
-    "start": "00:00",
+    "start": "00:30",
     "end": "06:00",
     "age": "18",
     "city": "Luque",
@@ -696,7 +700,7 @@
     "ask": "",
     "desc": "Recibí el 2027 en el Centro de Convenciones de la CONMEBOL, en Luque.",
     "services": "Barra libre de whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas. Estacionamiento anunciado.",
-    "conditions": "Pases individuales por Ticketea. Para una mesa, coordiná los pases con Grupo Flo por WhatsApp.",
+    "conditions": "Grupo Flo anuncia la apertura a las 00:30. Ticketea indica las 00:00. Comprá las entradas en Ticketea y coordiná los pases de mesa con Grupo Flo por WhatsApp.",
     "artists": "",
     "geo": [
       -25.2602174,
@@ -755,7 +759,7 @@
     "title": "Starlight · Wynwood",
     "date": "2027-01-01",
     "start": "00:00",
-    "end": "07:00",
+    "end": "10:00",
     "age": "21",
     "city": "Asunción",
     "place": "Wynwood",
@@ -768,10 +772,10 @@
     "entryUrl": "https://ticketea.com.py/events/starlight-new-year-s-eve-2027",
     "tableUrl": "https://wa.me/595974973994",
     "ask": "",
-    "desc": "Starlight celebra Año Nuevo en Wynwood desde la medianoche hasta las 07:00.",
+    "desc": "Starlight celebra Año Nuevo en Wynwood desde la medianoche. La entrada incluye el after de 06:00 a 10:00.",
     "services": "Barra libre de Chandon, gin, fernet y whisky con cola.",
     "conditions": "",
-    "artists": "",
+    "artists": "Indoor con Matias Estigarribia y Cesar Gomez. Outdoor con Darc, Joorn y Saldance. After con Gardener.",
     "geo": [
       -25.2865395,
       -57.5897168
@@ -910,7 +914,7 @@
         "tickets": 10,
         "ticketType": "Backstage",
         "credit": 1500000,
-        "state": "",
+        "state": "A2 a A7 ocupadas al 22/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -928,7 +932,7 @@
         "tickets": 10,
         "ticketType": "General",
         "credit": 1000000,
-        "state": "",
+        "state": "B4 ocupada al 22/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -946,7 +950,7 @@
         "tickets": 10,
         "ticketType": "General",
         "credit": 1000000,
-        "state": "",
+        "state": "C1, C2 y C5 ocupadas al 22/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -982,7 +986,7 @@
     "title": "Boticario New Year",
     "date": "2027-01-01",
     "start": "00:30",
-    "end": "06:00",
+    "end": "",
     "age": "18",
     "city": "Asunción",
     "place": "Centro de Eventos del Mariscal",
@@ -1161,7 +1165,7 @@
     "ask": "",
     "desc": "Noche Blanca en la terraza de D’Lirio, con sonido Funktion-One.",
     "services": "Barra libre toda la noche con whisky, gin, fernet, vodka, cerveza, agua, tónica, gaseosas, tequila, Jäger y Licor 43.",
-    "conditions": "Las mesas se venden por paquete completo.",
+    "conditions": "Las mesas se venden por paquete completo. El paquete «Mesa de 4» incluye cinco entradas unisex.",
     "artists": "",
     "geo": [
       -25.2912701,
@@ -1316,10 +1320,10 @@
     "geoRef": "Dirección",
     "entries": [
       {
-        "id": "2027-01-01-vertigo-austria-individual",
+        "id": "2027-01-01-vertigo-austria-general-tier-2",
         "label": "General",
-        "batch": "Tier 1",
-        "price": 100000,
+        "batch": "Tier 2",
+        "price": 150000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -1330,7 +1334,7 @@
     "tables": [
       {
         "id": "2027-01-01-vertigo-austria-tier-1",
-        "name": "Mesa pista · Tier 1",
+        "name": "Mesa pista",
         "sector": "Pista",
         "price": 1500000,
         "passes": "Incluidas",
@@ -1447,11 +1451,11 @@
     "mode": "consultas",
     "provider": "",
     "entryUrl": "",
-    "tableUrl": "https://wa.me/595983778666",
-    "ask": "https://wa.me/595983778666",
+    "tableUrl": "",
+    "ask": "https://www.instagram.com/liv.asuncion/",
     "desc": "LIV recibe el año en Carmelitas con dos tipos de mesa y entradas individuales.",
     "services": "El crédito de consumo depende del paquete de mesa.",
-    "conditions": "Consultá el pago y la disponibilidad con LIV. El local indica +23 en su perfil.",
+    "conditions": "Consultas de ingreso y mesas por Instagram. Confirmá el canal de reserva y pago con LIV.",
     "artists": "",
     "geo": [
       -25.2868063,
@@ -1498,7 +1502,7 @@
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595983778666",
+        "primary": "",
         "secondary": ""
       },
       {
@@ -1516,10 +1520,11 @@
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595983778666",
+        "primary": "",
         "secondary": ""
       }
-    ]
+    ],
+    "ageFromProfile": true
   },
   {
     "id": "2027-01-01-oleary",
@@ -1765,29 +1770,29 @@
     "priority": "Estándar",
     "title": "Zazil New Year",
     "date": "2027-01-01",
-    "start": "",
+    "start": "00:30",
     "end": "",
     "age": "18",
     "city": "Asunción",
-    "place": "Complejo Barrail",
-    "address": "Costanera, Concepción Leyes de Chávez 151",
+    "place": "Salón del Centro de Convenciones Mariscal",
+    "address": "Dr. Juan Eulogio Estigarribia 5086",
     "art": "/fin-de-ano/2026/fiestas/zazil.jpg",
     "width": 1080,
     "height": 1350,
-    "mode": "whatsapp",
-    "provider": "",
-    "entryUrl": "https://wa.me/595985962714",
+    "mode": "ticketera",
+    "provider": "Ticketea",
+    "entryUrl": "https://ticketea.com.py/events/zazil-new-year",
     "tableUrl": "https://wa.me/595985962714",
     "ask": "",
-    "desc": "Año Nuevo con Joaco Ojeda en el Complejo Barrail, sobre la Costanera.",
+    "desc": "Zazil recibe el año en el Salón del Centro de Convenciones Mariscal con tres artistas en vivo.",
     "services": "",
     "salesFrom": "2026-12-23",
-    "tableNotice": "Últimas mesas anunciadas el 22/12. Consultá la disponibilidad por sector.",
-    "conditions": "Entradas de lanzamiento desde el 23/12, sujetas a disponibilidad. Para reservar una mesa, indicá el sector y el combo por WhatsApp.",
-    "artists": "Joaco Ojeda",
+    "conditions": "Las entradas y mesas adquiridas antes del cambio de sede siguen siendo válidas.",
+    "tableNotice": "Consultá la disponibilidad del paquete por WhatsApp o Instagram.",
+    "artists": "Joaco Ojeda, Blindaje 10 y Aspirante",
     "geo": [
-      -25.272043,
-      -57.6090982
+      -25.2955743,
+      -57.5816494
     ],
     "geoRef": "Sede",
     "entries": [
@@ -1798,9 +1803,9 @@
         "price": 40000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-24",
         "untilTime": "",
-        "url": "https://wa.me/595985962714"
+        "url": "https://ticketea.com.py/events/zazil-new-year"
       },
       {
         "id": "2027-01-01-zazil-vip",
@@ -1809,9 +1814,9 @@
         "price": 60000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-24",
         "untilTime": "",
-        "url": "https://wa.me/595985962714"
+        "url": "https://ticketea.com.py/events/zazil-new-year"
       }
     ],
     "tables": [
@@ -1831,7 +1836,7 @@
         "drinks": "1 combo de gin o fernet",
         "benefits": "",
         "primary": "https://wa.me/595985962714",
-        "secondary": ""
+        "secondary": "https://www.instagram.com/zazilpy/"
       },
       {
         "id": "2027-01-01-zazil-red-pista",
@@ -1849,7 +1854,7 @@
         "drinks": "15 cervezas, 1 combo de gin o fernet y 5 aguas",
         "benefits": "",
         "primary": "https://wa.me/595985962714",
-        "secondary": ""
+        "secondary": "https://www.instagram.com/zazilpy/"
       },
       {
         "id": "2027-01-01-zazil-white-vip",
@@ -1867,7 +1872,7 @@
         "drinks": "10 cervezas y 1 combo de gin o fernet",
         "benefits": "",
         "primary": "https://wa.me/595985962714",
-        "secondary": ""
+        "secondary": "https://www.instagram.com/zazilpy/"
       },
       {
         "id": "2027-01-01-zazil-red-vip",
@@ -1885,7 +1890,7 @@
         "drinks": "20 cervezas, 1 combo de gin o fernet y 10 aguas",
         "benefits": "",
         "primary": "https://wa.me/595985962714",
-        "secondary": ""
+        "secondary": "https://www.instagram.com/zazilpy/"
       },
       {
         "id": "2027-01-01-zazil-new-year",
@@ -1903,7 +1908,7 @@
         "drinks": "20 cervezas, 1 combo de fernet, 1 de gin, 1 Licor 43 y 10 aguas",
         "benefits": "",
         "primary": "https://wa.me/595985962714",
-        "secondary": ""
+        "secondary": "https://www.instagram.com/zazilpy/"
       }
     ]
   },

@@ -220,6 +220,8 @@ function Link({
     </a>
   );
 }
+const isInstagram = (url: string) => url.startsWith("https://www.instagram.com/");
+
 function Contact({
   id,
   label = "Consultar por WhatsApp",
@@ -239,8 +241,9 @@ function Contact({
   const area = useRef<HTMLTextAreaElement>(null);
   if (!url) return null;
   const destination = new URL(url);
-  const instagram = destination.hostname === "www.instagram.com";
-  if (!instagram) destination.searchParams.set("text", message);
+  const instagram = isInstagram(url);
+  if (destination.hostname === "wa.me") destination.searchParams.set("text", message);
+  else if (!instagram) return null;
   async function copy() {
     try {
       await navigator.clipboard.writeText(message);
@@ -260,7 +263,7 @@ function Contact({
         {instagram ? "Consultar por Instagram" : label}
         {instagram ? <Instagram size={17} /> : <MessageCircle size={17} />}
       </button>
-      <Dialog id={id} title={title} onClose={() => setCopied(false)}>
+      <Dialog id={id} title={instagram ? "Consulta por Instagram" : title} onClose={() => setCopied(false)}>
         <label className="r-field">
           {instagram ? "Copiá el mensaje y envialo por Instagram" : "Mensaje para WhatsApp"}
           <textarea ref={area} readOnly value={message} rows={5} onFocus={(ev) => ev.target.select()} />
@@ -475,7 +478,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
         <Contact
           id="request-message"
           url={e.ask}
-          message={buildPartyWhatsAppMessage(e, { kind: "admission" })}
+          message={buildPartyWhatsAppMessage(e, { kind: "admission", hasPrices: prices.length > 0 })}
         />
       )}
     </>
@@ -574,7 +577,9 @@ function Tables({ e }: PartyProps) {
   const option = [t.name, t.sector && !norm(t.name).includes(norm(t.sector)) ? t.sector : null]
     .filter(Boolean)
     .join(" · ");
-  const message = t.primary.startsWith("https://www.instagram.com/")
+  // An Instagram inquiry can cover both tabs without authorizing reservations by phone.
+  const tableContact = t.primary || (isInstagram(e.ask) ? e.ask : "");
+  const message = isInstagram(t.primary)
     ? `Hola, quisiera consultar por ${unit(n, "mesa")} para ${e.title} del ${fullDate(e)}.\n${option}.\n¿Me confirman la disponibilidad y el total?`
     : buildPartyWhatsAppMessage(e, { kind: "mesa", count: n, option });
   return (
@@ -629,14 +634,14 @@ function Tables({ e }: PartyProps) {
           {!conditional && t.price != null && <Total n={n} price={t.price} />}
           {t.secondary && (
             <Link href={t.secondary}>
-              Ver paquete en {e.provider}
+              {isInstagram(t.secondary) ? "Consultar por Instagram" : "Ver paquete en " + e.provider}
               <ArrowUpRight size={16} />
             </Link>
           )}
           <Contact
             id="table-message"
             title="Consulta de mesas"
-            url={t.primary}
+            url={tableContact}
             message={message}
             secondary={!!t.secondary}
           />
