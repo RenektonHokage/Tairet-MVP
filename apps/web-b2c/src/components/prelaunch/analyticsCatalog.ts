@@ -1,11 +1,16 @@
-import { venuePath } from "./publicPaths";
+import { venuePath, yearEndPaths } from "./publicPaths";
+import yearEndRoutes from "../yearEnd/guide/routes.json";
 // Public page and campaign allowlists adapted from the accepted B3 analytics catalog.
 export const GA4_ID = "G-L5DRMC7Z1F";
 export const META_ID = "943439322075982";
 export const GA_COOKIE_PREFIX = "tairet_b3";
 export type Provider = "ga4" | "meta";
 export type PublicProfile = { type: "bar" | "club"; slug: string };
-export type PublicPage = { key: string; path: string; title: string; profile?: PublicProfile };
+export type PublicPage = { key: string; path: string; title: string; profile?: PublicProfile; partySlug?: string };
+
+const partyPaths = new Set(yearEndPaths);
+const partyDates = new Set(yearEndRoutes.map(({ date }) => date));
+const guide = "/fin-de-ano/guia";
 
 const pages = new Map<string, [string, string]>([
   ["/inicio", ["home", "Inicio"]],
@@ -24,7 +29,7 @@ const pages = new Map<string, [string, string]>([
   ["/asuncion/bares", ["city_bars", "Bares en Asunción"]],
   ["/asuncion/discotecas", ["city_clubs", "Discotecas en Asunción"]],
   ["/explorar", ["explore", "Explorar"]],
-  ["/fin-de-ano/guia", ["year_end_guide", "Guía de Fin de Año 2026"]],
+  [guide, ["year_end_guide", "Guía de Fin de Año 2026"]],
   ["/fin-de-ano", ["year_end", "Fin de Año 2026"]],
   ["/informacion", ["informacion", "Información"]],
   ["/contacto", ["contact", "Contacto"]],
@@ -50,6 +55,9 @@ export function canonicalPath(raw: string) {
 export function analyticsPage(path: string, profile: PublicProfile | null): PublicPage | null {
   const entry = pages.get(path);
   if (entry) return { key: entry[0], path, title: entry[1] };
+  if (partyPaths.has(path)) {
+    return { key: "year_end_party", path, title: "Fiesta de Fin de Año 2026", partySlug: path.slice(path.lastIndexOf("/") + 1) };
+  }
   if (
     profile &&
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(profile.slug) &&
@@ -69,7 +77,7 @@ export function analyticsPage(path: string, profile: PublicProfile | null): Publ
 // Read the real document and the hash, including before main.tsx normalizes a public bookmark.
 export function publicDocument(pathname: string) {
   const path = canonicalPath(pathname.replace(/\/index\.html$/, "/"));
-  return pages.has(path) || venuePath.test(path);
+  return pages.has(path) || venuePath.test(path) || partyPaths.has(path);
 }
 export function publicLocation(url: URL) {
   const physical = canonicalPath(url.pathname.replace(/\/index\.html$/, "/"));
@@ -82,8 +90,30 @@ export function publicLocation(url: URL) {
   const params = new URLSearchParams(url.search);
   if (split >= 0) new URLSearchParams(raw.slice(split + 1)).forEach((v, k) => params.append(k, v));
   // Unknown keys can belong to login/payment callbacks on otherwise public entry URLs.
-  for (const key of params.keys()) if (!publicQueryKeys.has(key)) return null;
+  for (const [key, value] of params) {
+    if (key === "fecha" && path === guide && partyDates.has(value) && params.getAll(key).length === 1) continue;
+    if (!publicQueryKeys.has(key)) return null;
+  }
   return { path, params };
+}
+
+const guideActions = ["party_card_view", "party_guide_click", "party_save"] as const;
+const profileActions = ["party_whatsapp", "party_instagram", "party_tickets", "party_directions"] as const;
+export type PartyAction = {
+  name: (typeof guideActions)[number] | (typeof profileActions)[number];
+  party_slug: string;
+};
+
+// A guide can reference any published card. A profile can only describe itself.
+export function safePartyAction(page: PublicPage, name: PartyAction["name"], slug?: string): PartyAction | null {
+  if (page.path === guide && (guideActions as readonly string[]).includes(name) &&
+      typeof slug === "string" && partyPaths.has("/fin-de-ano/fiesta/" + slug)) {
+    return { name, party_slug: slug };
+  }
+  if (page.partySlug && !slug && (profileActions as readonly string[]).includes(name)) {
+    return { name, party_slug: page.partySlug };
+  }
+  return null;
 }
 
 const campaignFields = [

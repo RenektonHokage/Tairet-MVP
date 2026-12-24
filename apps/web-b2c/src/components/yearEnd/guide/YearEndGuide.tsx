@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ArrowUpRight, Heart } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
-import { measure } from "../../prelaunch/analyticsRuntime";
+import { measure, measureParty } from "../../prelaunch/analyticsRuntime";
+import { usePartyImpressions } from "./usePartyImpressions";
 import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
 import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
@@ -75,6 +76,7 @@ export default function YearEndGuide() {
   const collection = saved.flatMap(id => parties.filter(p => p.id === id));
   const filtered = useMemo(() => filterParties(query, date, editorialOrder(now)), [query, date, now]);
   const n = saved.length;
+  const grid = usePartyImpressions(query, date);
 
   function openSaved() {
     setDialog("saved");
@@ -101,7 +103,10 @@ export default function YearEndGuide() {
       setTemporary(false);
     } catch {
       setTemporary(true);
+      return;
     }
+    const party = !removing && parties.find(p => p.id === id);
+    if (party) measureParty("party_save", party.slug);
   }
 
   function reset() {
@@ -192,13 +197,14 @@ export default function YearEndGuide() {
                   </button>
                 ))}
               </div>
-              <div className="hw-grid" id="hw-grid">
+              <div className="hw-grid" id="hw-grid" ref={grid}>
                 {filtered.map((p) => {
                   const id = p.id,
                     liked = saved.includes(id);
                   return (
                     <article className="hw-event" key={id} data-event-id={p.slug}>
-                      <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}>
+                      <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}
+                        onClick={() => measureParty("party_guide_click", p.slug)}>
                         <div className="hw-event-art">
                           {/* Set loading before src so the browser can defer offscreen flyers at mount. */}
                           <img className="hw-poster" loading="lazy" decoding="async"

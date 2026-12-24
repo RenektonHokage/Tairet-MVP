@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
 import { dateAndTime, eventUrl, mapFilterForDate, mapFilters, mapParties, priceLabel } from "./program";
 import { LazySection } from "../../layout/LazySection";
+import { measureParty } from "../../prelaunch/analyticsRuntime";
 import type { SavedCamera } from "../../discovery/useMapCamera";
 import { readGuideReturn, saveGuideReturn } from "./guideReturn";
 
@@ -118,6 +119,7 @@ export function GuideMap({
                 to={eventUrl(selected)}
                 state={{ fromGuide: true }}
                 onClick={event => {
+                  measureParty("party_guide_click", selected.slug);
                   if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   saveGuideReturn({ filter, selectedId: selected.id, expanded, camera: cameraMemory.current });
                 }}

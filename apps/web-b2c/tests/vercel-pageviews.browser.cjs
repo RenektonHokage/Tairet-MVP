@@ -9,8 +9,9 @@ const marker = "QA_PRIVATE";
 const frame = 'iframe[title="Vercel Web Analytics"]';
 const prefix = "/_vercel/insights/";
 
-async function until(check, name) {
-  for (let i = 0; i < 100; i++) {
+async function until(check, name, timeout = 6500) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
     if (await check()) return;
     await delay(65);
   }
@@ -20,6 +21,7 @@ async function until(check, name) {
 async function suite(browser, name, options, run) {
   const h = await harness(browser, { dist, assets, ...options });
   const views = [];
+  const events = [];
   let loads = 0;
   try {
     await h.context.addCookies([{ name: "private_qa", value: marker, url: QA, httpOnly: true }]);
@@ -33,16 +35,21 @@ async function suite(browser, name, options, run) {
         if (options.brokenScript) return route.fulfill({ body: "window.va = () => { throw Error('disabled') }", contentType: "text/javascript" });
         return route.fulfill({ path: insightsScript, contentType: "text/javascript" });
       }
-      assert.equal(path, prefix + "view");
+      const event = path === prefix + "event";
+      assert(path === prefix + "view" || (event && options.party));
       assert.equal(req.method(), "POST");
       const headers = await req.allHeaders();
       assert(!headers.referer && !headers.cookie, "No browser referrer or cookies on a view");
       const body = req.postDataJSON();
-      assert.deepEqual(Object.keys(body).sort(), ["dp", "o", "sv"]);
+      assert.deepEqual(Object.keys(body).sort(), event ? ["dp", "ed", "en", "o", "sv"] : ["dp", "o", "sv"]);
       assert.equal(body.o, QA + body.dp);
       assert(!JSON.stringify(body).includes(marker));
       assert(!body.r && !body.props && !body.userId && !body.groupId);
-      views.push(body.dp);
+      if (event) {
+        assert.deepEqual(Object.keys(body.ed), ["party_slug"]);
+        assert.match(body.ed.party_slug, /^[a-z0-9-]+$/);
+        events.push([body.en, body.ed.party_slug, body.dp]);
+      } else views.push(body.dp);
       return route.fulfill({ status: 204, body: "" });
     });
     const setChoice = async (allow) => {
@@ -55,11 +62,11 @@ async function suite(browser, name, options, run) {
       await delay(150);
       assert.deepEqual(views, expected);
     };
-    await run({ ...h, views, expectViews, loads: () => loads, setChoice });
+    await run({ ...h, views, events, expectViews, loads: () => loads, setChoice });
     assert.deepEqual(h.errors, []);
     console.log("PASS", name, "loads", loads, "views", JSON.stringify(views));
   } catch (error) {
-    console.error(name, { loads, views, errors: h.errors, missing: h.missing });
+    console.error(name, { loads, views, events, errors: h.errors, missing: h.missing });
     throw error;
   } finally {
     await h.context.close();
@@ -72,6 +79,8 @@ async function suite(browser, name, options, run) {
   assert.match(isolatedChrome, /^http:\/\/127\.0\.0\.1:\d+$/);
   const browser = await chromium.connectOverCDP(isolatedChrome);
   try {
+    await require("./party-measurement.cjs")({ browser, suite, stats, delay, until, QA, marker });
+    if (process.argv[7] === "parties") return;
     await suite(browser, "Consent, public navigation, exclusions and revocation", { choice: null }, async (h) => {
       await h.visit(QA + "/#/asuncion?q=" + marker + "&utm_campaign=" + marker);
       await h.page.locator("[data-r4-cookie-reject]").click();

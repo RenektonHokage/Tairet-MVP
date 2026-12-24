@@ -86,7 +86,8 @@ const PoliticaPrivacidad = () => {
             <li>
               <strong>Estadísticas y publicidad.</strong> Con el permiso de estadísticas, TAIRET puede usar Google Analytics 4
               para medir sesiones y acciones públicas. Vercel Web Analytics usa ese mismo permiso para contar visitas
-              a páginas públicas a partir de su ruta. Con un permiso publicitario separado, Meta Pixel puede medir
+              a páginas públicas a partir de su ruta. En la guía, Google y Vercel pueden contar las tarjetas vistas,
+              los guardados y los clics por fiesta, sin recibir tu lista de favoritas. Con un permiso publicitario separado, Meta Pixel puede medir
               interacciones con nuestras campañas. Estos proveedores reciben identificadores del navegador y datos técnicos,
               incluida la IP. Los eventos de medición excluyen teléfonos, textos de formularios, mensajes y datos de pago.
             </li>

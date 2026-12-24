@@ -4,6 +4,7 @@ import {
   META_ID,
   metaEvents,
   type Action,
+  type PartyAction,
   type Provider,
   type PublicPage,
 } from "./analyticsCatalog";
@@ -237,13 +238,13 @@ export function createTransport(provider: Provider, pixelAllowed: () => boolean)
     }
     initialized = true;
   }
-  function event(context: Context, action: Action) {
+  function event(context: Context, action: Action | PartyAction) {
     if (!initialized || !win) return;
     const { name, ...params } = action;
     if (provider === "ga4") {
       win.gtag!("event", name, { ...pageData(context), ...fields(context), ...params, send_to: GA4_ID });
-    } else if (name !== "convocation_step") {
-      win.fbq!("trackSingleCustom", META_ID, metaEvents[name], { ...fields(context), ...params });
+    } else if (!("party_slug" in action) && action.name !== "convocation_step") {
+      win.fbq!("trackSingleCustom", META_ID, metaEvents[action.name], { ...fields(context), ...params });
     }
   }
   const transport = { load, stop, view, event };
@@ -291,7 +292,7 @@ export function createTransport(provider: Provider, pixelAllowed: () => boolean)
     },
     view: ({ page }) => record({ page }),
     event: ({ page }, action) => {
-      if (action.name !== "convocation_step") record({ page, action });
+      if (!("party_slug" in action) && action.name !== "convocation_step") record({ page, action });
     },
   } satisfies typeof transport;
 }

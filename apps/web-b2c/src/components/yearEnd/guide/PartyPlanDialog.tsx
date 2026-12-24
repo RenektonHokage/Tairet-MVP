@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { measureParty } from "../../prelaunch/analyticsRuntime";
 import { ArrowUpRight, Check, Copy, Heart, MessageCircle, Trash2, X } from "lucide-react";
 import { dateAndTime, eventUrl, type Holiday } from "./program";
 import { MAX_FAVORITES, planMessage, whatsappPlan } from "./partyPlan";
@@ -102,7 +103,8 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                         <span><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
                       </label>
                     )}
-                    <Link className="pp-profile" to={eventUrl(p)} state={{ fromGuide: true }}>
+                    <Link className="pp-profile" to={eventUrl(p)} state={{ fromGuide: true }}
+                      onClick={() => measureParty("party_guide_click", p.slug)}>
                       <img src={p.art} width="44" height="55" alt="" />
                       <span>
                         <strong>{p.title}</strong>

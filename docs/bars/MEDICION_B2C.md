@@ -1,5 +1,20 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+## Cómo consultar una fiesta de Navidad o Año Nuevo
+
+Usar el [proyecto de la web pública en Vercel](https://vercel.com/renekton-hokages-projects/tairet-mvp-web-b2c/analytics), entorno de producción. Indicar inicio y fin en hora de Paraguay, la fecha efectiva de activación y el último intervalo disponible. La medición empieza con el despliegue que la incorpora. Una respuesta vacía antes de esa fecha indica falta de medición.
+
+1. Buscar el identificador en [las rutas publicadas](../../apps/web-b2c/src/components/yearEnd/guide/routes.json). Para La Dulcería XMAS es `la-dulceria-xmas`.
+2. En Páginas, buscar `/fin-de-ano/fiesta/la-dulceria-xmas`. Consultar vistas y visitantes del período completo. La vista requiere una ficha renderizada. Entrar desde la guía, desde un enlace directo o desde el enlace corto de una fiesta converge en esa ruta. Una recarga cuenta otra vista. Vercel [descarta la sesión a las 24 horas](https://vercel.com/docs/analytics/privacy-policy), por lo que el total de visitantes es una estimación.
+3. En [Eventos](https://vercel.com/docs/analytics/custom-events), filtrar por `party_slug`. Una tarjeta visible requiere al menos la mitad en pantalla durante un segundo continuo, una vez por visita a la guía. `party_card_view` mide esas exposiciones. `party_guide_click` cuenta los clics para abrir la ficha desde el listado, el mapa o Mis fiestas. `party_save` cuenta cada alta guardada en el navegador.
+4. `party_whatsapp`, `party_instagram`, `party_tickets` y `party_directions` corresponden al clic final que sale a cada destino. Abrir un cuadro de consulta o copiar un mensaje queda fuera. Estos datos miden intención. Ventas, reservas y mensajes enviados requieren confirmación del destinatario.
+
+**Consulta con el conector de Vercel.** Usar `aggregate_pageviews` agrupado por `requestPath` con `environment eq 'production' and requestPath eq '/fin-de-ano/fiesta/la-dulceria-xmas'`. Para el ranking, usar `startswith(requestPath, '/fin-de-ano/fiesta/')` en lugar de la igualdad de ruta. En `aggregate_events`, agrupar por `eventName` y filtrar con `environment eq 'production' and eventData/party_slug eq 'la-dulceria-xmas'`. Para ordenar por una acción, filtrar por su `eventName` y agrupar por `eventData/party_slug`. Usar el mismo intervalo y un límite de 100 grupos. Conferir el corte devuelto por el proveedor.
+
+**Cobertura.** Se respeta Estadísticas y su revocación. El aviso 2 mantiene las vistas de Vercel. El aviso 3 habilita además acciones de fiestas en Vercel. GA4 conserva sus permisos de visitas y acciones. Consultar cada fuente por separado para evitar contar dos veces una visita. La medición de fichas y acciones de fiestas excluye Meta, los parámetros de búsqueda, el contenido de los planes, los datos de contacto y las operaciones de Events. Cada alta entra por las rutas públicas del catálogo.
+
+**Prueba aislada.** Con la compilación `measurement-qa` descrita al final, ejecutar `node apps/web-b2c/tests/vercel-pageviews.browser.cjs <build-QA> <SDKs> <script-de-Vercel-local> <playwright-core> <URL-CDP-local>` en un Chrome de prueba con perfil temporal y red exterior bloqueada. El argumento final opcional `parties` limita la prueba a las fiestas. Nunca generar clics de prueba en los colectores reales.
+
 ## Estado productivo documentado al 04/12/2026
 
 | Herramienta | Consentimiento y emisión comprobada en el B2C publicado | Recepción acreditada |

@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type CSSProperties } from "react";
 import { Link as RouteLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Root as Tabs, List as TabList, Trigger as Tab, Content as Panel } from "@radix-ui/react-tabs";
 import {
@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { buildPartyWhatsAppMessage } from "@/lib/whatsapp";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
+import { measureParty, observeParty } from "../../prelaunch/analyticsRuntime";
 import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
   parties,
@@ -202,16 +203,19 @@ function Details({ e, wide }: PartyProps & { wide: boolean }) {
 }
 function Link({
   href,
+  channel,
   children,
   secondary = false,
 }: {
   href: string;
+  channel: "party_instagram" | "party_whatsapp" | "party_tickets";
   children: ReactNode;
   secondary?: boolean;
 }) {
   return (
     <a
       href={href}
+      onClick={() => measureParty(channel)}
       target="_blank"
       rel="noopener noreferrer"
       className={secondary ? "r-secondary" : "ep-action"}
@@ -268,7 +272,7 @@ function Contact({
           {instagram ? "Copiá el mensaje y envialo por Instagram" : "Mensaje para WhatsApp"}
           <textarea ref={area} readOnly value={message} rows={5} onFocus={(ev) => ev.target.select()} />
         </label>
-        <Link href={destination.href}>
+        <Link href={destination.href} channel={instagram ? "party_instagram" : "party_whatsapp"}>
           {instagram ? "Abrir Instagram" : "Abrir WhatsApp"} <ArrowUpRight size={17} />
         </Link>
         <button className="fn-copy" onClick={copy}>
@@ -463,13 +467,13 @@ function Entries({ e, now }: PartyProps & { now: string }) {
       {e.mode === "ticketera" && (
         <>
           {!prices.length && <p className="fn-missing">Consultá los precios en {e.provider}.</p>}
-          <Link href={e.entryUrl}>
+          <Link href={e.entryUrl} channel="party_tickets">
             Ir a {e.provider} <ArrowUpRight size={17} />
           </Link>
         </>
       )}
       {e.mode === "instagram" && (
-        <Link href={e.entryUrl}>
+        <Link href={e.entryUrl} channel="party_instagram">
           <Instagram size={17} />
           Pedir por Instagram <ArrowUpRight size={16} />
         </Link>
@@ -624,7 +628,7 @@ function Tables({ e }: PartyProps) {
       <Contents t={t} />
       {externalPackage ? (
         <>
-          <Link href={t.primary}>Ver mesa en {e.provider} <ArrowUpRight size={16} /></Link>
+          <Link href={t.primary} channel="party_tickets">Ver mesa en {e.provider} <ArrowUpRight size={16} /></Link>
           <Contact id="table-message" url={e.ask} secondary
             message={buildPartyWhatsAppMessage(e, { kind: "package", option })} />
         </>
@@ -633,7 +637,7 @@ function Tables({ e }: PartyProps) {
           <Quantity n={n} update={setN} subject="mesas" />
           {!conditional && t.price != null && <Total n={n} price={t.price} />}
           {t.secondary && (
-            <Link href={t.secondary}>
+            <Link href={t.secondary} channel={isInstagram(t.secondary) ? "party_instagram" : "party_tickets"}>
               {isInstagram(t.secondary) ? "Consultar por Instagram" : "Ver paquete en " + e.provider}
               <ArrowUpRight size={16} />
             </Link>
@@ -700,6 +704,7 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
 }
 
 function PartyContent({ e }: PartyProps) {
+  useLayoutEffect(() => observeParty(e.slug), [e.slug]);
   const location = useLocation();
   const navigate = useNavigate();
   const fromGuide = location.state?.fromGuide === true && window.history.state?.idx > 0;
@@ -749,6 +754,7 @@ function PartyContent({ e }: PartyProps) {
         </div>
         <div className="ep-summary">
           <EventLocationMap
+            onDirections={() => measureParty("party_directions")}
             venueName={e.place}
             address={e.address}
             city={e.city}

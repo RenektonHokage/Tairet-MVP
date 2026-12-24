@@ -8,6 +8,7 @@ import { buildGoogleMapsDirectionsUrl } from "../../lib/geocode";
 import "./event-location.css";
 
 interface Place {
+  onDirections?: () => void;
   pinLabel?: string;
   venueName: string;
   address: string;
@@ -84,7 +85,7 @@ export function EventLocationMap(place: Place) {
     <div className="ep-map-header">
       <div><h2 id={heading}>{venueName}</h2>{addressText && <p className="ep-map-address">{addressText}</p>}</div>
       <div className="ep-map-actions">
-        {(coordinates || addressText) && <a href={directions} target="_blank" rel="noopener noreferrer"><Navigation size={16}/>Cómo llegar<ArrowUpRight size={14}/></a>}
+        {(coordinates || addressText) && <a href={directions} onClick={place.onDirections} target="_blank" rel="noopener noreferrer"><Navigation size={16}/>Cómo llegar<ArrowUpRight size={14}/></a>}
         {addressText && <button type="button" onClick={copyAddress}>{copy === "done" ? <Check size={15}/> : <Copy size={15}/>}<span aria-live="polite">{copy === "done" ? "Dirección copiada" : "Copiar dirección"}</span></button>}
       </div>
     </div>

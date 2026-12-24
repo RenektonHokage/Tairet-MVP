@@ -524,9 +524,9 @@ async function ownParity() {
       const promo = h.page.getByRole("button", { name: /Ver promoción: Promo QA/ });
       for (let i = 0; i < 2; i++) {
         await promo.click();
-        await h.page.getByRole("dialog", { name: "Promo QA" }).waitFor();
-        await h.page.keyboard.press("Escape");
-        await wait(120);
+        const dialog = h.page.getByRole("dialog", { name: "Promo QA" });
+        await dialog.getByRole("button", { name: "Cerrar", exact: true }).click();
+        await dialog.waitFor({ state: "detached" });
       }
       await until(() => h.own.length >= 3, "all three TAIRET endpoints");
       assert.deepEqual(

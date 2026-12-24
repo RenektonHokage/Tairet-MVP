@@ -1,5 +1,5 @@
 // Adapted from B3. One consent gate, bounded queue and canonical-view key per provider.
-import type { Action, PublicPage } from "./analyticsCatalog";
+import type { Action, PartyAction, PublicPage } from "./analyticsCatalog";
 import type { Context, createTransport } from "./analyticsTransport";
 export function createAnalytics(
   transport: ReturnType<typeof createTransport>,
@@ -11,11 +11,11 @@ export function createAnalytics(
     route = "",
     lastView = "";
   let firstView = true;
-  let pending: Action[] = [];
+  const pending: { context: Context; action?: Action | PartyAction }[] = [];
   let context: Context | undefined;
   function stop() {
     epoch++;
-    pending = [];
+    pending.length = 0;
     route = "";
     lastView = "";
     context = undefined;
@@ -31,12 +31,20 @@ export function createAnalytics(
     state = "failed";
     stop();
   }
+  function partyPage(page: PublicPage) {
+    return page.key === "year_end_guide" || !!page.partySlug;
+  }
+  function view(target: Context) {
+    if (lastView === target.page.path) return;
+    lastView = target.page.path;
+    transport.view(target);
+    firstView = false;
+  }
   function sync() {
     const page = current();
     if (page === "pending") {
       route = "";
       context = undefined;
-      pending = [];
       return;
     }
     if (!page) {
@@ -45,21 +53,20 @@ export function createAnalytics(
     }
     if (state === "failed") return;
     if (page.path !== route || !context) {
-      pending = [];
+      // A fast guide → party navigation may finish before GA4 loads. Keep only
+      // committed holiday activity across public routes, with its original context.
+      while (pending.length && !partyPage(pending[pending.length - 1].context.page)) pending.pop();
+      const previous = pending.at(-1)?.context.page.path || lastView;
       context = {
         page,
-        ...(firstView
+        ...(firstView && !previous
           ? entry()
-          : { referrer: lastView ? location.origin + "/#" + lastView : "", campaign: {} }),
+          : { referrer: previous ? location.origin + "/#" + previous : "", campaign: {} }),
       };
       route = page.path;
     }
     try {
-      if (state === "ready" && lastView !== route) {
-        lastView = route;
-        transport.view(context);
-        firstView = false;
-      } else if (state === "idle") {
+      if (state === "idle") {
         state = "loading";
         const started = ++epoch;
         transport.load(
@@ -68,24 +75,30 @@ export function createAnalytics(
             if (epoch !== started || state !== "loading") return;
             state = "ready";
             sync(); // Recheck consent, route and identity after the asynchronous load.
-            if (epoch !== started || !context) return;
-            const queued = pending;
-            pending = [];
-            for (const event of queued) send(event);
           },
           () => {
             if (epoch === started) fail();
           },
         );
       }
+      if (state === "loading" && partyPage(page) && pending.length < 20 && pending.at(-1)?.context !== context) {
+        pending.push({ context });
+      }
+      if (state === "ready") {
+        for (const item of pending.splice(0)) {
+          view(item.context);
+          if (item.action) transport.event(item.context, item.action);
+        }
+        view(context);
+      }
     } catch {
       fail();
     }
   }
-  function send(action: Action) {
+  function send(action: Action | PartyAction) {
     sync();
     if (!context) return;
-    if (state === "loading" && pending.length < 20) pending.push(action);
+    if (state === "loading" && pending.length < 20) pending.push({ context, action });
     if (state === "ready") {
       try {
         transport.event(context, action);

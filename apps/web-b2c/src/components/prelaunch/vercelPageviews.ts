@@ -1,18 +1,24 @@
-import type { PublicPage } from "./analyticsCatalog";
+import type { PartyAction, PublicPage } from "./analyticsCatalog";
 
-type View = { type: string; url: string };
+type EventPayload = { name: PartyAction["name"]; data: { party_slug: string } };
+type View = { type: string; url: string; payload?: EventPayload };
+type Packet = { path: string; event?: EventPayload };
+const maxPending = 64;
 type InsightsWindow = Window & {
-  va?: (command: "pageview", page: { path: string; route: string }) => void;
+  va?: {
+    (command: "pageview", page: { path: string; route: string }): void;
+    (command: "event", event: EventPayload): void;
+  };
   vaq?: [["beforeSend", (view: View) => View | null]];
 };
 
 // Use Vercel's hosted Web Analytics script with explicit HashRouter pageviews. Its
 // document has no referrer, URL parameters, application forms or history listeners.
-export function createVercelPageviews(current: () => PublicPage | "pending" | null) {
+export function createVercelPageviews(current: () => PublicPage | "pending" | null, allowEvents: () => boolean) {
   let frame: HTMLIFrameElement | undefined;
-  let deliver: ((path: string) => void) | undefined;
+  let deliver: ((packet: Packet) => void) | undefined;
   let lastPath = "";
-  let pending: string[] = [];
+  let pending: Packet[] = [];
   let failed = false;
 
   function stop() {
@@ -47,12 +53,18 @@ export function createVercelPageviews(current: () => PublicPage | "pending" | nu
       try {
         const win = el.contentWindow as InsightsWindow | null;
         if (!win || win.location.href !== el.src || win.document.referrer) return fail();
-        let dispatchPath = "";
-        const approved = new Map<string, number>();
+        let dispatch: Packet | undefined;
+        const approved: Packet[] = [];
         win.vaq = [["beforeSend", (view) => {
-          if (!allowed() || !dispatchPath || view.type !== "pageview" || view.url !== location.origin + dispatchPath)
-            return null;
-          approved.set(view.url, (approved.get(view.url) ?? 0) + 1);
+          if (!allowed() || !dispatch || approved.length >= maxPending ||
+              view.url !== location.origin + dispatch.path) return null;
+          const { event } = dispatch;
+          if (event) {
+            if (!allowEvents() || view.type !== "event" || view.payload?.name !== event.name ||
+                view.payload.data?.party_slug !== event.data.party_slug) return null;
+          } else if (view.type !== "pageview") return null;
+          approved.push(dispatch);
+          dispatch = undefined;
           return view;
         }]];
 
@@ -60,14 +72,18 @@ export function createVercelPageviews(current: () => PublicPage | "pending" | nu
         // dispatch too, and keep application cookies and optional identity traits off the wire.
         const fetchView = win.fetch.bind(win);
         win.fetch = (input, init) => {
-          if (allowed() && input === "/_vercel/insights/view" && init?.method === "POST" && typeof init.body === "string") {
-            const { o, dp, sv } = JSON.parse(init.body);
-            const remaining = approved.get(o);
-            if (remaining && o === location.origin + dp && typeof sv === "string" && /^\d+\.\d+\.\d+$/.test(sv)) {
-              if (remaining === 1) approved.delete(o);
-              else approved.set(o, remaining - 1);
+          const action = input === "/_vercel/insights/event";
+          if (allowed() && (action ? allowEvents() : input === "/_vercel/insights/view") &&
+              init?.method === "POST" && typeof init.body === "string") {
+            const { o, dp, sv, en, ed } = JSON.parse(init.body);
+            const index = approved.findIndex(({ path, event }) => path === dp && (action
+              ? event && en === event.name && ed?.party_slug === event.data.party_slug
+              : !event));
+            if (index >= 0 && o === location.origin + dp && typeof sv === "string" && /^\d+\.\d+\.\d+$/.test(sv)) {
+              const [{ event }] = approved.splice(index, 1);
+              const body = event ? { o, dp, sv, en, ed: { party_slug: ed.party_slug } } : { o, dp, sv };
               return fetchView(input, {
-                ...init, body: JSON.stringify({ o, dp, sv }), credentials: "omit", referrerPolicy: "no-referrer",
+                ...init, body: JSON.stringify(body), credentials: "omit", referrerPolicy: "no-referrer",
               });
             }
           }
@@ -81,17 +97,20 @@ export function createVercelPageviews(current: () => PublicPage | "pending" | nu
         script.onerror = fail;
         script.onload = () => {
           if (!allowed() || typeof win.va !== "function") return fail();
-          deliver = (path) => {
-            dispatchPath = path;
+          deliver = (packet) => {
+            const { path, event } = packet;
+            if (!allowed() || (event && !allowEvents())) return;
+            dispatch = packet;
             try {
-              win.va!("pageview", { path, route: path });
+              if (event) win.va!("event", event);
+              else win.va!("pageview", { path, route: path });
             } catch {
               fail();
             } finally {
-              dispatchPath = "";
+              dispatch = undefined;
             }
           };
-          for (const path of pending) deliver?.(path);
+          for (const packet of pending) deliver?.(packet);
           pending = [];
         };
         win.document.head.append(script);
@@ -107,13 +126,27 @@ export function createVercelPageviews(current: () => PublicPage | "pending" | nu
   function sync() {
     const page = current();
     if (!page) return stop();
+    if (pending.length && !allowEvents()) pending = pending.filter(packet => !packet.event);
     if (failed || page === "pending" || page.path === lastPath) return;
     lastPath = page.path;
-    if (deliver) deliver(page.path);
+    if (deliver) deliver({ path: page.path });
     else {
-      if (pending.length < 32) pending.push(page.path);
+      // Keep the next view and never replay an action without the view that sets its path.
+      if (pending.length >= maxPending) {
+        const nextView = pending.findIndex((packet, i) => i > 0 && !packet.event);
+        pending = nextView < 0 ? [] : pending.slice(nextView);
+      }
+      pending.push({ path: page.path });
       if (!frame) start();
     }
   }
-  return { sync, stop };
+  function send({ name, party_slug }: PartyAction) {
+    if (failed || !allowEvents()) return;
+    const page = current();
+    if (!page || page === "pending" || page.path !== lastPath) return;
+    const packet = { path: page.path, event: { name, data: { party_slug } } };
+    if (deliver) deliver(packet);
+    else if (pending.length < maxPending) pending.push(packet);
+  }
+  return { sync, stop, send };
 }

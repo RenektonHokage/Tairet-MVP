@@ -6,9 +6,11 @@ import {
   publicDocument,
   publicLocation,
   safeAction,
+  safePartyAction,
   safeCampaign,
   safeReferrer,
   type Action,
+  type PartyAction,
   type Placement,
   type Provider,
   type PublicPage,
@@ -18,12 +20,14 @@ import { CONSENT_TTL, getConsentSnapshot, STATISTICS_NOTICE_VERSION, subscribeCo
 import { createAnalytics } from "./analyticsEngine";
 import { clearMeasurementCookies, createTransport } from "./analyticsTransport";
 import { createVercelPageviews } from "./vercelPageviews";
+import { planPath } from "../yearEnd/guide/planLinks";
 
 const providers = ["ga4", "meta"] as const;
 const engines = new Map<Provider, ReturnType<typeof createAnalytics>>();
 let vercel: ReturnType<typeof createVercelPageviews> | undefined;
 let rendered = "",
   profile: PublicProfile | null = null;
+let renderedParty: string | undefined;
 let entry = { referrer: "", campaign: {} as Record<string, string> };
 let prepared = false;
 let navigationCut = false;
@@ -36,8 +40,14 @@ export function rememberPublishedVenues(venues: PublicProfile[]) {
 function permitted(provider: Provider | "vercel", choice: Consent | null) {
   if (choice?.version !== 3 || choice.savedAt > Date.now() || Date.now() - choice.savedAt >= CONSENT_TTL)
     return false;
-  if (provider === "vercel") return choice.analytics && choice.statisticsNotice === STATISTICS_NOTICE_VERSION;
+  if (provider === "vercel") return choice.analytics &&
+    (choice.statisticsNotice === 2 || choice.statisticsNotice === STATISTICS_NOTICE_VERSION);
   return provider === "meta" ? choice.advertising : choice.analytics;
+}
+
+function vercelActionsAllowed() {
+  const { consent } = getConsentSnapshot();
+  return permitted("vercel", consent) && consent?.statisticsNotice === STATISTICS_NOTICE_VERSION;
 }
 
 function currentPage(provider: Provider | "vercel"): PublicPage | "pending" | null {
@@ -45,6 +55,10 @@ function currentPage(provider: Provider | "vercel"): PublicPage | "pending" | nu
   const route = publicLocation(new URL(location.href));
   if (!route) return null;
   const page = analyticsPage(route.path, profile);
+  if (page?.partySlug) {
+    if (provider === "meta") return null;
+    if (page.partySlug !== renderedParty) return "pending";
+  }
   if (rendered === route.path && page) return page;
   // A known destination can keep an existing frame while React renders. Only its actual
   // public page or resolved venue identity can emit a view.
@@ -67,8 +81,10 @@ export function prepareMeasurement() {
   onConsent();
   const navigation = (window as Window & { navigation?: EventTarget }).navigation;
   const webAnalytics = import.meta.env.PROD && ["production", "measurement-qa"].includes(import.meta.env.MODE);
-  if ((!webAnalytics && (!active.length || !navigation)) || !publicDocument(location.pathname)) return;
-  if (webAnalytics) vercel = createVercelPageviews(() => currentPage("vercel"));
+  // /plan is never measured. Only its resolved public destination can emit a view.
+  const sharedLink = location.pathname === planPath && !location.hash && /^\?f=[a-z0-9.-]+$/.test(location.search);
+  if ((!webAnalytics && (!active.length || !navigation)) || !(publicDocument(location.pathname) || sharedLink)) return;
+  if (webAnalytics) vercel = createVercelPageviews(() => currentPage("vercel"), vercelActionsAllowed);
   const original = publicLocation(new URL(location.href));
   if (original && (analyticsPage(original.path, null) || /^\/(bar|club)\/[a-z0-9-]+$/.test(original.path))) {
     entry = {
@@ -83,16 +99,18 @@ export function prepareMeasurement() {
     engines.set(provider, engine);
   }
   // A HashRouter push can change history without a hashchange, before React commits a lazy route.
-  // GA4 and Meta require this boundary. Vercel only accepts explicit views and also
+  // GA4 and Meta require this boundary. Vercel only accepts explicit measurements and
   // rechecks the actual top-level route immediately before its network request.
   navigation?.addEventListener("navigate", (event) => {
     const destination = (event as Event & { destination: { url: string } }).destination;
     const url = new URL(destination.url);
     const next = publicLocation(url);
+    const destinationPage = next && analyticsPage(next.path, profile);
+    if (destinationPage?.partySlug) engines.get("meta")?.stop();
     if (
       url.origin !== location.origin ||
       !next ||
-      !(analyticsPage(next.path, profile) || publishedPaths.has(next.path))
+      !(destinationPage || publishedPaths.has(next.path))
     ) {
       navigationCut = true;
       stop();
@@ -117,6 +135,29 @@ export function observeAnalyticsRoute(pathname: string) {
   rendered = canonicalPath(pathname);
   navigationCut = false;
   sync();
+}
+export function observeParty(slug: string) {
+  renderedParty = slug;
+  sync();
+  return () => {
+    if (renderedParty === slug) renderedParty = undefined;
+  };
+}
+
+export function canMeasurePartyActions() {
+  const { consent } = getConsentSnapshot();
+  return (engines.has("ga4") && permitted("ga4", consent)) || (!!vercel && vercelActionsAllowed());
+}
+
+export function measureParty(name: PartyAction["name"], slug?: string) {
+  if (!canMeasurePartyActions()) return false;
+  const page = currentPage(vercelActionsAllowed() ? "vercel" : "ga4");
+  if (!page || page === "pending") return false;
+  const action = safePartyAction(page, name, slug);
+  if (!action) return false;
+  engines.get("ga4")?.send(action);
+  vercel?.send(action);
+  return true;
 }
 export function observePublicProfile(slug: string, type: PublicProfile["type"]) {
   const current = { slug, type };

@@ -5,8 +5,9 @@ export const CONSENT_TTL=180*24*60*60*1000;
 export const CONSENT_VERSION=3;
 // Older v3 notices named TAIRET and GA4. Only a choice made with the updated
 // statistics notice also covers Vercel; the other permissions keep their meaning.
-export const STATISTICS_NOTICE_VERSION=2;
-export type Consent=Readonly<{version:1|2|3;savedAt:number;external:boolean;analytics:boolean;necessary:true;advertising:boolean;statisticsNotice?:typeof STATISTICS_NOTICE_VERSION}>;
+// Notice 2 covers Vercel pageviews. Notice 3 also describes public party actions.
+export const STATISTICS_NOTICE_VERSION=3;
+export type Consent=Readonly<{version:1|2|3;savedAt:number;external:boolean;analytics:boolean;necessary:true;advertising:boolean;statisticsNotice?:2|typeof STATISTICS_NOTICE_VERSION}>;
 export function parseConsent(raw:string|null,now=Date.now()):Consent|null{
  try{
   const value:unknown=JSON.parse(raw??"null");
@@ -17,7 +18,7 @@ export function parseConsent(raw:string|null,now=Date.now()):Consent|null{
   if(x.version!==1&&typeof x.analytics!=="boolean")return null;
   if(x.version===3&&typeof x.advertising!=="boolean")return null;
   return {version:x.version,savedAt:x.savedAt,external:x.external,analytics:x.version!==1&&x.analytics===true,necessary:true,advertising:x.version===3&&x.advertising===true,
-   ...(x.version===3&&x.statisticsNotice===STATISTICS_NOTICE_VERSION?{statisticsNotice:STATISTICS_NOTICE_VERSION}:{})};
+   ...(x.version===3&&(x.statisticsNotice===2||x.statisticsNotice===STATISTICS_NOTICE_VERSION)?{statisticsNotice:x.statisticsNotice}:{})};
  }catch{return null;}
 }
 export function readConsent(){try{return parseConsent(localStorage.getItem(CONSENT_KEY));}catch{return null;}}

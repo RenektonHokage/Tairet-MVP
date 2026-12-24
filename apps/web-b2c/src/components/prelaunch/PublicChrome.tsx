@@ -209,7 +209,7 @@ export function ConsentDialog() {
       </label>
       <label className="r4-cookie-category">
         <span><strong id="r4-analytics-label">Estadísticas</strong>
-          <span className="cookie-help" id="r4-analytics-description">TAIRET, Google Analytics 4 y Vercel Web Analytics.</span></span>
+          <span className="cookie-help" id="r4-analytics-description">TAIRET, Google Analytics 4 y Vercel Web Analytics miden visitas y acciones, como ver tarjetas, guardar fiestas y abrir enlaces.</span></span>
         <span className="r4-cookie-switch">
           <input type="checkbox" id="r4-analytics-toggle" aria-labelledby="r4-analytics-label" aria-describedby="r4-analytics-description" />
           <span aria-hidden="true" />
