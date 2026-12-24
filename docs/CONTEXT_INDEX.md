@@ -4,18 +4,20 @@ El catálogo informativo tiene corte del **23/12/2026**, hora de Asunción. Las 
 
 | Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `9c7cc5e` · 25 locales, 19 en Asunción y 6 en San Bernardino. Son 14 bares y 11 discotecas. La guía incluye 25 fiestas, 11 de Navidad y 14 de Año Nuevo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween permanece como archivo con `noindex`. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `7306af3` · 25 locales, 19 en Asunción y 6 en San Bernardino. Son 14 bares y 11 discotecas. La guía incluye 25 fiestas, 11 de Navidad y 14 de Año Nuevo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween permanece como archivo con `noindex`. |
 | [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
 | [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
 | [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
 | [Events](events/CURRENT_STATE.md) | Panel de organizador R2.2 y perfil público R1.1 publicados en `9cf684c5`. | R5 cerrado. La primera edición comercial y sus ventas siguen pendientes. |
 | [Access Core](access-core/CURRENT_STATE.md) | Último cierre de producto propio `9E.5B4B`. Un worker compartido atiende la primera entrega de Local y Events bajo la continuidad acordada. | B6 y B7 siguen bloqueados y requieren autorización separada. |
-| [Medición pública](bars/MEDICION_B2C.md) | Métricas propias, GA4, Meta Pixel y Vercel Web Analytics integrados en producción. | Estadísticas y publicidad tienen permisos independientes. El cierre distingue emisiones interceptadas de recepciones reales. |
+| [Medición pública](bars/MEDICION_B2C.md) | Desde el 24/12 a las 20:54, vistas y acciones por fiesta con Estadísticas en GA4 y Vercel Web Analytics. | Se conservan las métricas propias y el permiso publicitario independiente de Meta. El cierre distingue emisiones interceptadas de recepciones reales. |
 | [Bancard Pago Ocasional](events/OPERACION_COMERCIAL.md#certificación-de-pago-ocasional) | R1 aceptada. Acceso privado R2 implementado y comprobado en local sobre `7583cdb2`. | Pendientes la publicación de R2, la disposición privada de claves, el cotejo del Portal y la autorización de operaciones. Los cobros comerciales siguen cerrados. |
 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
 ## Publicaciones de referencia
+
+`VERIFIED_RUNTIME` El 24/12/2026 a las 20:54 de Paraguay ambos dominios pasaron a `7306af3`. Se verificó la emisión por fiesta en la web publicada, con colectores interceptados y el mismo catálogo del 23/12. [Cierre](bars/REGISTRO_TANDAS_B2C.md) · [Cómo consultar una fiesta](bars/MEDICION_B2C.md).
 
 `VERIFIED_RUNTIME` El 23/12/2026 a las 19:08 de Paraguay ambos dominios servían `9c7cc5e`. Consultas y reservas con origen TAIRET, cambios de sede, canales y condiciones de fiestas. [Cierre y controles](bars/REGISTRO_TANDAS_B2C.md).
 

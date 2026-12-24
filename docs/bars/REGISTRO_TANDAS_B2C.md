@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 24/12/2026 · Medición por fiesta
+
+`VERIFIED_RUNTIME` · 20:54 de Paraguay. [Web 7306af3](https://github.com/RenektonHokage/Tairet-MVP/commit/7306af31e8163c952ee402791a0d761a29d493ee) en ambos dominios. Vercel `dpl_AZKdGHAunwzWN5WMSLDx6oUL1bB1`. Se mantuvieron los 25 locales y las 25 fiestas del 23/12. La tanda de contenido pendiente sigue separada.
+
+- **Medición.** [Consulta por ficha y ranking](MEDICION_B2C.md). Con Estadísticas se distinguen tarjetas vistas, aperturas, visitas, guardados y clics en WhatsApp, Instagram, ticketeras y Cómo llegar. Vercel conserva las vistas del aviso 2 e incluye acciones con el aviso 3. Quedan fuera las listas de favoritos, datos de contacto, mensajes, publicidad de fiestas y recorridos privados.
+- **Pruebas.** Compilación, tipos del proyecto, 87 pruebas del B2C, 3 de presentación de Eventos y 50 pruebas de medición. El análisis estricto adicional conserva los 54 diagnósticos de la base. En el dominio se comprobaron las 25 canónicas, el sitemap idéntico, el 308 al dominio con www, la guía, la convocatoria, Eventos y Asunción. Chrome a 390 y 1440 px, sin celular físico. Se verificaron La Dulcería XMAS desde la guía y por URL directa, WhatsApp y ubicación, la ticketera de SPINOEL e Instagram de LIV. Sin mensajes, reservas ni compras.
+- **Recepción.** Emisiones de prueba interceptadas antes de los colectores. A las 20:56 Vercel aún no devolvía datos por fiesta. La recepción de visitas reales queda pendiente de tráfico con permiso. No hay recuento histórico recuperado.
+- **Continuidad.** Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios en Auth, Bancard, checkout, datos productivos ni planilla. Recuperación de la web anterior con `9c7cc5e` si fuera necesario.
+
 ## 23/12/2026 · WhatsApp y condiciones de las fiestas
 
 `VERIFIED_RUNTIME` · 19:08 de Paraguay. [Web 9c7cc5e](https://github.com/RenektonHokage/Tairet-MVP/commit/9c7cc5e596cd592ed552001b5dab251f521c008f) en ambos dominios, con `1e2acfa` sobre `2ad7e25`. Sin altas ni bajas. Se conservaron los ID y enlaces de 25 locales y 25 fiestas, 11 de Navidad y 14 de Año Nuevo. Se contrastaron las cuatro tablas de la planilla por ID, con 29 tarifas de la guía y 56 opciones de mesa. [Programa de la versión publicada](https://github.com/RenektonHokage/Tairet-MVP/blob/9c7cc5e596cd592ed552001b5dab251f521c008f/apps/web-b2c/src/components/yearEnd/guide/program.json) · [Rutas](https://github.com/RenektonHokage/Tairet-MVP/blob/9c7cc5e596cd592ed552001b5dab251f521c008f/apps/web-b2c/src/components/yearEnd/guide/routes.json).
