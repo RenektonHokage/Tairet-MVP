@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Etapa 3 de SEO y buscador de locales
+
+`VERIFIED_RUNTIME` · 19:23 de Paraguay. [B2C 227aa78](https://github.com/RenektonHokage/Tairet-MVP/commit/227aa78d53fcda0651e4d09f19f46d31fc80e3f5) en www y dominio raíz, Vercel `dpl_HfbaeyCGmynJeezqohLZwvDstrkB`. Incluye `21fec51` y `b45e04c`. Se repitió la compilación del mismo SHA al quedar detenido el primer intento en la descarga de Git. Se canceló el intento anterior. Recuperación mediante `b793989`.
+
+- **Catálogo.** Mismos 25 locales y URLs. Las seis categorías tienen textos, enlaces y listas por ciudad y tipo. En los 14 bares se distinguen diez reservas por WhatsApp, una por Fiweex, dos canales de consultas y un local sin reservas. El [procedimiento](POSTLANZAMIENTO_B2C.md#perfiles-en-buscadores) cubre cambios de canal y regeneración del índice.
+- **Buscador.** En producción, «bares con terraza» y «bares con terrazas» devuelven los mismos siete locales. «Bares con reservas» devuelve once. En Sanber quedan [HETŪ](https://www.tairet.com.py/bar/sanber-hetu) y [Kessel](https://www.tairet.com.py/bar/sanber-kessel). «Bares sin reservas» devuelve solo [Mala Vecina](https://www.tairet.com.py/bar/mala-vecina). Se compararon sugerencias, resultados, enlaces directos, regreso y recarga en Chrome de escritorio y móvil emulado. Se verificaron también búsquedas y fichas en WebKit móvil emulado.
+- **Verificación.** HTML inicial y React de las seis categorías, 52 URL del sitemap, 25 imágenes de locales, 26 flyers, 15 fiestas de Año Nuevo con marcado Event, 11 archivos de Navidad con noindex y muestra de redirecciones. Sin prueba en teléfono físico ni medición de posiciones en Google.
+- **Local.** Compilación, control de tipos habitual, lint del TypeScript afectado, 122 pruebas B2C, tres de presentación de Events, 18 recorridos de perfiles y nueve pruebas de navegación con medición interceptada en la compilación de QA. El control estricto adicional mantuvo dos diagnósticos anteriores en BaseCarousel. Sin diagnósticos en los archivos modificados.
+- **Continuidad.** Se canceló la compilación automática del panel de esta tanda. El panel sigue en `c99f454`, API en `8b9ad8b2` y worker en `9cf684c5`. Sin cambios de Auth, acceso privado, checkout, retornos, datos productivos ni planilla. Sin activación comercial.
+
 ## 26/12/2026 · Etapa 2 de SEO y horarios de locales
 
 `VERIFIED_RUNTIME` · 18:18 de Paraguay. [B2C b793989](https://github.com/RenektonHokage/Tairet-MVP/commit/b7939899dd5a484eab791e4f2c853279b619f9f6) en www y dominio raíz, Vercel `dpl_J5SnMmAvahoh8kk6oML44FvLLEVy`. Mismo árbol que las candidatas `e0d36a5`, `9a9be5c` y `d9351ba`. La primera compilación quedó en la descarga de Git. Se repitió únicamente el B2C con el mismo SHA y se canceló el intento detenido. Versión de recuperación `f22f0e8`.
