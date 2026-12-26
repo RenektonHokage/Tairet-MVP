@@ -28,13 +28,17 @@ export type VenueDetail = {
 const details: Record<string, VenueDetail> = venueDetails;
 const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
 
-// The list endpoint omits street addresses. Never reuse another venue's
-// address when a slug changes hands or the venue moves to another city.
-export function indexedVenueAddress(path: string, id: string, name: string, city: string) {
+// The list omits street addresses and reservation channels. Reuse the
+// published facts only while the listing still identifies the same venue.
+export function indexedVenue(path: string, id: string, name: string, city: string) {
   const venue = details[path];
   if (venue && id && venue.id === id && publishedNames[path] === name && venue.city === city) {
-    return venue.address;
+    return venue;
   }
+}
+
+export function indexedVenueAddress(path: string, id: string, name: string, city: string) {
+  return indexedVenue(path, id, name, city)?.address;
 }
 
 export function venueCategory(path: string) {

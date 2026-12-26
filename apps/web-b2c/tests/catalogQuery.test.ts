@@ -9,7 +9,7 @@ type Venue = Parameters<typeof matchesCatalogQuery>[0];
 
 const venues = Object.entries(details).map(([path, data]) => {
   const venue: Venue = {
-    name: names[path as keyof typeof names],
+    id: data.id, slug: path.split("/")[2], name: names[path as keyof typeof names],
     type: path.startsWith("/bar/") ? "bar" : "club",
     city: data.city, location: data.area, attributes: data.attributes, min_age: data.minAge,
   };
@@ -55,6 +55,44 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
   assert.ok(!results("boliches de reguetón +18").includes("Wynwood"));
   assert.ok(!results("bares +18").includes("HETŪ Sunset Bar"));
   assert.deepEqual(results("+1"), []);
+});
+
+test("Terraza y terrazas devuelven los mismos bares, con o sin ciudad", () => {
+  const expected = venues.filter(({ venue }) => venue.type === "bar" && venue.attributes.includes("Terraza"))
+    .map(({ venue }) => venue.name);
+  assert.ok(expected.length);
+  assert.deepEqual(results("bares con terrazas"), expected);
+  assert.deepEqual(results("bares con terraza"), expected);
+  assert.deepEqual(results("bares con terrazas en Sanber"), results("bares en Sanber con terraza"));
+  assert.deepEqual(results("terrazas en Asunción"), results("terraza en Asunción"));
+});
+
+test("Reservas usa los canales publicados, sin incluir simples consultas", () => {
+  const expected = Object.entries(details).filter(([, d]) =>
+    "barService" in d && "acceptsReservations" in d.barService && d.barService.acceptsReservations
+  ).map(([path]) => names[path as keyof typeof names]);
+  assert.ok(expected.length);
+  assert.deepEqual(results("bares con reservas"), expected);
+  assert.deepEqual(results("bares con reserva"), expected);
+  const sanber = ["HETŪ Sunset Bar", "Kessel San Bernardino"];
+  assert.deepEqual(results("bares en Sanber con reservas"), sanber);
+  assert.deepEqual(results("reservar en San Bernardino"), sanber);
+  assert.deepEqual(results("bares con terrazas y reservas en Sanber"), sanber);
+  assert.deepEqual(results("bares sin reservas"), ["Mala Vecina"]);
+  assert.deepEqual(results("bares sin reservas en Sanber"), []);
+  assert.equal(results("bares con reservas en Asunción").length, expected.length - sanber.length);
+});
+
+test("Una reserva de otra sede no se hereda al cambiar la identidad, la ciudad o el tipo", () => {
+  const kessel = venues.find(({ venue }) => venue.slug === "sanber-kessel")!.venue;
+  const query = catalogQuery("reservas");
+  assert.ok(matchesCatalogQuery(kessel, query, ""));
+  for (const change of [{ id: "otro" }, { slug: "otra-sede" }, { name: "Otro" }, { city: "Asunción" }, { type: "club" as const }]) {
+    assert.equal(matchesCatalogQuery({ ...kessel, ...change }, query, ""), false);
+  }
+  const now = catalogQuery("bares con reservas abiertos ahora");
+  assert.equal(matchesCatalogQuery({ ...kessel, is_open_now: false }, now, ""), false);
+  assert.equal(matchesCatalogQuery({ ...kessel, is_open_now: true }, now, ""), true);
 });
 
 test("Solo la categoría completa al comienzo restringe el tipo de local", () => {
