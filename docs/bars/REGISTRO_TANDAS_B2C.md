@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Etapa 2 de SEO y horarios de locales
+
+`VERIFIED_RUNTIME` · 18:18 de Paraguay. [B2C b793989](https://github.com/RenektonHokage/Tairet-MVP/commit/b7939899dd5a484eab791e4f2c853279b619f9f6) en www y dominio raíz, Vercel `dpl_J5SnMmAvahoh8kk6oML44FvLLEVy`. Mismo árbol que las candidatas `e0d36a5`, `9a9be5c` y `d9351ba`. La primera compilación quedó en la descarga de Git. Se repitió únicamente el B2C con el mismo SHA y se canceló el intento detenido. Versión de recuperación `f22f0e8`.
+
+- **Locales.** Directorios por nombre para los seis locales de [San Bernardino](https://www.tairet.com.py/san-bernardino) y los 19 de [Asunción](https://www.tairet.com.py/asuncion). Se unificó el estado de apertura de bares y discotecas informativos con horarios conocidos y se sincronizó el refresco con el cambio de minuto. [HETŪ](https://www.tairet.com.py/bar/sanber-hetu) conserva el cierre cargado de las 02:00 sin el sufijo visual, aún sin confirmación independiente. [PuraPinta](https://www.tairet.com.py/bar/sanber-purapinta) conserva Cocteles y Vinos. El B2C excluye «Después de las 12 am» de la interfaz, los filtros y el índice, aunque la API aún entrega la etiqueta. Se actualizó la fuente local de la ficha.
+- **Guía y SEO.** Títulos, descripciones y enlaces a las 15 fiestas de Año Nuevo. Convocatoria diferenciada con enlace a la guía. En producción se verificaron las 52 URL del sitemap, enlaces iniciales, canónicas, imágenes de los 25 locales y 26 flyers, 15 eventos estructurados, 11 archivos de Navidad con `noindex` y una muestra de redirecciones 308.
+- **Controles.** Compilación, tipos, 110 pruebas del B2C, 3 de presentación de Events y 18 recorridos de perfiles. Sin errores en el lint de TypeScript, con un aviso de Fast Refresh. Chrome de escritorio y móvil emulado en el dominio real, nueve búsquedas, fichas, filtros, mapa, convocatoria y guía. WebKit móvil emulado para PuraPinta y la guía. Sin teléfono físico, mensajes, reservas ni cobros.
+- **Search Console.** Reenvío correcto de [sitemap.xml](https://www.tairet.com.py/sitemap.xml), 52 páginas descubiertas. Google aceptó tres solicitudes de rastreo. Antes de solicitarlas, [Sanber](https://www.tairet.com.py/san-bernardino) y [la guía](https://www.tairet.com.py/fin-de-ano/guia) figuraban indexadas. PuraPinta figuraba descubierta sin indexar. Falta medir el rastreo y el rendimiento posteriores.
+- **Continuidad.** Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios de Auth, acceso privado, checkout, retornos, datos productivos ni planilla.
+
 ## 26/12/2026 · Etapa 1 de SEO, perfiles de discotecas y archivo de Navidad
 
 `VERIFIED_RUNTIME` · 16:53 de Paraguay. [B2C f22f0e8](https://github.com/RenektonHokage/Tairet-MVP/commit/f22f0e8d48989edec929b1c66cab6e396902769e) en www y dominio raíz, Vercel `dpl_GF3mgxwwGiE95sym1k4QUH8xcfRR`. Incluye `44ff15f`, `f3199ab`, `2bca6c2` y los ajustes finales de perfiles sobre `498c43c`. Sin altas, cambios de identidad ni cambios comerciales.
