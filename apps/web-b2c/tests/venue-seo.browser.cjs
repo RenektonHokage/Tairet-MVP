@@ -137,7 +137,21 @@ async function scenario(browser, viewport, route, mode) {
       assert.equal(await page.locator('.dis-results a[href="' + route + '"] .dis-time').textContent(), status + " · 23:00–05:00 hs");
     }
     assert.equal(await page.locator("h1").count(), 1);
+    const card = page.locator('.dis-results a[href="' + route + '"]');
+    assert.equal(await card.getAttribute("itemprop"), "itemListElement");
+    assert.equal(await card.locator('[itemprop="position"]').getAttribute("content"), "1");
+    assert.equal(await card.locator('[itemprop="url"]').getAttribute("content"), site + route);
+    assert.equal(await card.locator('[itemprop="name"]').textContent(), local.name);
+    const related = await page.locator(".dis-related a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+    assert.equal(related.length, 3);
+    const raw = readFileSync(path.join(dist, profiles[route].slice(1), "index.html"), "utf8");
+    for (const link of related) {
+      assert.match(link, /^\/(?:(?:asuncion|san-bernardino)\/)?(?:bares|discotecas)$/);
+      assert.ok(raw.includes('href="' + link + '"'));
+    }
     const search = page.locator(".discovery-search input:visible").first();
+    await search.fill((type === "club" ? "boliches" : "bares") + " en " + (city === "San Bernardino" ? "Sanber" : city));
+    await page.locator('.search-options a[href="' + route + '"]').waitFor();
     await search.fill(type === "club" ? local.name + " boliche" : local.name);
     await page.locator('.search-options a[href="' + route + '"]').waitFor();
     await search.press("Escape");

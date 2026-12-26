@@ -10,7 +10,9 @@ import {
   getTodayScheduleLabel,
   type LocalListItem,
 } from "./locals";
-import { normalizeDiscoveryText, normalizeForSearch } from "./search";
+import { catalogCity } from "./catalogQuery";
+import { indexedVenueAddress } from "./publicSeo";
+import { placeReference } from "./venueCategories";
 import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime";
 
 export type Venue = LocalListItem;
@@ -39,9 +41,9 @@ export const venueUrl = (venue: Pick<Venue, "type" | "slug">) =>
 export const venueLocation = (venue: Pick<Venue, "location" | "city">) =>
   [venue.location, venue.city].filter(Boolean).join(" · ");
 export const inAsuncion = (venue: Pick<Venue, "city">) =>
-  normalizeForSearch(venue.city ?? "") === "asuncion";
+  catalogCity(venue.city) === "asuncion";
 export const inSanBernardino = (venue: Pick<Venue, "city">) =>
-  ["san bernardino", "sanber", "san ber"].includes(normalizeForSearch(venue.city ?? ""));
+  catalogCity(venue.city) === "san bernardino";
 export const affiliated = (v: Venue) =>
   v.commercial_mode === "affiliated" ||
   v.commercial_mode === "affiliated_active";
@@ -71,24 +73,12 @@ export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | 
   }
   return v.type === "club" && !inSanBernardino(v) ? DEFAULT_CLUB_SCHEDULE : null;
 }
-export function matchesQuery(venue: Pick<Venue, "name" | "location" | "city" | "attributes" | "type">, raw: string) {
-  const text = normalizeDiscoveryText(
-    [
-      venue.name,
-      venue.location,
-      venue.city,
-      inSanBernardino(venue) ? "sanber san bernardino" : "",
-      venue.type === "club" ? "boliche boliches" : "",
-      ...venue.attributes,
-      singular[venue.type],
-      categoryName[venue.type],
-    ]
-      .filter(Boolean)
-      .join(" "),
-  );
-  return normalizeDiscoveryText(raw)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+
+// Prefer the current area. The published address is independent of membership.
+export function venueReference(venue: Venue) {
+  const city = venue.city?.trim() ?? "";
+  const address = venue.location?.trim() ? undefined : indexedVenueAddress(venueUrl(venue), venue.id, venue.name, city);
+  return placeReference(city, venue.location, address);
 }
 
 export async function readPublishedVenues(

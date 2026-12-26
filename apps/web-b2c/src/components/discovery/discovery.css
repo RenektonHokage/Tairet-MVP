@@ -311,6 +311,7 @@ html:has(.prelaunch[data-postlaunch]) {
   color: var(--sub);
   white-space: nowrap;
 }
+.prelaunch .discovery .dis-place,
 .prelaunch .discovery .dis-time {
   display: flex;
   gap: 6px;
@@ -318,6 +319,9 @@ html:has(.prelaunch[data-postlaunch]) {
   font-size: 11.5px;
   margin-top: 8px;
 }
+.prelaunch .discovery .dis-place { font-size: 12px; overflow-wrap: anywhere; }
+.prelaunch .dis-place svg { flex-shrink: 0; }
+.prelaunch .discovery .dis-place + .dis-time { margin-top: 4px; }
 .prelaunch .dis-card-foot {
   margin-top: 16px;
   padding: 13px 2px 5px;
@@ -631,6 +635,26 @@ html:has(.prelaunch[data-postlaunch]) {
   gap: 38px 32px;
   margin-top: 18px;
   padding: 6px;
+}
+.prelaunch .dis-related {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 30px;
+  border-top: 1px solid var(--edge);
+  padding: 10px 6px;
+}
+.prelaunch .dis-related a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.prelaunch .dis-related a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .prelaunch .dis-status {
   padding: 36px 12px;
@@ -1408,7 +1432,7 @@ html:has(.prelaunch[data-postlaunch]) {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(0deg, #000e, transparent 83%);
+    background: linear-gradient(0deg, #000e, #0009 43%, transparent 86%);
   }
   .prelaunch .dis-results .dis-card-copy {
     padding: 16px;
@@ -1418,6 +1442,7 @@ html:has(.prelaunch[data-postlaunch]) {
     border-color: #ffffff52;
     color: #fff;
   }
+  .prelaunch .dis-results .dis-place,
   .prelaunch .dis-results .dis-time,
   .prelaunch .dis-results .dis-card-name small {
     color: #fff;
@@ -1522,6 +1547,10 @@ html:has(.prelaunch[data-postlaunch]) {
   .prelaunch .dis-results .dis-card {
     min-height: clamp(276px, 83vw, 330px);
   }
+  .prelaunch .dis-mobile-intro > p { text-wrap: balance; }
+  .prelaunch .dis-related { margin-top: 26px; padding: 0; }
+  .prelaunch .dis-related a { width: 100%; justify-content: space-between; min-height: 50px; }
+  .prelaunch .dis-related a + a { border-top: 1px solid var(--edge); }
   .prelaunch .dis-search-intro h1 {
     font-size: 42px;
   }

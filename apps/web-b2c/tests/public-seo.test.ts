@@ -7,7 +7,8 @@ import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
 import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
-import { publicSeo, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
+import { indexedVenueAddress, publicSeo, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
+import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
 
 test("PuraPinta conserva sus especialidades sin la etiqueta nocturna retirada en filtros y HTML", () => {
@@ -103,6 +104,10 @@ test("Los perfiles públicos tienen una única URL y metadatos propios antes de 
     assert.ok(entry.title.includes(v.city));
     assert.ok(entry.description.includes(v.description));
     assert.equal(publicSeo(path, name, "otro-id")?.venue, undefined);
+    assert.equal(indexedVenueAddress(path, v.id, name, v.city), v.address);
+    assert.equal(indexedVenueAddress(path, "otro-id", name, v.city), undefined);
+    assert.equal(indexedVenueAddress(path, v.id, "otro nombre", v.city), undefined);
+    assert.equal(indexedVenueAddress(path, v.id, name, "otra ciudad"), undefined);
     assert.equal(publicSeo(path, "Nombre vigente")?.venue, undefined);
     assert.equal(entry?.canonical, siteOrigin + path);
     assert.equal(entry?.archived, false);
@@ -119,12 +124,45 @@ test("Cada categoría enlaza los locales de su ciudad y las fichas vuelven a su 
       assert.ok(selected.length);
       assert.ok(country.includes(path));
       assert.ok(links("/" + city).includes(path));
-      assert.deepEqual(links(path).filter(href => /^\/(bar|club)\//.test(href)), selected.map(([href]) => href));
+      const byName = selected.sort(([a], [b]) => venues[a as keyof typeof venues].localeCompare(venues[b as keyof typeof venues], "es"));
+      assert.deepEqual(links(path).filter(href => /^\/(bar|club)\//.test(href)), byName.map(([href]) => href));
       for (const [href] of selected) {
         assert.ok(country.includes(href));
         assert.equal(venueCategory(href), path);
         assert.ok(links(href).includes(path));
       }
+    }
+  }
+});
+
+test("Las seis categorías tienen contenido propio, enlaces directos y listas de locales por zona", () => {
+  const template = readFileSync("index.html", "utf8");
+  const pages = ["/bares", "/discotecas", "/asuncion/bares", "/asuncion/discotecas",
+    "/san-bernardino/bares", "/san-bernardino/discotecas"];
+  assert.equal(new Set(pages.map(p => publicSeo(p)?.title)).size, pages.length);
+  assert.equal(new Set(pages.map(p => publicSeo(p)?.description)).size, pages.length);
+  for (const path of pages) {
+    const category = venueCategoryPage(path)!;
+    const html = renderPage(template, publicSeo(path));
+    assert.ok(html.includes("<h1>" + category.heading + "</h1>"));
+    assert.ok(html.includes(category.intro));
+    assert.match(html, /itemtype="https:\/\/schema.org\/ItemList"/);
+    assert.doesNotMatch(html, /MPH8\+97M|href="[^"]+[?]zones=/);
+    for (const link of category.related) {
+      assert.ok(link !== path && pages.includes(link));
+      assert.ok(html.includes('href="' + link + '">' + venueCategoryPage(link)!.heading + "</a>"));
+    }
+    const national = path.split("/").length === 2;
+    const rows = html.split('<li itemprop="itemListElement"').slice(1).map(row => row.split("</li>")[0]);
+    const expected = Object.keys(details).filter(href =>
+      national ? venueCategory(href)?.endsWith(path) : venueCategory(href) === path);
+    assert.equal(rows.length, expected.length);
+    for (const [i, row] of rows.entries()) {
+      const href = row.match(/href="([^"]+)"/)![1] as keyof typeof details;
+      const v = details[href];
+      assert.ok(expected.includes(href) && row.includes(venues[href]));
+      assert.ok(row.includes('itemprop="position" content="' + (i + 1) + '"'));
+      assert.ok(row.includes(categoryLocation(v.city, placeReference(v.city, v.area, v.address), national)));
     }
   }
 });

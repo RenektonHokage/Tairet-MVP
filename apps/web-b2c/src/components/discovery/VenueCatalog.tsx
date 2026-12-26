@@ -17,7 +17,7 @@ import {
   categoryName,
   editorialCandidates,
   inAsuncion, inSanBernardino,
-  matchesQuery,
+  venueReference,
   singular,
   usePublishedVenues,
   venueLocation,
@@ -26,7 +26,8 @@ import {
   type Venue,
 } from "@/lib/publicDiscovery";
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
-import { publicSeo } from "@/lib/publicSeo";
+import { catalogCity, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
+import { categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
 import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
@@ -38,17 +39,15 @@ const headlines = {
   bar: "Un bar para cada plan.",
   club: "La noche en modo club.",
 };
-const subtitles = {
-  bar: "Encontrá dónde caer hoy.",
-  club: "Música y pistas para tu próxima salida.",
-};
 
 function CatalogHero({
   kind,
+  intro,
   venues,
   pending,
 }: {
   kind: Kind;
+  intro: string;
   venues: Venue[];
   pending: boolean;
 }) {
@@ -102,7 +101,7 @@ function CatalogHero({
       >
         <div className="dis-hero-copy">
           <div className="dis-category-headline">{headlines[kind]}</div>
-          <p>{subtitles[kind]}</p>
+          <p>{intro}</p>
           {kind === "club" && featureDetails}
         </div>
         <div className="dis-feature-photo">
@@ -127,7 +126,7 @@ function CatalogHero({
       </div>
       <div className="dis-mobile-intro">
         <div className="dis-category-headline">{headlines[kind]}</div>
-        <p>{subtitles[kind]}</p>
+        <p>{intro}</p>
         {pending && (
           <div className="dis-shortlist-skeleton" aria-hidden="true">
             <i />
@@ -172,6 +171,9 @@ export default function VenueCatalog({
     state = parseSearchParams(params);
   const searchField = useRef<HTMLInputElement>(null);
   const { key: navigationKey, pathname } = useLocation();
+  const category = kind && venueCategoryPage(pathname);
+  const search = catalogQuery(state.q);
+  const city = cityOnly ? undefined : catalogCity(state.city);
   const sanber = pathname.startsWith("/san-bernardino/");
   const urlQuery = params.get("q") ?? "";
   useLayoutEffect(() => {
@@ -191,21 +193,18 @@ export default function VenueCatalog({
     (v) =>
       (!type || v.type === type) &&
       (!cityOnly || (sanber ? inSanBernardino(v) : inAsuncion(v))) &&
-      (!state.city ||
-        normalizeForSearch(v.city ?? "") ===
-          normalizeForSearch(state.city).replace(/-/g, " ")),
+      (!city || catalogCity(v.city) === city),
   );
   const tags = [...new Set(venues.flatMap((v) => v.attributes))].sort((a, b) =>
     a.localeCompare(b, "es"),
   );
-  const zones = [
-    ...new Set(venues.map((v) => v.location).filter((z): z is string => !!z)),
-  ].sort((a, b) => a.localeCompare(b, "es"));
-  const editorial = useEditorialOpenings(venues, !!state.openToday);
+  const references = new Map(venues.map(v => [v.id, venueReference(v)]));
+  const zones = [...new Set(references.values())].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
+  const editorial = useEditorialOpenings(venues, state.openToday || search.hours === "today", search);
   const pending = query.isPending || editorial.pending;
   const selected = venues.filter(
     (v) =>
-      matchesQuery(v, state.q) &&
+      matchesCatalogQuery(v, search, references.get(v.id) ?? "", editorial.open.has(v.id)) &&
       (!state.tags.length ||
         state.tags.some((t) =>
           v.attributes.some(
@@ -214,7 +213,7 @@ export default function VenueCatalog({
         )) &&
       (!state.zones.length ||
         state.zones.some(
-          (z) => normalizeForSearch(z) === normalizeForSearch(v.location ?? ""),
+          (z) => normalizeForSearch(z) === normalizeForSearch(references.get(v.id) ?? ""),
         )) &&
       (!state.openToday || v.is_open_today === true || editorial.open.has(v.id)) &&
       (params.get("openNow") !== "1" || v.is_open_now === true) &&
@@ -243,6 +242,7 @@ export default function VenueCatalog({
   function patch(entries: Record<string, string>) {
     const next = latestCatalogParams(pathname);
     if (!next) return;
+    if (cityOnly) next.delete("city");
     if (entries.q !== undefined && searchField.current && searchField.current.value !== entries.q) {
       searchField.current.value = entries.q;
     }
@@ -291,6 +291,7 @@ export default function VenueCatalog({
         <span className="sr-only">Zona</span>
         <select
           aria-label="Zona"
+          disabled={!zones.length}
           value={state.zones[0] ?? ""}
           onChange={(e) => patch({ zones: e.target.value })}
         >
@@ -350,7 +351,7 @@ export default function VenueCatalog({
     state.zones.length ||
     openValue ||
     state.promos ||
-    state.city
+    city
   );
   if (!kind && state.type === "evento")
     return <Navigate to="/eventos" replace />;
@@ -394,6 +395,7 @@ export default function VenueCatalog({
           <div className="dis-wide">
             <CatalogHero
               kind={kind}
+              intro={category?.intro ?? title}
               venues={kind === "club" ? editorialCandidates(venues) : venues}
               pending={query.isPending}
             />
@@ -458,7 +460,7 @@ export default function VenueCatalog({
               </button>
             </header>
             <div className="dis-filter-body">
-              {radioGroup("Zona", "zones", zones, "Todas las zonas")}
+              {zones.length > 0 && radioGroup("Zona", "zones", zones, "Todas las zonas")}
               {radioGroup(
                 kind === "bar"
                   ? "Especialidad"
@@ -558,7 +560,7 @@ export default function VenueCatalog({
               </button>
             )}
           </div>
-          {kind ? <h1 className="dis-list-title">{publicSeo(pathname)?.heading ?? title}</h1>
+          {kind ? <h1 className="dis-list-title">{category?.heading ?? title}</h1>
             : <h2 className="dis-list-title">Resultados</h2>}
           {pending || query.isError || selected.length === 0 ? (
             <CatalogStatus
@@ -572,11 +574,25 @@ export default function VenueCatalog({
               }
             />
           ) : (
-            <div className="dis-results" ref={results}>
-              {selected.map((v) => (
-                <VenueCard venue={v} key={v.id} />
+            <div className="dis-results" ref={results} itemScope={!!category} itemType={category ? "https://schema.org/ItemList" : undefined}>
+              {selected.map((v, i) => (
+                <VenueCard
+                  venue={v}
+                  key={v.id}
+                  position={category ? i + 1 : undefined}
+                  place={categoryLocation(v.city ?? "", references.get(v.id) ?? "", !cityOnly)}
+                />
               ))}
             </div>
+          )}
+          {category && (
+            <nav className="dis-related" aria-label="Otras categorías y ciudades">
+              {category.related.map(path => (
+                <Link key={path} to={path}>
+                  {venueCategoryPage(path)?.heading} <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              ))}
+            </nav>
           )}
         </div>
       </div>

@@ -1,13 +1,16 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { profileQuery } from "@/hooks/usePublicProfile";
 import { editorialHoursToday } from "@/lib/locals";
-import { hoursLabel, inSanBernardino, type Venue } from "@/lib/publicDiscovery";
+import { hoursLabel, inSanBernardino, venueReference, type Venue } from "@/lib/publicDiscovery";
+import { matchesCatalogQuery } from "@/lib/catalogQuery";
 
 // An announced opening without an end time is eligible for "Abierto hoy".
 // Fetch only missing schedules while that filter is active, reusing the card cache.
-export function useEditorialOpenings(venues: Venue[], enabled: boolean) {
+export function useEditorialOpenings(venues: Venue[], enabled: boolean, search: Parameters<typeof matchesCatalogQuery>[1]) {
+  // Check possible matches first. A query about bars never needs a club's calendar.
   const missing = enabled ? venues.filter(v => v.type === "club" &&
-    v.commercial_mode === "informational" && v.is_open_today == null) : [];
+    v.commercial_mode === "informational" && v.is_open_today == null &&
+    matchesCatalogQuery(v, search, venueReference(v), true)) : [];
   const details = useQueries({ queries: missing.map(v => profileQuery(v.slug)) });
   const open = new Set<string>();
   const now = new Date();

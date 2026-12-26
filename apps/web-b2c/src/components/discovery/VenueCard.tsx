@@ -1,6 +1,7 @@
 import { retryVenueOriginal, venueSrcSet } from "@/lib/venueImages";
 import ProfileImage from "@/components/shared/ProfileImage";
-import { ArrowRight, Clock, Star, Image as ImageIcon } from "lucide-react";
+import { ArrowRight, Clock, MapPin, Star, Image as ImageIcon } from "lucide-react";
+import { siteOrigin } from "@/lib/publicSeo";
 import { Link, useLocation } from "react-router-dom";
 import { useVenueHours } from "./useVenueHours";
 import {
@@ -45,10 +46,14 @@ export function VenuePhoto({
 
 export function VenueCard({
   venue,
+  place,
+  position,
   city = false,
   priority = false,
 }: {
   venue: Venue;
+  place?: string;
+  position?: number;
   city?: boolean;
   priority?: boolean;
 }) {
@@ -59,7 +64,16 @@ export function VenueCard({
       className={"dis-card" + (city ? " city-card" : "")}
       to={venueUrl(venue)}
       state={{ from: location.pathname + location.search }}
+      itemProp={position ? "itemListElement" : undefined}
+      itemScope={!!position}
+      itemType={position ? "https://schema.org/ListItem" : undefined}
     >
+      {position && (
+        <>
+          <meta itemProp="position" content={String(position)} />
+          <meta itemProp="url" content={siteOrigin + venueUrl(venue)} />
+        </>
+      )}
       <div className="dis-card-img">
         {!venue.cover_url ? (
           <span className="dis-card-initials" aria-hidden="true">{venue.name.split(" ").slice(0,2).map(w=>w[0]).join("")}</span>
@@ -77,7 +91,7 @@ export function VenueCard({
       </div>
       <div className="dis-card-copy">
         <div className="dis-card-name">
-          <h3>{venue.name}</h3>
+          <h3 itemProp={position ? "name" : undefined}>{venue.name}</h3>
           {venue.commercial_mode !== "informational" &&
             venue.average_rating != null && (
               <small
@@ -89,6 +103,7 @@ export function VenueCard({
               </small>
             )}
         </div>
+        {place && <p className="dis-place"><MapPin size={14} aria-hidden="true" />{place}</p>}
         {schedule && (
           <p className="dis-time">
             <Clock size={14} />

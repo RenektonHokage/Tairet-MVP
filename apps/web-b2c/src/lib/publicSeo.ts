@@ -4,6 +4,7 @@ import venueNames from "../content/venues.public.json";
 import venueDetails from "../content/venueDetails.public.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
+import { venueCategoryPage } from "./venueCategories";
 
 export const siteOrigin = "https://www.tairet.com.py";
 const publishedNames: Record<string, string> = venueNames;
@@ -25,6 +26,15 @@ export type VenueDetail = {
 const details: Record<string, VenueDetail> = venueDetails;
 const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
 
+// The list endpoint omits street addresses. Never reuse another venue's
+// address when a slug changes hands or the venue moves to another city.
+export function indexedVenueAddress(path: string, id: string, name: string, city: string) {
+  const venue = details[path];
+  if (venue && id && venue.id === id && publishedNames[path] === name && venue.city === city) {
+    return venue.address;
+  }
+}
+
 export function venueCategory(path: string) {
   const venue = details[path];
   if (!venue || !publishedNames[path]) return;
@@ -38,18 +48,12 @@ const sections: Record<string, [string, string]> = {
   "/ciudades": ["¿Dónde salimos?", "Elegí Asunción o San Bernardino para explorar bares y discotecas."],
   "/san-bernardino": ["Bares y discotecas en San Bernardino", "¿Dónde salir en Sanber? Explorá el mapa de San Bernardino, Paraguay. Consultá bares frente al lago, boliches, fechas y horarios."],
   "/san-bernardino/categorias": ["Categorías de San Bernardino", "Elegí bares o discotecas de San Bernardino."],
-  "/san-bernardino/bares": ["Bares en San Bernardino", "Buscá un bar en Sanber para tomar algo frente al lago o probar cervezas artesanales. Consultá cartas, horarios y ubicación de cada local."],
-  "/san-bernardino/discotecas": ["Discotecas en San Bernardino", "Consultá las fechas de los boliches de Sanber, los artistas anunciados, la edad de ingreso y las opciones de entradas y mesas."],
   "/mapa/san-bernardino": ["Mapa de San Bernardino", "Ubicá los bares y discotecas de San Bernardino."],
   "/mapa/asuncion": ["Mapa de Asunción", "Ubicá los bares y discotecas de Asunción."],
   "/asuncion": ["Bares y discotecas en Asunción", "¿Dónde salir en Asunción? Explorá el mapa, buscá un bar o boliche por nombre y consultá horarios y ubicaciones."],
-  "/bares": ["Bares en Paraguay", "Compará bares de Asunción y San Bernardino por zona, horarios, ambiente y carta. Mirá dónde queda cada bar y cómo contactarlo."],
-  "/discotecas": ["Discotecas en Paraguay", "Compará discotecas y boliches de Asunción y San Bernardino por música, ubicación y condiciones de ingreso."],
   "/fin-de-ano/guia": ["Guía de fiestas de Año Nuevo 2027 en Asunción y Luque", "Fiestas de fin de año en Paraguay para la noche del 31 de diciembre y la madrugada del 1 de enero. Compará horarios, precios de entradas, mesas y ubicaciones."],
   "/fin-de-ano": ["Sumá tu fiesta de fin de año a TAIRET", "¿Organizás una fiesta de Año Nuevo en Paraguay? Enviá los datos y el flyer para que TAIRET revise tu propuesta. Si buscás dónde salir, abrí la guía de fiestas."],
   "/eventos": ["Eventos en Paraguay", "Consultá los eventos publicados en TAIRET y abrí cada ficha para ver la fecha, el lugar y las opciones de acceso disponibles."],
-  "/asuncion/bares": ["Bares en Asunción", "Encontrá bares con terraza, música en vivo o coctelería en Asunción. Consultá la carta, los horarios y cómo llegar a cada local."],
-  "/asuncion/discotecas": ["Discotecas en Asunción", "Compará boliches de Asunción por zona, música y edad de ingreso. Consultá los horarios, las opciones de entradas y mesas y cómo llegar."],
   "/asuncion/categorias": ["Categorías de Asunción", "Elegí bares o discotecas para explorar los locales de Asunción."],
   "/mapa": ["Mapa de bares y discotecas", "Ubicá en el mapa los bares y discotecas publicados en TAIRET."],
   "/contacto": ["Contacto", "Contactá al equipo de TAIRET por consultas, correcciones de información o solicitudes de privacidad."],
@@ -112,6 +116,13 @@ export function publicSeo(pathname: string, profileName?: string, profileId?: st
     const night = (occasion === "Fin de Año" ? when(event) : occasion) + " " + year;
     return { heading:event.title, title: holidayTitle(event), canonical, archived:archivedParty(event),
       description:night + " en " + event.place + ", " + event.city + ". Consultá los detalles de " + event.title + ", la ubicación y las condiciones de ingreso." };
+  }
+  const category = venueCategoryPage(path);
+  if (category) {
+    return {
+      heading: category.heading, title: category.title + " | TAIRET",
+      description: category.description, canonical, archived: false,
+    };
   }
   const section = sections[path];
   if (section) {

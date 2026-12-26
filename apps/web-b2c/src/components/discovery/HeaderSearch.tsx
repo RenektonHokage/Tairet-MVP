@@ -3,10 +3,12 @@ import { Search, Store } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { venueLogoUrl } from "@/lib/venueImages";
 import {
-  matchesQuery,
+  venueReference,
   usePublishedVenues,
   venueUrl,
 } from "@/lib/publicDiscovery";
+import { catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
+import { useEditorialOpenings } from "./useVenueHours";
 
 const suggestionType = { bar: "Bar", club: "Discoteca" } as const;
 
@@ -34,8 +36,10 @@ export function HeaderSearch() {
   const typed = input.trim(),
     open = focused && typed.length > 0;
   const catalog = usePublishedVenues(open);
-  const matches = (catalog.data ?? [])
-    .filter((v) => matchesQuery(v, typed))
+  const search = catalogQuery(typed);
+  const editorial = useEditorialOpenings(catalog.data ?? [], open && search.hours === "today", search);
+  const matches = (open ? catalog.data ?? [] : [])
+    .filter((v) => matchesCatalogQuery(v, search, venueReference(v), editorial.open.has(v.id)))
     .slice(0, 6);
   useLayoutEffect(() => {
     setFocused(false);
@@ -125,7 +129,7 @@ export function HeaderSearch() {
         >
           {catalog.isError ? (
             <p role="status">No pudimos cargar las sugerencias.</p>
-          ) : catalog.isPending ? (
+          ) : catalog.isPending || editorial.pending ? (
             <p role="status">Buscando…</p>
           ) : matches.length ? (
             matches.map((v) => (

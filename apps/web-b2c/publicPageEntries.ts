@@ -11,6 +11,7 @@ import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
+import { categoryLocation, placeReference, venueCategoryPage } from "./src/lib/venueCategories";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
 
@@ -36,19 +37,22 @@ export function publicNavigation(page: PublicSeo) {
       }
     }
   }
-  if (/^\/(?:(?:asuncion|san-bernardino)\/)?(?:bares|discotecas)$/.test(path)) {
+  const catalog = venueCategoryPage(path);
+  if (catalog) {
     const national = path === "/bares" || path === "/discotecas";
     const prefix = path.endsWith("/bares") ? "/bar/" : "/club/";
-    if (national) {
-      for (const zone of ["/asuncion", "/san-bernardino"]) {
-        links.set(zone + path, publicSeo(zone + path)!.heading);
-      }
+    for (const related of catalog.related) {
+      links.set(related, venueCategoryPage(related)!.heading);
     }
-    for (const [href, name] of Object.entries(venues)) {
+    for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
       if (national ? href.startsWith(prefix) : venueCategory(href) === path) {
         links.set(href, name);
         const venue = publicSeo(href)?.venue;
-        if (venue) highlights.set(href, [national && venue.city, venueHighlights(venue)].filter(Boolean).join(" · "));
+        if (venue) {
+          const reference = placeReference(venue.city, venue.area, venue.address);
+          const place = categoryLocation(venue.city, reference, national);
+          highlights.set(href, [place, venueHighlights(venue)].filter(Boolean).join(" · "));
+        }
       }
     }
   }
@@ -66,10 +70,16 @@ export function publicNavigation(page: PublicSeo) {
       highlights.set(href, [party.start, party.place, party.city].filter(Boolean).join(" · "));
     }
   }
+  let position = 0;
   return Array.from(links, ([href, label]) => {
     const party = holidayPages.get(href);
     const date = party ? ` · <time datetime="${escapeHtml(party.date)}">${escapeHtml(when(party))}</time>` : "";
     const detail = highlights.get(href);
+    if (catalog && Object.hasOwn(venues, href)) {
+      return `<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">` +
+        `<meta itemprop="position" content="${++position}"><a href="${escapeHtml(href)}" itemprop="url">` +
+        `<span itemprop="name">${escapeHtml(label)}</span></a>${detail ? " · " + escapeHtml(detail) : ""}</li>`;
+    }
     return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${date}` +
       (detail ? " · " + escapeHtml(detail) : "") + "</li>";
   }).join("");
@@ -79,7 +89,7 @@ function initialContent(page: PublicSeo) {
   const paragraphs = (lines: string[]) => lines.filter(Boolean).map(s => "<p>" + escapeHtml(s) + "</p>").join("");
   if (page.holiday) return paragraphs([page.archived ? "Evento finalizado" : "", ...page.holiday.summary]);
   const v = page.venue;
-  if (!v) return paragraphs([page.description]);
+  if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
   const facts = paragraphs([v.description, venueHighlights(v), "Dirección · " + address, v.area || ""]);
   const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(v.regularHours) : "";
@@ -122,7 +132,8 @@ export function renderPage(template: string, page?: PublicSeo, noindex = page?.a
         JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
     }
     const body = initialContent(page);
-    summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
+    const list = venueCategoryPage(new URL(page.canonical).pathname) ? ' itemscope itemtype="https://schema.org/ItemList"' : "";
+    summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul${list}>${publicNavigation(page)}</ul></nav></main>`;
   }
   for (const [key, value] of Object.entries(socialImage(page))) {
     if (value) head += `\n    <meta ${key.startsWith("og:") ? "property" : "name"}="${key}" content="${escapeHtml(value)}" />`;
