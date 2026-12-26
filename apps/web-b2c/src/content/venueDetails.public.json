@@ -247,7 +247,7 @@
     "minAge": null,
     "regularHours": [
       "Lun a Jue: Cerrado",
-      "Vie a Sáb: 18:00–02:00 hs aprox.",
+      "Vie a Sáb: 18:00–02:00 hs",
       "Dom: Cerrado"
     ],
     "dates": []
@@ -290,8 +290,7 @@
     ],
     "attributes": [
       "Cocteles",
-      "Vinos",
-      "Después de las 12 am"
+      "Vinos"
     ],
     "minAge": null,
     "regularHours": [
@@ -477,7 +476,7 @@
     "id": "7dda8372-8623-4866-b03d-ebbe9b08bb14",
     "city": "San Bernardino",
     "address": "MPH8+97M",
-    "description": "Amelia estrena su nueva sede en San Bernardino.",
+    "description": "Amelia estrena su nueva sede en San Bernardino. El sábado 2 de enero abre a las 21:30 y Lauta toca en vivo a las 03:00 del domingo 3.",
     "image": "/venue-previews/93936c656c1d-1280.webp",
     "area": null,
     "geo": [

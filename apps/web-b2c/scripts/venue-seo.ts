@@ -4,9 +4,10 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import names from "../src/content/venues.public.json";
 import widths from "../src/lib/venuePreviewWidths.json";
-import { buildOpeningHoursWeekRows, datedHoursParts, displayBarHours, profileHours, type LocalInfo } from "../src/lib/locals";
+import { buildOpeningHoursWeekRows, datedHoursParts, profileHours, type LocalInfo } from "../src/lib/locals";
 import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
 import type { VenueDetail as Detail } from "../src/lib/publicSeo";
+import { publicVenueAttributes } from "../src/lib/search";
 
 // An offline projection of approved public details. Never serialize the API response.
 type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
@@ -24,8 +25,8 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
 const previews: Record<string, number[]> = widths;
 const target = "src/content/venueDetails.public.json";
 
-// Use the same civil dates and display text as ProfileHours, including approximate
-// closing times. A dated announcement is not a recurring weekly opening.
+// Use the same civil dates and ranges as ProfileHours. A dated announcement
+// is not a recurring weekly opening.
 function schedule(row: Profile, prior?: Detail) {
   if (row.opening_hours === undefined && row.hours === undefined) {
     return { regularHours: prior?.regularHours ?? [], dates: prior?.dates ?? [] };
@@ -50,7 +51,7 @@ function schedule(row: Profile, prior?: Detail) {
       let last = first;
       while (rows[last + 1]?.hours === rows[first].hours) last++;
       const days = first === last ? rows[first].label : rows[first].label + " a " + rows[last].label;
-      regularHours.push(days + ": " + displayBarHours(local, rows[first].hours));
+      regularHours.push(days + ": " + rows[first].hours);
       first = last + 1;
     }
   }
@@ -89,7 +90,7 @@ function publicFacts(row: Profile, prior?: Detail) {
   return {
     area: location && location !== row.city.trim() ? location : null,
     geo,
-    attributes: [...new Set(attributes.map(tag => tag.trim()))],
+    attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,
     ...schedule(row, editorial),
   };

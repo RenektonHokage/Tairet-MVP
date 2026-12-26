@@ -82,12 +82,17 @@ export function normalizeQueryInput(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+// The public catalog retired this tag. Older API rows and saved filters can still contain it.
+export function publicVenueAttributes(attributes: readonly string[]) {
+  return attributes.filter(tag => !/^despues de las 12(?: am)?$/.test(normalizeForSearch(tag)));
+}
+
 export function parseSearchParams(input: string | URLSearchParams): SearchState {
   const params = toParams(input);
   const q = normalizeQueryInput(params.get("q") ?? "");
   const city = params.get("city") ?? undefined;
   const zones = parseList(params.get("zones"));
-  const tags = parseList(params.get("tags"));
+  const tags = publicVenueAttributes(parseList(params.get("tags")));
   const sort = params.get("sort") || DEFAULT_SEARCH_STATE.sort;
   const type = normalizeType(params.get("type"));
   const openToday = parseBool(params.get("openToday"));
@@ -115,7 +120,7 @@ export function serializeSearchState(
   setStringParam(params, "q", nextQ || undefined);
   setStringParam(params, "city", state.city);
   setListParam(params, "zones", state.zones);
-  setListParam(params, "tags", state.tags);
+  setListParam(params, "tags", publicVenueAttributes(state.tags));
   setStringParam(params, "sort", state.sort === "relevance" ? undefined : state.sort);
   setStringParam(params, "type", state.type === "all" ? undefined : state.type);
   setBoolParam(params, "openToday", state.openToday);

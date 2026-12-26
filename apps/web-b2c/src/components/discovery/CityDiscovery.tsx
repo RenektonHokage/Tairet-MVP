@@ -23,6 +23,35 @@ import MapView from "./VenueMap";
 import { useSnapRail } from "./useSnapRail";
 import { usePromoMarquee } from "./usePromoMarquee";
 import { useVenueEntrance } from "./useVenueEntrance";
+
+// A stable way to reach every public profile, independent of the featured
+// carousel and the current map position. Reuse the city's catalog request.
+function CityDirectory({ venues, city, path }: { venues: Venue[]; city: string; path: "/asuncion" | "/san-bernardino" }) {
+  if (!venues.length) return null;
+  return (
+    <nav className="dis-directory" aria-label={"Locales de " + city + " por nombre"}>
+      {(["bar", "club"] as const).map(kind => {
+        const places = venues.filter(v => v.type === kind).sort((a, b) => a.name.localeCompare(b.name, "es"));
+        if (!places.length) return null;
+        return (
+          <section key={kind}>
+            <h2>
+              <Link to={categoryUrl(kind, path)} aria-label={categoryName[kind] + " en " + city}>
+                {categoryName[kind]} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </h2>
+            <ul>
+              {places.map(v => (
+                <li key={v.id}><Link to={venueUrl(v)} state={{ from: path }}>{v.name}</Link></li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </nav>
+  );
+}
+
 function CityPromos({ venues }: { venues: Venue[] }) {
   const promos = venues.flatMap((venue) => (venue.promotions ?? []).map((promo) => ({ promo, venue })));
   const revision = promos.map(({ promo }) => promo.id).join(",");
@@ -314,6 +343,7 @@ export function CityDiscovery({
     <PublicLayout page={mapOnly ? "mapa" : "asuncion"} title={mapOnly ? "Mapa de " + cityName : cityName}>
       <div className={"discovery dis-city" + (mapOnly ? " dis-map-only" : "")}>
         <div className="dis-wide">
+          {mapOnly && <h1 className="sr-only">Mapa de {cityName}</h1>}
           <div className="tc-change">
             <Link
               to={mapOnly ? "/mapa" : "/ciudades"}
@@ -355,7 +385,7 @@ export function CityDiscovery({
                     <br />
                     <span>{sanber ? "Bernardino" : "no duerme"}</span>
                   </h1>
-                  <p>Elegí dónde empieza tu noche.</p>
+                  <p>{sanber ? "Bares y discotecas en Sanber." : "Elegí dónde empieza tu noche."}</p>
                 </div>
               </section>
               <section className="dis-tonight">
@@ -406,6 +436,7 @@ export function CityDiscovery({
           ) : (
             <MapView venues={venues} loading={query.isPending} />
           )}
+          {showCards && <CityDirectory venues={venues} city={cityName} path={cityPath} />}
         </div>
       </div>
     </PublicLayout>

@@ -6,7 +6,7 @@ import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPat
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
 import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
-import { archivedParty } from "./src/components/yearEnd/guide/calendar";
+import { archivedParty, when } from "./src/components/yearEnd/guide/calendar";
 import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
@@ -28,8 +28,13 @@ export function publicNavigation(page: PublicSeo) {
   const highlights = new Map<string, string>();
   const cityPath = path.replace(/\/categorias$/, "");
   if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
-    links.set(cityPath + "/bares", "Bares en " + links.get(cityPath));
-    links.set(cityPath + "/discotecas", "Discotecas en " + links.get(cityPath));
+    for (const category of [cityPath + "/bares", cityPath + "/discotecas"]) {
+      links.set(category, publicSeo(category)!.heading);
+      if (path !== cityPath) continue;
+      for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
+        if (venueCategory(href) === category) links.set(href, name);
+      }
+    }
   }
   if (/^\/(?:(?:asuncion|san-bernardino)\/)?(?:bares|discotecas)$/.test(path)) {
     const national = path === "/bares" || path === "/discotecas";
@@ -55,13 +60,19 @@ export function publicNavigation(page: PublicSeo) {
     for (const local of [venue, series]) if (local) links.set(local.path, "Ver perfil de " + local.name);
   }
   if (path === "/fin-de-ano/guia") {
-    for (const event of holidayRoutes) {
-      if (!archivedParty(event)) links.set("/fin-de-ano/fiesta/" + event.slug, event.title);
+    for (const [href, party] of holidayPages) {
+      if (archivedParty(party)) continue;
+      links.set(href, party.title);
+      highlights.set(href, [party.start, party.place, party.city].filter(Boolean).join(" · "));
     }
   }
-  return Array.from(links, ([href, label]) =>
-    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` +
-    (highlights.get(href) ? " · " + escapeHtml(highlights.get(href)!) : "") + "</li>").join("");
+  return Array.from(links, ([href, label]) => {
+    const party = holidayPages.get(href);
+    const date = party ? ` · <time datetime="${escapeHtml(party.date)}">${escapeHtml(when(party))}</time>` : "";
+    const detail = highlights.get(href);
+    return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${date}` +
+      (detail ? " · " + escapeHtml(detail) : "") + "</li>";
+  }).join("");
 }
 
 function initialContent(page: PublicSeo) {

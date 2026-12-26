@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { publicSeo } from "../../lib/publicSeo";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import mark from "../../assets/postlaunch/tairet-mark.png";
 import { CampaignArtwork, CampaignTagline } from "./CampaignArtwork";
@@ -23,12 +24,12 @@ export default function YearEndCampaign() {
         <section className="ny-hero ny-hero-artwork" data-ny-layout="01" aria-labelledby="ny-campaign-title">
           <div className="ny-lights" aria-hidden="true"></div>
           <div className="ny-hero-inner ny-art-inner">
-            <h1 id="ny-campaign-title" className="ny-art-sr">TAIRET · Fin de Año 2026</h1>
+            <h1 id="ny-campaign-title" className="ny-art-sr">{publicSeo("/fin-de-ano")?.heading}</h1>
             <figure className="ny-art-frame">
               <CampaignArtwork />
             </figure>
             <div className="ny-art-copy">
-              <CampaignTagline />
+              <CampaignTagline showChristmas={false} />
               <p className="ny-desc">¿Organizás una fiesta? Sumala a nuestra guía.</p>
               <div className="ny-actions">
                 <button className="ny-btn ny-primary" type="button" onClick={() => openForm("hero")}>
@@ -40,6 +41,9 @@ export default function YearEndCampaign() {
                   <span aria-hidden="true">↗</span>
                 </a>
               </div>
+              <p className="ny-find-party">
+                ¿Buscás dónde salir? <Link to="/fin-de-ano/guia">Ver fiestas de Año Nuevo</Link>
+              </p>
             </div>
           </div>
         </section>
@@ -60,7 +64,7 @@ export default function YearEndCampaign() {
                   <br />
                   se viven juntos.
                 </h2>
-                <p>Sumá tu fiesta de Navidad o Año Nuevo a la guía. Enviá la información para que podamos revisarla.</p>
+                <p>Sumá tu fiesta de Año Nuevo a la guía. Enviá la información para que podamos revisarla.</p>
               </div>
               <div className="iv-invite-cta">
                 <button className="iv-action iv-primary" type="button" onClick={() => openForm("intro")}>

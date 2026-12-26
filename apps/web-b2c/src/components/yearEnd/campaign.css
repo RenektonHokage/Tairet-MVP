@@ -1242,6 +1242,18 @@
   width: min(1200px,100%);
 }
 
+.ny-campaign .ny-art-copy .ny-find-party {
+  margin: 18px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.ny-campaign .ny-find-party a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .ny-campaign .ny-hero-artwork .ny-art-inner,
 .ny-campaign .ny-hero-artwork .ny-art-frame,
 .ny-campaign .ny-hero-artwork .ny-art-copy {

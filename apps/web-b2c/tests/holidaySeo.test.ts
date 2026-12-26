@@ -5,6 +5,7 @@ import { renderPage } from "../publicPageEntries";
 import { holidayRoutes } from "../scripts/holiday-routes";
 import { linkedVenues } from "../src/lib/holidayVenues";
 import { eventUrl, parties } from "../src/components/yearEnd/guide/program";
+import { archivedParty, holidayTitle, season } from "../src/components/yearEnd/guide/calendar";
 import { holidayDocument, holidaySeo } from "../src/lib/holidaySeo";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
 
@@ -120,4 +121,46 @@ test("Las sedes compartidas no mezclan locales, ciclos ni eventos sin local conf
   assert.throws(() => holidayRoutes([{ ...last, city: "San Bernardino" }]), /ciudad/);
   assert.throws(() => holidayRoutes([{ ...last, seriesVenueId: last.venueId }]), /ciclo/);
   assert.throws(() => holidayRoutes([last, last]), /ID o ruta/);
+});
+
+test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin duplicar la edición", () => {
+  const titles = new Set<string>();
+  for (const e of parties) {
+    const page = holidayDocument(e);
+    assert.equal(page.heading, e.title);
+    assert.equal(page.holiday!.schema.name, e.title);
+    assert.equal(page.title, holidayTitle(e));
+    assert.ok(!titles.has(page.title));
+    titles.add(page.title);
+    if (archivedParty(e)) {
+      assert.equal(page.title, e.title + " | Navidad 2026 | TAIRET");
+      assert.ok(page.description.startsWith("Evento finalizado."));
+      continue;
+    }
+    if (season(e) !== "Año Nuevo") continue;
+    assert.equal(page.title.match(/2027/g)?.length, 1);
+    assert.equal(page.title.match(/Año Nuevo/g)?.length, 1);
+    assert.ok(page.title.includes(e.city));
+    assert.ok(page.description.includes(e.city));
+    assert.ok(page.description.includes(e.date === "2026-12-31" ? "31 de diciembre de 2026" : "1 de enero de 2027"));
+    if (e.start) assert.ok(page.description.includes(e.start));
+    else assert.doesNotMatch(page.description, /\d\d:\d\d/);
+    assert.equal(page.description.includes("entradas"), e.entries.length > 0);
+    assert.equal(page.description.includes("mesas"), e.tables.length > 0);
+    assert.doesNotMatch(page.description, /₲|Gs\.|https?:|wa\.me|disponibles/i);
+  }
+});
+
+test("La descripción distingue nombre y sede y no atribuye una tarifa a La Fernetería", () => {
+  const page = (slug: string) => holidayDocument(party(slug));
+  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*23:59/);
+  assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:00/);
+  assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
+  assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
+  assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
+  assert.match(page("la-ferneteria").description, /Rooftop del Sol, Asunción.*Consultas y ubicación/);
+  assert.doesNotMatch(page("space-new-year").description, /Space en Space/);
+  assert.doesNotMatch(page("oleary").description, /Rooftop en O’Leary/);
+  const shortName = { ...party("ox-grupo-flo"), title: "OX", place: "Box" };
+  assert.match(holidaySeo(shortName, siteOrigin).description, /^OX en Box, Luque/);
 });

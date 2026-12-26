@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { publicSeo } from "../../../lib/publicSeo";
 import { ArrowDown, ArrowUp, ArrowUpRight, Heart } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure, measureParty } from "../../prelaunch/analyticsRuntime";
@@ -129,7 +130,7 @@ export default function YearEndGuide() {
           >
             <div className="ny-lights" aria-hidden="true" />
             <div className="ny-hero-inner ny-art-inner">
-              <h1 className="ny-art-sr">TAIRET · Fin de Año 2026</h1>
+              <h1 className="ny-art-sr">{publicSeo("/fin-de-ano/guia")?.heading}</h1>
               <figure className="ny-art-frame" aria-hidden="true">
                 <CampaignArtwork cover={cover} />
               </figure>
@@ -161,6 +162,7 @@ export default function YearEndGuide() {
                   {filtered.length} {filtered.length === 1 ? "fiesta" : "fiestas"}
                 </span>
               </header>
+              <p className="hw-catalog-intro">Dónde salir en Asunción y Luque la noche del 31 de diciembre y la madrugada del 1 de enero.</p>
               <div className="hw-tools">
                 <label className="hw-search">
                   <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
@@ -220,7 +222,7 @@ export default function YearEndGuide() {
                           <p className="hw-event-date">
                             <time dateTime={p.date}>{when(p)}</time>
                             <span aria-hidden="true"> · </span>
-                            {p.place}
+                            {p.place} · {p.city}
                           </p>
                           <div className="hw-event-meta">
                             <span>{[p.start, p.age && "+" + p.age].filter(Boolean).join(" · ")}</span>

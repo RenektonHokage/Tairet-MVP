@@ -5,7 +5,7 @@
   "type": "bar",
   "commercial_mode": "informational",
   "visibility": "published",
-  "attributes": ["Cocteles", "Vinos", "Después de las 12 am"],
+  "attributes": ["Cocteles", "Vinos"],
   "hours": [],
   "opening_hours": {
     "version": 1,

@@ -19,6 +19,34 @@ export function season({ date }: { date: string }) {
   return "Fin de Año";
 }
 
+type HolidayIdentity = { title: string; date: string; city: string; place: string };
+
+const celebrationYear = (date: string) => Number(date.slice(0, 4)) + (date.endsWith("-12-31") ? 1 : 0);
+
+// Keep the original title in the heading and schema. In search results, give
+// the celebration and its year only once, including the night of December 31.
+export function holidayName(event: HolidayIdentity) {
+  const year = celebrationYear(event.date);
+  const name = event.title.replace(new RegExp(" " + year + "$"), "")
+    .split(" · ")
+    .filter(part => !/^(?:The )?New Year(?:['’]s)?(?: Party)?$/i.test(part))
+    .join(" · ")
+    .replace(/ New Year$/i, "");
+  return name || event.place;
+}
+
+export function holidayTitle(event: HolidayIdentity) {
+  const occasion = season(event);
+  const year = celebrationYear(event.date);
+  if (archivedParty(event) || occasion !== "Año Nuevo") {
+    const night = occasion === "Fin de Año" ? when(event) : occasion;
+    return event.title + " | " + night + " " + year + " | TAIRET";
+  }
+  const name = holidayName(event);
+  const heading = name.includes(occasion) ? name : name + " | " + occasion;
+  return heading + " " + year + " en " + event.city + " | TAIRET";
+}
+
 export function dateOptions(events: readonly { date: string }[]) {
   const days = [...new Set(events.map(e => e.date))].sort();
   return [

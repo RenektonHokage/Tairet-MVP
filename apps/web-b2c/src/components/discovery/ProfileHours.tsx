@@ -3,7 +3,6 @@ import { Clock } from "lucide-react";
 import {
   getDayKeyFromOperationalIso,
   datedHoursParts,
-  displayBarHours,
   profileOpenNow,
   profileHours,
   getTodayScheduleLabel,
@@ -95,7 +94,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
                 {rows.map(row => (
                   <div key={row.dayKey} aria-current={!specialNight && (!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
                     <dt>{row.label}:</dt>
-                    <dd>{displayBarHours(local, replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours)}</dd>
+                    <dd>{replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours}</dd>
                   </div>
                 ))}
               </dl>

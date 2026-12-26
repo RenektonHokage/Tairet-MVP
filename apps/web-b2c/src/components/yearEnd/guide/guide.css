@@ -2391,6 +2391,16 @@ html:has(.year-guide dialog[open]) {
 .year-guide #hw-catalog {
   scroll-margin-top: 0;
 }
+.year-guide #hw-catalog .hw-catalog-intro {
+  margin: -12px auto 22px;
+  max-width: 58ch;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ref-ink);
+  opacity: .82;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .year-guide #hw-catalog .hw-tools {
   display: block !important;
 }

@@ -45,6 +45,20 @@ async function scenario(browser, viewport, route, mode) {
   const writes = [];
   try {
     await page.setViewportSize(viewport);
+    // Exercise the same advertised shift before opening and after midnight.
+    const wynwood = slug === "wynwood-asuncion" && mode === "informational";
+    const open = viewport.width < 600;
+    const status = open ? "Abierto" : "Cerrado";
+    if (wynwood) {
+      await page.clock.setFixedTime(new Date(open ? "2026-12-27T01:00:00-03:00" : "2026-12-26T17:30:00-03:00"));
+      const days = Object.fromEntries(["mon","tue","wed","thu","fri","sat","sun"].map(key => [
+        key, key === "sat" ? { closed: false, ranges: [{ start: "23:00", end: "05:00" }] } : { closed: true, ranges: [] },
+      ]));
+      Object.assign(local, {
+        operational_date: "2026-12-26", is_open_today: true, today_hours: "23:00–05:00 hs",
+        opening_hours: { version: 1, timezone: "America/Asuncion", days },
+      });
+    }
     await context.route("**/*", (intercept) => {
       const req = intercept.request();
       const url = new URL(req.url());
@@ -58,7 +72,7 @@ async function scenario(browser, viewport, route, mode) {
       const endpoint = url.pathname.replace(/^\/api\//, "/");
       const profile = "/public/locals/by-slug/" + slug;
       const respond = (json) => intercept.fulfill({ json, headers: { "Access-Control-Allow-Origin": QA } });
-      if (endpoint === "/public/locals") return respond([local]);
+      if (endpoint === "/public/locals") return respond([wynwood ? { ...local, is_open_now: open } : local]);
       if (endpoint === profile) return respond(local);
       if (endpoint === profile + "/catalog" || endpoint === profile + "/access-catalog") {
         return respond({ local_id: id, tickets: [], tables: [] });
@@ -97,6 +111,10 @@ async function scenario(browser, viewport, route, mode) {
     }
 
     await checkProfile(route);
+    if (wynwood) {
+      await page.getByText("Horarios · " + status, { exact: true }).waitFor();
+      await page.locator("[data-informational-profile]").getByText(status + " · 23:00–05:00 hs", { exact: true }).waitFor();
+    }
     const event = parties.find(e => e.venueId === id && e.date === "2027-01-01");
     if (event && mode === "informational") {
       const target = "/fin-de-ano/fiesta/" + event.slug;
@@ -115,6 +133,14 @@ async function scenario(browser, viewport, route, mode) {
     }
     await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
     await page.locator('.dis-results a[href="' + route + '"]').waitFor();
+    if (wynwood) {
+      assert.equal(await page.locator('.dis-results a[href="' + route + '"] .dis-time').textContent(), status + " · 23:00–05:00 hs");
+    }
+    assert.equal(await page.locator("h1").count(), 1);
+    const search = page.locator(".discovery-search input:visible").first();
+    await search.fill(type === "club" ? local.name + " boliche" : local.name);
+    await page.locator('.search-options a[href="' + route + '"]').waitFor();
+    await search.press("Escape");
     const catalog = await readHead(page);
     assert.deepEqual(catalog.canonical, [site + profiles[route]]);
     assert.deepEqual(catalog.schemas, []);
@@ -125,6 +151,18 @@ async function scenario(browser, viewport, route, mode) {
     await checkProfile(route);
     await page.goto(QA + "/#" + route);
     await checkProfile("/");
+    if (mode === "informational") {
+      const cityPath = profiles[route].slice(0, profiles[route].lastIndexOf("/"));
+      await page.goto(QA + "/#" + cityPath);
+      const profileLink = page.locator('.dis-directory li a[href="' + route + '"]');
+      await profileLink.waitFor();
+      assert.equal(await profileLink.textContent(), local.name);
+      await profileLink.click();
+      await checkProfile("/");
+      await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
+      await profileLink.waitFor();
+      assert.deepEqual((await readHead(page)).canonical, [site + cityPath]);
+    }
     assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
     assert.deepEqual(unexpected, []);

@@ -101,7 +101,7 @@ function CatalogHero({
         }
       >
         <div className="dis-hero-copy">
-          <h1>{headlines[kind]}</h1>
+          <div className="dis-category-headline">{headlines[kind]}</div>
           <p>{subtitles[kind]}</p>
           {kind === "club" && featureDetails}
         </div>
@@ -126,7 +126,7 @@ function CatalogHero({
         {kind === "bar" && featureDetails}
       </div>
       <div className="dis-mobile-intro">
-        <h1>{headlines[kind]}</h1>
+        <div className="dis-category-headline">{headlines[kind]}</div>
         <p>{subtitles[kind]}</p>
         {pending && (
           <div className="dis-shortlist-skeleton" aria-hidden="true">
@@ -558,7 +558,8 @@ export default function VenueCatalog({
               </button>
             )}
           </div>
-          <h2 className="dis-list-title">{kind ? publicSeo(pathname)?.heading ?? title : "Resultados"}</h2>
+          {kind ? <h1 className="dis-list-title">{publicSeo(pathname)?.heading ?? title}</h1>
+            : <h2 className="dis-list-title">Resultados</h2>}
           {pending || query.isError || selected.length === 0 ? (
             <CatalogStatus
               loading={pending}

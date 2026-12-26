@@ -1,9 +1,8 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
   DEFAULT_CLUB_SCHEDULE,
-  barStatusLabel,
+  venueStatusLabel,
   datedHoursParts,
-  displayBarHours,
   editorialHoursToday,
   getDetailTodayScheduleLabel,
   type LocalInfo,
@@ -55,17 +54,20 @@ export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
   Math.abs(v.longitude) <= 180;
 export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | "is_open_today" | "is_open_now" | "today_hours" | "city"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
   if (v.is_open_today === false) return getTodayScheduleLabel(v);
-  const status = barStatusLabel(v);
+  const status = venueStatusLabel(v);
   const today = v.today_hours?.trim();
-  if (today && v.type === "club") return datedHoursParts(today).hours;
-  if (today) return [status, displayBarHours(v, today)].filter(Boolean).join(" · ");
+  if (today) {
+    const range = v.type === "club" ? datedHoursParts(today).hours : today;
+    return [status, range].filter(Boolean).join(" · ");
+  }
   if (v.commercial_mode === "informational" && !v.opening_hours) {
     return v.hours?.length ? editorialHoursToday({ ...v, opening_hours: null, hours: v.hours }) : null;
   }
   if (v.opening_hours || v.hours?.length) {
     const known = getDetailTodayScheduleLabel(v.opening_hours, v.hours);
-    if (known !== "Horario no disponible") return known.replace(/^Hoy: /, "");
-    return null;
+    if (known === "Horario no disponible") return null;
+    if (known === "Hoy: Cerrado") return known;
+    return [status, known.replace(/^Hoy: /, "")].filter(Boolean).join(" · ");
   }
   return v.type === "club" && !inSanBernardino(v) ? DEFAULT_CLUB_SCHEDULE : null;
 }
@@ -76,6 +78,7 @@ export function matchesQuery(venue: Pick<Venue, "name" | "location" | "city" | "
       venue.location,
       venue.city,
       inSanBernardino(venue) ? "sanber san bernardino" : "",
+      venue.type === "club" ? "boliche boliches" : "",
       ...venue.attributes,
       singular[venue.type],
       categoryName[venue.type],
@@ -118,10 +121,13 @@ export async function readPublishedVenues(
   }
 }
 
+// A response from 22:59 must not remain fresh across a 23:00 opening.
+const untilNextMinute = (time: number) => 60_000 - (time % 60_000);
+
 export const discoveryQuery = queryOptions({
   queryKey: ["public", "locals", "discovery"],
   queryFn: ({ signal }) => readPublishedVenues(signal),
-  staleTime: 45_000,
+  staleTime: query => Math.min(45_000, untilNextMinute(query.state.dataUpdatedAt)),
   retry: 1,
 });
 
@@ -129,7 +135,7 @@ export function usePublishedVenues(enabled = true) {
   return useQuery({
     ...discoveryQuery,
     enabled,
-    refetchInterval: 60_000,
+    refetchInterval: () => untilNextMinute(Date.now()) + 100,
     refetchOnWindowFocus: true,
   });
 }

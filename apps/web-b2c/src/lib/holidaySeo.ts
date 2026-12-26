@@ -1,4 +1,5 @@
 import type { Holiday } from "../components/yearEnd/guide/program";
+import { archivedParty, holidayName, season } from "../components/yearEnd/guide/calendar";
 import { addDaysToIso } from "./operationalDay";
 import { normalizeForSearch } from "./search";
 import { linkedVenues } from "./holidayVenues";
@@ -25,6 +26,25 @@ export function holidayArtists(e: Holiday) {
 // The guide publishes civil dates in Paraguay (UTC−03:00). A date without a
 // confirmed time must remain date-only, including when an artist has a set time.
 const localDateTime = (date: string, time: string) => time ? date + "T" + time + ":00-03:00" : date;
+
+function searchDescription(e: Holiday, date: string) {
+  if (archivedParty(e) || season(e) !== "Año Nuevo") {
+    return e.title + " en " + e.place + ", " + e.city + ". " + date + ".";
+  }
+  // Some flyers include the venue as a separate part of the event name.
+  // Keep the location supplied for this date, even when the venue also has a profile.
+  const name = holidayName(e);
+  // Match whole words so a short brand such as OX is not lost inside "Box".
+  const phrase = (value: string) => " " + normalizeForSearch(value) + " ";
+  const place = phrase(e.place);
+  const distinct = name.split(" · ").filter(part => !place.includes(phrase(part))).join(" · ");
+  const label = phrase(name).includes(place) && !name.includes(" · ")
+    ? name
+    : [distinct, e.place].filter(Boolean).join(" en ");
+  const topics = [e.entries.length && "entradas", e.tables.length && "mesas"].filter(Boolean);
+  const info = topics.length ? "Consultá " + topics.join(" y ") + "." : e.ask ? "Consultas y ubicación." : "Cómo llegar.";
+  return label + ", " + e.city + ". " + date + ". " + info;
+}
 
 // Called by the static renderer and by the lazy profile with the same record.
 // Keep offers, status and contact channels in the live access panel.
@@ -69,7 +89,7 @@ export function holidaySeo(e: Holiday, origin: string, local?: { path: string; n
     },
   };
   return { schema, summary, image, width: e.width, height: e.height,
-    description: e.title + " en " + e.place + ", " + e.city + ". " + date + "." };
+    description: searchDescription(e, date) };
 }
 
 // Imported by the build and the lazy holiday route, never by the home page.

@@ -5,8 +5,29 @@ import { publicNavigation, renderPage } from "../publicPageEntries";
 import { venueIndex } from "../scripts/venue-seo";
 import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
+import parties from "../src/components/yearEnd/guide/program.json";
 import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { publicSeo, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
+import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
+
+test("PuraPinta conserva sus especialidades sin la etiqueta nocturna retirada en filtros y HTML", () => {
+  const path = "/bar/sanber-purapinta";
+  const tags = ["Cocteles", "Después de las 12 am", "Vinos"];
+  const expected = ["Cocteles", "Vinos"];
+  const source = JSON.parse(readFileSync("content/san-bernardino/sanber-purapinta.json", "utf8"));
+  assert.deepEqual(source.attributes, expected);
+  assert.deepEqual(details[path].attributes, expected);
+  assert.deepEqual(publicVenueAttributes(tags), expected);
+  const state = parseSearchParams("?tags=despues+de+las+12,Vinos&openNow=1");
+  assert.deepEqual(state.tags, ["Vinos"]);
+  assert.equal(serializeSearchState({ ...state, tags }).get("tags"), expected.join(","));
+  const template = readFileSync("index.html", "utf8");
+  for (const route of [path, "/bares", "/san-bernardino/bares"]) {
+    const html = renderPage(template, publicSeo(route));
+    assert.doesNotMatch(html, /despu[eé]s de las 12/i);
+    assert.match(html, /Cocteles · Vinos/);
+  }
+});
 
 test("El HTML inicial enlaza el catálogo público completo sin depender de JavaScript", () => {
   const source = readFileSync("public/sitemap.xml", "utf8");
@@ -30,6 +51,45 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
   assert.deepEqual(reached, published);
   assert.match(publicSeo("/fin-de-ano/guia")!.title, /Guía de fiestas de Año Nuevo 2027/);
   assert.equal(yearEndPaths.filter(path => publicSeo(path)?.archived).length, 11);
+});
+
+test("Cada ciudad enlaza sus fichas una sola vez, incluso fuera de las destacadas", () => {
+  for (const [path, city] of [["/san-bernardino", "San Bernardino"], ["/asuncion", "Asunción"]]) {
+    const page = publicSeo(path)!;
+    assert.equal(page.heading, "Bares y discotecas en " + city);
+    const links = [...publicNavigation(page).matchAll(/href="(\/(?:bar|club)\/[^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(links.sort(), Object.keys(details).filter(p => details[p as keyof typeof details].city === city).sort());
+  }
+  assert.match(publicSeo("/club/sanber-papaya-park")!.title, /Papaya Park.*Fechas y entradas en San Bernardino/);
+  assert.match(publicSeo("/club/sanber-amelia")!.description, /Lauta.*03:00/);
+  assert.match(publicSeo("/bar/sanber-hetu")!.title, /HETŪ Sunset Bar – Horarios en San Bernardino/);
+  for (const name of ["anormal", "qmas"]) {
+    const page = publicSeo("/club/" + name)!;
+    assert.match(page.title, /Boliche en Asunción/);
+    assert.equal(venueSchema(page)?.["@type"], "NightClub");
+  }
+});
+
+test("Guía y convocatoria tienen distintas intenciones y el listado inicial respeta las fechas de Paraguay", () => {
+  const guide = publicSeo("/fin-de-ano/guia")!;
+  const call = publicSeo("/fin-de-ano")!;
+  assert.match(guide.title, /Año Nuevo 2027 en Asunción y Luque/);
+  assert.match(call.title, /Sumá tu fiesta/);
+  assert.ok(publicNavigation(call).includes('href="/fin-de-ano/guia"'));
+  const rows = publicNavigation(guide).split("</li>");
+  for (const party of parties) {
+    const href = "/fin-de-ano/fiesta/" + party.slug;
+    const matches = rows.filter(row => row.includes('href="' + href + '"'));
+    if (publicSeo(href)!.archived) {
+      assert.equal(matches.length, 0);
+      continue;
+    }
+    assert.equal(matches.length, 1);
+    const [row] = matches;
+    assert.ok(row.includes('<time datetime="' + party.date + '">'));
+    assert.ok(row.includes(party.place + " · " + party.city));
+    assert.equal(row.match(/\b\d{2}:\d{2}\b/)?.[0] ?? "", party.start);
+  }
 });
 
 test("Los perfiles públicos tienen una única URL y metadatos propios antes de cargar React", () => {
@@ -177,7 +237,8 @@ test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres 
     assert.ok(!hours.includes(item.announcement) && tickets.includes(item.announcement));
   }
   assert.match(details["/bar/sanber-kessel"].regularHours.join(" "), /12:00–15:00 hs \/ 18:00–01:00 hs/);
-  assert.match(details["/bar/sanber-hetu"].regularHours.join(" "), /aprox\./);
+  assert.ok(details["/bar/sanber-hetu"].regularHours.includes("Vie a Sáb: 18:00–02:00 hs"));
+  for (const venue of Object.values(details)) assert.doesNotMatch(venue.regularHours.join(" "), /\baprox\b/i);
   const html = renderPage(readFileSync("index.html", "utf8"), publicSeo("/san-bernardino/discotecas"));
   assert.ok(html.includes("Reggaeton · +18"));
   assert.ok(!html.includes("Wynwood"));

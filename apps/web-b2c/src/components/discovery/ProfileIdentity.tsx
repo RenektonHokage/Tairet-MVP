@@ -8,6 +8,20 @@ import { Badge } from "@/components/ui/badge";
 import { getCover } from "@/lib/gallery";
 import { NO_RESERVATIONS } from "@/lib/profileContacts";
 import type { LocalInfo } from "@/lib/locals";
+import { useProfileDay } from "./ProfileHours";
+
+function ClubSchedule({ local }: { local: LocalInfo }) {
+  const { open, serviceDay } = useProfileDay(local);
+  const stale = local.operational_date && local.operational_date !== serviceDay;
+  const schedule = hoursLabel({
+    ...local,
+    is_open_now: open,
+    ...(stale ? { is_open_today: null, today_hours: null } : {}),
+  });
+  return schedule && <Badge variant="secondary" className="gap-1">
+    <Clock size={12} aria-hidden="true" />{schedule}
+  </Badge>;
+}
 
 export default function ProfileIdentity({ local }: { local: LocalInfo }) {
   useLayoutEffect(() => observePublicProfile(local.slug, local.type), [local.slug, local.type]);
@@ -15,7 +29,6 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
   useEffect(() => {
     if (informational) void recoverAssetsIfSafe();
   }, [informational, local.slug]);
-  const schedule = local.type === "club" ? hoursLabel(local) : null;
   const cover = getCover(local.gallery);
   const affiliated =
     local.commercial_mode === "affiliated" ||
@@ -42,15 +55,13 @@ export default function ProfileIdentity({ local }: { local: LocalInfo }) {
         )}
         {local.name}
       </h1>
-      {(tags.length > 0 || schedule) && <div className="flex flex-wrap gap-2">
+      {(tags.length > 0 || local.type === "club") && <div className="flex flex-wrap gap-2 empty:hidden">
         {tags.map((tag) => (
           <Badge key={tag} variant="secondary">
             {tag}
           </Badge>
         ))}
-        {schedule && <Badge variant="secondary" className="gap-1">
-          <Clock size={12} aria-hidden="true" />{schedule}
-        </Badge>}
+        {local.type === "club" && <ClubSchedule key={local.id} local={local} />}
       </div>}
       {local.description?.trim() && <p>{local.description}</p>}
     </header>

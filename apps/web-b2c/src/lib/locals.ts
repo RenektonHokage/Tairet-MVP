@@ -8,6 +8,7 @@ import type { ApiPromotion } from "./types";
 import { formatHoursDisplay } from "./hours";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
 import { applySpecialHours, specialToday } from "./specialHours";
+import { publicVenueAttributes } from "./search";
 
 function getApiBase(): string {
   return import.meta.env?.VITE_API_URL || API_URL || "http://localhost:4000";
@@ -97,6 +98,7 @@ type OpeningHoursDayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 interface OpeningHoursRange {
   start: string;
   end: string;
+  start_day_offset?: 1;
 }
 
 interface OpeningHoursDay {
@@ -462,7 +464,7 @@ function getAsuncionNowParts(now: Date): { iso: string; minutes: number } {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).formatToParts(now);
 
   const year = parts.find((part) => part.type === "year")?.value ?? "1970";
@@ -477,43 +479,33 @@ function getAsuncionNowParts(now: Date): { iso: string; minutes: number } {
   };
 }
 
-type PublicBar = Pick<LocalInfo, "slug" | "type" | "city" | "commercial_mode">;
+type PublicVenue = Pick<LocalInfo, "slug" | "type" | "city" | "commercial_mode">;
 
-// The source confirms opening at 18:00 only. Keep the qualification scoped
-// to this exact provisional shift so a new schedule does not inherit it.
-const estimatedClosings = new Map([["sanber-hetu", "18:00–02:00 hs"]]);
-export function displayBarHours(local: PublicBar, hours: string) {
-  return showsBarStatus(local) && estimatedClosings.get(local.slug) === hours
-    ? hours + " aprox." : hours;
-}
-
-// Discovery provides a nullable live status. Profiles require a structured week.
-function showsBarStatus(local: PublicBar) {
-  return local.type === "bar" && local.commercial_mode === "informational";
-}
-
-export function barStatusLabel(local: PublicBar & { is_open_now?: boolean | null }) {
-  if (!showsBarStatus(local) || local.is_open_now == null) return null;
+// Being scheduled for this service day does not mean the doors are open yet.
+export function venueStatusLabel(local: PublicVenue & { is_open_now?: boolean | null }) {
+  if (local.commercial_mode !== "informational" || local.is_open_now == null) return null;
   return local.is_open_now ? "Abierto" : "Cerrado";
 }
 
 // The detail endpoint returns the week instead of is_open_now.
 // Local service days start at 06:00. The end time is exclusive.
 export function profileOpenNow(
-  local: PublicBar & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today"> & { id?: string },
+  local: PublicVenue & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today"> & { id?: string },
   now: Date,
   serviceDay = getAsuncionOperationalDayIso(now),
 ) {
   const special = specialToday(local, now, serviceDay);
   if (special) return special.open;
-  if (!showsBarStatus(local) || !isOpeningHoursV1(local.opening_hours)) return null;
+  if (local.commercial_mode !== "informational" || !isOpeningHoursV1(local.opening_hours)) return null;
   const key = getDayKeyFromOperationalIso(serviceDay);
   if (!key) return null;
   const day = local.opening_hours.days[key];
-  if (day.closed || (local.operational_date === serviceDay && local.is_open_today === false)) return false;
+  if (day.closed || ((!local.operational_date || local.operational_date === serviceDay) && local.is_open_today === false)) return false;
   const { iso, minutes } = getAsuncionNowParts(now);
-  return day.ranges.some(({ start, end }) => {
-    const from = hhmmToMinutes(start), until = hhmmToMinutes(end);
+  return day.ranges.some(({ start, end, start_day_offset }) => {
+    // Space announces Friday night, but its doors open Saturday at 00:00.
+    const midnight = local.type === "club" && start_day_offset === 1 && start === "00:00";
+    const from = midnight ? 1440 : hhmmToMinutes(start), until = hhmmToMinutes(end);
     if (iso !== serviceDay) return until < from && minutes < until;
     return minutes >= from && (until < from || minutes < until);
   });
@@ -716,7 +708,9 @@ export async function getLocalsList(
     const venues: LocalListItem[] = await response.json();
     const now = new Date();
     const day = getAsuncionOperationalDayIso(now);
-    return venues.map(venue => applySpecialHours(venue, now, day));
+    return venues.map(venue => applySpecialHours({
+      ...venue, attributes: publicVenueAttributes(venue.attributes ?? []),
+    }, now, day));
   } catch (error) {
     if (error instanceof TypeError && error.message.includes("fetch")) {
       throw new Error("Error de conexión con la API");
@@ -789,6 +783,7 @@ export async function getLocalBySlug(slug: string, signal?: AbortSignal): Promis
     }
 
     const data = await response.json();
+    if (data?.attributes) data.attributes = publicVenueAttributes(data.attributes);
     return data as LocalInfo;
   } catch (error) {
     // Si es un error de red, relanzarlo

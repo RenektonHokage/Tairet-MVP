@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { barStatusLabel, datedHoursParts, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
+import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
@@ -31,7 +31,7 @@ test("Los horarios especiales reemplazan solo la noche indicada de la sede infor
   assert.equal(specialSchedule({ ...kil, id:"otro" }, "2026-12-22").length, 0);
   assert.equal(specialSchedule({ ...kil, commercial_mode:"affiliated_active" }, "2026-12-22").length, 0);
   const koape = { id:"b982bf19-b6d2-562b-b68c-8bbf45b43239", slug:"koape-rooftop", type:"bar" as const,
-    commercial_mode:"informational" as const, name:"Ko’ape", city:"Asunción", cover_url:null, location:null, attributes:[] };
+    commercial_mode:"informational" as const, name:"Ko’ape", city:"Asunción", cover_url:null, location:null, attributes:[], min_age:null };
   const status = (time:string) => applySpecialHours(koape, new Date("2026-12-28T"+time+":00-03:00")).is_open_now;
   assert.deepEqual(["16:59","17:00","19:59","20:00"].map(status), [false,true,true,false]);
   assert.equal(specialToday(koape,new Date("2027-01-02T15:00:00Z")), undefined);
@@ -65,11 +65,32 @@ test("Amelia abre el sábado, separa Linke-Arte de las mesas por Instagram y res
   assert.equal(a.additional_info.filter((s:string)=>s.startsWith("Mesas:") && s.includes("No incluye entradas")).length,3);
 });
 
-test("El turno estimado se identifica solo mientras se conserve esa franja", () => {
-  const local = { ...asuncionBar("kilkenny"), slug: "sanber-hetu", city: "San Bernardino" };
-  assert.equal(displayBarHours(local, "18:00–02:00 hs"), "18:00–02:00 hs aprox.");
-  assert.equal(displayBarHours(local, "18:00–01:00 hs"), "18:00–01:00 hs");
-  assert.equal(displayBarHours(local, "Cerrado"), "Cerrado");
+test("Wynwood y los bares distinguen una apertura programada del estado actual", () => {
+  const club = { ...asuncionBar("kilkenny"), type: "club" as const, slug: "wynwood-asuncion", is_open_today: true, operational_date: "2026-12-26" };
+  club.opening_hours!.days.sat = { closed: false, ranges: [{ start: "23:00", end: "05:00" }] };
+  for (const [time, expected] of [
+    ["26T17:30", false], ["26T22:59", false], ["26T23:00", true],
+    ["27T00:00", true], ["27T04:59", true], ["27T05:00", false], ["27T06:00", false],
+  ] as const) {
+    const open = profileOpenNow(club, new Date("2026-12-" + time + ":00-03:00"));
+    assert.equal(open, expected, time);
+    assert.equal(venueStatusLabel({ ...club, is_open_now: open }), expected ? "Abierto" : "Cerrado");
+  }
+  const now = new Date("2026-12-26T23:30:00-03:00");
+  assert.equal(profileOpenNow({ ...club, is_open_today: false }, now), false);
+  assert.equal(venueStatusLabel({ ...club, is_open_now: null }), null);
+  assert.equal(profileOpenNow({ ...club, opening_hours: null }, now), null);
+});
+
+test("Space abre a la medianoche siguiente a la noche anunciada", () => {
+  const club = { ...asuncionBar("kilkenny"), type: "club" as const, slug: "space" };
+  club.opening_hours!.days.fri = { closed: false, ranges: [{ start: "00:00", end: "06:00", start_day_offset: 1 }] };
+  club.opening_hours!.days.sat = { closed: true, ranges: [] };
+  const at = (time: string) => profileOpenNow(club, new Date("2026-12-" + time + ":00-03:00"));
+  assert.equal(at("25T23:59"), false);
+  assert.equal(at("26T00:00"), true);
+  assert.equal(at("26T05:59"), true);
+  assert.equal(at("26T06:00"), false);
 });
 
 const bar = { type: "bar", commercial_mode: "informational", opening_hours: null } as const;
@@ -123,20 +144,20 @@ test("Todos los bares informativos con horarios usan el mismo estado y respetan 
   const local = asuncionBar("kilkenny");
   const now = new Date("2026-12-18T22:00:00-03:00");
   assert.equal(profileOpenNow({ ...local, operational_date: "2026-12-18", is_open_today: false }, now), false);
-  assert.equal(barStatusLabel({ ...local, is_open_now: true }), "Abierto");
-  assert.equal(barStatusLabel({ ...local, is_open_now: false }), "Cerrado");
+  assert.equal(venueStatusLabel({ ...local, is_open_now: true }), "Abierto");
+  assert.equal(venueStatusLabel({ ...local, is_open_now: false }), "Cerrado");
   for (const bar of [{ ...local, slug: "bar-nacional" }, { ...local, slug: "otro", city: "San Bernardino" }]) {
     assert.equal(profileOpenNow(bar, now), true);
-    assert.equal(barStatusLabel({ ...bar, is_open_now: true }), "Abierto");
-    assert.equal(barStatusLabel({ ...bar, is_open_now: null }), null);
+    assert.equal(venueStatusLabel({ ...bar, is_open_now: true }), "Abierto");
+    assert.equal(venueStatusLabel({ ...bar, is_open_now: null }), null);
     assert.equal(profileOpenNow({ ...bar, opening_hours: null }, now), null);
   }
   for (const other of [
-    { ...local, slug: "mccarthys-irish-pub", type: "club" as const },
+    { ...local, type: "club" as const, commercial_mode: "affiliated" as const },
     { ...local, commercial_mode: "affiliated_active" as const },
   ]) {
     assert.equal(profileOpenNow(other, now), null);
-    assert.equal(barStatusLabel({ ...other, is_open_now: true }), null);
+    assert.equal(venueStatusLabel({ ...other, is_open_now: true }), null);
   }
 });
 
@@ -193,8 +214,8 @@ test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos d
     const at = (time: string) => profileOpenNow(local, new Date(time + ":00-03:00"));
     assert.equal(at("2026-12-17T20:00"), false);
     assert.equal(at("2026-12-18T19:00"), true);
-    assert.equal(barStatusLabel({ ...local, is_open_now: true }), "Abierto");
-    assert.equal(barStatusLabel({ ...local, is_open_now: false }), "Cerrado");
+    assert.equal(venueStatusLabel({ ...local, is_open_now: true }), "Abierto");
+    assert.equal(venueStatusLabel({ ...local, is_open_now: false }), "Cerrado");
     assert.equal(at("2026-12-19T00:59"), slug === "sanber-hetu" || slug === "sanber-purapinta");
     assert.equal(at("2026-12-20T01:00"), slug === "sanber-hetu");
     if (slug === "sanber-kessel") {
