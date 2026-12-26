@@ -1,4 +1,4 @@
-import type { PublicSeo } from "./publicSeo";
+import { socialImage, venueSchema, type PublicSeo } from "./publicSeo";
 
 export function updatePageHead(page?: PublicSeo) {
   document.title = page?.title ?? "TAIRET";
@@ -22,6 +22,22 @@ export function updatePageHead(page?: PublicSeo) {
   meta("property", "og:url", page?.canonical);
   meta("name", "twitter:title", page?.title);
   meta("name", "twitter:description", page?.description);
+  for (const [key, value] of Object.entries(socialImage(page))) {
+    meta(key.startsWith("og:") ? "property" : "name", key, value);
+  }
+
+  const schema = venueSchema(page);
+  let script = document.getElementById("tairet-venue-schema");
+  if (!schema) script?.remove();
+  else {
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "tairet-venue-schema";
+      script.setAttribute("type", "application/ld+json");
+      document.head.append(script);
+    }
+    script.textContent = JSON.stringify(schema);
+  }
 
   let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (page) {

@@ -1,7 +1,7 @@
 import { lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
-import { dateAndTime, eventUrl, mapFilterForDate, mapFilters, mapParties, priceLabel } from "./program";
+import { dateAndTime, eventUrl, finished, mapFilterForDate, mapFilters, mapParties, priceLabel } from "./program";
 import { LazySection } from "../../layout/LazySection";
 import { measureParty } from "../../prelaunch/analyticsRuntime";
 import type { SavedCamera } from "../../discovery/useMapCamera";
@@ -36,7 +36,7 @@ export function GuideMap({
     opener = useRef<HTMLButtonElement>(null);
   const cameraMemory = useRef<SavedCamera>(resume?.camera ?? null);
   const visible = useMemo(() => mapParties(query, filter), [query, filter]);
-  const selected = visible.find((e) => e.id === selectedId) ?? visible[0];
+  const selected = visible.find((e) => e.id === selectedId) ?? visible.find(e => !finished(e, now)) ?? visible[0];
   const index = selected ? visible.indexOf(selected) : -1;
   useEffect(() => {
     if (!expanded) return;

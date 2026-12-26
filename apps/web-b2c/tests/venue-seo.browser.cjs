@@ -1,0 +1,130 @@
+// node tests/venue-seo.browser.cjs <dist> <playwright-core> <chrome.exe>
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { harness, QA } = require("./measurement-harness.cjs");
+const names = require("../src/content/venues.public.json");
+const details = require("../src/content/venueDetails.public.json");
+const [dist, playwrightModule, executablePath] = process.argv.slice(2);
+const { chromium } = require(playwrightModule);
+const site = "https://www.tairet.com.py";
+const profiles = {
+  "/club/wynwood-asuncion": "/asuncion/discotecas",
+  "/bar/kilkenny": "/asuncion/bares",
+  "/club/sanber-papaya-park": "/san-bernardino/discotecas",
+};
+
+// Parse the response separately so React cannot repair a broken initial document.
+function readHead(page, html) {
+  return page.evaluate((source) => {
+    const doc = source === undefined ? document : new DOMParser().parseFromString(source, "text/html");
+    const all = (selector) => Array.from(doc.querySelectorAll(selector));
+    return {
+      title: doc.title,
+      descriptions: all('meta[name="description"]').map(el => el.content),
+      canonical: all('link[rel="canonical"]').map(el => el.href),
+      images: all('meta[property="og:image"]').map(el => el.content),
+      schemas: all('script[type="application/ld+json"]').map(el => ({ id: el.id, data: JSON.parse(el.textContent) })),
+    };
+  }, html);
+}
+
+async function scenario(browser, viewport, route, mode) {
+  const [, type, slug] = route.split("/");
+  const { id, city, address, description, image } = details[route];
+  const local = {
+    id, city, address, description, type, slug, name: names[route], is_published: true,
+    commercial_mode: mode, attributes: [], additional_info: [], hours: [], opening_hours: null,
+    gallery: [], promotions: [], cover_url: image, latitude: null, longitude: null,
+  };
+  const { context, page, errors, unexpected } = await harness(browser, {
+    dist, assets: dist,
+    choice: { version: 3, savedAt: Date.now(), external: false, analytics: false, advertising: false },
+  });
+  const writes = [];
+  try {
+    await page.setViewportSize(viewport);
+    await context.route("**/*", (intercept) => {
+      const req = intercept.request();
+      const url = new URL(req.url());
+      if (!["GET", "OPTIONS"].includes(req.method())) {
+        writes.push(req.method() + " " + url.pathname);
+        return intercept.abort();
+      }
+      if (url.origin === QA && url.pathname === route && req.isNavigationRequest()) {
+        return intercept.fulfill({ path: path.join(dist, route.slice(1), "index.html") });
+      }
+      const endpoint = url.pathname.replace(/^\/api\//, "/");
+      const profile = "/public/locals/by-slug/" + slug;
+      const respond = (json) => intercept.fulfill({ json, headers: { "Access-Control-Allow-Origin": QA } });
+      if (endpoint === "/public/locals") return respond([local]);
+      if (endpoint === profile) return respond(local);
+      if (endpoint === profile + "/catalog" || endpoint === profile + "/access-catalog") {
+        return respond({ local_id: id, tickets: [], tables: [] });
+      }
+      if (endpoint === "/reviews") return respond({ items: [], total: 0, average: 0 });
+      return intercept.fallback(); // The harness serves local assets and blocks external requests.
+    });
+
+    const response = await page.goto(QA + route);
+    const initial = await readHead(page, await response.text());
+    assert.ok(initial.title.includes(local.name) && initial.title.includes(city), initial.title);
+    assert.equal(initial.descriptions.length, 1);
+    assert.ok(initial.descriptions[0].includes(description));
+    assert.deepEqual(initial.canonical, [site + route]);
+    assert.deepEqual(initial.images, [site + image]);
+    assert.deepEqual(initial.schemas.map(schema => schema.id), ["tairet-venue-schema"]);
+    const schema = initial.schemas[0].data;
+    assert.equal(schema["@id"], site + route + "#local");
+    assert.equal(schema["@type"], type === "club" ? "NightClub" : "BarOrPub");
+    assert.equal(schema.name, local.name);
+    assert.equal(schema.address.addressLocality, city);
+    assert.equal(schema.image, site + image);
+
+    async function checkProfile(documentPath) {
+      const profile = page.locator(".dis-profile");
+      await profile.getByRole("heading", { level: 1, name: local.name, exact: true }).waitFor();
+      assert.equal(page.url(), QA + documentPath + "#" + route);
+      assert.deepEqual(await readHead(page), initial);
+      const badge = profile.getByText("Local adherido", { exact: true });
+      assert.equal(await badge.isVisible(), mode !== "informational");
+    }
+
+    await checkProfile(route);
+    await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
+    await page.locator('.dis-results a[href="' + route + '"]').waitFor();
+    const catalog = await readHead(page);
+    assert.deepEqual(catalog.canonical, [site + profiles[route]]);
+    assert.deepEqual(catalog.schemas, []);
+    assert.deepEqual(catalog.images, [site + "/tairet-social-512.png"]);
+    await page.goBack();
+    await checkProfile(route);
+    await page.reload();
+    await checkProfile(route);
+    await page.goto(QA + "/#" + route);
+    await checkProfile("/");
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unexpected, []);
+    console.log("PASS", viewport.width, route, mode);
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath, headless: true,
+    args: ["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"],
+  });
+  try {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      for (const route of Object.keys(profiles)) {
+        for (const mode of ["informational", "affiliated", "affiliated_active"]) {
+          await scenario(browser, viewport, route, mode);
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+})();

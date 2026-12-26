@@ -150,6 +150,29 @@ test("Una semana parcial conserva los dos turnos y no crea horarios ni cierres",
   assert.deepEqual(profileHours({ ...bar, hours: [] }), { weeks: [], dates: [] });
 });
 
+test("Villa Aurora y PuraPinta conservan su semana fuera de las excepciones de Navidad", () => {
+  const at = (date: string) => new Date("2026-12-" + date + ":00-03:00");
+  const load = (name: string) => JSON.parse(readFileSync("content/san-bernardino/sanber-" + name + ".json", "utf8"));
+  const villa = load("villa-aurora"), pura = load("purapinta");
+  assert.deepEqual(specialSchedule(villa, "2026-12-25").map(s => [s.day, s.label]), [
+    ["2026-12-25", "Cerrado"], ["2026-12-26", "Desde las 16:00"],
+  ]);
+  assert.equal(profileOpenNow(villa, at("25T19:00")), false);
+  assert.equal(applySpecialHours(villa, at("25T19:00")).is_open_today, false);
+  assert.equal(profileOpenNow(villa, at("26T15:59")), false);
+  assert.equal(profileOpenNow(villa, at("26T16:00")), null);
+  assert.equal(profileOpenNow(villa, at("27T15:05")), true);
+  const pending = applySpecialHours(pura, at("25T20:00"));
+  assert.deepEqual([pending.is_open_today, pending.is_open_now, pending.today_hours], [null, null, "26/12 · Desde las 18:00"]);
+  for (const day of ["26", "27"]) {
+    assert.equal(profileOpenNow(pura, at(day + "T17:59")), false);
+    assert.equal(profileOpenNow(pura, at(day + "T18:00")), null);
+    assert.equal(applySpecialHours(pura, at(day + "T19:00")).today_hours, "Desde las 18:00");
+  }
+  assert.deepEqual(specialSchedule(pura, "2026-12-28"), []);
+  assert.equal(specialToday({ ...pura, id: "other" }, at("25T19:00")), undefined);
+});
+
 test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos de madrugada", () => {
   const expected = {
     "sanber-hetu": ["18:00–02:00 hs", "18:00–02:00 hs", "Cerrado"],

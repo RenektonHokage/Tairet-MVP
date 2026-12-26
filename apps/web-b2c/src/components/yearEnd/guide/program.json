@@ -42,7 +42,8 @@
       }
     ],
     "tables": [],
-    "ageFromProfile": true
+    "ageFromProfile": true,
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-navikilk",
@@ -75,7 +76,8 @@
     ],
     "geoRef": "Sede",
     "entries": [],
-    "tables": []
+    "tables": [],
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-liv-xmas",
@@ -168,7 +170,8 @@
         "secondary": ""
       }
     ],
-    "ageFromProfile": true
+    "ageFromProfile": true,
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-space-xmas",
@@ -200,7 +203,8 @@
     ],
     "geoRef": "Sede",
     "entries": [],
-    "tables": []
+    "tables": [],
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-saoko-xmas",
@@ -305,7 +309,8 @@
         "primary": "https://wa.me/595984856238",
         "secondary": ""
       }
-    ]
+    ],
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-q-house-merry-xmas",
@@ -338,7 +343,8 @@
     ],
     "geoRef": "Predio",
     "entries": [],
-    "tables": []
+    "tables": [],
+    "finalizedAsOf": "2026-12-25 21:53"
   },
   {
     "id": "2026-12-25-la-dulceria-xmas",
@@ -572,13 +578,13 @@
     "width": 1080,
     "height": 1350,
     "mode": "libre",
-    "provider": "",
-    "entryUrl": "",
+    "provider": "Formulario",
+    "entryUrl": "https://docs.google.com/forms/d/e/1FAIpQLSfgv_b2PAXO1VABmcb5DnxMbyocYGMcWJLxEDHdVvZc9FrC1w/viewform",
     "tableUrl": "https://wa.me/595981077587",
     "ask": "",
     "desc": "Volantis celebra Navidad en Terraza D’Lirio desde las 23:00 del viernes 25 hasta las 06:30 del sábado 26.",
     "services": "Sonido Funktion-One y DJs nacionales toda la noche.",
-    "conditions": "Entrada libre desde las 23:00 del 25 hasta la medianoche. Después se cobra ₲100.000.",
+    "conditions": "",
     "artists": "Tron-Key b2b Bastian (vinilos), Ariel Me Llamo b2b Forma (vinilos), Groovers, Rocco b2b Mart y Sama b2b Intriga",
     "geo": [
       -25.2912701,
@@ -588,24 +594,24 @@
     "entries": [
       {
         "id": "2026-12-25-volantis-xmas-trip-libre",
-        "label": "Ingreso libre",
+        "label": "Lista gratuita",
         "batch": "",
         "price": 0,
         "maximum": null,
         "reference": false,
         "until": "2026-12-26",
-        "untilTime": "00:00",
-        "url": ""
+        "untilTime": "01:00",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLSfgv_b2PAXO1VABmcb5DnxMbyocYGMcWJLxEDHdVvZc9FrC1w/viewform"
       },
       {
         "id": "2026-12-25-volantis-xmas-trip-despues-de-medianoche",
         "label": "Individual",
-        "batch": "Después de las 00:00",
+        "batch": "Desde la 01:00",
         "price": 100000,
         "maximum": null,
         "reference": false,
-        "until": "",
-        "untilTime": "",
+        "until": "2026-12-26",
+        "untilTime": "06:30",
         "url": ""
       }
     ],
@@ -635,7 +641,7 @@
     "ask": "https://wa.me/595974973994",
     "desc": "La última edición de aNormal del año celebra Navidad en Wynwood el viernes 25.",
     "services": "",
-    "conditions": "",
+    "conditions": "Se admiten bermudas.",
     "artists": "",
     "geo": [
       -25.2865395,
@@ -679,12 +685,105 @@
     "tables": []
   },
   {
+    "id": "2026-12-31-cover-new-year",
+    "slug": "cover-new-year",
+    "priority": "Estándar",
+    "title": "New Year · COVER",
+    "date": "2026-12-31",
+    "start": "23:59",
+    "end": "",
+    "age": "18",
+    "ageFromProfile": true,
+    "city": "Asunción",
+    "place": "Cover Singing Bar",
+    "address": "Paseo Carmelitas, Av. España y Malutín",
+    "art": "/fin-de-ano/2026/fiestas/cover-new-year.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "consultas",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "https://wa.me/595985646711",
+    "ask": "https://wa.me/595985646711",
+    "desc": "COVER recibe el 2027 en Paseo Carmelitas con reguetón y baile hasta el amanecer.",
+    "services": "",
+    "conditions": "Las tarifas individuales rigen hasta las 02:00 del 1 de enero. Para ingresar después, consultá el precio con COVER.",
+    "artists": "",
+    "geo": [
+      -25.2863942,
+      -57.5772777
+    ],
+    "geoRef": "Sede",
+    "entries": [
+      {
+        "id": "2026-12-31-cover-new-year-mujeres-hasta-0200",
+        "label": "Mujeres",
+        "batch": "Hasta las 02:00",
+        "price": 60000,
+        "maximum": null,
+        "reference": false,
+        "until": "2027-01-01",
+        "untilTime": "02:00",
+        "url": ""
+      },
+      {
+        "id": "2026-12-31-cover-new-year-hombres-hasta-0200",
+        "label": "Hombres",
+        "batch": "Hasta las 02:00",
+        "price": 80000,
+        "maximum": null,
+        "reference": false,
+        "until": "2027-01-01",
+        "untilTime": "02:00",
+        "url": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "2026-12-31-cover-new-year-mesa-alta",
+        "name": "Mesa alta",
+        "sector": "",
+        "price": 600000,
+        "passes": "Incluidas",
+        "tickets": 4,
+        "ticketType": "",
+        "credit": 400000,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://wa.me/595985646711",
+        "secondary": ""
+      },
+      {
+        "id": "2026-12-31-cover-new-year-sofa",
+        "name": "Sofá",
+        "sector": "",
+        "price": 1500000,
+        "passes": "Incluidas",
+        "tickets": 8,
+        "ticketType": "",
+        "credit": 1000000,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://wa.me/595985646711",
+        "secondary": ""
+      }
+    ]
+  },
+  {
     "id": "2027-01-01-ox-grupo-flo",
     "slug": "ox-grupo-flo",
     "priority": "Alta",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
-    "start": "00:30",
+    "start": "00:00",
     "end": "06:00",
     "age": "18",
     "city": "Luque",
@@ -700,7 +799,7 @@
     "ask": "",
     "desc": "Recibí el 2027 en el Centro de Convenciones de la CONMEBOL, en Luque.",
     "services": "Barra libre de whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas. Estacionamiento anunciado.",
-    "conditions": "Grupo Flo anuncia la apertura a las 00:30. Ticketea indica las 00:00. Comprá las entradas en Ticketea y coordiná los pases de mesa con Grupo Flo por WhatsApp.",
+    "conditions": "Entradas por Ticketea y reservas de mesas por WhatsApp con Grupo Flo.",
     "artists": "",
     "geo": [
       -25.2602174,
@@ -995,13 +1094,13 @@
     "width": 1080,
     "height": 1350,
     "mode": "ticketera",
-    "provider": "Fever",
-    "entryUrl": "https://feverup.com/m/879811",
+    "provider": "Ticketea",
+    "entryUrl": "https://ticketea.com.py/events/boticario-new-year",
     "tableUrl": "https://wa.me/595987792546",
     "ask": "",
     "desc": "Boticario recibe el año con una edición de reggaetón clásico en el Centro de Eventos del Mariscal.",
     "services": "Comidas y bebidas a la venta. El VIP incluye acceso diferenciado a la planta alta, baños y cantina propios.",
-    "conditions": "Sin código de vestimenta. Hay luces estroboscópicas y acceso para sillas de ruedas. No se admiten bolsos, mochilas, cámaras profesionales ni comida o bebidas de afuera. Ver restricciones en Fever.",
+    "conditions": "Sin código de vestimenta. Hay luces estroboscópicas y acceso para sillas de ruedas. No se admiten bolsos, mochilas, cámaras profesionales ni comida o bebidas de afuera.",
     "artists": "Blindaje 10 y Aspirante",
     "geo": [
       -25.2955743,
@@ -1012,24 +1111,24 @@
       {
         "id": "2027-01-01-boticario-pista",
         "label": "Pista",
-        "batch": "Fase 1",
+        "batch": "Hot Tickets",
         "price": 60000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-26",
         "untilTime": "",
-        "url": "https://feverup.com/m/879811"
+        "url": "https://ticketea.com.py/events/boticario-new-year"
       },
       {
         "id": "2027-01-01-boticario-vip",
         "label": "VIP",
-        "batch": "Fase 1",
+        "batch": "Hot Tickets",
         "price": 80000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-26",
         "untilTime": "",
-        "url": "https://feverup.com/m/879811"
+        "url": "https://ticketea.com.py/events/boticario-new-year"
       }
     ],
     "tables": [
@@ -1803,7 +1902,7 @@
         "price": 40000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-24",
+        "until": "2026-12-26",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/zazil-new-year"
       },
@@ -1814,7 +1913,7 @@
         "price": 60000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-24",
+        "until": "2026-12-26",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/zazil-new-year"
       }

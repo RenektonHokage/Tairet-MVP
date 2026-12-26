@@ -1,4 +1,5 @@
 import yearEndRoutes from "../yearEnd/guide/routes.json";
+import publishedVenues from "../../content/venues.public.json";
 import { partyCode, planPath } from "../yearEnd/guide/planLinks";
 // Public destinations linked by the October edition. Operational routes keep their HashRouter URLs.
 export const linkedPaths = [
@@ -33,9 +34,10 @@ export function resolvePublicEntry({ pathname, search, hash }: { pathname: strin
   if (venuePath.test(path) && hash && hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "") !== path) return;
   const route = path === "/inicio" ? "/" : path;
   const hashPath = hash.startsWith("#/") ? hash.slice(1).split(/[?#]/, 1)[0].replace(/\/$/, "") || "/" : route;
-  // Keep prerendered pages on their clean document. Live profiles use the root hash so
-  // their next navigation never temporarily looks like a different route on a venue document.
-  const documentPath = keepDocumentPath && !venuePath.test(path) && hashPath === route ? route : "/";
+  // Keep the canonical document on published profiles. New slugs without HTML
+  // continue to use the neutral entry until the next catalog build.
+  const hasDocument = !venuePath.test(path) || Object.hasOwn(publishedVenues, path);
+  const documentPath = keepDocumentPath && hasDocument && hashPath === route ? route : "/";
   if (hash.startsWith("#/")) return documentPath + search + hash;
   return documentPath + "#" + route + search + hash;
 }

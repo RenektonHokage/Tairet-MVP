@@ -1,0 +1,177 @@
+{
+  "/bar/bar-nacional": {
+    "id": "c15ea273-b0c8-5d3e-bd29-2e4c7731d621",
+    "city": "Asunción",
+    "address": "Palma esq. Chile, Asunción",
+    "description": "Bar de cocina paraguaya en el centro histórico de Asunción.",
+    "image": "/venue-previews/53ca97e85aee-720.webp"
+  },
+  "/bar/capitao-bar-carmelitas": {
+    "id": "6fc2df8f-f69b-5715-b01d-5fa366102a2e",
+    "city": "Asunción",
+    "address": "Paseo Carmelitas, Asunción",
+    "description": "Sport bar de cocina brasileña en Paseo Carmelitas.",
+    "image": "/venue-previews/853eca55b930-840.webp"
+  },
+  "/bar/chinchilla": {
+    "id": "7524584a-710b-5c66-964f-cd2bc235e81c",
+    "city": "Asunción",
+    "address": "25 de Mayo c/ Vicepresidente Sánchez, Asunción",
+    "description": "Bar cultural de Ciudad Nueva con cócteles clásicos y de autor y patio al aire libre.",
+    "image": "/venue-previews/ecdf402fba83-1280.webp"
+  },
+  "/bar/kilkenny": {
+    "id": "5018364f-1352-582a-b697-b09e85072691",
+    "city": "Asunción",
+    "address": "Malutín casi avenida España, Paseo Carmelitas, Asunción",
+    "description": "Pub irlandés de Paseo Carmelitas con música en vivo y transmisiones deportivas.",
+    "image": "/venue-previews/1ac67f60c29e-840.webp"
+  },
+  "/bar/koape-rooftop": {
+    "id": "b982bf19-b6d2-562b-b68c-8bbf45b43239",
+    "city": "Asunción",
+    "address": "Edificio Zenith, piso 14-AZ, zona Félix Bogado, Asunción",
+    "description": "Rooftop, coctelería y restaurante en la azotea del Edificio Zenith, con vista al atardecer sobre Asunción.",
+    "image": "/venue-previews/1df8a28cb123-840.webp"
+  },
+  "/bar/la-ferneteria": {
+    "id": "59279574-8237-5d7d-b853-f2cfdbe0bcce",
+    "city": "Asunción",
+    "address": "Shopping del Sol, avenida Aviadores del Chaco, Asunción",
+    "description": "Rooftop, cocktail bar y lounge en Shopping del Sol, Asunción.",
+    "image": "/venue-previews/fec45fc28901-840.webp"
+  },
+  "/bar/los-lopez-bar-de-rio": {
+    "id": "d7188b78-03b3-51f6-a06e-1cae9bf2f795",
+    "city": "Asunción",
+    "address": "Av. José Asunción Flores, Costanera de Asunción",
+    "description": "Bar flotante sobre el río, en la Costanera de Asunción.",
+    "image": "/venue-previews/d14dc5d93cc3-840.webp"
+  },
+  "/bar/mala-vecina": {
+    "id": "95285e84-e8ff-536c-a13b-625629d7bc49",
+    "city": "Asunción",
+    "address": "Austria 1688, segundo piso de 1688 Resto, Asunción",
+    "description": "Rooftop y cocktail bar en el segundo piso de 1688 Resto, en Asunción.",
+    "image": "/venue-previews/f6a708e47347-1280.webp"
+  },
+  "/bar/mokai": {
+    "id": "17870229-68ef-536c-8058-31cbd8b9bf3e",
+    "city": "Asunción",
+    "address": "San Juan XXIII, zona Aviadores del Chaco, Asunción",
+    "description": "Rooftop de coctelería en San Juan XXIII. La terraza reúne cócteles de autor y platos para compartir.",
+    "image": "/venue-previews/23a217801507-1280.webp"
+  },
+  "/bar/recoleto": {
+    "id": "f7080edc-e1bc-515d-a5c1-a18516cb69ff",
+    "city": "Asunción",
+    "address": "Charles de Gaulle 442 c/ Dr. Emilio Hassler, Asunción",
+    "description": "Picotería de Recoleta con platos para compartir.",
+    "image": "/venue-previews/02893a2de2f7-1280.webp"
+  },
+  "/bar/sanber-hetu": {
+    "id": "18cbb52e-2be1-4871-b92d-cf143d01315c",
+    "city": "San Bernardino",
+    "address": "Frente al lago Ypacaraí",
+    "description": "Bar frente al lago con música al atardecer, cócteles, nachos y hamburguesas.",
+    "image": "/venue-previews/7d1fa09959e0-840.webp"
+  },
+  "/bar/sanber-kessel": {
+    "id": "190cddc3-1c7c-41d2-b3e4-a6f30c4e59ef",
+    "city": "San Bernardino",
+    "address": "Av. Luis F. Vache y Cerro Corá",
+    "description": "Jardín gastronómico con cervezas artesanales y coctelería.",
+    "image": "/venue-previews/2102a381beb4-840.webp"
+  },
+  "/bar/sanber-purapinta": {
+    "id": "fed7dbf2-f67f-49fb-9997-acadfde9ccf8",
+    "city": "San Bernardino",
+    "address": "Zona de Av. Guillermo Naumann",
+    "description": "Jardín cervecero con carta de verano.",
+    "image": "/venue-previews/902a0d363076-840.webp"
+  },
+  "/bar/sanber-villa-aurora": {
+    "id": "ac0080ec-683e-42b6-a3e7-5f768549705f",
+    "city": "San Bernardino",
+    "address": "Sebastián del Cano casi Tiburcio Velásquez, barrio Colón",
+    "description": "Café de especialidad y resto bar con meriendas, cenas, pizzas a la piedra y sangría.",
+    "image": "/venue-previews/cc2252cd0b80-840.webp"
+  },
+  "/club/anormal": {
+    "id": "7ba7e337-215b-5c78-b86f-1e6243d7b5a6",
+    "city": "Asunción",
+    "address": "Avenida España casi Sacramento, Asunción",
+    "description": "Discoteca de reggaetón en Wynwood, sobre la avenida España, cerca del Casino de Asunción.",
+    "image": "/venue-previews/85048b7cf0e3-1280.webp"
+  },
+  "/club/ce-la-vie": {
+    "id": "0816a92b-33e2-51be-bf55-8f2d4f1b6f1d",
+    "city": "Asunción",
+    "address": "Plaza Moiety, avenida Aviadores del Chaco 3215, Asunción",
+    "description": "Discoteca en Plaza Moiety, sobre la avenida Aviadores del Chaco.",
+    "image": "/venue-previews/00db23ddb72c-1280.webp"
+  },
+  "/club/constitucion": {
+    "id": "8cb659e8-a9bc-5499-b8e2-2dcbfbfdc31c",
+    "city": "Asunción",
+    "address": "Constitución 152, cerca de la avenida Mariscal López, Asunción",
+    "description": "Club de pop y electrónica en el barrio Constitución de Asunción.",
+    "image": "/venue-previews/32d509204fc1-840.webp"
+  },
+  "/club/dobleve": {
+    "id": "01e73f2a-af99-596d-9264-1f0609cebaec",
+    "city": "Asunción",
+    "address": "Av. España casi Sacramento, Asunción",
+    "description": "Los jueves en Wynwood Asunción.",
+    "image": "/venue-previews/58130d69e8be-1280.webp"
+  },
+  "/club/mccarthys-irish-pub": {
+    "id": "ca37882f-4b4c-5efd-aed6-5e06227d8f22",
+    "city": "Asunción",
+    "address": "Senador Huey Pierce Long 848, Asunción",
+    "description": "Pub irlandés en Carmelitas.",
+    "image": "/venue-previews/1586eba0f790-1280.webp"
+  },
+  "/club/odo-downtown": {
+    "id": "b6665318-365d-58af-b605-87a41396d89f",
+    "city": "Asunción",
+    "address": "Caballero 340, Asunción",
+    "description": "Discoteca de reguetón en la calle Caballero, en el centro de Asunción.",
+    "image": "/venue-previews/59344c193afb-1280.webp"
+  },
+  "/club/qmas": {
+    "id": "eae00ca7-d0ec-5165-9b87-137a5109581c",
+    "city": "Asunción",
+    "address": "Plaza Moiety, Av. Aviadores del Chaco 3215, Asunción",
+    "description": "Discoteca de los viernes en Plaza Moiety, sobre la avenida Aviadores del Chaco.",
+    "image": "/venue-previews/f6b81ad4fbf3-1280.webp"
+  },
+  "/club/sanber-amelia": {
+    "id": "7dda8372-8623-4866-b03d-ebbe9b08bb14",
+    "city": "San Bernardino",
+    "address": "MPH8+97M",
+    "description": "Amelia estrena su nueva sede en San Bernardino.",
+    "image": "/venue-previews/93936c656c1d-1280.webp"
+  },
+  "/club/sanber-papaya-park": {
+    "id": "3b498707-8abe-4d25-92f1-9298aac9c762",
+    "city": "San Bernardino",
+    "address": "Ruta San Bernardino–Altos",
+    "description": "Seis sábados de verano con DJs y shows en vivo en San Bernardino.",
+    "image": "/venue-previews/9c9aed34d908-1280.webp"
+  },
+  "/club/space": {
+    "id": "cd0ba0b3-d62a-590f-82d8-d9f2671f5a97",
+    "city": "Asunción",
+    "address": "Teniente Héctor Vera, Asunción",
+    "description": "Discoteca sobre Teniente Héctor Vera con pista, mesas y livings.",
+    "image": "/venue-previews/7e57dda8aa2c-1280.webp"
+  },
+  "/club/wynwood-asuncion": {
+    "id": "134796e2-71f9-56c6-9ff7-59439b5db1b3",
+    "city": "Asunción",
+    "address": "Av. España casi Sacramento, Asunción",
+    "description": "Discoteca de reggaetón en avenida España casi Sacramento, Asunción.",
+    "image": "/venue-previews/ce18c69d2d73-1280.webp"
+  }
+}

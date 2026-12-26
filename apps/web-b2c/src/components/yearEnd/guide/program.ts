@@ -36,9 +36,15 @@ export function useLocalTime() {
   return now;
 }
 
-// A missing start is not midnight. Only a confirmed closing time ends an event during its local day.
+// finalizedAsOf records when the sheet confirmed completion, never a guessed closing hour.
 export function finished(e: Holiday, now: string) {
-  if (!e.end) return now.slice(0, 10) > e.date;
+  if (e.finalizedAsOf && now >= e.finalizedAsOf) return true;
+  if (!e.end) {
+    // A published overnight rate keeps the party available past midnight.
+    // Its cutoff ends the price, not reservations for the rest of that day.
+    const day = now.slice(0, 10);
+    return day > e.date && !e.entries.some(t => t.until >= day && t.untilTime > "00:00");
+  }
   const closingDay = e.start && e.end < e.start ? addDaysToIso(e.date, 1) : e.date;
   return now >= closingDay + " " + e.end;
 }
@@ -57,6 +63,11 @@ export function freeAdmission(entries: ReturnType<typeof currentEntries>) {
   }
   const limit = free.untilTime === "00:00" ? " hasta medianoche"
     : free.untilTime ? " hasta la " + free.untilTime : "";
+  if (free.url) return {
+    label: "Lista gratis" + limit,
+    title: "Lista gratuita" + limit,
+    detail: paid ? "Inscribite en el formulario. Después, " + money(paid.price) + "." : "Inscribite en el formulario para ingresar sin cargo.",
+  };
   return {
     label: "Libre" + limit,
     title: "Entrada libre" + limit,

@@ -7,7 +7,7 @@ import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
 import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
-import { discoveryLinks, publicSeo, siteOrigin, type PublicSeo } from "./src/lib/publicSeo";
+import { discoveryLinks, publicSeo, siteOrigin, socialImage, venueCategory, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -18,17 +18,25 @@ function escapeHtml(text: string) {
 export function publicNavigation(page: PublicSeo) {
   const path = new URL(page.canonical).pathname;
   const links = new Map<string, string>(discoveryLinks);
-  const city = links.get(path);
-  if (city && (path === "/asuncion" || path === "/san-bernardino")) {
-    links.set(path + "/bares", "Bares en " + city);
-    links.set(path + "/discotecas", "Discotecas en " + city);
+  const cityPath = path.replace(/\/categorias$/, "");
+  if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
+    links.set(cityPath + "/bares", "Bares en " + links.get(cityPath));
+    links.set(cityPath + "/discotecas", "Discotecas en " + links.get(cityPath));
   }
-  if (path === "/bares" || path === "/discotecas") {
-    const prefix = path === "/bares" ? "/bar/" : "/club/";
+  if (/^\/(?:(?:asuncion|san-bernardino)\/)?(?:bares|discotecas)$/.test(path)) {
+    const national = path === "/bares" || path === "/discotecas";
+    const prefix = path.endsWith("/bares") ? "/bar/" : "/club/";
+    if (national) {
+      for (const zone of ["/asuncion", "/san-bernardino"]) {
+        links.set(zone + path, publicSeo(zone + path)!.heading);
+      }
+    }
     for (const [href, name] of Object.entries(venues)) {
-      if (href.startsWith(prefix)) links.set(href, name);
+      if (national ? href.startsWith(prefix) : venueCategory(href) === path) links.set(href, name);
     }
   }
+  const category = venueCategory(path);
+  if (category) links.set(category, publicSeo(category)!.heading);
   if (path === "/fin-de-ano/guia") {
     for (const event of holidayRoutes) links.set("/fin-de-ano/fiesta/" + event.slug, event.title);
   }
@@ -36,7 +44,7 @@ export function publicNavigation(page: PublicSeo) {
     `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join("");
 }
 
-function renderPage(template: string, page?: PublicSeo, noindex = page?.archived) {
+export function renderPage(template: string, page?: PublicSeo, noindex = page?.archived) {
   let head = "<title>TAIRET</title>";
   let summary = "";
   if (page) {
@@ -52,7 +60,20 @@ function renderPage(template: string, page?: PublicSeo, noindex = page?.archived
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">`;
     if (noindex) head += '\n    <meta name="robots" content="noindex, follow">';
-    summary = `<main><h1>${escapeHtml(page.heading)}</h1><p>${description}</p><nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
+    const schema = venueSchema(page);
+    if (schema) {
+      head += '\n    <script id="tairet-venue-schema" type="application/ld+json">' +
+        JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
+    }
+    const v = page.venue;
+    const address = v && (v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city);
+    const body = v && address
+      ? `<p>${escapeHtml(v.description)}</p><p>Dirección · ${escapeHtml(address)}</p>`
+      : `<p>${description}</p>`;
+    summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
+  }
+  for (const [key, value] of Object.entries(socialImage(page))) {
+    if (value) head += `\n    <meta ${key.startsWith("og:") ? "property" : "name"}="${key}" content="${escapeHtml(value)}" />`;
   }
   return template.replace("<!-- public-page-head -->", () => head)
     .replace("<!-- public-page-summary -->", () => summary);
@@ -72,7 +93,10 @@ function renderPlan(template: string) {
 
 export function publicPageEntries(): Plugin {
   const archive = new Map(program.events.map(event => ["/halloween/fiesta/" + event.slug, event.name]));
-  // Only approved public names are prerendered. Profiles still read their live data from the API.
+  // The public index cannot introduce a new venue. Profiles still read the API at runtime.
+  for (const path of Object.keys(venues)) {
+    if (!venueCategory(path)) throw new Error("Falta el índice para " + path);
+  }
   const profiles = [...Object.keys(venues), ...yearEndPaths];
   const paths = new Set<string>([...octoberPaths, ...profiles, ...archive.keys()]);
 

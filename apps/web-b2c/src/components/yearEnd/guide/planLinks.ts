@@ -14,6 +14,7 @@ const aliases = new Map<string, [string, string]>([
   ["volantis-xmas-trip", ["vo", "Volantis"]],
   ["the-last-of-anormal", ["an", "aNormal"]],
   ["after-navi-capitao", ["cp", "After Navi · Capitão"]],
+  ["cover-new-year", ["cv", "New Year · COVER"]],
   ["ox-grupo-flo", ["ox", "OX × Grupo Flo"]],
   ["wynwood-starlight", ["wy", "Starlight · Wynwood"]],
   ["jacks-ologram-groovers", ["jk", "JACK’S"]],

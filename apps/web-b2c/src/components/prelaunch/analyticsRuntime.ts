@@ -50,9 +50,22 @@ function vercelActionsAllowed() {
   return permitted("vercel", consent) && consent?.statisticsNotice === STATISTICS_NOTICE_VERSION;
 }
 
+// While leaving a rendered venue, HashRouter changes the hash before PageHead
+// clears the old document path. Validate the same destination PageHead will use.
+// Bookmarks, unresolved venues and callbacks keep the strict publicLocation check.
+function navigationLocation(url: URL) {
+  if (!navigationCut && profile && url.origin === location.origin && url.pathname === rendered &&
+      rendered === "/" + profile.type + "/" + profile.slug && url.hash.startsWith("#/")) {
+    const target = new URL(url);
+    target.pathname = "/";
+    return publicLocation(target);
+  }
+  return publicLocation(url);
+}
+
 function currentPage(provider: Provider | "vercel"): PublicPage | "pending" | null {
   if (navigationCut || !permitted(provider, getConsentSnapshot().consent)) return null;
-  const route = publicLocation(new URL(location.href));
+  const route = navigationLocation(new URL(location.href));
   if (!route) return null;
   const page = analyticsPage(route.path, profile);
   if (page?.partySlug) {
@@ -104,7 +117,7 @@ export function prepareMeasurement() {
   navigation?.addEventListener("navigate", (event) => {
     const destination = (event as Event & { destination: { url: string } }).destination;
     const url = new URL(destination.url);
-    const next = publicLocation(url);
+    const next = navigationLocation(url);
     const destinationPage = next && analyticsPage(next.path, profile);
     if (destinationPage?.partySlug) engines.get("meta")?.stop();
     if (

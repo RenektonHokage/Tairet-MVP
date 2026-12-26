@@ -14,7 +14,7 @@ import "./global-typography.css";
 import "../discovery/discovery.css";
 import "../discovery/public-interactions.css";
 
-export function PublicLayout({ page, title, children, onOpenParty, venueName, headerCenter }: { headerCenter?: ReactNode; page: string; title: string; children: ReactNode; onOpenParty?: () => void; venueName?: string }) {
+export function PublicLayout({ page, title, children, onOpenParty, venueName, venueId, headerCenter }: { headerCenter?: ReactNode; page: string; title: string; children: ReactNode; onOpenParty?: () => void; venueName?: string; venueId?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
@@ -54,13 +54,13 @@ export function PublicLayout({ page, title, children, onOpenParty, venueName, he
   useEffect(() => {
     if (footerOnly) return;
     const detailName = isGuide ? title : venueName;
-    const seo = publicSeo(location.pathname, detailName);
+    const seo = publicSeo(location.pathname, detailName, venueId);
     if (detailName && seo) updatePageHead(seo);
     if (!seo) {
       updatePageHead();
       document.title = title + " — TAIRET";
     }
-  }, [location.pathname, title, venueName, isGuide, footerOnly]);
+  }, [location.pathname, title, venueName, venueId, isGuide, footerOnly]);
 
   useEffect(() => {
     const shell = root.current;

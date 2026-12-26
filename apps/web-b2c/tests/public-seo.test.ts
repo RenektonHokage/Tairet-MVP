@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { publicNavigation } from "../publicPageEntries";
+import { publicNavigation, renderPage } from "../publicPageEntries";
+import { venueIndex } from "../scripts/venue-seo";
 import venues from "../src/content/venues.public.json";
+import details from "../src/content/venueDetails.public.json";
 import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
-import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
+import { publicSeo, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
 
 test("El HTML inicial enlaza el catálogo público completo sin depender de JavaScript", () => {
   const source = readFileSync("public/sitemap.xml", "utf8");
@@ -35,10 +37,91 @@ test("Los perfiles públicos tienen una única URL y metadatos propios antes de 
     assert.deepEqual(entry, publicSeo(path, name));
     assert.equal(publicSeo(path, "Nombre vigente")?.heading, "Nombre vigente");
     assert.match(path, /^\/(bar|club)\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
-    assert.equal(entry?.title, name + " | TAIRET");
+    assert.ok(entry?.title.includes(name));
+    const v = details[path as keyof typeof details];
+    assert.ok(entry.title.includes(v.city));
+    assert.ok(entry.description.includes(v.description));
+    assert.equal(publicSeo(path, name, "otro-id")?.venue, undefined);
+    assert.equal(publicSeo(path, "Nombre vigente")?.venue, undefined);
     assert.equal(entry?.canonical, siteOrigin + path);
     assert.equal(entry?.archived, false);
   }
+});
+
+test("Cada categoría enlaza los locales de su ciudad y las fichas vuelven a su categoría", () => {
+  const links = (path: string) => Array.from(publicNavigation(publicSeo(path)!).matchAll(/href="([^"]+)"/g), m => m[1]);
+  for (const [type, category] of [["bar", "bares"], ["club", "discotecas"]]) {
+    const country = links("/" + category);
+    for (const [city, label] of [["asuncion", "Asunción"], ["san-bernardino", "San Bernardino"]]) {
+      const path = "/" + city + "/" + category;
+      const selected = Object.entries(details).filter(([href, v]) => href.startsWith("/" + type + "/") && v.city === label);
+      assert.ok(selected.length);
+      assert.ok(country.includes(path));
+      assert.ok(links("/" + city).includes(path));
+      assert.deepEqual(links(path).filter(href => /^\/(bar|club)\//.test(href)), selected.map(([href]) => href));
+      for (const [href] of selected) {
+        assert.ok(country.includes(href));
+        assert.equal(venueCategory(href), path);
+        assert.ok(links(href).includes(path));
+      }
+    }
+  }
+});
+
+test("El HTML y los datos estructurados solo describen fichas públicas y conservan la identidad", () => {
+  const template = readFileSync("index.html", "utf8");
+  assert.deepEqual(Object.keys(venues), Object.keys(details));
+  assert.deepEqual(venueIndex([], details), details);
+  for (const [path, v] of Object.entries(details)) {
+    const page = publicSeo(path)!;
+    const html = renderPage(template, page);
+    const schema = venueSchema(page)!;
+    assert.equal(schema["@id"], siteOrigin + path + "#local");
+    assert.equal(schema["@type"], path.startsWith("/club/") ? "NightClub" : "BarOrPub");
+    assert.equal(schema.address.addressLocality, v.city);
+    assert.ok(html.includes(v.address));
+    assert.ok(html.includes(v.description));
+    const blocks = [...html.matchAll(/<script id="tairet-venue-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
+    assert.equal(blocks.length, 1);
+    assert.deepEqual(JSON.parse(blocks[0][1]), schema);
+    assert.doesNotMatch(blocks[0][1], /commercial_mode|aggregateRating|offers|ReserveAction|openingHours|wa\.me|telephone/i);
+    assert.equal(html.split('property="og:image"').length, 2);
+    assert.ok(html.includes('property="og:image" content="' + siteOrigin + v.image + '"'));
+    assert.equal(resolvePublicEntry(new URL(page.canonical), true), path + "#" + path);
+  }
+  for (const path of ["/", "/discotecas", "/fin-de-ano/guia", "/payments/access/status", "/bar/desconocido"]) {
+    const html = renderPage(template, publicSeo(path));
+    assert.ok(html.includes("tairet-social-512.png"));
+    assert.doesNotMatch(html, /tairet-venue-schema/);
+  }
+});
+
+test("El generador conserva identidad y excluye estados comerciales, reservas y datos de contacto", () => {
+  const path = "/bar/kilkenny";
+  const { id, description, address, city, image } = details[path];
+  const hash = image.split("/").pop()!.split("-")[0];
+  const row = { id, description, address, city, type: "bar", slug: "kilkenny", name: venues[path],
+    gallery: [{ kind: "cover", path: "locales/kilkenny/logo-" + hash + ".webp" }] };
+  for (const commercial_mode of ["informational", "affiliated", "affiliated_active", null]) {
+    const update = { ...row, commercial_mode, phone: "privado", ticket_price: 10, promotions: ["solo hoy"] };
+    assert.deepEqual(venueIndex([update], details)[path], details[path]);
+  }
+  assert.throws(() => venueIndex([row, row], details), /repetida/);
+  assert.throws(() => venueIndex([{ ...row, id: "otro" }], details), /identidad/);
+  assert.throws(() => venueIndex([{ ...row, is_published: false }], details), /oculta/);
+  assert.throws(() => venueIndex([{ ...row, visibility: "hidden" }], details), /oculta/);
+  const club = { ...details["/club/wynwood-asuncion"], name: "Wynwood", slug: "wynwood-asuncion",
+    type: "club", is_published: false, is_club_catalog_hidden: false,
+    gallery: [{ kind: "cover", path: "locales/wynwood-asuncion/logo-" +
+      details["/club/wynwood-asuncion"].image.split("/").pop()!.split("-")[0] + ".webp" }] };
+  assert.deepEqual(venueIndex([club], details), details);
+  assert.throws(() => venueIndex([{ ...club, is_club_catalog_hidden: true }], details), /oculta/);
+  assert.throws(() => venueIndex([{ ...club, visibility: "hidden" }], details), /oculta/);
+  assert.throws(() => venueIndex([{ ...row, slug: "sin-aprobar" }], details), /nombre y ruta/);
+  assert.throws(() => venueIndex([{ ...row, gallery: [] }], details), /portada/);
+  const page = publicSeo(path)!;
+  const poisoned = { ...page, venue: { ...details[path], description: "</script><script>bad()</script>" } };
+  assert.ok(!renderPage(readFileSync("index.html", "utf8"), poisoned).includes("<script>bad()"));
 });
 
 test("public documents have canonical URLs and only the finished campaign is excluded", () => {

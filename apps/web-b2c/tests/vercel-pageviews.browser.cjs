@@ -30,6 +30,7 @@ async function suite(browser, name, options, run) {
       const path = new URL(req.url()).pathname;
       if (path === prefix + "script.js") {
         loads++;
+        if (options.scriptGate) await options.scriptGate;
         if (options.slow) await delay(1000);
         if (options.blockScript) return route.abort();
         if (options.brokenScript) return route.fulfill({ body: "window.va = () => { throw Error('disabled') }", contentType: "text/javascript" });
@@ -81,6 +82,34 @@ async function suite(browser, name, options, run) {
   try {
     await require("./party-measurement.cjs")({ browser, suite, stats, delay, until, QA, marker });
     if (process.argv[7] === "parties") return;
+    for (const target of ["/asuncion/bares", "/payments/access/status", "/asuncion/bares?code=" + marker]) {
+      let release;
+      const scriptGate = new Promise(resolve => { release = resolve; });
+      await suite(browser, "Delayed venue departure to " + target, { choice: stats, scriptGate }, async h => {
+        const profile = "/bar/kilkenny";
+        await h.context.route("**/public/locals/by-slug/kilkenny", r => r.fulfill({ json: {
+          ...require("./measurement-harness.cjs").venues[0], slug: "kilkenny", name: "Kilkenny Irish Pub",
+          id: require("../src/content/venueDetails.public.json")[profile].id,
+        } }));
+        try {
+          await h.visit(QA + profile);
+          const back = h.page.getByRole("link", { name: "Volver a explorar", exact: true });
+          await back.waitFor();
+          await until(() => h.loads() === 1, "Insights pending on the physical profile");
+          if (target === "/asuncion/bares") {
+            await back.click();
+            await h.page.waitForURL(QA + "/#" + target);
+          } else {
+            await h.page.evaluate(hash => { location.hash = hash; }, target);
+            await h.page.locator(frame).waitFor({ state: "detached" });
+          }
+        } finally {
+          release();
+        }
+        await h.expectViews(target === "/asuncion/bares" ? [profile, target] : []);
+        assert.equal(h.loads(), 1);
+      });
+    }
     await suite(browser, "Consent, public navigation, exclusions and revocation", { choice: null }, async (h) => {
       await h.visit(QA + "/#/asuncion?q=" + marker + "&utm_campaign=" + marker);
       await h.page.locator("[data-r4-cookie-reject]").click();

@@ -37,6 +37,7 @@ La carga es informativa. Separar consultas, reservas y venta externa. Confirmar 
 **Fiestas de Fin de Año.** Usar [program.json](../../apps/web-b2c/src/components/yearEnd/guide/program.json) y [routes.json](../../apps/web-b2c/src/components/yearEnd/guide/routes.json) en el mismo orden, con `slug, title, date, place, city` coincidentes. Ejemplos existentes incluyen `ox-grupo-flo` para ticketera y `liv-xmas` para consultas. Usar los IDs confirmados de cada alta y conservar los existentes al corregir. Para retirar, quitar de ambos archivos y comprobar la URL anterior, la guía y los favoritos.
 
 - Registrar fecha civil en `America/Asuncion`. Inicio desconocido se representa con `start` vacío. Reservar `00:00` para medianoche confirmada. Confirmar las condiciones de esa noche por separado del perfil habitual. Verificar que el día figure correctamente en tarjeta, filtro, ficha, mapa y enlace compartido.
+- Si la planilla confirma «Finalizada» sin hora de cierre, usar `finalizedAsOf` con el corte verificado en Paraguay (`YYYY-MM-DD HH:mm`). Mantener la ficha y su URL, sin completar `end` con ese corte. Para una lista gratuita, guardar la URL del formulario en la tarifa de precio cero y su vencimiento en `until` y `untilTime`. Separar consultas, mesas y pago posterior. Una tarifa con fecha sola vence al empezar el día siguiente. Probar el minuto anterior y el posterior, también si cambia el año.
 - Leer «Prioridad editorial» de `Perfiles!AF` por ID de evento. Copiar a `priority` en el programa del B2C en cada tanda. Los valores son Alta, Normal y Estándar. Si se omite, usar Estándar. La prioridad es independiente de la aprobación. Los cambios manuales requieren publicar el B2C. El orden de las tarjetas rota automáticamente a medianoche en Paraguay, con Navidad primero dentro de cada nivel hasta el 25/12 inclusive y Año Nuevo desde el 26/12. Las fiestas terminadas quedan al final. Verificar que filtrar y volver conserve el orden.
 - Incluir el JPEG 1080 × 1350 en [fiestas](../../apps/web-b2c/public/fin-de-ano/2026/fiestas/). Revisar que el arte y el texto se vean completos. Mantener separados [guía pública](https://www.tairet.com.py/fin-de-ano/guia), [convocatoria](https://www.tairet.com.py/fin-de-ano) y [Eventos](https://www.tairet.com.py/eventos). No duplicar estas fiestas en el catálogo comercial.
 
@@ -45,11 +46,29 @@ La carga es informativa. Separar consultas, reservas y venta externa. Confirmar 
 | Cambio | Entrega en la misma tanda |
 | --- | --- |
 | Horarios, contacto, atributos o promociones que ya admite la plantilla | Actualizar datos y verificar la API y la web. Si no cambian recursos estáticos, basta la operación de datos. |
-| Alta, cambio de nombre o baja de local | Sincronizar la ruta pública y el nombre en [venues.public.json](../../apps/web-b2c/src/content/venues.public.json). En una baja retirar la entrada estática. Publicar también el B2C. |
+| Alta, baja o cambio de nombre, ciudad, dirección, descripción pública o imagen principal | Sincronizar [las rutas y los nombres](../../apps/web-b2c/src/content/venues.public.json) y [el detalle público](../../apps/web-b2c/src/content/venueDetails.public.json) con el [procedimiento de perfiles](#perfiles-en-buscadores). Publicar también el B2C en la tanda autorizada. |
 | Imágenes o enlaces incorporados al frontend | Revisar [miniaturas](../../apps/web-b2c/public/venue-previews/), [anchos](../../apps/web-b2c/src/lib/venuePreviewWidths.json), [iconos](../../apps/web-b2c/src/lib/venueLogoIcons.json), [dimensiones de promociones](../../apps/web-b2c/src/lib/venuePromoDimensions.json) y [entradas por fecha](../../apps/web-b2c/src/components/club-profile/clubTicketLinks.ts) según corresponda. Publicar el B2C si cambian. |
 | Alta, edición o retiro de fiesta de la guía | Incluir datos, rutas, flyer y recuentos contrastados en [las pruebas de la guía](../../apps/web-b2c/tests/yearEnd.test.ts). Compilar y publicar el B2C. |
 
 [La compilación](../../apps/web-b2c/publicPageEntries.ts) genera el HTML, los [metadatos](../../apps/web-b2c/src/lib/publicSeo.ts) y `dist/sitemap.xml` a partir del sitemap base y los índices. No duplicar fichas a mano en el XML base. Comprobar que cada ruta nueva figure una vez, cada retirada esté ausente y que el HTML inicial entregue título, descripción, canonical y datos sociales correctos. Preservar favicon y miniatura social.
+
+#### Perfiles en buscadores
+
+Una sede conserva su UUID, tipo, slug y URL al pasar de informativa a adherida. La verificación y las herramientas se gestionan en el circuito de locales. La ficha, la categoría y el sitemap no dependen del modo comercial. Mantener separadas la página permanente del local y las de cada fiesta. Una fecha que termine no debe retirar la ficha del local.
+
+1. Usar el cargador V1 para el local y comprobar primero la identidad. En altas o cambios de nombre editar la ruta y el nombre en `venues.public.json`. Al retirar una ficha, sacarla de ese índice y del archivo de entrada del generador. Mantener las rutas ajenas.
+2. Preparar fuera de Git un JSON con los detalles aprobados de las sedes afectadas, un objeto o una lista. Usar los campos completos `id`, `slug`, `type`, `name`, `city`, `address`, `description` y `gallery` del detalle público. Usar una descripción comprobable y estable que aparezca en la ficha. Una corrección parcial del cargador debe combinarse con los valores vigentes. Evitar precios, carteleras y horarios excepcionales en el resumen. Las imágenes usan las variantes locales de `hero` o `cover`. Si solo hay bajas se puede entregar una lista vacía.
+3. Desde la raíz, revisar primero las rutas que cambiarían. El segundo comando solo regenera el índice local. Revisar el diff, verificar que las rutas pertenecen a la tanda y probar el B2C. Conservar capturas, fuentes y datos de contacto fuera del índice.
+
+```sh
+pnpm -C apps/web-b2c exec tsx scripts/venue-seo.ts /ruta/absoluta/perfiles.json
+pnpm -C apps/web-b2c exec tsx scripts/venue-seo.ts /ruta/absoluta/perfiles.json --write
+pnpm -C apps/web-b2c test
+pnpm -C apps/web-b2c build
+```
+
+4. Abrir la URL directa y desde su categoría. Verificar título con ciudad, dirección, imagen, enlaces, tipo de negocio, una sola canónica y una entrada en el sitemap. Probar Atrás, recarga y enlace antiguo. El control de navegador usa una compilación local con `VITE_API_URL=/api` y datos simulados. Ejecutar desde `apps/web-b2c` con `node tests/venue-seo.browser.cjs dist <playwright-core> <chrome>`.
+5. Tras una publicación autorizada, anotar en el cierre el estado de cada URL en Search Console, sus impresiones, clics y consultas por local y ciudad. Diferenciar «publicada», «descubierta» e «indexada». Las mediciones del sitio se leen aparte con el permiso de Estadísticas.
 
 ### 5. Verificar y cerrar
 

@@ -388,13 +388,22 @@ function Entries({ e, now }: PartyProps & { now: string }) {
   const t = list.find((t) => t.id === id) || list[0];
   if (e.mode === "libre") {
     const admission = freeAdmission(list);
+    const form = list.find(row => row.price === 0 && row.url)?.url;
     return (
       <>
         <Notice icon={TicketCheck} title={admission.title} detail={admission.detail} />
-        <button className="ep-action" onClick={goMap}>
-          <MapPin size={17} />
-          Ver ubicación
-        </button>
+        {form ? (
+          <a className="ep-action" href={form} target="_blank" rel="noopener noreferrer">
+            Anotarme en la lista <ArrowUpRight size={17} />
+          </a>
+        ) : !e.ask && (
+          <button className="ep-action" onClick={goMap}>
+            <MapPin size={17} />
+            Ver ubicación
+          </button>
+        )}
+        {e.ask && <Contact id="request-message" url={e.ask} secondary={!!form}
+          message={buildPartyWhatsAppMessage(e, { kind: "admission", hasPrices: false })} />}
       </>
     );
   }
@@ -444,7 +453,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
                 {r.batch && (
                   <small>
                     {r.batch}
-                    {r.until ? " · Hasta el " + r.until.split("-").reverse().slice(0, 2).join("/") : ""}
+                    {r.until && (r.untilTime ? " del " : " · Hasta el ") + r.until.split("-").reverse().slice(0, 2).join("/")}
                   </small>
                 )}
               </dt>
@@ -456,6 +465,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
           ))}
         </dl>
       )}
+      {prices.some(r => r.batch === "Hot Tickets") && <p className="fn-missing">Tarifas sujetas a disponibilidad.</p>}
       {announcement && <p className="fn-missing">{announcement}</p>}
       {e.mode === "reservas" && e.ask && (
         <Contact

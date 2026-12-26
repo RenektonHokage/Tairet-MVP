@@ -12,9 +12,17 @@ type Shift = {
 };
 
 // Dates identify the night in Paraguay. A show after midnight may belong to the previous service day.
-const holidays: Record<string, { id: string; shifts: Shift[] }> = {
+const holidays: Record<string, { id: string; shifts: Shift[]; unconfirmedDay?: string }> = {
+  "sanber-villa-aurora": {
+    id: "ac0080ec-683e-42b6-a3e7-5f768549705f",
+    shifts: [
+      { day: "2026-12-25", closed: true },
+      { day: "2026-12-26", start: "16:00" },
+    ],
+  },
   "sanber-purapinta": {
     id: "fed7dbf2-f67f-49fb-9997-acadfde9ccf8",
+    unconfirmedDay: "2026-12-25",
     shifts: [
       { day: "2026-12-26", start: "18:00" },
       { day: "2026-12-27", start: "18:00" },
@@ -74,7 +82,12 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 });
 
 export function specialToday(local: Venue, now: Date, day = getAsuncionOperationalDayIso(now)) {
-  const shift = specialSchedule(local, day).find(s => s.day === day);
+  const specials = specialSchedule(local, day);
+  const shift = specials.find(s => s.day === day);
+  if (!shift && specials.length && holidays[local.slug].unconfirmedDay === day) {
+    const next = specials[0];
+    return { label: next.date.slice(8) + "/" + next.date.slice(5, 7) + " · " + next.label, open: null, closed: null };
+  }
   if (!shift) return;
   const date = getAsuncionOperationalDayIso(now, 0);
   const at = date + " " + clock.format(now);
@@ -88,5 +101,6 @@ export function specialToday(local: Venue, now: Date, day = getAsuncionOperation
 export function applySpecialHours(venue: LocalListItem, now: Date, day = getAsuncionOperationalDayIso(now)) {
   const shift = specialToday(venue, now, day);
   if (!shift) return venue;
-  return { ...venue, is_open_today: !shift.closed, is_open_now: shift.open, today_hours: shift.label, operational_date: day };
+  return { ...venue, is_open_today: shift.closed === null ? null : !shift.closed,
+    is_open_now: shift.open, today_hours: shift.label, operational_date: day };
 }
