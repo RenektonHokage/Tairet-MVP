@@ -152,7 +152,7 @@ try {
       assert.equal(await page.locator(".tairet-route-progress").count(), 0);
       assert.equal(posters, 1);
       await page.goBack();
-      await ticket.getByText("Navidad y Año Nuevo").waitFor();
+      await ticket.getByText("Año Nuevo 2027").waitFor();
       await ticket.click();
       await ticket.getByText("Cargando fiestas…").waitFor();
       chunk.resolve();
@@ -166,7 +166,7 @@ try {
       await page.locator(".hw-search input").fill("LIV");
       await page.waitForURL(url => url.hash.includes("q=LIV"));
       const filtered = page.url();
-      await page.locator('[data-event-id="liv-xmas"] .hw-card-link').click();
+      await page.locator('[data-event-id="liv-new-year"] .hw-card-link').click();
       const art = page.locator(".event-profile .d-art");
       await art.waitFor();
       assert.equal(await page.locator(".fn-nav").count(), 0);

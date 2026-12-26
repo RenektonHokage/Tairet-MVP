@@ -381,14 +381,20 @@ export function profileHours(local: ProfileSchedule) {
   return { weeks, dates };
 }
 
+// Dated ticket links keep their complete editorial label. Only the schedule
+// surfaces separate the time from the copy that follows the first middle dot.
+export function datedHoursParts(text: string) {
+  const [hours, ...rest] = text.split(" · ");
+  return { hours, announcement: rest.join(" · ") };
+}
+
 export function editorialHoursToday(local: ProfileSchedule, now = new Date()): string | null {
   const day = getAsuncionOperationalDayIso(now);
   const { weeks, dates } = profileHours(local);
   const week = weeks.find(w => w.month === day.slice(0, 7)) ?? weeks.find(w => !w.month);
   const key = getDayKeyFromOperationalIso(day);
-  return dates.find(d => d.iso === day)?.hours.split(" · ")[0]
-    ?? week?.rows.find(r => r.dayKey === key)?.hours
-    ?? null;
+  const date = dates.find(d => d.iso === day);
+  return date ? datedHoursParts(date.hours).hours : week?.rows.find(r => r.dayKey === key)?.hours ?? null;
 }
 
 export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {

@@ -20,6 +20,10 @@ html:has(.holiday-shell .event-profile dialog[open]) {
 .holiday-shell .event-profile button:not(:disabled) {
   cursor: pointer;
 }
+.holiday-shell .fn-profile .r-description p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .holiday-shell .dis-profile-back {
   margin-bottom: 12px;
 }

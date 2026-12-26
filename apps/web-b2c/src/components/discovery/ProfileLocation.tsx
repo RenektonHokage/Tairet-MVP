@@ -20,22 +20,12 @@ export default function ProfileLocation({
   const informational = local.commercial_mode === "informational";
   const contacts = profileContacts(additional, local.phone, local.name);
   const notes = new Map<string, string[]>();
-  for (const line of new Set(contacts.notes)) {
+  for (const line of new Set(local.type === "bar" ? contacts.notes : [])) {
     const parts = /^(Vestimenta|Documentación|Horarios de reserva): (.+)$/.exec(
       line,
     );
     const label = parts?.[1] ?? "";
     notes.set(label, [...(notes.get(label) ?? []), parts?.[2] ?? line]);
-  }
-  if (local.type === "club" && !informational) {
-    if (!notes.get("Vestimenta")?.length) notes.set("Vestimenta", [
-      "Elegante o smart casual. Evitá la ropa muy casual y el calzado deportivo.",
-      "El local se reserva el derecho de admisión y permanencia.",
-    ]);
-    if (!notes.get("Documentación")?.length) notes.set("Documentación", [
-      "Presentá cédula o pasaporte físico, o el Portal del Paraguay. No se aceptan fotos." +
-        (local.min_age != null ? " Ingreso desde los " + local.min_age + "." : ""),
-    ]);
   }
   const coords = hasCoordinates(local)
     ? ([local.longitude!, local.latitude!] as [number, number])

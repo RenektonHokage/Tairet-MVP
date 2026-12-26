@@ -54,7 +54,7 @@ export function GuideMap({
   const panel = (
     <div className="hp-map-panel">
       <div className="hp-map-toolbar">
-        <div className="hp-map-tabs" role="group" aria-label="Fiestas en el mapa">
+        {mapFilters.length > 2 ? <div className="hp-map-tabs" role="group" aria-label="Fiestas en el mapa">
           {mapFilters.map(option => (
             <button key={option} type="button" aria-pressed={filter === option}
               onClick={() => {
@@ -65,7 +65,7 @@ export function GuideMap({
               {option}
             </button>
           ))}
-        </div>
+        </div> : <span>{mapFilters[1]}</span>}
         <div className="hp-map-summary">
           {query.trim() && <span title={query.trim()}>{query.trim()}</span>}
           <small role="status">
@@ -139,7 +139,7 @@ export function GuideMap({
       ) : (
         <div className="hp-map-empty" role="status">
           <h3>No hay fiestas para estos filtros.</h3>
-          <p>{filter === "Todas" ? "Probá otra búsqueda." : "Elegí Todas o probá otra búsqueda."}</p>
+            <p>{filter === "Todas" || mapFilters.length <= 2 ? "Probá otra búsqueda." : "Elegí Todas o probá otra búsqueda."}</p>
         </div>
       )}
     </div>

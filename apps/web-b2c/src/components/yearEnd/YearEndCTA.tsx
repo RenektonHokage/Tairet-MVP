@@ -6,7 +6,7 @@ export function YearEndCTA() {
   const loading = useSlowDestination().destination === "/fin-de-ano/guia";
   return (
     <Link
-      aria-label="Fin de Año 2026 — Navidad y Año Nuevo"
+      aria-label="Fin de Año 2026 — Año Nuevo 2027"
       className="nycta-design" data-v="4" to="/fin-de-ano/guia"
       aria-busy={loading || undefined}
       onClick={event => {
@@ -37,7 +37,7 @@ export function YearEndCTA() {
       <div className="nycta-text">
         <strong className="nycta-title">FIN DE AÑO 2026</strong>
         <small className="nycta-sub" role="status" aria-atomic="true">
-          {loading ? "Cargando fiestas…" : "Navidad y Año Nuevo"}
+          {loading ? "Cargando fiestas…" : "Año Nuevo 2027"}
         </small>
       </div>
       <div className="nycta-side">

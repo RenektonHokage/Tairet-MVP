@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import {
   getDayKeyFromOperationalIso,
+  datedHoursParts,
   displayBarHours,
   profileOpenNow,
   profileHours,
@@ -56,8 +57,9 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
   const hasOverride =
     local.is_open_today === false ||
     (local.is_open_today === true && !!local.today_hours?.trim());
-  const override =
+  const todayLabel =
     isCurrent && hasOverride && !specialNight ? getTodayScheduleLabel(local) : null;
+  const override = todayLabel && local.type === "club" ? datedHoursParts(todayLabel).hours : todayLabel;
   if (!dates.length && !weeks.length && !override && !specials.length) return null;
   const today = getDayKeyFromOperationalIso(open ? serviceDay : date);
   const serviceKey = getDayKeyFromOperationalIso(serviceDate);
@@ -108,7 +110,7 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
               return (
                 <div key={entry.iso} aria-current={entry.iso === date ? "date" : undefined}>
                   <dt><time dateTime={entry.iso}>{entry.label}</time></dt>
-                  <dd>{hours}</dd>
+                  <dd>{local.type === "club" ? datedHoursParts(hours).hours : hours}</dd>
                 </div>
               );
             })}

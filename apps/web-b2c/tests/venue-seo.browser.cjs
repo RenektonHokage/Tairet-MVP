@@ -1,9 +1,11 @@
 // node tests/venue-seo.browser.cjs <dist> <playwright-core> <chrome.exe>
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { harness, QA } = require("./measurement-harness.cjs");
 const names = require("../src/content/venues.public.json");
 const details = require("../src/content/venueDetails.public.json");
+const parties = require("../src/components/yearEnd/guide/program.json");
 const [dist, playwrightModule, executablePath] = process.argv.slice(2);
 const { chromium } = require(playwrightModule);
 const site = "https://www.tairet.com.py";
@@ -85,11 +87,32 @@ async function scenario(browser, viewport, route, mode) {
       await profile.getByRole("heading", { level: 1, name: local.name, exact: true }).waitFor();
       assert.equal(page.url(), QA + documentPath + "#" + route);
       assert.deepEqual(await readHead(page), initial);
+      assert.equal(await profile.locator('.dis-location a[href*="/fin-de-ano/fiesta/"]').count(), 0);
+      if (type === "club") {
+        assert.equal(await profile.getByText("Información adicional", { exact: true }).count(), 0);
+        assert.doesNotMatch(await profile.innerText(), /smart casual|Presentá cédula o pasaporte/);
+      }
       const badge = profile.getByText("Local adherido", { exact: true });
       assert.equal(await badge.isVisible(), mode !== "informational");
     }
 
     await checkProfile(route);
+    const event = parties.find(e => e.venueId === id && e.date === "2027-01-01");
+    if (event && mode === "informational") {
+      const target = "/fin-de-ano/fiesta/" + event.slug;
+      const html = readFileSync(path.join(dist, target.slice(1), "index.html"), "utf8");
+      const expected = await readHead(page, html);
+      assert.deepEqual(expected.images, [site + event.art]);
+      assert.deepEqual(expected.schemas.map(s => s.data["@type"]), ["Event"]);
+      assert.equal(expected.schemas[0].data.location["@id"], site + route + "#local");
+      await page.goto(QA + "/#" + target);
+      await page.locator('.r-description a[href="' + route + '"]').waitFor();
+      assert.deepEqual(await readHead(page), expected);
+      await page.locator('.r-description a[href="' + route + '"]').click();
+      await checkProfile("/");
+      await page.goto(QA + route);
+      await checkProfile(route);
+    }
     await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
     await page.locator('.dis-results a[href="' + route + '"]').waitFor();
     const catalog = await readHead(page);

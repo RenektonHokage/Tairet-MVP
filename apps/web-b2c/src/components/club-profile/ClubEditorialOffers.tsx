@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
 import { availableTicketDates, clubTicketLinks, hasOpeningOffer, openingOffer } from "./clubTicketLinks";
 import { profileContacts } from "@/lib/profileContacts";
+import { clubConditions } from "@/lib/clubConditions";
 import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { Card } from "@/components/ui/card";
@@ -106,7 +107,30 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
   );
 }
 
-export function ClubOfferRows({ local, title, items, opening }: OfferProps & { opening?: ReturnType<typeof openingOffer> }) {
+type RowsProps = OfferProps & { opening?: ReturnType<typeof openingOffer> };
+
+export function ClubOfferRows(props: RowsProps) {
+  const { local, title } = props;
+  const conditions = clubConditions(local.additional_info ?? [], title, local.min_age);
+  const rows = <OfferRows {...props} />;
+  if (!conditions.size) return rows;
+  const notes = (
+    <div className="text-sm">
+      {Array.from(conditions, ([label, lines]) => {
+        const content = lines.map(line => <p key={line} className="text-muted-foreground">{line}</p>);
+        return label ? (
+          <details className="dis-regulation" key={label}>
+            <summary>{label}</summary>
+            {content}
+          </details>
+        ) : <div key="reservation">{content}</div>;
+      })}
+    </div>
+  );
+  return title === "Entradas" ? <>{rows}{notes}</> : <>{notes}{rows}</>;
+}
+
+function OfferRows({ local, title, items, opening }: RowsProps) {
   const ticket = title === "Entradas";
   if (ticket) {
     if (!items.length) return null;

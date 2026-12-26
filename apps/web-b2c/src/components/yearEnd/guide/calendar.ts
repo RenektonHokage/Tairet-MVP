@@ -1,6 +1,12 @@
 // A flyer names a civil date in Paraguay, independent of the visitor's time zone.
 const month = new Intl.DateTimeFormat("es-PY", { month: "short", timeZone: "UTC" });
 
+// Editorial archive after the final overnight closing. Keep the original
+// documents, IDs and shared plan codes accessible by their existing URLs.
+export function archivedParty(event: { date: string }) {
+  return event.date === "2026-12-25";
+}
+
 export function when({ date }: { date: string }) {
   const day = new Date(date + "T12:00:00Z");
   return day.getUTCDate() + " " + month.format(day).replace(/\.$/, "");

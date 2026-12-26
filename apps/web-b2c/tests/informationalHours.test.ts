@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { barStatusLabel, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
+import { barStatusLabel, datedHoursParts, displayBarHours, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
@@ -227,6 +227,21 @@ test("Una fecha de discoteca no se repite los demás sábados", () => {
   assert.equal(dates[0].label, "Sáb 02/01");
   assert.equal(editorialHoursToday(local, new Date("2027-01-03T02:00:00Z")), "23:00 hs");
   assert.equal(editorialHoursToday(local, new Date("2027-01-09T22:00:00Z")), null);
+});
+
+test("La hora de apertura queda separada del artista y las entradas conservan el anuncio", () => {
+  const papaya = JSON.parse(readFileSync("content/san-bernardino/sanber-papaya-park.json", "utf8"));
+  const amelia = JSON.parse(readFileSync("content/san-bernardino/sanber-amelia.json", "utf8"));
+  const iso = "2027-01-02", time = new Date(iso + "T23:30:00-03:00");
+  const label = "23:00 hs · Diego Maciel";
+  const club = { ...papaya, hours: ["02/01/2027: " + label] };
+  assert.deepEqual(datedHoursParts(profileHours(club).dates[0].hours), { hours: "23:00 hs", announcement: "Diego Maciel" });
+  assert.equal(editorialHoursToday(club, time), "23:00 hs");
+  assert.equal(availableTicketDates(club, iso)[0].hours, label);
+  assert.equal(editorialHoursToday(amelia, time), "21:30 hs");
+  assert.match(amelia.description, /Lauta.*03:00/);
+  assert.deepEqual(datedHoursParts("22:00–05:00 hs"), { hours: "22:00–05:00 hs", announcement: "" });
+  assert.deepEqual(datedHoursParts("21:00 hs · DJ · en vivo"), { hours: "21:00 hs", announcement: "DJ · en vivo" });
 });
 
 test("Papaya conserva su calendario al añadir el género y la edad de ingreso", () => {

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { measureParty } from "../../prelaunch/analyticsRuntime";
 import { ArrowUpRight, Check, Copy, Heart, MessageCircle, Trash2, X } from "lucide-react";
 import { dateAndTime, eventUrl, type Holiday } from "./program";
+import { archivedParty } from "./calendar";
 import { MAX_FAVORITES, planMessage, whatsappPlan } from "./partyPlan";
 import "./party-plan.css";
 
@@ -108,7 +109,7 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                       <img src={p.art} width="44" height="55" alt="" />
                       <span>
                         <strong>{p.title}</strong>
-                        <small>{dateAndTime(p)} · {p.city}</small>
+                        <small>{dateAndTime(p)} · {p.city}{archivedParty(p) && " · Finalizada"}</small>
                       </span>
                       {shared && <ArrowUpRight size={19} aria-hidden="true" />}
                     </Link>

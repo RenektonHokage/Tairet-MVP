@@ -8,7 +8,8 @@ import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
 import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
 import {
-  parties,
+  listedParties,
+  mapFilters,
   editorialOrder,
   filterParties,
   eventUrl,
@@ -66,15 +67,16 @@ export default function YearEndGuide() {
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       });
   }
-  const [saved, setSaved] = useState(readSaved);
+  const [savedIds, setSaved] = useState(readSaved);
+  const saved = savedIds.filter(id => listedParties.some(p => p.id === id));
   const [excluded, setExcluded] = useState(() => saved.slice(MAX_FAVORITES));
   const [dialog, setDialog] = useState<"saved" | "limit" | null>(null);
   const [temporary, setTemporary] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const sharedPlan = params.get("plan");
   const mode = sharedPlan !== null ? "shared" : dialog;
-  const collection = saved.flatMap(id => parties.filter(p => p.id === id));
-  const filtered = useMemo(() => filterParties(query, date, editorialOrder(now)), [query, date, now]);
+  const collection = saved.flatMap(id => listedParties.filter(p => p.id === id));
+  const filtered = useMemo(() => filterParties(query, date, editorialOrder(now, listedParties)), [query, date, now]);
   const n = saved.length;
   const grid = usePartyImpressions(query, date);
 
@@ -95,7 +97,7 @@ export default function YearEndGuide() {
       setDialog("limit");
       return;
     }
-    const next = removing ? saved.filter(x => x !== id) : [...saved, id];
+    const next = removing ? savedIds.filter(x => x !== id) : [...savedIds, id];
     setSaved(next);
     if (removing) setExcluded(ids => ids.filter(x => x !== id));
     try {
@@ -105,7 +107,7 @@ export default function YearEndGuide() {
       setTemporary(true);
       return;
     }
-    const party = !removing && parties.find(p => p.id === id);
+    const party = !removing && listedParties.find(p => p.id === id);
     if (party) measureParty("party_save", party.slug);
   }
 
@@ -115,7 +117,7 @@ export default function YearEndGuide() {
   }
   const fan = n
     ? collection.slice(-3)
-    : parties.filter((p) => ["liv-xmas", "la-dulceria-xmas", "wynwood-starlight"].includes(p.slug));
+    : listedParties.slice(0, 3);
   return (
     <PublicLayout page="fin-de-ano" title="Guía de Fin de Año 2026" onOpenParty={() => form("header")}>
       <div className="year-guide" data-art="party" data-finish="luz" data-hero-brief="portada">
@@ -132,7 +134,7 @@ export default function YearEndGuide() {
                 <CampaignArtwork cover={cover} />
               </figure>
               <div className="ny-art-copy">
-                <CampaignTagline />
+                <CampaignTagline showChristmas={mapFilters.includes("Navidad")} />
                 <div className="guide-actions">
                   <button className="gold" type="button" onClick={scrollCatalog}>
                     Encontrá tu fiesta
@@ -331,7 +333,7 @@ export default function YearEndGuide() {
               <div className="brief-org-copy">
                 <h2 id="org54-title">Tu fiesta tiene que estar acá.</h2>
                 <p>
-                  Compartí los datos de tu fiesta de Navidad o Año Nuevo para que podamos sumarla a la guía.
+                  Compartí los datos de tu fiesta de Año Nuevo para que podamos sumarla a la guía.
                 </p>
               </div>
               <div className="brief-org-action">

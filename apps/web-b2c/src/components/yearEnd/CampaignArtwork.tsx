@@ -7,11 +7,10 @@ const objectPath = "/fin-de-ano/2026/convocatoria.webm";
 const mediaOrigin = (import.meta.env.VITE_CAMPAIGN_MEDIA_ORIGIN || "").replace(/\/$/, "");
 const videoUrl = location.protocol === "file:" ? "." + objectPath : mediaOrigin + objectPath;
 
-export function CampaignTagline() {
+export function CampaignTagline({ showChristmas = true }: { showChristmas?: boolean }) {
   return (
     <div className="ny-art-location">
-      <span>Navidad</span>
-      <i aria-hidden="true" />
+      {showChristmas && <><span>Navidad</span><i aria-hidden="true" /></>}
       <span>Año Nuevo</span>
       <i aria-hidden="true" />
       <span>Paraguay</span>

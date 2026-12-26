@@ -4,14 +4,16 @@
     "title": "McCarthy’s · Merry Grinchmas",
     "date": "2026-12-25",
     "place": "McCarthy’s Irish Pub",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "ca37882f-4b4c-5efd-aed6-5e06227d8f22"
   },
   {
     "slug": "navikilk",
     "title": "NAVIKILK · Kilkenny",
     "date": "2026-12-25",
     "place": "Kilkenny Irish Pub",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "5018364f-1352-582a-b697-b09e85072691"
   },
   {
     "slug": "liv-xmas",
@@ -25,7 +27,8 @@
     "title": "Space · XMAS Edition",
     "date": "2026-12-25",
     "place": "Space",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "cd0ba0b3-d62a-590f-82d8-d9f2671f5a97"
   },
   {
     "slug": "saoko-xmas",
@@ -39,14 +42,16 @@
     "title": "Merry Xmas · Q House",
     "date": "2026-12-25",
     "place": "Q+ · Plaza Moiety",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "eae00ca7-d0ec-5165-9b87-137a5109581c"
   },
   {
     "slug": "la-dulceria-xmas",
     "title": "La Dulcería XMAS",
     "date": "2026-12-25",
     "place": "Wynwood",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3"
   },
   {
     "slug": "spinoel",
@@ -67,14 +72,17 @@
     "title": "The Last of aNormal",
     "date": "2026-12-25",
     "place": "Wynwood · aNormal",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3",
+    "seriesVenueId": "7ba7e337-215b-5c78-b86f-1e6243d7b5a6"
   },
   {
     "slug": "after-navi-capitao",
     "title": "After Navi · Noche Retro Latina",
     "date": "2026-12-25",
     "place": "Capitão Bar Carmelitas",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "6fc2df8f-f69b-5715-b01d-5fa366102a2e"
   },
   {
     "slug": "cover-new-year",
@@ -95,7 +103,8 @@
     "title": "Starlight · Wynwood",
     "date": "2027-01-01",
     "place": "Wynwood",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3"
   },
   {
     "slug": "jacks-ologram-groovers",
@@ -130,7 +139,8 @@
     "title": "Space · New Year 2027",
     "date": "2027-01-01",
     "place": "Space",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "cd0ba0b3-d62a-590f-82d8-d9f2671f5a97"
   },
   {
     "slug": "liv-new-year",
@@ -151,7 +161,8 @@
     "title": "Cé La Vie",
     "date": "2027-01-01",
     "place": "Plaza Moiety",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "0816a92b-33e2-51be-bf55-8f2d4f1b6f1d"
   },
   {
     "slug": "zazil",
@@ -165,7 +176,8 @@
     "title": "McCarthy’s · The First Night",
     "date": "2027-01-01",
     "place": "McCarthy’s Irish Pub",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "ca37882f-4b4c-5efd-aed6-5e06227d8f22"
   },
   {
     "slug": "saoko-the-first-night",
@@ -179,6 +191,7 @@
     "title": "La Fernetería · The New Year’s Party",
     "date": "2027-01-01",
     "place": "La Fernetería · Rooftop del Sol",
-    "city": "Asunción"
+    "city": "Asunción",
+    "venueId": "59279574-8237-5d7d-b853-f2cfdbe0bcce"
   }
 ]

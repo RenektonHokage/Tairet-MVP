@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { addDaysToIso } from "../../../lib/operationalDay";
 import { normalizeForSearch } from "../../../lib/search";
 import program from "./program.json";
-import { dateOptions, season, when } from "./calendar";
+import { archivedParty, dateOptions, season, when } from "./calendar";
 export { season, when };
 
 export type Holiday = (typeof program)[number];
 export type Table = Holiday["tables"][number];
 export const parties: Holiday[] = program;
+export const listedParties = parties.filter(event => !archivedParty(event));
 export const guidePath = "/fin-de-ano/guia";
 export const eventUrl = (e: Holiday) => "/fin-de-ano/fiesta/" + e.slug;
 export const money = (n: number) => "Gs. " + n.toLocaleString("es-PY");
@@ -97,9 +98,11 @@ export function priceLabel(e: Holiday, now: string) {
   if (e.entries.length) return "A consultar";
   return hasTables(e) ? "Mesas" : "Consultas";
 }
-export const dates = dateOptions(parties);
-export const mapFilters = ["Todas", "Navidad", "Año Nuevo"] as const;
-export type MapFilter = (typeof mapFilters)[number];
+export const dates = dateOptions(listedParties);
+const occasions = ["Todas", "Navidad", "Año Nuevo"] as const;
+export type MapFilter = (typeof occasions)[number];
+export const mapFilters = occasions.filter(option =>
+  option === "Todas" || listedParties.some(event => season(event) === option));
 
 export function mapFilterForDate(date: string): MapFilter {
   const occasion = season({ date });
@@ -107,7 +110,7 @@ export function mapFilterForDate(date: string): MapFilter {
 }
 
 export function mapParties(query: string, filter: MapFilter) {
-  const matches = query.trim() ? filterParties(query, "") : parties;
+  const matches = query.trim() ? filterParties(query, "", listedParties) : listedParties;
   return filter === "Todas" ? matches : matches.filter(e => season(e) === filter);
 }
 
@@ -122,12 +125,12 @@ export function filterParties(query: string, date: string, source: readonly Holi
 
 // Rotate the full catalog before filtering, so a search or a return from a
 // profile preserves the relative order. Favorites and map pins have their own order.
-export function editorialOrder(now: string): Holiday[] {
+export function editorialOrder(now: string, source: readonly Holiday[] = parties): Holiday[] {
   const day = now.slice(0, 10); // useLocalTime supplies Paraguay's civil date.
   const offset = (Date.parse(day + "T00:00:00Z") - Date.UTC(2026, 11, 22)) / 86_400_000;
   const preferred = day <= "2026-12-25" ? "Navidad" : "Año Nuevo";
   const groups: Holiday[][] = Array.from({ length: 6 }, () => []);
-  for (const event of parties) {
+  for (const event of source) {
     const tier = event.priority === "Alta" ? 0 : event.priority === "Normal" ? 1 : 2;
     groups[tier * 2 + (season(event) === preferred ? 0 : 1)].push(event);
   }

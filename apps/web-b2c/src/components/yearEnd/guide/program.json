@@ -2,6 +2,7 @@
   {
     "id": "2026-12-25-mccarthys-grinchmas",
     "slug": "mccarthys-grinchmas",
+    "venueId": "ca37882f-4b4c-5efd-aed6-5e06227d8f22",
     "priority": "Estándar",
     "title": "McCarthy’s · Merry Grinchmas",
     "date": "2026-12-25",
@@ -48,6 +49,7 @@
   {
     "id": "2026-12-25-navikilk",
     "slug": "navikilk",
+    "venueId": "5018364f-1352-582a-b697-b09e85072691",
     "priority": "Estándar",
     "title": "NAVIKILK · Kilkenny",
     "date": "2026-12-25",
@@ -176,6 +178,7 @@
   {
     "id": "2026-12-25-space-xmas",
     "slug": "space-xmas",
+    "venueId": "cd0ba0b3-d62a-590f-82d8-d9f2671f5a97",
     "priority": "Normal",
     "title": "Space · XMAS Edition",
     "date": "2026-12-25",
@@ -315,6 +318,7 @@
   {
     "id": "2026-12-25-q-house-merry-xmas",
     "slug": "q-house-merry-xmas",
+    "venueId": "eae00ca7-d0ec-5165-9b87-137a5109581c",
     "priority": "Estándar",
     "title": "Merry Xmas · Q House",
     "date": "2026-12-25",
@@ -349,6 +353,7 @@
   {
     "id": "2026-12-25-la-dulceria-xmas",
     "slug": "la-dulceria-xmas",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3",
     "priority": "Alta",
     "title": "La Dulcería XMAS",
     "date": "2026-12-25",
@@ -621,6 +626,8 @@
   {
     "id": "2026-12-25-the-last-of-anormal",
     "slug": "the-last-of-anormal",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3",
+    "seriesVenueId": "7ba7e337-215b-5c78-b86f-1e6243d7b5a6",
     "priority": "Estándar",
     "title": "The Last of aNormal",
     "date": "2026-12-25",
@@ -654,6 +661,7 @@
   {
     "id": "2026-12-25-after-navi-capitao",
     "slug": "after-navi-capitao",
+    "venueId": "6fc2df8f-f69b-5715-b01d-5fa366102a2e",
     "priority": "Estándar",
     "title": "After Navi · Noche Retro Latina",
     "date": "2026-12-25",
@@ -854,6 +862,7 @@
   {
     "id": "2027-01-01-wynwood-starlight",
     "slug": "wynwood-starlight",
+    "venueId": "134796e2-71f9-56c6-9ff7-59439b5db1b3",
     "priority": "Alta",
     "title": "Starlight · Wynwood",
     "date": "2027-01-01",
@@ -1454,6 +1463,7 @@
   {
     "id": "2027-01-01-space-new-year",
     "slug": "space-new-year",
+    "venueId": "cd0ba0b3-d62a-590f-82d8-d9f2671f5a97",
     "priority": "Normal",
     "title": "Space · New Year 2027",
     "date": "2027-01-01",
@@ -1702,6 +1712,7 @@
   {
     "id": "2027-01-01-ce-la-vie",
     "slug": "ce-la-vie",
+    "venueId": "0816a92b-33e2-51be-bf55-8f2d4f1b6f1d",
     "priority": "Normal",
     "title": "Cé La Vie",
     "date": "2027-01-01",
@@ -2014,6 +2025,7 @@
   {
     "id": "2027-01-01-mccarthys-first-night",
     "slug": "mccarthys-first-night",
+    "venueId": "ca37882f-4b4c-5efd-aed6-5e06227d8f22",
     "priority": "Estándar",
     "title": "McCarthy’s · The First Night",
     "date": "2027-01-01",
@@ -2241,6 +2253,7 @@
   {
     "id": "2027-01-01-la-ferneteria",
     "slug": "la-ferneteria",
+    "venueId": "59279574-8237-5d7d-b853-f2cfdbe0bcce",
     "priority": "Estándar",
     "title": "La Fernetería · The New Year’s Party",
     "date": "2027-01-01",

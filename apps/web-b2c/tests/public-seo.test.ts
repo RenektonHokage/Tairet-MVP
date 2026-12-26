@@ -13,7 +13,7 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
   const paths = [
     ...Array.from(source.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname),
     ...Object.keys(venues),
-    ...yearEndPaths,
+    ...yearEndPaths.filter(path => !publicSeo(path)?.archived),
   ];
   const published = new Set(paths);
   assert.equal(published.size, paths.length);
@@ -28,7 +28,8 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
     }
   }
   assert.deepEqual(reached, published);
-  assert.match(publicSeo("/fin-de-ano/guia")!.title, /Navidad 2026 y Año Nuevo 2027/);
+  assert.match(publicSeo("/fin-de-ano/guia")!.title, /Guía de fiestas de Año Nuevo 2027/);
+  assert.equal(yearEndPaths.filter(path => publicSeo(path)?.archived).length, 11);
 });
 
 test("Los perfiles públicos tienen una única URL y metadatos propios antes de cargar React", () => {
@@ -37,7 +38,7 @@ test("Los perfiles públicos tienen una única URL y metadatos propios antes de 
     assert.deepEqual(entry, publicSeo(path, name));
     assert.equal(publicSeo(path, "Nombre vigente")?.heading, "Nombre vigente");
     assert.match(path, /^\/(bar|club)\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
-    assert.ok(entry?.title.includes(name));
+    assert.ok(entry && entry.title.includes(name));
     const v = details[path as keyof typeof details];
     assert.ok(entry.title.includes(v.city));
     assert.ok(entry.description.includes(v.description));
@@ -79,6 +80,14 @@ test("El HTML y los datos estructurados solo describen fichas públicas y conser
     assert.equal(schema["@id"], siteOrigin + path + "#local");
     assert.equal(schema["@type"], path.startsWith("/club/") ? "NightClub" : "BarOrPub");
     assert.equal(schema.address.addressLocality, v.city);
+    assert.equal(schema.url, page.canonical);
+    if (v.geo) assert.deepEqual([schema.geo?.latitude, schema.geo?.longitude], v.geo);
+    for (const line of v.regularHours) assert.ok(html.includes(line));
+    if (v.minAge) assert.ok(html.includes("+" + v.minAge));
+    for (const date of v.dates) {
+      assert.ok(html.includes('datetime="' + date.iso + '"'));
+      assert.ok(html.includes(date.hours));
+    }
     assert.ok(html.includes(v.address));
     assert.ok(html.includes(v.description));
     const blocks = [...html.matchAll(/<script id="tairet-venue-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
@@ -104,7 +113,11 @@ test("El generador conserva identidad y excluye estados comerciales, reservas y 
     gallery: [{ kind: "cover", path: "locales/kilkenny/logo-" + hash + ".webp" }] };
   for (const commercial_mode of ["informational", "affiliated", "affiliated_active", null]) {
     const update = { ...row, commercial_mode, phone: "privado", ticket_price: 10, promotions: ["solo hoy"] };
-    assert.deepEqual(venueIndex([update], details)[path], details[path]);
+    const entry = venueIndex([update], details)[path];
+    const { regularHours, dates, attributes, minAge, ...identity } = details[path];
+    assert.deepEqual(entry, commercial_mode?.startsWith("affiliated")
+      ? { ...identity, regularHours: [], dates: [], attributes: [], minAge: null }
+      : { ...identity, regularHours, dates, attributes, minAge });
   }
   assert.throws(() => venueIndex([row, row], details), /repetida/);
   assert.throws(() => venueIndex([{ ...row, id: "otro" }], details), /identidad/);
@@ -122,6 +135,52 @@ test("El generador conserva identidad y excluye estados comerciales, reservas y 
   const page = publicSeo(path)!;
   const poisoned = { ...page, venue: { ...details[path], description: "</script><script>bad()</script>" } };
   assert.ok(!renderPage(readFileSync("index.html", "utf8"), poisoned).includes("<script>bad()"));
+});
+
+test("La adhesión conserva la URL de Papaya sin arrastrar fechas ni condiciones de la etapa informativa", () => {
+  const path = "/club/sanber-papaya-park";
+  const prior = details[path];
+  const { id, city, address, description, image } = prior;
+  const slug = path.split("/").pop()!;
+  const hash = image.split("/").pop()!.split("-")[0];
+  const gallery = [{ kind: "cover", path: "locales/" + slug + "/logo-" + hash + ".webp" }];
+  const row = { id, slug, type: "club", name: venues[path], city, address, description, gallery };
+  const html = readFileSync("index.html", "utf8");
+  const page = publicSeo(path)!;
+  assert.equal(venueIndex([{ ...row, commercial_mode: "informational" }], details)[path].dates.length, 6);
+  for (const commercial_mode of ["affiliated", "affiliated_active"]) {
+    const next = venueIndex([{ ...row, commercial_mode }], details)[path];
+    assert.deepEqual(next.dates, []);
+    assert.deepEqual(next.regularHours, []);
+    assert.equal(next.id, id);
+    assert.equal(next.image, image);
+    const document = renderPage(html, { ...page, venue: next });
+    assert.ok(document.includes('rel="canonical" href="' + siteOrigin + path + '"'));
+    assert.doesNotMatch(document, /Entradas por fecha|Diego Maciel|2027-01-02/);
+    const confirmed = venueIndex([{ ...row, commercial_mode, min_age: 21, attributes: ["Terraza"] }], details)[path];
+    assert.equal(confirmed.minAge, 21);
+    assert.deepEqual(confirmed.attributes, ["Terraza"]);
+  }
+});
+
+test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres estimados", () => {
+  const papaya = details["/club/sanber-papaya-park"];
+  assert.equal(papaya.dates.length, 6);
+  assert.equal(papaya.regularHours.length, 0);
+  assert.equal(details["/club/sanber-amelia"].dates[0].hours, "21:30 hs");
+  assert.ok(papaya.dates.every(item => item.hours === "23:00 hs"));
+  const htmlPapaya = renderPage(readFileSync("index.html", "utf8"), publicSeo("/club/sanber-papaya-park"));
+  const [hours, tickets] = htmlPapaya.split("<h2>Entradas por fecha</h2>");
+  assert.ok(hours.includes("<h2>Horarios</h2>"));
+  for (const item of papaya.dates) {
+    assert.ok(item.announcement);
+    assert.ok(!hours.includes(item.announcement) && tickets.includes(item.announcement));
+  }
+  assert.match(details["/bar/sanber-kessel"].regularHours.join(" "), /12:00–15:00 hs \/ 18:00–01:00 hs/);
+  assert.match(details["/bar/sanber-hetu"].regularHours.join(" "), /aprox\./);
+  const html = renderPage(readFileSync("index.html", "utf8"), publicSeo("/san-bernardino/discotecas"));
+  assert.ok(html.includes("Reggaeton · +18"));
+  assert.ok(!html.includes("Wynwood"));
 });
 
 test("public documents have canonical URLs and only the finished campaign is excluded", () => {

@@ -26,13 +26,15 @@ export function updatePageHead(page?: PublicSeo) {
     meta(key.startsWith("og:") ? "property" : "name", key, value);
   }
 
-  const schema = venueSchema(page);
-  let script = document.getElementById("tairet-venue-schema");
+  const schema = page?.archived ? undefined : page?.holiday?.schema ?? venueSchema(page);
+  const key = page?.holiday ? "tairet-event-schema" : "tairet-venue-schema";
+  document.getElementById(page?.holiday ? "tairet-venue-schema" : "tairet-event-schema")?.remove();
+  let script = document.getElementById(key);
   if (!schema) script?.remove();
   else {
     if (!script) {
       script = document.createElement("script");
-      script.id = "tairet-venue-schema";
+      script.id = key;
       script.setAttribute("type", "application/ld+json");
       document.head.append(script);
     }

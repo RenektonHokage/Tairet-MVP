@@ -6,8 +6,15 @@ import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPat
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
 import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
+import { archivedParty } from "./src/components/yearEnd/guide/calendar";
+import holidayProgram from "./src/components/yearEnd/guide/program.json";
+import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
+import { holidayDocument } from "./src/lib/holidaySeo";
+import { linkedVenues } from "./src/lib/holidayVenues";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
-import { discoveryLinks, publicSeo, siteOrigin, socialImage, venueCategory, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
+import { discoveryLinks, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
+
+const holidayPages = new Map(holidayProgram.map(e => ["/fin-de-ano/fiesta/" + e.slug, e]));
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -18,6 +25,7 @@ function escapeHtml(text: string) {
 export function publicNavigation(page: PublicSeo) {
   const path = new URL(page.canonical).pathname;
   const links = new Map<string, string>(discoveryLinks);
+  const highlights = new Map<string, string>();
   const cityPath = path.replace(/\/categorias$/, "");
   if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
     links.set(cityPath + "/bares", "Bares en " + links.get(cityPath));
@@ -32,22 +40,58 @@ export function publicNavigation(page: PublicSeo) {
       }
     }
     for (const [href, name] of Object.entries(venues)) {
-      if (national ? href.startsWith(prefix) : venueCategory(href) === path) links.set(href, name);
+      if (national ? href.startsWith(prefix) : venueCategory(href) === path) {
+        links.set(href, name);
+        const venue = publicSeo(href)?.venue;
+        if (venue) highlights.set(href, [national && venue.city, venueHighlights(venue)].filter(Boolean).join(" · "));
+      }
     }
   }
   const category = venueCategory(path);
   if (category) links.set(category, publicSeo(category)!.heading);
+  const event = holidayPages.get(path);
+  if (event) {
+    const { venue, series } = linkedVenues(event);
+    for (const local of [venue, series]) if (local) links.set(local.path, "Ver perfil de " + local.name);
+  }
   if (path === "/fin-de-ano/guia") {
-    for (const event of holidayRoutes) links.set("/fin-de-ano/fiesta/" + event.slug, event.title);
+    for (const event of holidayRoutes) {
+      if (!archivedParty(event)) links.set("/fin-de-ano/fiesta/" + event.slug, event.title);
+    }
   }
   return Array.from(links, ([href, label]) =>
-    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join("");
+    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>` +
+    (highlights.get(href) ? " · " + escapeHtml(highlights.get(href)!) : "") + "</li>").join("");
+}
+
+function initialContent(page: PublicSeo) {
+  const paragraphs = (lines: string[]) => lines.filter(Boolean).map(s => "<p>" + escapeHtml(s) + "</p>").join("");
+  if (page.holiday) return paragraphs([page.archived ? "Evento finalizado" : "", ...page.holiday.summary]);
+  const v = page.venue;
+  if (!v) return paragraphs([page.description]);
+  const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
+  const facts = paragraphs([v.description, venueHighlights(v), "Dirección · " + address, v.area || ""]);
+  const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(v.regularHours) : "";
+  const announcements: string[] = [];
+  const dates = v.dates.map(date => {
+    const { iso, hours } = date;
+    const [year, month, day] = iso.split("-");
+    const label = `<time datetime="${escapeHtml(iso)}">${escapeHtml([day, month, year].join("/"))}</time>`;
+    if ("announcement" in date && date.announcement) {
+      announcements.push(`<p>${label} · ${escapeHtml(date.announcement)}</p>`);
+    }
+    return `<p>${label} · ${escapeHtml(hours)}</p>`;
+  });
+  return facts + week + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
+    + (announcements.length ? "<h2>Entradas por fecha</h2>" + announcements.join("") : "");
 }
 
 export function renderPage(template: string, page?: PublicSeo, noindex = page?.archived) {
   let head = "<title>TAIRET</title>";
   let summary = "";
   if (page) {
+    const event = holidayPages.get(new URL(page.canonical).pathname);
+    if (event) page = holidayDocument(event);
     const title = escapeHtml(page.title);
     const description = escapeHtml(page.description);
     const canonical = escapeHtml(page.canonical);
@@ -60,16 +104,13 @@ export function renderPage(template: string, page?: PublicSeo, noindex = page?.a
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">`;
     if (noindex) head += '\n    <meta name="robots" content="noindex, follow">';
-    const schema = venueSchema(page);
+    const schema = page.archived ? undefined : page.holiday?.schema ?? venueSchema(page);
     if (schema) {
-      head += '\n    <script id="tairet-venue-schema" type="application/ld+json">' +
+      const id = page.holiday ? "tairet-event-schema" : "tairet-venue-schema";
+      head += `\n    <script id="${id}" type="application/ld+json">` +
         JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
     }
-    const v = page.venue;
-    const address = v && (v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city);
-    const body = v && address
-      ? `<p>${escapeHtml(v.description)}</p><p>Dirección · ${escapeHtml(address)}</p>`
-      : `<p>${description}</p>`;
+    const body = initialContent(page);
     summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul>${publicNavigation(page)}</ul></nav></main>`;
   }
   for (const [key, value] of Object.entries(socialImage(page))) {
@@ -92,6 +133,9 @@ function renderPlan(template: string) {
 }
 
 export function publicPageEntries(): Plugin {
+  if (JSON.stringify(projectRoutes()) !== JSON.stringify(holidayRoutes)) {
+    throw new Error("Actualizá el índice con pnpm exec tsx scripts/holiday-routes.ts");
+  }
   const archive = new Map(program.events.map(event => ["/halloween/fiesta/" + event.slug, event.name]));
   // The public index cannot introduce a new venue. Profiles still read the API at runtime.
   for (const path of Object.keys(venues)) {
@@ -159,7 +203,8 @@ export function publicPageEntries(): Plugin {
         // Newly published venues without a static entry still use the neutral fallback.
         this.emitFile({ type: "asset", fileName: "venue-entry.html", source: renderPage(template) });
         const sitemap = readFileSync(resolve(__dirname, "public/sitemap.xml"), "utf8");
-        const links = profiles.map(path => "  <url><loc>" + siteOrigin + path + "</loc></url>").join("\n");
+        const links = profiles.filter(path => !publicSeo(path)?.archived)
+          .map(path => "  <url><loc>" + siteOrigin + path + "</loc></url>").join("\n");
         this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap.replace("</urlset>", links + "\n</urlset>") });
         for (const path of paths) {
           const page = publicSeo(path, archive.get(path));

@@ -4,13 +4,18 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import names from "../src/content/venues.public.json";
 import widths from "../src/lib/venuePreviewWidths.json";
+import { buildOpeningHoursWeekRows, datedHoursParts, displayBarHours, profileHours, type LocalInfo } from "../src/lib/locals";
+import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 
 // An offline projection of approved public details. Never serialize the API response.
-type Detail = { id: string; city: string; address: string; description: string; image: string };
-type Profile = Omit<Detail, "image"> & {
+type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
+  "attributes" | "min_age" | "location" | "latitude" | "longitude" | "opening_hours" | "hours"
+>> & {
   slug: string;
   name: string;
   type: string;
+  commercial_mode?: string | null;
   visibility?: string;
   is_published?: boolean;
   is_club_catalog_hidden?: boolean;
@@ -18,6 +23,77 @@ type Profile = Omit<Detail, "image"> & {
 };
 const previews: Record<string, number[]> = widths;
 const target = "src/content/venueDetails.public.json";
+
+// Use the same civil dates and display text as ProfileHours, including approximate
+// closing times. A dated announcement is not a recurring weekly opening.
+function schedule(row: Profile, prior?: Detail) {
+  if (row.opening_hours === undefined && row.hours === undefined) {
+    return { regularHours: prior?.regularHours ?? [], dates: prior?.dates ?? [] };
+  }
+  const local: Pick<LocalInfo, "type" | "slug" | "city" | "commercial_mode" | "opening_hours" | "hours"> = {
+    type: row.type === "club" ? "club" : "bar", slug: row.slug, city: row.city,
+    commercial_mode: row.commercial_mode === "informational" ? "informational" : undefined,
+    opening_hours: row.opening_hours ?? null, hours: row.hours ?? [],
+  };
+  if (local.opening_hours) {
+    assert(buildOpeningHoursWeekRows(local.opening_hours).length === 7, "Revisar semana de " + row.slug);
+  }
+  const { weeks, dates } = profileHours(local);
+  assert(new Set(dates.map(d => d.iso)).size === dates.length, "Fecha repetida en " + row.slug);
+  const regularHours: string[] = [];
+  // Skip incomplete or month-specific schedules and never project a UI fallback.
+  const week = weeks[0];
+  if ((local.opening_hours || local.commercial_mode === "informational") &&
+      weeks.length === 1 && !week.month && week.rows.length === 7 && !week.notes.length) {
+    const rows = week.rows;
+    for (let first = 0; first < rows.length;) {
+      let last = first;
+      while (rows[last + 1]?.hours === rows[first].hours) last++;
+      const days = first === last ? rows[first].label : rows[first].label + " a " + rows[last].label;
+      regularHours.push(days + ": " + displayBarHours(local, rows[first].hours));
+      first = last + 1;
+    }
+  }
+  const tickets = clubTicketLinks({ ...local, id: row.id });
+  const calendar = dates.map(({ iso, hours }) => {
+    if (local.type !== "club") return { iso, hours };
+    const parts = datedHoursParts(hours);
+    // Only a date with a visible ticket listing has a separate announcement.
+    const announcement = tickets?.has(iso) && parts.announcement;
+    return { iso, hours: parts.hours, ...(announcement && { announcement }) };
+  });
+  return { regularHours, dates: calendar };
+}
+
+function publicFacts(row: Profile, prior?: Detail) {
+  const samePlace = prior && row.address.trim() === prior.address && row.city.trim() === prior.city;
+  const location = row.location === undefined ? (samePlace ? prior.area : null) : row.location?.trim();
+  let geo = samePlace ? prior.geo ?? null : null;
+  if (row.latitude !== undefined || row.longitude !== undefined) {
+    const { latitude, longitude } = row;
+    if (latitude === null && longitude === null) geo = null;
+    else {
+      assert(typeof latitude === "number" && Math.abs(latitude) <= 90 &&
+        typeof longitude === "number" && Math.abs(longitude) <= 180, "Revisar coordenadas de " + row.slug);
+      geo = [latitude, longitude];
+    }
+  }
+  // An affiliated profile may no longer display its former editorial terms.
+  // Keep the venue identity, but project mutable fields only when supplied.
+  const editorial = row.commercial_mode === "affiliated" || row.commercial_mode === "affiliated_active"
+    ? undefined : prior;
+  const attributes = row.attributes ?? editorial?.attributes ?? [];
+  const minAge = row.min_age === undefined ? editorial?.minAge ?? null : row.min_age;
+  assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
+  assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
+  return {
+    area: location && location !== row.city.trim() ? location : null,
+    geo,
+    attributes: [...new Set(attributes.map(tag => tag.trim()))],
+    minAge,
+    ...schedule(row, editorial),
+  };
+}
 
 export function venueIndex(rows: Profile[], previous: Record<string, Detail>) {
   const source = new Map<string, Profile>();
@@ -45,6 +121,7 @@ export function venueIndex(rows: Profile[], previous: Record<string, Detail>) {
       result[path] = {
         id: row.id, city: row.city.trim(), address: row.address.trim(), description: row.description.trim(),
         image: "/venue-previews/" + hash + "-" + size + ".webp",
+        ...publicFacts(row, prior),
       };
     } else {
       assert(prior, "Falta el detalle público de " + path);

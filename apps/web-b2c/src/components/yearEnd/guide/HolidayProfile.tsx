@@ -26,6 +26,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { buildPartyWhatsAppMessage } from "@/lib/whatsapp";
+import { holidayArtists, holidayDateLabel as dateLabel, holidayDocument } from "@/lib/holidaySeo";
+import { linkedVenues } from "@/lib/holidayVenues";
+import { archivedParty } from "./calendar";
+import { updatePageHead } from "@/lib/publicPageHead";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measureParty, observeParty } from "../../prelaunch/analyticsRuntime";
 import { EventLocationMap } from "../../event-profile/EventLocationMap";
@@ -54,15 +58,7 @@ function byWidth(change: () => void) {
 }
 const unit = (n: number, s: string) => n + " " + s + (n === 1 ? "" : "s");
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const dateFormat = new Intl.DateTimeFormat("es-PY", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "America/Asuncion",
-});
-const fullDate = (e: Holiday) => dateFormat.format(new Date(e.date + "T12:00:00Z"));
-const dateLabel = (e: Holiday) => capitalize(fullDate(e));
+const fullDate = (e: Holiday) => dateLabel(e, false);
 const shortDay = (e: Holiday) =>
   dateLabel(e).replace(
     /, (\d+) de (\p{L}+) de (\d{4})/u,
@@ -714,10 +710,12 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
 }
 
 function PartyContent({ e }: PartyProps) {
+  useLayoutEffect(() => updatePageHead(holidayDocument(e)), [e]);
+  const { venue, series } = linkedVenues(e);
   useLayoutEffect(() => observeParty(e.slug), [e.slug]);
   const location = useLocation();
   const navigate = useNavigate();
-  const fromGuide = location.state?.fromGuide === true && window.history.state?.idx > 0;
+  const canReturn = location.state?.fromGuide === true && window.history.state?.idx > 0;
   const wide = useSyncExternalStore(byWidth, () => desktop.matches);
   const now = useLocalTime();
   const coordinates = { latitude: e.geo[0], longitude: e.geo[1] };
@@ -736,9 +734,9 @@ function PartyContent({ e }: PartyProps) {
         <RouteLink
           className="dis-profile-back"
           to={guidePath}
-          replace={!fromGuide}
+          replace={!canReturn}
           onClick={(ev) => {
-            if (fromGuide && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey) {
+            if (canReturn && ev.button === 0 && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey) {
               ev.preventDefault();
               navigate(-1);
             }
@@ -748,18 +746,16 @@ function PartyContent({ e }: PartyProps) {
         </RouteLink>
         <div className="r-body">
           <Details e={e} wide={wide} />
-          <Access e={e} now={now} ended={finished(e, now)} />
+          <Access e={e} now={now} ended={archivedParty(e) || finished(e, now)} />
           <section className="r-description" aria-label="Acerca del evento">
             <p>{e.desc}</p>
-            {e.artists &&
-              !norm(e.desc).includes(norm(e.artists)) &&
-              e.artists.split("\n").map((line) => (
-                <p key={line} className="fn-lineup">
-                  {line}
-                </p>
-              ))}
+            {holidayArtists(e).map((line) => <p key={line} className="fn-lineup">{line}</p>)}
             {e.services && <p>{e.services}</p>}
             {e.conditions && <p>{e.conditions}</p>}
+            {venue && <p>
+              <RouteLink to={venue.path}>Ver perfil de {venue.name}</RouteLink>
+              {series && <> · <RouteLink to={series.path}>Ver perfil de {series.name}</RouteLink></>}
+            </p>}
           </section>
         </div>
         <div className="ep-summary">

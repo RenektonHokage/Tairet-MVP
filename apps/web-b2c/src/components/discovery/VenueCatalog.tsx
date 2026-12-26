@@ -26,6 +26,7 @@ import {
   type Venue,
 } from "@/lib/publicDiscovery";
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
+import { publicSeo } from "@/lib/publicSeo";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
 import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
@@ -557,13 +558,7 @@ export default function VenueCatalog({
               </button>
             )}
           </div>
-          <h2 className="dis-list-title">
-            {kind === "bar"
-              ? "Todos los bares"
-              : kind === "club"
-                ? "Todas las discotecas"
-                : "Resultados"}
-          </h2>
+          <h2 className="dis-list-title">{kind ? publicSeo(pathname)?.heading ?? title : "Resultados"}</h2>
           {pending || query.isError || selected.length === 0 ? (
             <CatalogStatus
               loading={pending}

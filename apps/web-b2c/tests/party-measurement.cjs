@@ -3,11 +3,11 @@ const { unsafe, decoded } = require("./measurement-harness.cjs");
 
 module.exports = async function checkParties({ browser, suite, stats, delay, until, QA, marker }) {
   const guide = "/fin-de-ano/guia";
-  const slug = "la-dulceria-xmas";
+  const slug = "cover-new-year";
   const detail = "/fin-de-ano/fiesta/";
   const profile = detail + slug;
   const card = '[data-event-id="' + slug + '"]';
-  const fixed = Date.parse("2026-12-24T15:00:00Z");
+  const fixed = Date.parse("2026-12-26T15:00:00Z");
   const choice = { ...stats, savedAt: fixed, statisticsNotice: 3 };
   const run = (name, options, check) => suite(browser, name, { party: true, choice, ...options }, async h => {
     await h.page.clock.setFixedTime(fixed);
@@ -31,9 +31,9 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
   await run("Mobile guide, favorites, profile, contact and back", {}, async h => {
     const { page, events } = h;
     await page.setViewportSize({ width: 390, height: 844 });
-    await h.visit(QA + guide + "?fecha=2026-12-25");
+    await h.visit(QA + guide + "?fecha=2026-12-31");
     await h.expectViews([guide]);
-    await page.locator("#hw-query").fill("Dulcería");
+    await page.locator("#hw-query").fill("COVER");
     await page.locator(card).scrollIntoViewIfNeeded();
     await delay(300);
     assert.deepEqual(events, []);
@@ -43,7 +43,7 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
     await page.locator(card + " .hw-save").click();
     await page.locator("#hw-query").fill(marker);
     await page.locator(card).waitFor({ state: "detached" });
-    await page.locator("#hw-query").fill("Dulcería");
+    await page.locator("#hw-query").fill("COVER");
     await page.locator(card).scrollIntoViewIfNeeded();
     await delay(1250);
     assert.deepEqual(events.slice(1), [["party_save", slug, guide]]);
@@ -69,7 +69,7 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
   await run("A quick guide click keeps its original page while the SDK loads", {
     choice: { ...choice, statisticsNotice: 2 }, delay: 2300,
   }, async h => {
-    await h.go(guide + "?q=dulceria");
+    await h.go(guide + "?q=cover");
     await h.page.locator(card + " a").click();
     await h.expectViews([guide, profile]);
     // Allow time for both the delayed SDK and its own batched network flush.
@@ -83,17 +83,17 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
   await run("Desktop, shared bookmark, ticket vendor and Instagram", {
     choice: { ...choice, advertising: true }, pixelFixture: true,
   }, async h => {
-    await h.visit(QA + "/plan?f=ld");
+    await h.visit(QA + "/plan?f=cv");
     await h.expectViews([profile]);
-    await h.go(detail + "spinoel");
+    await h.go(detail + "ox-grupo-flo");
     await h.page.locator("#access a.ep-action:visible").first().click();
-    await h.go(detail + "liv-xmas");
+    await h.go(detail + "liv-new-year");
     await h.page.locator(".fn-contact > button:visible").first().click();
     await h.page.locator("dialog[open] a").click();
-    await h.expectViews([profile, detail + "spinoel", detail + "liv-xmas"]);
+    await h.expectViews([profile, detail + "ox-grupo-flo", detail + "liv-new-year"]);
     assert.deepEqual(h.events, [
-      ["party_tickets", "spinoel", detail + "spinoel"],
-      ["party_instagram", "liv-xmas", detail + "liv-xmas"],
+      ["party_tickets", "ox-grupo-flo", detail + "ox-grupo-flo"],
+      ["party_instagram", "liv-new-year", detail + "liv-new-year"],
     ]);
     assert(!h.records.some(r => r.vendor === "meta"));
   });
@@ -111,7 +111,7 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
   });
   await run("Map and saved links, with no save on a rejected sixth choice", {}, async h => {
     const { page, events } = h;
-    await h.go(guide + "?q=dulceria");
+    await h.go(guide + "?q=cover");
     await page.locator(".hp-map-actions button").click();
     await page.locator(".hp-map-actions a").click();
     await h.expectViews([guide, profile]);
@@ -133,7 +133,7 @@ module.exports = async function checkParties({ browser, suite, stats, delay, unt
   await run("No visible-card event behind the favorites dialog or after revocation", {}, async h => {
     const { page } = h;
     await page.setViewportSize({ width: 390, height: 844 });
-    await h.go(guide + "?q=dulceria");
+    await h.go(guide + "?q=cover");
     await page.locator(card).evaluate(el => {
       el.scrollIntoView({ block: "center", behavior: "instant" });
       document.querySelector(".guide-actions [aria-haspopup=dialog]").click();
