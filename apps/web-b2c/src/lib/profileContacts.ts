@@ -1,4 +1,6 @@
 import { buildPublicWhatsAppUrl, buildWhatsAppContactMessage } from "./whatsapp";
+import { hasReservationSchedule } from "./barReservationTime";
+import { allowsCommercialTools, type LocalInfo } from "./locals";
 
 export const NO_RESERVATIONS = "Sin reservas";
 
@@ -26,4 +28,35 @@ export function profileContacts(lines: string[], phone: string | null, venueName
     }
   }
   return { notes, inquiries, fiweex, instagram, noReservations };
+}
+
+// Only the public label and an explicitly known policy belong in the static index.
+export type BarService = { label: string; acceptsReservations?: boolean };
+const services = {
+  online: { label: "Solicitá tu reserva en TAIRET", acceptsReservations: true },
+  whatsapp: { label: "Reservas por WhatsApp", acceptsReservations: true },
+  fiweex: { label: "Reservas por Fiweex", acceptsReservations: true },
+  inquiries: { label: "Consultas por WhatsApp" },
+  none: { label: NO_RESERVATIONS, acceptsReservations: false },
+};
+
+export function barReservationOptions(local: Pick<LocalInfo,
+  "commercial_mode" | "opening_hours" | "additional_info" | "whatsapp" | "phone"
+>) {
+  const informational = local.commercial_mode === "informational";
+  const contacts = profileContacts(local.additional_info ?? [], local.phone);
+  const online = allowsCommercialTools(local.commercial_mode) && hasReservationSchedule(local.opening_hours)
+    && Object.values(local.opening_hours.days).some(day => !day.closed && day.ranges.length > 0);
+  const fiweex = informational ? contacts.fiweex : undefined;
+  const whatsapp = buildPublicWhatsAppUrl(local.whatsapp);
+  const disabled = informational && contacts.noReservations;
+  // Non-informational profiles can render a disabled button without a destination.
+  const showSection = !informational || (!disabled && !!(fiweex || whatsapp));
+  let service: BarService | null = null;
+  if (disabled) service = services.none;
+  else if (online) service = services.online;
+  else if (whatsapp) service = services.whatsapp;
+  else if (fiweex) service = services.fiweex;
+  else if (contacts.inquiries) service = services.inquiries;
+  return { online, fiweex, showSection, service };
 }

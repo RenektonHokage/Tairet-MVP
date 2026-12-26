@@ -12,7 +12,7 @@ const categories: Record<string, Category> = {
     heading: "Bares en Paraguay",
     title: "Bares en Paraguay | Asunción y San Bernardino",
     intro: "Compará bares de Asunción y Sanber por zona, ambiente y horario.",
-    description: "Elegí dónde tomar algo en Asunción o San Bernardino. Buscá bares abiertos ahora, compará terrazas y opciones de música en vivo y consultá la carta.",
+    description: "Buscá bares abiertos ahora en Asunción y San Bernardino. Compará terrazas y lugares con música en vivo, consultá las cartas y mirá dónde reservar.",
     related: ["/asuncion/bares", "/san-bernardino/bares", "/discotecas"],
   },
   "/discotecas": {
@@ -26,7 +26,7 @@ const categories: Record<string, Category> = {
     heading: "Bares en Asunción",
     title: "Bares en Asunción por zona y horario",
     intro: "Del Centro a Carmelitas, elegí entre terrazas, cócteles y música en vivo.",
-    description: "Encontrá bares en Carmelitas, el Centro y la Costanera de Asunción. Filtrá por terraza, música en vivo u horario y consultá cartas y direcciones.",
+    description: "Encontrá bares en Carmelitas, el Centro y la Costanera de Asunción. Consultá cartas, horarios y opciones de reserva, y mirá cómo llegar.",
     related: ["/asuncion/discotecas", "/san-bernardino/bares", "/bares"],
   },
   "/asuncion/discotecas": {
@@ -38,16 +38,16 @@ const categories: Record<string, Category> = {
   },
   "/san-bernardino/bares": {
     heading: "Bares en San Bernardino",
-    title: "Bares en San Bernardino | Cartas y horarios",
+    title: "Bares en San Bernardino | Cartas, horarios y reservas",
     intro: "¿Atardecer frente al lago o jardín cervecero en Sanber?",
-    description: "Elegí dónde tomar algo en Sanber, desde un bar frente al lago Ypacaraí hasta un jardín cervecero. Consultá cartas, horarios y cómo llegar.",
+    description: "Descubrí bares en Sanber, desde terrazas frente al lago Ypacaraí hasta jardines cerveceros. Consultá cartas, horarios, opciones de reserva y cómo llegar.",
     related: ["/san-bernardino/discotecas", "/asuncion/bares", "/bares"],
   },
   "/san-bernardino/discotecas": {
     heading: "Discotecas en San Bernardino",
-    title: "Discotecas en San Bernardino | Fechas y entradas",
+    title: "Discotecas en San Bernardino | Entradas y mesas",
     intro: "Consultá las fechas de los boliches de Sanber.",
-    description: "Compará las fechas anunciadas por los boliches de Sanber. Mirá a qué hora abre cada local, la edad de ingreso y las opciones de entradas y mesas.",
+    description: "Encontrá dónde salir a bailar en Sanber. Compará fechas, entradas y mesas de los boliches de San Bernardino y consultá horarios y requisitos de ingreso.",
     related: ["/san-bernardino/bares", "/asuncion/discotecas", "/discotecas"],
   },
 };

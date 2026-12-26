@@ -91,7 +91,7 @@ function initialContent(page: PublicSeo) {
   const v = page.venue;
   if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
-  const facts = paragraphs([v.description, venueHighlights(v), "Dirección · " + address, v.area || ""]);
+  const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
   const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(v.regularHours) : "";
   const announcements: string[] = [];
   const dates = v.dates.map(date => {

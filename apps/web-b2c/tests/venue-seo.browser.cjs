@@ -49,7 +49,9 @@ async function scenario(browser, viewport, route, mode) {
     const wynwood = slug === "wynwood-asuncion" && mode === "informational";
     const open = viewport.width < 600;
     const status = open ? "Abierto" : "Cerrado";
-    if (wynwood) {
+    const online = type === "bar" && mode === "affiliated_active";
+    if (type === "bar" && mode === "informational") local.whatsapp = "12345678";
+    if (wynwood || type === "bar") {
       await page.clock.setFixedTime(new Date(open ? "2026-12-27T01:00:00-03:00" : "2026-12-26T17:30:00-03:00"));
       const days = Object.fromEntries(["mon","tue","wed","thu","fri","sat","sun"].map(key => [
         key, key === "sat" ? { closed: false, ranges: [{ start: "23:00", end: "05:00" }] } : { closed: true, ranges: [] },
@@ -95,12 +97,28 @@ async function scenario(browser, viewport, route, mode) {
     assert.equal(schema.name, local.name);
     assert.equal(schema.address.addressLocality, city);
     assert.equal(schema.image, site + image);
+    if (type === "bar") {
+      assert.match(initial.descriptions[0], /Reservas por WhatsApp\.$/);
+      assert.equal(schema.acceptsReservations, true);
+    }
 
     async function checkProfile(documentPath) {
       const profile = page.locator(".dis-profile");
       await profile.getByRole("heading", { level: 1, name: local.name, exact: true }).waitFor();
       assert.equal(page.url(), QA + documentPath + "#" + route);
-      assert.deepEqual(await readHead(page), initial);
+      const current = await readHead(page);
+      if (type === "bar" && mode !== "informational") {
+        // The API has changed since this HTML was generated. Only the service may change.
+        const expected = structuredClone(initial);
+        expected.descriptions[0] = expected.descriptions[0].replace(" Reservas por WhatsApp.",
+          online ? " Solicitá tu reserva en TAIRET." : "");
+        if (!online) delete expected.schemas[0].data.acceptsReservations;
+        assert.deepEqual(current, expected);
+        assert.equal(await profile.getByText("Enviá tu solicitud. El bar te confirma la disponibilidad.").isVisible(), online);
+        assert.equal(await profile.locator(".dis-reservation button:enabled").count(), online ? 1 : 0);
+      } else {
+        assert.deepEqual(current, initial);
+      }
       assert.equal(await profile.locator('.dis-location a[href*="/fin-de-ano/fiesta/"]').count(), 0);
       if (type === "club") {
         assert.equal(await profile.getByText("Información adicional", { exact: true }).count(), 0);

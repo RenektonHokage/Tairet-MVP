@@ -5,6 +5,7 @@ import venueDetails from "../content/venueDetails.public.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
 import { venueCategoryPage } from "./venueCategories";
+import type { BarService } from "./profileContacts";
 
 export const siteOrigin = "https://www.tairet.com.py";
 const publishedNames: Record<string, string> = venueNames;
@@ -21,6 +22,7 @@ export type VenueDetail = {
   attributes: string[];
   minAge: number | null;
   regularHours: string[];
+  barService?: BarService | null;
   dates: { iso: string; hours: string; announcement?: string }[];
 };
 const details: Record<string, VenueDetail> = venueDetails;
@@ -99,12 +101,15 @@ function describeVenue(v: VenueDetail, club: boolean) {
   const detail = v.dates.length
     ? "Consultá fechas, entradas y mesas" + location + "."
     : v.regularHours.length
-      ? "Consultá horarios" + (club ? ", entradas" : "") + " y ubicación" + location + "."
+      ? (club ? "Consultá horarios, entradas" : "Mirá horarios") + " y ubicación" + location + "."
       : "Mirá cómo llegar.";
-  return text.length + detail.length < 160 ? text + " " + detail : text;
+  const service = !club && v.barService ? " " + v.barService.label + "." : "";
+  const full = text + " " + detail + service;
+  if (full.length <= 160) return full;
+  return (text + service).length <= 160 ? text + service : text;
 }
 
-export function publicSeo(pathname: string, profileName?: string, profileId?: string): PublicSeo | undefined {
+export function publicSeo(pathname: string, profileName?: string, profileId?: string, barService?: BarService | null): PublicSeo | undefined {
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
   const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
   const canonical = siteOrigin + path;
@@ -140,8 +145,10 @@ export function publicSeo(pathname: string, profileName?: string, profileId?: st
     profileName = profileName || publishedNames[path];
     if (!profileName) return;
     const kind = path.startsWith("/bar/") ? "bar" : "discoteca";
-    const venue = details[path];
-    if (venue && publishedNames[path] === profileName && (!profileId || venue.id === profileId)) {
+    const indexed = details[path];
+    if (indexed && publishedNames[path] === profileName && (!profileId || indexed.id === profileId)) {
+      // Before the detail loads, use the published index. A live null clears a former channel.
+      const venue = kind === "bar" && barService !== undefined ? { ...indexed, barService } : indexed;
       const city = profileName.endsWith(venue.city) ? "" : " en " + venue.city;
       const bar = /\bbar\b/i.test(profileName) && venue.regularHours.length ? "Horarios" : "Bar";
       const club = path === "/club/anormal" || path === "/club/qmas" ? "Boliche" : "Discoteca";
@@ -167,9 +174,12 @@ export function venueSchema(page?: PublicSeo) {
     "@type": "PostalAddress", addressCountry: "PY", addressLocality: v.city,
     ...(/^(?:Frente al |Zona de |[A-Z0-9]+\+)/i.test(street) ? {} : { streetAddress: street }),
   };
+  const club = page.canonical.startsWith(siteOrigin + "/club/");
+  const acceptsReservations = club ? undefined : v.barService?.acceptsReservations;
   return {
     "@context": "https://schema.org", "@id": page.canonical + "#local",
-    "@type": page.canonical.startsWith(siteOrigin + "/club/") ? "NightClub" : "BarOrPub",
+    "@type": club ? "NightClub" : "BarOrPub",
+    ...(typeof acceptsReservations === "boolean" && { acceptsReservations }),
     name: page.heading, url: page.canonical, mainEntityOfPage: page.canonical, address,
     ...(v.geo ? { geo: { "@type": "GeoCoordinates", latitude: v.geo[0], longitude: v.geo[1] } } : {}),
     description: v.description, image: siteOrigin + v.image,

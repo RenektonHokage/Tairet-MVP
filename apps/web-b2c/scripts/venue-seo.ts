@@ -8,10 +8,12 @@ import { buildOpeningHoursWeekRows, datedHoursParts, profileHours, type LocalInf
 import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
 import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 import { publicVenueAttributes } from "../src/lib/search";
+import { barReservationOptions } from "../src/lib/profileContacts";
 
 // An offline projection of approved public details. Never serialize the API response.
 type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
-  "attributes" | "min_age" | "location" | "latitude" | "longitude" | "opening_hours" | "hours"
+  "attributes" | "min_age" | "location" | "latitude" | "longitude" | "opening_hours" | "hours" |
+  "whatsapp" | "phone" | "additional_info"
 >> & {
   slug: string;
   name: string;
@@ -85,6 +87,15 @@ function publicFacts(row: Profile, prior?: Detail) {
     ? undefined : prior;
   const attributes = row.attributes ?? editorial?.attributes ?? [];
   const minAge = row.min_age === undefined ? editorial?.minAge ?? null : row.min_age;
+  // A partial export without a mode is not a legacy runtime profile. Never
+  // infer an online flow or carry an old booking channel across an update.
+  const mode = row.commercial_mode;
+  const barService = row.type === "bar" && Array.isArray(row.additional_info) &&
+    (mode === "informational" || mode === "affiliated" || mode === "affiliated_active" || mode === null)
+    ? barReservationOptions({
+        commercial_mode: mode, opening_hours: row.opening_hours ?? null,
+        additional_info: row.additional_info, phone: row.phone ?? null, whatsapp: row.whatsapp ?? null,
+      }).service : null;
   assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
   assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
   return {
@@ -92,6 +103,7 @@ function publicFacts(row: Profile, prior?: Detail) {
     geo,
     attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,
+    ...(barService && { barService }),
     ...schedule(row, editorial),
   };
 }

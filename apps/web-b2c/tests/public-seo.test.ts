@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { publicNavigation, renderPage } from "../publicPageEntries";
 import { venueIndex } from "../scripts/venue-seo";
+import type { OpeningHoursV1 } from "../src/lib/locals";
 import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
@@ -203,7 +204,78 @@ test("El HTML y los datos estructurados solo describen fichas públicas y conser
   }
 });
 
-test("El generador conserva identidad y excluye estados comerciales, reservas y datos de contacto", () => {
+test("Las categorías de bares describen opciones de reserva y las discotecas conservan entradas y mesas", () => {
+  for (const city of ["", "/asuncion", "/san-bernardino"]) {
+    assert.match(publicSeo(city + "/bares")!.description, /reserva/);
+    assert.match(publicSeo(city + "/discotecas")!.description, /entradas y mesas/);
+  }
+  assert.equal(publicSeo("/san-bernardino/bares")!.title, "Bares en San Bernardino | Cartas, horarios y reservas | TAIRET");
+  assert.equal(publicSeo("/san-bernardino/discotecas")!.title, "Discotecas en San Bernardino | Entradas y mesas | TAIRET");
+});
+
+test("La descripción, el HTML y el marcado distinguen reservas, consultas e ingreso sin reserva", () => {
+  const template = readFileSync("index.html", "utf8");
+  for (const [path, label, accepts] of [
+    ["/bar/sanber-hetu", "Reservas por Fiweex", true],
+    ["/bar/sanber-kessel", "Reservas por WhatsApp", true],
+    ["/bar/sanber-purapinta", "Consultas por WhatsApp", undefined],
+    ["/bar/sanber-villa-aurora", "Consultas por WhatsApp", undefined],
+    ["/bar/mala-vecina", "Sin reservas", false],
+  ] as const) {
+    const page = publicSeo(path)!;
+    const html = renderPage(template, page);
+    assert.ok(page.description.includes(label));
+    assert.ok(html.includes("<p>" + label + "</p>"));
+    assert.equal(venueSchema(page)!.acceptsReservations, accepts);
+    if (accepts === undefined) assert.doesNotMatch(html, /acceptsReservations|Reservas por/);
+    assert.doesNotMatch(html, /wa\.me|fiweex\.com|ReserveAction|commercial_mode/);
+  }
+  for (const path of Object.keys(venues).filter(p => p.startsWith("/club/"))) {
+    assert.equal(venueSchema(publicSeo(path))!.acceptsReservations, undefined);
+    assert.equal(publicSeo(path)!.venue!.barService, undefined);
+  }
+});
+
+test("El cambio de canal conserva la URL e identidad y solo anuncia una solicitud online con un horario habilitado", () => {
+  const path = "/bar/kilkenny";
+  const { id, description, address, city, image } = details[path];
+  const hash = image.split("/").pop()!.split("-")[0];
+  const closed = { closed: true, ranges: [] };
+  const days = { mon: closed, tue: closed, wed: closed, thu: closed, fri: closed, sat: closed, sun: closed };
+  const opening_hours: OpeningHoursV1 = { version: 1, timezone: "America/Asuncion",
+    days: { ...days, sat: { closed: false, ranges: [{ start: "18:00", end: "02:00" }] } } };
+  const row = { id, description, address, city, type: "bar", slug: "kilkenny", name: venues[path],
+    gallery: [{ kind: "cover", path: "locales/kilkenny/logo-" + hash + ".webp" }],
+    additional_info: [] as string[], opening_hours, commercial_mode: "informational", phone: "12345678" };
+  const project = (extra: Partial<typeof row> & { whatsapp?: string }) => venueIndex([{ ...row, ...extra }], details)[path].barService;
+  const fiweex = ["Reservas por Fiweex: https://fiweex.com/reservas_portal_bienvenida/test"];
+  assert.equal(project({}), undefined);
+  assert.equal(project({ whatsapp: "inválido" }), undefined);
+  assert.equal(project({ additional_info: ["Reservas por Fiweex: https://example.org"] }), undefined);
+  assert.equal(project({ additional_info: fiweex })?.label, "Reservas por Fiweex");
+  assert.equal(project({ whatsapp: "12345678", additional_info: fiweex })?.label, "Reservas por WhatsApp");
+  assert.equal(project({ whatsapp: "12345678", additional_info: ["Sin reservas"] })?.acceptsReservations, false);
+  assert.equal(project({ commercial_mode: undefined }), undefined);
+  assert.equal(project({ commercial_mode: "affiliated", additional_info: fiweex }), undefined);
+  assert.equal(project({ commercial_mode: "affiliated_active", opening_hours: { ...opening_hours, days } }), undefined);
+  const active = project({ commercial_mode: "affiliated_active" });
+  assert.equal(active?.acceptsReservations, true);
+  const original = publicSeo(path)!;
+  const online = publicSeo(path, row.name, id, active)!;
+  const removed = publicSeo(path, row.name, id, null)!;
+  assert.match(online.description, /Solicitá tu reserva en TAIRET/);
+  assert.doesNotMatch(removed.description, /reserva|WhatsApp/i);
+  assert.equal(venueSchema(removed)!.acceptsReservations, undefined);
+  for (const page of [online, removed]) {
+    assert.equal(page.title, original.title);
+    assert.equal(page.canonical, original.canonical);
+    assert.equal(venueSchema(page)!["@id"], venueSchema(original)!["@id"]);
+  }
+  assert.equal(publicSeo(path, row.name, "otro-id", active)?.venue, undefined);
+  assert.deepEqual(publicSeo(path), original);
+});
+
+test("El generador conserva identidad y excluye estados comerciales y datos de contacto", () => {
   const path = "/bar/kilkenny";
   const { id, description, address, city, image } = details[path];
   const hash = image.split("/").pop()!.split("-")[0];
@@ -212,7 +284,8 @@ test("El generador conserva identidad y excluye estados comerciales, reservas y 
   for (const commercial_mode of ["informational", "affiliated", "affiliated_active", null]) {
     const update = { ...row, commercial_mode, phone: "privado", ticket_price: 10, promotions: ["solo hoy"] };
     const entry = venueIndex([update], details)[path];
-    const { regularHours, dates, attributes, minAge, ...identity } = details[path];
+    const { regularHours, dates, attributes, minAge, barService, ...identity } = details[path];
+    assert.equal(barService.label, "Reservas por WhatsApp");
     assert.deepEqual(entry, commercial_mode?.startsWith("affiliated")
       ? { ...identity, regularHours: [], dates: [], attributes: [], minAge: null }
       : { ...identity, regularHours, dates, attributes, minAge });

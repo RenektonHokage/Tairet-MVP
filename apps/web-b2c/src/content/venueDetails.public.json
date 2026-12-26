@@ -14,6 +14,10 @@
       "Cocteles"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Jue: 09:00–00:00 hs",
       "Vie a Sáb: 09:00–01:00 hs",
@@ -37,6 +41,10 @@
       "Cocteles"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Dom: 18:00–02:30 hs"
     ],
@@ -58,6 +66,10 @@
       "Música en vivo"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Mar: Cerrado",
       "Mié a Sáb: 19:00–02:00 hs",
@@ -80,6 +92,10 @@
       "Música en vivo"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun: Cerrado",
       "Mar a Dom: 17:00–05:00 hs"
@@ -102,6 +118,10 @@
       "Cocteles"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun: Cerrado",
       "Mar a Jue: 17:00–00:30 hs",
@@ -125,6 +145,10 @@
       "Cocteles"
     ],
     "minAge": 21,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Mié: 12:00–02:00 hs",
       "Jue a Sáb: 12:00–04:00 hs",
@@ -148,6 +172,10 @@
       "Cocteles"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun: Cerrado",
       "Mar a Jue: 18:00–00:00 hs",
@@ -173,6 +201,10 @@
       "Cocteles"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Sin reservas",
+      "acceptsReservations": false
+    },
     "regularHours": [
       "Lun: Cerrado",
       "Mar a Sáb: 19:00–00:00 hs",
@@ -196,6 +228,10 @@
       "Cocteles"
     ],
     "minAge": 21,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Mié: Cerrado",
       "Jue a Sáb: 17:00–03:00 hs",
@@ -219,6 +255,10 @@
       "After Office"
     ],
     "minAge": 18,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun: Cerrado",
       "Mar a Jue: 18:00–01:30 hs",
@@ -245,6 +285,10 @@
       "Vinos"
     ],
     "minAge": null,
+    "barService": {
+      "label": "Reservas por Fiweex",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Jue: Cerrado",
       "Vie a Sáb: 18:00–02:00 hs",
@@ -269,6 +313,10 @@
       "Terraza"
     ],
     "minAge": null,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
     "regularHours": [
       "Lun a Jue: Cerrado",
       "Vie: 18:00–00:00 hs",
@@ -293,6 +341,9 @@
       "Vinos"
     ],
     "minAge": null,
+    "barService": {
+      "label": "Consultas por WhatsApp"
+    },
     "regularHours": [
       "Lun a Jue: Cerrado",
       "Vie a Sáb: 18:00–01:00 hs",
@@ -315,6 +366,9 @@
       "Cocteles"
     ],
     "minAge": null,
+    "barService": {
+      "label": "Consultas por WhatsApp"
+    },
     "regularHours": [
       "Lun a Jue: Cerrado",
       "Vie a Dom: 15:00–23:30 hs"

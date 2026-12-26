@@ -15,11 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import VenuePromotions from "@/components/shared/VenuePromotions";
 import BarReservation from "@/components/bar-profile/BarReservation";
-import { allowsCommercialTools } from "@/lib/locals";
-import { profileContacts } from "@/lib/profileContacts";
-import { buildPublicWhatsAppUrl } from "@/lib/whatsapp";
+import { barReservationOptions } from "@/lib/profileContacts";
 import { usePublicProfile } from "@/hooks/usePublicProfile";
-import { hasReservationSchedule } from "@/lib/barReservationTime";
 import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
 
 const BarReviews = lazy(() => import("@/components/bar-profile/BarReviews"));
@@ -50,13 +47,10 @@ function BarProfileContent({ slug }: { slug?: string }) {
   if (!local) return <Navigate to="/404" replace />;
 
   const informational = local.commercial_mode === "informational";
-  const commercial = allowsCommercialTools(local.commercial_mode);
-  const reservable = commercial && hasReservationSchedule(local.opening_hours) && Object.values(local.opening_hours.days).some(day => !day.closed && day.ranges.length > 0);
+  const reservation = barReservationOptions(local);
   const localId = local.id;
   const venueDisplayName = local.name;
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
-  const { fiweex, noReservations } = profileContacts(local.additional_info ?? [], local.phone);
-  const canReserve = !informational || (!noReservations && (fiweex || buildPublicWhatsAppUrl(local.whatsapp)));
   const galleryImages = getBarGalleryImages(local.gallery);
   const menus = local.gallery.filter(isMenuDocument);
   const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
@@ -87,7 +81,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
     );
   }
   const apiPromotions = local.promotions ?? [];
-  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId}><div className="dis-profile min-h-screen bg-background">
+  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId} barService={reservation.service}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
@@ -121,8 +115,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
         </section>
 
         {/* Reservation Section */}
-        {canReserve && (
-          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservable} fiweex={informational ? fiweex : undefined} />
+        {reservation.showSection && (
+          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservation.online} fiweex={reservation.fiweex} />
         )}
 
         {/* Promociones vigentes de la API */}
