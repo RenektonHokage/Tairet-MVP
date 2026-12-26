@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Etapa 1 de SEO, perfiles de discotecas y archivo de Navidad
+
+`VERIFIED_RUNTIME` · 16:53 de Paraguay. [B2C f22f0e8](https://github.com/RenektonHokage/Tairet-MVP/commit/f22f0e8d48989edec929b1c66cab6e396902769e) en www y dominio raíz, Vercel `dpl_GF3mgxwwGiE95sym1k4QUH8xcfRR`. Incluye `44ff15f`, `f3199ab`, `2bca6c2` y los ajustes finales de perfiles sobre `498c43c`. Sin altas, cambios de identidad ni cambios comerciales.
+
+- **[Guía](https://www.tairet.com.py/fin-de-ano/guia).** 15 fiestas visibles, una el 31/12 y 14 el 01/01. Las 11 de Navidad conservan sus enlaces y planes compartidos, con aviso de finalización, sin acciones de venta y con `noindex`. No ocupan el cupo de cinco favoritas vigentes. Se probaron filtros, mapa y planes mixtos. La convocatoria para organizadores sigue separada.
+- **Perfiles.** Se verificaron los 25 locales informativos. Las 11 discotecas dejan de mostrar Información adicional. [Cé La Vie](https://www.tairet.com.py/club/ce-la-vie) conserva requisitos en Entradas y horarios de reserva en Mesas. [Papaya](https://www.tairet.com.py/club/sanber-papaya-park) separa las seis aperturas de los artistas y sus enlaces a Passline. [Amelia](https://www.tairet.com.py/club/sanber-amelia) conserva la apertura, Linke-Arte, Instagram y las condiciones de sus tres mesas. Se conservó la información adicional de los bares.
+- **SEO.** [Sitemap](https://www.tairet.com.py/sitemap.xml) de 52 URL únicas, 11 fichas archivadas fuera del sitemap, 25 imágenes de locales y 26 flyers cotejados con la compilación. Se comprobaron el HTML inicial, canónicas, redirecciones 308 a www, seis categorías y datos estructurados de locales y fiestas vigentes. La fiesta enlaza a la sede confirmada. Ubicación queda sin listado de fiestas. No se midió indexación ni posicionamiento.
+- **Pruebas.** Compilación, tipos, 104 pruebas B2C, 3 de presentación de Eventos, 18 escenarios SEO y 19 de medición con colectores interceptados. El lint mantuvo dos avisos de Fast Refresh. Sin diagnósticos estrictos en los 26 archivos TypeScript afectados. El análisis adicional de la aplicación conserva los 54 de la base. En el dominio se probaron Chrome de escritorio y móvil emulado, WebKit móvil emulado, temas claro y oscuro, Inicio y Eventos hacia la guía, detalle y regreso. Sin teléfono físico, compras, reservas ni mensajes.
+- **Continuidad.** Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios en certificación privada, Auth, checkout, datos productivos, planilla ni Drive. La versión anterior recuperable es `d6e8c4d`. Una reversión completa volvería a listar Navidad, por lo que se debe preservar su archivo en cualquier corrección.
+
 ## 25/12/2026 · Perfiles en buscadores y tanda de COVER
 
 `VERIFIED_RUNTIME` · 23:51 de Paraguay. [B2C d6e8c4d](https://github.com/RenektonHokage/Tairet-MVP/commit/d6e8c4d78b45d902f01dd753eb19598d087b31b0) en ambos dominios, Vercel `dpl_AJCoLdA87fYZ6XNPDGjQArkJNqb7`. Sobre `c70c1d4`, con las candidatas `915bdeb` y `125f759` y la exclusión de la lista cerrada de aNormal.
