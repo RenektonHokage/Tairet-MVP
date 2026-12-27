@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Etapa 4 de SEO de la guía y las fiestas
+
+`VERIFIED_RUNTIME` · 21:59 de Paraguay. [B2C 647218e](https://github.com/RenektonHokage/Tairet-MVP/commit/647218e62235d5927f5740543a5fb3af3496a167) en www y dominio raíz, Vercel `dpl_3aEDfqgwJA4eocSLBU5v7dtErevw`. Base `f97d19d`. Recuperación mediante `227aa78`.
+
+- **[Guía](https://www.tairet.com.py/fin-de-ano/guia).** Mismos 25 locales, 15 fiestas vigentes y 11 de Navidad en archivo. La lista y el mapa distinguen una fiesta del 31/12 y catorce del 01/01. Las búsquedas por hora usan la apertura confirmada. Cinco fiestas siguen con fecha sin hora.
+- **Producción.** Se cotejaron HTML, canónicas, destinos de entradas externas, imágenes, 52 URLs del sitemap, 15 eventos estructurados y 11 páginas archivadas con `noindex`. Al demorar la carga de [Starlight](https://www.tairet.com.py/fin-de-ano/fiesta/wynwood-starlight) y [OX](https://www.tairet.com.py/fin-de-ano/fiesta/ox-grupo-flo) se conservaron descripción, flyer y datos del evento. Se probaron vuelta a la guía, recarga, convocatoria, sedes, favoritos y plan compartido sin enviar mensajes ni formularios.
+- **Dispositivos.** Chrome de escritorio y móvil emulado, 15 fichas y 13 búsquedas. Tablet y WebKit móvil emulados, cinco fichas y las mismas 13 búsquedas. Sin prueba física de iPhone. No se midieron posiciones ni indexación en Google.
+- **Local.** Compilación, 126 pruebas del B2C, tres de presentación de Events, control de tipos, análisis estricto acotado, lint y cuatro escenarios de carga demorada. El ensayo del cierre integral se hizo en una copia separada. No se archivó Año Nuevo. Al confirmar el último cierre de cada jornada, seguir el [procedimiento editorial](POSTLANZAMIENTO_B2C.md#tandas-informativas).
+- **Continuidad.** Cancelada la compilación automática del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` sin cambios. Se preservaron acceso privado, Auth, checkout, retornos, planilla y base de datos. Sin activación comercial.
+
 ## 26/12/2026 · Etapa 3 de SEO y buscador de locales
 
 `VERIFIED_RUNTIME` · 19:23 de Paraguay. [B2C 227aa78](https://github.com/RenektonHokage/Tairet-MVP/commit/227aa78d53fcda0651e4d09f19f46d31fc80e3f5) en www y dominio raíz, Vercel `dpl_HfbaeyCGmynJeezqohLZwvDstrkB`. Incluye `21fec51` y `b45e04c`. Se repitió la compilación del mismo SHA al quedar detenido el primer intento en la descarga de Git. Se canceló el intento anterior. Recuperación mediante `b793989`.
