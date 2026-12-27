@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Etapa 5 de SEO del sitio y el catálogo
+
+`VERIFIED_RUNTIME` · 23:13 de Paraguay. [B2C f6da390](https://github.com/RenektonHokage/Tairet-MVP/commit/f6da3908c54293b1667c183d872ab7b8d30633c2) en www y dominio raíz, Vercel `dpl_KdXuqFAykgM4gx5RLxAczmsQEspT`. Incluye `aa05631` sobre `09ab49d`. Recuperación mediante `4357bd2`.
+
+- **[Inicio](https://www.tairet.com.py/).** Un solo título principal, identidad de TAIRET y logo de la organización. Se verificaron enlaces directos al entrar con parámetros de campaña, navegación por [Eventos](https://www.tairet.com.py/eventos) → [guía](https://www.tairet.com.py/fin-de-ano/guia) → Starlight → Wynwood y vuelta hasta Inicio. Las fichas mantienen sus URLs y datos comerciales.
+- **Producción.** Se compararon el HTML inicial, encabezados, canónicas, imágenes sociales y datos estructurados con React en 52 páginas del [sitemap](https://www.tairet.com.py/sitemap.xml) y 11 fichas de Navidad archivadas. Verificados 51 recorridos de navegación en el marcado, 15 eventos, 25 imágenes de locales, 26 flyers, redirecciones de muestra y exclusión de planes y archivos. Sin errores de consola ni desborde horizontal en las páginas probadas.
+- **Dispositivos.** Chrome de escritorio y móvil emulado, 63 páginas en cada uno. Otras 13 en tablet emulada y 13 en WebKit móvil emulado. En la candidata se detectó un desplazamiento vertical de 26 px de C29 a 640 px de ancho. Se corrigió en `f6da390` y se añadió una prueba. Comparación local de A16 → B48 → C29 → A16 con la versión anterior a 390, 640 y 1440 px. En producción se verificó la secuencia y el encuadre original a 640 px.
+- **Local.** Compilación, tipos, control estricto acotado, lint del TypeScript modificado, 129 pruebas B2C, tres de presentación de Events, 18 recorridos de locales, cuatro de fiestas con carga demorada y controles de Inicio, campañas y Eventos. La simulación de cierre de temporada y las pruebas de atribución de la candidata fueron aisladas. Sin teléfono físico ni medición de indexación o posición en Google.
+- **Continuidad.** Cancelada la compilación automática del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` sin cambios. Sin cambios de datos, acceso privado, Auth, checkout, retornos ni habilitación comercial. La etapa 6 de rendimiento sigue pendiente.
+
 ## 26/12/2026 · Fecha de COVER en la guía
 
 `VERIFIED_RUNTIME` · 22:22 de Paraguay. [B2C 4357bd2](https://github.com/RenektonHokage/Tairet-MVP/commit/4357bd27e0014b64864790231c84d75874899b12) en www y dominio raíz, Vercel `dpl_6j5DgCDgGr2wpoyUyKftPVTu82Pk`. Base `22ebd72`. Recuperación mediante `647218e`.
