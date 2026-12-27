@@ -126,27 +126,41 @@ async function guideFlow(page) {
     assert.deepEqual(await head(page), expected);
   };
   await reset();
-  // Both civil dates belong to Año Nuevo. Filtering only by season would leave 15 pins.
-  for (const day of ["2026-12-31", "2027-01-01"]) {
-    await page.locator('[data-hw-date="' + day + '"]').click();
-    await checkList(page, active.filter(p => p.date === day));
+  const days = [...new Set(active.map(p => p.date))];
+  if (days.length === 1) {
+    assert.equal(await page.locator("#hw-dates, [data-hw-date]").count(), 0);
+    assert.equal(days[0], "2027-01-01");
+    const cover = page.locator('[data-event-id="cover-new-year"]');
+    assert.equal(await cover.locator("time").getAttribute("datetime"), days[0]);
+    assert.match(await cover.innerText(), /00:00/);
+  } else {
+    for (const day of days) {
+      await page.locator('[data-hw-date="' + day + '"]').click();
+      await checkList(page, active.filter(p => p.date === day));
+    }
+    await page.locator('[data-hw-date="all"]').click();
+    await reset();
   }
-  await page.locator('[data-hw-date="all"]').click();
-  await reset();
   const search = page.locator("#hw-query");
   await search.pressSequentially("Wynwood");
   await checkList(page, active.filter(p => p.place === "Wynwood"));
   assert.equal(await search.inputValue(), "Wynwood");
-  // Clear the query and pick a date in the same turn, before React catches up.
-  await search.evaluate(input => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    document.querySelector('[data-hw-date="2026-12-31"]').click();
-  });
-  await page.waitForFunction(() => document.querySelector('[data-hw-date="2026-12-31"]').getAttribute("aria-pressed") === "true");
-  assert.equal(await search.inputValue(), "");
-  await checkList(page, active.filter(p => p.date === "2026-12-31"));
-  await page.locator('[data-hw-date="all"]').click();
+  if (days.length > 1) {
+    // Clear the query and pick a date in the same turn, before React catches up.
+    await search.evaluate((input, day) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector('[data-hw-date="' + day + '"]').click();
+    }, days[0]);
+    await page.locator('[data-hw-date="' + days[0] + '"][aria-pressed="true"]').waitFor();
+    assert.equal(await search.inputValue(), "");
+    await checkList(page, active.filter(p => p.date === days[0]));
+    await page.locator('[data-hw-date="all"]').click();
+  } else {
+    await search.fill("COVER 01/01 00:00");
+    await checkList(page, active.filter(p => p.slug === "cover-new-year"));
+    await search.fill("");
+  }
   await reset();
   await search.fill("Luque");
   await checkList(page, active.filter(p => p.city === "Luque"));

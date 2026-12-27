@@ -9,7 +9,8 @@ export type PublicProfile = { type: "bar" | "club"; slug: string };
 export type PublicPage = { key: string; path: string; title: string; profile?: PublicProfile; partySlug?: string };
 
 const partyPaths = new Set(yearEndPaths);
-const partyDates = new Set(yearEndRoutes.map(({ date }) => date));
+// Bookmarks shared before the COVER date correction still use the 31/12 filter.
+const partyDates = new Set(["2026-12-31", ...yearEndRoutes.map(({ date }) => date)]);
 const guide = "/fin-de-ano/guia";
 
 const pages = new Map<string, [string, string]>([

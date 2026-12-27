@@ -58,7 +58,7 @@ const sections: Record<string, [string, string]> = {
   "/mapa/san-bernardino": ["Mapa de San Bernardino", "Ubicá los bares y discotecas de San Bernardino."],
   "/mapa/asuncion": ["Mapa de Asunción", "Ubicá los bares y discotecas de Asunción."],
   "/asuncion": ["Bares y discotecas en Asunción", "¿Dónde salir en Asunción? Explorá el mapa, buscá un bar o boliche por nombre y consultá horarios y ubicaciones."],
-  "/fin-de-ano/guia": ["Guía de fiestas de Año Nuevo 2027 en Asunción y Luque", "Fiestas de fin de año en Paraguay para la noche del 31 de diciembre y la madrugada del 1 de enero. Compará horarios, precios de entradas, mesas y ubicaciones."],
+  "/fin-de-ano/guia": ["Guía de fiestas de Año Nuevo 2027 en Asunción y Luque", "Encontrá fiestas de fin de año en Paraguay para la madrugada del 1 de enero de 2027. Compará horarios, precios de entradas, mesas y ubicaciones."],
   "/fin-de-ano": ["Sumá tu fiesta de fin de año a TAIRET", "¿Organizás una fiesta de Año Nuevo en Paraguay? Enviá los datos y el flyer para que TAIRET revise tu propuesta. " + (guideArchived ? "Si buscás dónde salir, consultá los eventos." : "Si buscás dónde salir, abrí la guía de fiestas.")],
   "/eventos": ["Eventos en Paraguay", "Consultá los eventos publicados en TAIRET y abrí cada ficha para ver la fecha, el lugar y las opciones de acceso disponibles."],
   "/asuncion/categorias": ["Categorías de Asunción", "Elegí bares o discotecas para explorar los locales de Asunción."],

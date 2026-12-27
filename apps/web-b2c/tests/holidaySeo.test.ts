@@ -64,8 +64,10 @@ test("Medianoche, madrugada y cambio de año conservan la fecha civil de Paragua
   const trip = holidaySeo(party("volantis-xmas-trip"), siteOrigin);
   assert.equal(trip.schema.endDate, "2026-12-26T06:30:00-03:00");
   const cover = party("cover-new-year");
+  assert.equal(holidaySeo(cover, siteOrigin).schema.startDate, "2027-01-01T00:00:00-03:00");
   assert.equal(holidaySeo(cover, siteOrigin).schema.endDate, undefined);
-  assert.equal(holidaySeo({ ...cover, end: "03:00" }, siteOrigin).schema.endDate, "2027-01-01T03:00:00-03:00");
+  const overnight = { ...cover, date: "2026-12-31", start: "23:59", end: "03:00" };
+  assert.equal(holidaySeo(overnight, siteOrigin).schema.endDate, "2027-01-01T03:00:00-03:00");
 });
 
 test("Solo una asociación explícita vincula al local y las líneas del cartel mantienen sus nombres", () => {
@@ -153,7 +155,7 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
 
 test("La descripción distingue nombre y sede y no atribuye una tarifa a La Fernetería", () => {
   const page = (slug: string) => holidayDocument(party(slug));
-  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*23:59/);
+  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*1 de enero de 2027.*00:00/);
   assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:00/);
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
@@ -169,7 +171,7 @@ test("Las fichas describen el canal de cada gestión sin exponer contactos, prec
   const info = (slug: string) => holidayDocument(party(slug)).description;
   assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
   assert.match(info("vertigo-austria"), /entradas y mesas en Entry/);
-  assert.match(info("cover-new-year"), /23:59.*según el perfil.*entradas y mesas por WhatsApp/);
+  assert.match(info("cover-new-year"), /00:00.*según el perfil.*entradas y mesas por WhatsApp/);
   assert.match(info("liv-new-year"), /según el perfil.*entradas y mesas por Instagram/);
   assert.match(info("dlirio-noche-blanca"), /entradas en Entry y mesas por WhatsApp/);
   assert.match(info("ce-la-vie"), /entradas y mesas por WhatsApp/);
