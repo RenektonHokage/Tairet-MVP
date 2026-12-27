@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 26/12/2026 · Fecha de COVER en la guía
+
+`VERIFIED_RUNTIME` · 22:22 de Paraguay. [B2C 4357bd2](https://github.com/RenektonHokage/Tairet-MVP/commit/4357bd27e0014b64864790231c84d75874899b12) en www y dominio raíz, Vercel `dpl_6j5DgCDgGr2wpoyUyKftPVTu82Pk`. Base `22ebd72`. Recuperación mediante `647218e`.
+
+- **[COVER](https://www.tairet.com.py/fin-de-ano/fiesta/cover-new-year).** Por decisión del titular se muestra el 01/01/2027 a las 00:00. El flyer original indica el 31/12 a las 23:59. Se conservan el ID histórico, la URL, el [enlace compartido](https://www.tairet.com.py/plan?f=cv), ambas tarifas hasta las 02:00 y las dos mesas. Se comprobaron precios, destinos y fechas de los mensajes de WhatsApp sin enviarlos. OX se usó como control.
+- **[Guía](https://www.tairet.com.py/fin-de-ano/guia).** Lista y mapa con 15 fiestas el 01/01, sin selector redundante. Búsquedas, filtro antiguo del 31/12, vuelta, recarga, favoritos previos y planes de una y dos fichas comprobados en Chrome de escritorio, móvil y tablet emulados y WebKit móvil emulado. Sin prueba en teléfono físico.
+- **SEO.** Se cotejaron HTML, canónicas, marcado de los 15 eventos, 11 páginas de Navidad en archivo con `noindex`, 26 flyers y 25 imágenes de locales. El sitemap conserva las mismas 52 URLs. Redirección 308 de COVER a www verificada. Sin medición de indexación.
+- **Continuidad.** Se canceló la compilación automática del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` sin cambios. Sin escrituras en planilla ni base de datos, ni habilitación comercial. La etapa 5 de SEO queda pendiente y la etapa 6 se reserva para rendimiento y optimización.
+
 ## 26/12/2026 · Etapa 4 de SEO de la guía y las fiestas
 
 `VERIFIED_RUNTIME` · 21:59 de Paraguay. [B2C 647218e](https://github.com/RenektonHokage/Tairet-MVP/commit/647218e62235d5927f5740543a5fb3af3496a167) en www y dominio raíz, Vercel `dpl_3aEDfqgwJA4eocSLBU5v7dtErevw`. Base `f97d19d`. Recuperación mediante `227aa78`.
