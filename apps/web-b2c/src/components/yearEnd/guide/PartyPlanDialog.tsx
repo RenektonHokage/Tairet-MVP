@@ -4,6 +4,7 @@ import { measureParty } from "../../prelaunch/analyticsRuntime";
 import { ArrowUpRight, Check, Copy, Heart, MessageCircle, Trash2, X } from "lucide-react";
 import { dateAndTime, eventUrl, type Holiday } from "./program";
 import { archivedParty } from "./calendar";
+import { guideArchived } from "../../../lib/publicSeo";
 import { MAX_FAVORITES, planMessage, whatsappPlan } from "./partyPlan";
 import "./party-plan.css";
 
@@ -124,7 +125,7 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
               })}
             </ul>
             <footer className="pp-footer">
-              {shared ? <button className="pp-primary" type="button" onClick={explore}>Ver todas las fiestas</button> : (
+              {shared ? <button className="pp-primary" type="button" onClick={explore}>{guideArchived ? "Cerrar" : "Ver todas las fiestas"}</button> : (
                 <>
                   <div className="pp-actions">
                     {href ? (
@@ -155,8 +156,8 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
           <div className="pp-empty">
             <Heart size={30} aria-hidden="true" />
             <h3>{shared ? "Este plan ya no está disponible" : "Guardá tus favoritas"}</h3>
-            <p>{shared ? "Consultá las fiestas disponibles en la guía." : `Tocá el corazón para guardar hasta ${MAX_FAVORITES} fiestas.`}</p>
-            <button className="pp-primary" type="button" onClick={explore}>Explorar fiestas</button>
+            <p>{guideArchived ? "Esta edición finalizó." : shared ? "Consultá las fiestas disponibles en la guía." : `Tocá el corazón para guardar hasta ${MAX_FAVORITES} fiestas.`}</p>
+            <button className="pp-primary" type="button" onClick={explore}>{guideArchived ? "Cerrar" : "Explorar fiestas"}</button>
           </div>
         )}
       </div>

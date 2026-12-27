@@ -20,10 +20,10 @@ export function saveGuideReturn(snapshot: GuideReturn | null, history: Pick<Hist
   }
 }
 
-export function readGuideReturn(state: { tairetGuideMap?: GuideReturn } | null, query: string) {
+export function readGuideReturn(state: { tairetGuideMap?: GuideReturn } | null, query: string, date = "") {
   const snapshot = state?.tairetGuideMap;
   if (!snapshot || !mapFilters.includes(snapshot.filter)) return;
-  const events = mapParties(query, snapshot.filter);
+  const events = mapParties(query, snapshot.filter, date);
   if (!events.some(event => event.id === snapshot.selectedId)) return;
   const { camera } = snapshot;
   const view = camera?.view;

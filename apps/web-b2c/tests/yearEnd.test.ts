@@ -344,6 +344,60 @@ test("La guía y el mapa encuentran las mismas fiestas con y sin apóstrofos", (
   }
 });
 
+test("La guía reconoce la celebración y conserva el orden de las fiestas vigentes por ciudad", () => {
+  const ordered = editorialOrder("2026-12-26 18:00", listedParties);
+  const query = "fiestas de año nuevo 2027 en Asunción";
+  const inCity = ordered.filter(e => e.city === "Asunción");
+  assert.equal(inCity.length, 14);
+  assert.deepEqual(filterParties(query, "", ordered), inCity);
+  assert.deepEqual(filterParties("Fiestas de fin de año 2026 en Asunción", "", ordered), inCity);
+  assert.deepEqual(filterParties("Fin de año en Paraguay", "", ordered), ordered);
+  assert.deepEqual(filterParties("fin de año 2025", "", ordered), []);
+  assert.deepEqual(filterParties("Austria 1783", "", ordered).map(e => e.slug), ["vertigo-austria"]);
+  assert.deepEqual(mapParties(query, "Todas"), listedParties.filter(e => e.city === "Asunción"));
+  assert.deepEqual(mapParties("año nuevo 2027 en Luque", "Año Nuevo").map(e => e.slug), ["ox-grupo-flo"]);
+  assert.equal(mapParties("Año Nuevo 2027", "Todas").length, 15);
+  assert.equal(mapParties("fiestas de Navidad 2026", "Todas").length, 0);
+});
+
+test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de enero", () => {
+  for (const [day, queries] of [
+    ["2026-12-31", ["31 de diciembre", "31 de diciembre del 2026", "31 dic", "31/12", "31/12/2026", "31/12/26", "diciembre 2026"]],
+    ["2027-01-01", ["1 de enero", "01 ene", "01/01", "1/1/2027", "1/1/27", "enero"]],
+  ] as const) {
+    const expected = listedParties.filter(e => e.date === day);
+    for (const query of queries) {
+      assert.deepEqual(filterParties(query, "", listedParties), expected, query);
+      assert.deepEqual(mapParties(query, "Todas"), expected, query);
+    }
+    assert.deepEqual(mapParties("", "Año Nuevo", day), expected);
+  }
+  assert.deepEqual(mapParties("", "Todas", "2026-12-31"), listedParties);
+  assert.deepEqual(mapParties("1 de enero", "Año Nuevo", "2026-12-31"), []);
+  assert.deepEqual(mapParties("31/12/2027", "Todas"), []);
+  assert.deepEqual(mapParties("25/12", "Todas"), []);
+  assert.deepEqual(mapParties("31/12 23:59", "Todas").map(e => e.slug), ["cover-new-year"]);
+  for (const hour of ["01:00", "1:00", "00:00"]) {
+    const expected = listedParties.filter(e => e.date === "2027-01-01" && e.start === hour.padStart(5, "0"));
+    assert.deepEqual(mapParties("1 de enero " + hour, "Todas"), expected);
+    assert.ok(expected.length > 0 && !expected.some(e => e.slug === "la-ferneteria"));
+  }
+  const cover = listedParties.find(e => e.slug === "cover-new-year")!;
+  const misleading = { ...cover, address: "1 de enero 2028", artists: "Show 01:00" };
+  for (const q of ["1 de enero", "2028", "01"]) assert.equal(filterParties(q, "", [misleading]).length, 0);
+});
+
+test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos vinculados en la ciudad", () => {
+  assert.deepEqual(mapParties("Blindaje 10", "Todas").map(e => e.slug), ["boticario", "zazil"]);
+  assert.deepEqual(mapParties("fernete", "Todas").map(e => e.slug), ["la-ferneteria"]);
+  const linked = parties.find(e => e.seriesVenueId)!;
+  const fixture = { ...linked, title: "Fin de semana", place: "Pista", desc: "", artists: "" };
+  for (const name of ["Wynwood", "aNormal"]) {
+    assert.equal(filterParties(name, "", [fixture]).length, 1);
+    assert.equal(filterParties(name, "", [{ ...fixture, city: "Luque" }]).length, 0);
+  }
+});
+
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
   assert.equal(filterParties("", "2026-12-25").length, 11);
   assert.equal(filterParties("", "2027-01-01").length, 14);

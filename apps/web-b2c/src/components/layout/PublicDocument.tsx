@@ -13,7 +13,13 @@ function PageHead() {
     if (entryPath && url.pathname === entryPath && pathname !== entryPath && url.hash.startsWith("#/")) {
       window.history.replaceState(window.history.state, "", "/" + url.search + url.hash);
     }
-    updatePageHead(publicSeo(pathname));
+    const page = publicSeo(pathname);
+    // Direct holiday documents already have the complete flyer and Event.
+    // Keep them while the lazy route loads. Never carry them to another URL.
+    if (page && pathname.startsWith("/fin-de-ano/fiesta/") &&
+        document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href === page.canonical &&
+        (document.getElementById("tairet-event-schema") || page.archived)) return;
+    updatePageHead(page);
   }, [pathname, entryPath]);
   return null;
 }

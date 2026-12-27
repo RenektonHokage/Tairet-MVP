@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { linkedVenues } from "../../../lib/holidayVenues";
 import { addDaysToIso } from "../../../lib/operationalDay";
 import { normalizeForSearch } from "../../../lib/search";
 import program from "./program.json";
-import { archivedParty, dateOptions, season, when } from "./calendar";
+import { archivedParty, celebrationYear, dateOptions, season, when } from "./calendar";
 export { season, when };
 
 export type Holiday = (typeof program)[number];
@@ -109,17 +110,47 @@ export function mapFilterForDate(date: string): MapFilter {
   return occasion === "Fin de Año" ? "Todas" : occasion;
 }
 
-export function mapParties(query: string, filter: MapFilter) {
-  const matches = query.trim() ? filterParties(query, "", listedParties) : listedParties;
+export function mapParties(query: string, filter: MapFilter, date = "") {
+  // Keep the selected day until the user switches occasions on the map.
+  const day = filter === mapFilterForDate(date) ? date : "";
+  const matches = query.trim() || day ? filterParties(query, day, listedParties) : listedParties;
   return filter === "Todas" ? matches : matches.filter(e => season(e) === filter);
 }
 
+// "31/12/2026" is a civil date, while "Año Nuevo 2027" includes that night.
+const civilDate = /\b(\d{1,2})(?:\/(\d{1,2})| (?:de )?(dic(?:iembre)?|ene(?:ro)?))\b\.?(?:(?:\/| (?:del? )?)(\d{4}|\d{2})\b(?!:))?/;
+const edition = /\bfin de ano(?: (20\d{2}))?\b/;
+
 export function filterParties(query: string, date: string, source: readonly Holiday[] = parties) {
-  const terms = normalizeForSearch(query).split(/\s+/);
+  const text = normalizeForSearch(query);
+  const match = text.match(civilDate);
+  const month = match && (match[2] || (match[3].startsWith("dic") ? "12" : "01"));
+  const day = match && month && month.padStart(2, "0") + "-" + match[1].padStart(2, "0");
+  const editionYear = text.match(edition)?.[1];
+  const words = text.replace(civilDate, "").replace(edition, "").split(/\s+/).filter(Boolean);
+  const terms = words.filter(word => !/^(fiestas?|de|del|el|en)$/.test(word));
+  const byMonth = terms.includes("diciembre") || terms.includes("enero");
   return source.filter((e) => {
     if (date && e.date !== date) return false;
-    const haystack = normalizeForSearch([e.title, e.city, e.place, season(e), when(e), e.address, e.artists, e.desc].join(" "));
-    return terms.every((t) => haystack.includes(t));
+    if (day && e.date.slice(5) !== day) return false;
+    const year = e.date.slice(0, 4);
+    if (match?.[4] && !year.endsWith(match[4])) return false;
+    // January belongs to the edition that started the previous December.
+    if (editionYear && Number(editionYear) !== Number(year) - (e.date.slice(5, 7) === "01" ? 1 : 0)) return false;
+    if (!terms.length) return true;
+    const { venue, series } = linkedVenues(e);
+    const haystack = normalizeForSearch([
+      e.title, e.city, e.place, venue?.name, series?.name, season(e), when(e), e.address, e.artists, e.desc,
+    ].join(" "));
+    return terms.every(term => {
+      // An artist's set time, last admission or closing time is not the opening.
+      if (/^\d{1,2}:\d{2}$/.test(term)) return e.start === term.padStart(5, "0");
+      if (term === "enero" || term === "diciembre") return e.date.slice(5, 7) === (term === "enero" ? "01" : "12");
+      if (/^20\d{2}$/.test(term)) return byMonth ? term === year : Number(term) === celebrationYear(e.date);
+      if (term === "paraguay") return true;
+      if (terms.length === 1 && /^\d{1,2}$/.test(term)) return Number(term) === Number(e.date.slice(8));
+      return haystack.includes(term);
+    });
   });
 }
 

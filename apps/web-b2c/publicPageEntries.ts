@@ -13,7 +13,7 @@ import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
 import { categoryLocation, placeReference, venueCategoryPage } from "./src/lib/venueCategories";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
-import { discoveryLinks, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
+import { discoveryLinks, guideArchived, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
 
 const holidayPages = new Map(holidayProgram.map(e => ["/fin-de-ano/fiesta/" + e.slug, e]));
 
@@ -26,6 +26,7 @@ function escapeHtml(text: string) {
 export function publicNavigation(page: PublicSeo) {
   const path = new URL(page.canonical).pathname;
   const links = new Map<string, string>(discoveryLinks);
+  if (guideArchived) links.delete("/fin-de-ano/guia");
   const highlights = new Map<string, string>();
   const cityPath = path.replace(/\/categorias$/, "");
   if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
@@ -75,10 +76,10 @@ export function publicNavigation(page: PublicSeo) {
     const party = holidayPages.get(href);
     const date = party ? ` · <time datetime="${escapeHtml(party.date)}">${escapeHtml(when(party))}</time>` : "";
     const detail = highlights.get(href);
-    if (catalog && Object.hasOwn(venues, href)) {
+    if ((catalog && Object.hasOwn(venues, href)) || (path === "/fin-de-ano/guia" && party)) {
       return `<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">` +
         `<meta itemprop="position" content="${++position}"><a href="${escapeHtml(href)}" itemprop="url">` +
-        `<span itemprop="name">${escapeHtml(label)}</span></a>${detail ? " · " + escapeHtml(detail) : ""}</li>`;
+        `<span itemprop="name">${escapeHtml(label)}</span></a>${date}${detail ? " · " + escapeHtml(detail) : ""}</li>`;
     }
     return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${date}` +
       (detail ? " · " + escapeHtml(detail) : "") + "</li>";
@@ -132,7 +133,9 @@ export function renderPage(template: string, page?: PublicSeo, noindex = page?.a
         JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
     }
     const body = initialContent(page);
-    const list = venueCategoryPage(new URL(page.canonical).pathname) ? ' itemscope itemtype="https://schema.org/ItemList"' : "";
+    const path = new URL(page.canonical).pathname;
+    const list = venueCategoryPage(path) || (path === "/fin-de-ano/guia" && !guideArchived)
+      ? ' itemscope itemtype="https://schema.org/ItemList"' : "";
     summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul${list}>${publicNavigation(page)}</ul></nav></main>`;
   }
   for (const [key, value] of Object.entries(socialImage(page))) {
@@ -224,7 +227,10 @@ export function publicPageEntries(): Plugin {
         this.emitFile({ type: "asset", fileName: planPath.slice(1) + "/index.html", source: renderPlan(template) });
         // Newly published venues without a static entry still use the neutral fallback.
         this.emitFile({ type: "asset", fileName: "venue-entry.html", source: renderPage(template) });
-        const sitemap = readFileSync(resolve(__dirname, "public/sitemap.xml"), "utf8");
+        const source = readFileSync(resolve(__dirname, "public/sitemap.xml"), "utf8");
+        const sitemap = guideArchived
+          ? source.split("\n").filter(line => !line.includes("<loc>" + siteOrigin + "/fin-de-ano/guia</loc>")).join("\n")
+          : source;
         const links = profiles.filter(path => !publicSeo(path)?.archived)
           .map(path => "  <url><loc>" + siteOrigin + path + "</loc></url>").join("\n");
         this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap.replace("</urlset>", links + "\n</urlset>") });

@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { buildPartyWhatsAppMessage } from "@/lib/whatsapp";
-import { holidayArtists, holidayDateLabel as dateLabel, holidayDocument } from "@/lib/holidaySeo";
+import { holidayArtists, holidayDateLabel as dateLabel, holidayDocument, localDateTime } from "@/lib/holidaySeo";
 import { linkedVenues } from "@/lib/holidayVenues";
 import { archivedParty } from "./calendar";
 import { updatePageHead } from "@/lib/publicPageHead";
@@ -155,7 +155,7 @@ function Details({ e, wide }: PartyProps & { wide: boolean }) {
       <div className="r-facts">
         <div className="r-fact r-date">
           <CalendarDays />
-          <time dateTime={e.date}>
+          <time dateTime={localDateTime(e.date, e.start)}>
             <span className="r-long">{dateLabel(e)}</span>
             <span className="r-short">{shortDay(e)}</span>
           </time>

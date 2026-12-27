@@ -1,10 +1,11 @@
 // A flyer names a civil date in Paraguay, independent of the visitor's time zone.
 const month = new Intl.DateTimeFormat("es-PY", { month: "short", timeZone: "UTC" });
 
-// Editorial archive after the final overnight closing. Keep the original
-// documents, IDs and shared plan codes accessible by their existing URLs.
+// Add only civil start dates whose last overnight closing was confirmed.
+// A ticket deadline or the visitor's clock cannot archive a whole night.
+const archivedDates = new Set(["2026-12-25"]);
 export function archivedParty(event: { date: string }) {
-  return event.date === "2026-12-25";
+  return archivedDates.has(event.date);
 }
 
 export function when({ date }: { date: string }) {
@@ -21,7 +22,7 @@ export function season({ date }: { date: string }) {
 
 type HolidayIdentity = { title: string; date: string; city: string; place: string };
 
-const celebrationYear = (date: string) => Number(date.slice(0, 4)) + (date.endsWith("-12-31") ? 1 : 0);
+export const celebrationYear = (date: string) => Number(date.slice(0, 4)) + (date.endsWith("-12-31") ? 1 : 0);
 
 // Keep the original title in the heading and schema. In search results, give
 // the celebration and its year only once, including the night of December 31.
@@ -38,7 +39,7 @@ export function holidayName(event: HolidayIdentity) {
 export function holidayTitle(event: HolidayIdentity) {
   const occasion = season(event);
   const year = celebrationYear(event.date);
-  if (archivedParty(event) || occasion !== "Año Nuevo") {
+  if (occasion !== "Año Nuevo") {
     const night = occasion === "Fin de Año" ? when(event) : occasion;
     return event.title + " | " + night + " " + year + " | TAIRET";
   }

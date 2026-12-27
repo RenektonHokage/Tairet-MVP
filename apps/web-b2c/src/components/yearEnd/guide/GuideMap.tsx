@@ -24,7 +24,7 @@ export function GuideMap({
   onFavorite: (id: string) => void;
 }) {
   // Start with the catalog's date. Changing tabs here must not resize the list above the map.
-  const [resume] = useState(() => readGuideReturn(window.history.state, query));
+  const [resume] = useState(() => readGuideReturn(window.history.state, query, date));
   useLayoutEffect(() => {
     // Returning from a later catalog card must not reopen an old map dialog.
     if (window.history.state?.tairetGuideMap) saveGuideReturn(null);
@@ -35,7 +35,7 @@ export function GuideMap({
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLButtonElement>(null);
   const cameraMemory = useRef<SavedCamera>(resume?.camera ?? null);
-  const visible = useMemo(() => mapParties(query, filter), [query, filter]);
+  const visible = useMemo(() => mapParties(query, filter, date), [query, filter, date]);
   const selected = visible.find((e) => e.id === selectedId) ?? visible.find(e => !finished(e, now)) ?? visible[0];
   const index = selected ? visible.indexOf(selected) : -1;
   useEffect(() => {

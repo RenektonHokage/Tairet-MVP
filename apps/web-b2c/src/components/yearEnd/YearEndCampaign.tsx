@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { publicSeo } from "../../lib/publicSeo";
+import { guideArchived, publicSeo } from "../../lib/publicSeo";
 import { PublicLayout } from "../prelaunch/PublicLayout";
 import mark from "../../assets/postlaunch/tairet-mark.png";
 import { CampaignArtwork, CampaignTagline } from "./CampaignArtwork";
@@ -42,7 +42,9 @@ export default function YearEndCampaign() {
                 </a>
               </div>
               <p className="ny-find-party">
-                ¿Buscás dónde salir? <Link to="/fin-de-ano/guia">Ver fiestas de Año Nuevo</Link>
+                ¿Buscás dónde salir? {guideArchived
+                  ? <Link to="/eventos">Ver eventos</Link>
+                  : <Link to="/fin-de-ano/guia">Ver fiestas de Año Nuevo</Link>}
               </p>
             </div>
           </div>

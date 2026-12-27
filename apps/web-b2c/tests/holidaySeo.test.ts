@@ -158,9 +158,25 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa a La Fern
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
   assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
-  assert.match(page("la-ferneteria").description, /Rooftop del Sol, Asunción.*Consultas y ubicación/);
+  assert.match(page("la-ferneteria").description, /Rooftop del Sol, Asunción.*Consultas y reservas por WhatsApp/);
   assert.doesNotMatch(page("space-new-year").description, /Space en Space/);
   assert.doesNotMatch(page("oleary").description, /Rooftop en O’Leary/);
   const shortName = { ...party("ox-grupo-flo"), title: "OX", place: "Box" };
   assert.match(holidaySeo(shortName, siteOrigin).description, /^OX en Box, Luque/);
+});
+
+test("Las fichas describen el canal de cada gestión sin exponer contactos, precios ni ventas propias", () => {
+  const info = (slug: string) => holidayDocument(party(slug)).description;
+  assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
+  assert.match(info("vertigo-austria"), /entradas y mesas en Entry/);
+  assert.match(info("cover-new-year"), /23:59.*según el perfil.*entradas y mesas por WhatsApp/);
+  assert.match(info("liv-new-year"), /según el perfil.*entradas y mesas por Instagram/);
+  assert.match(info("dlirio-noche-blanca"), /entradas en Entry y mesas por WhatsApp/);
+  assert.match(info("ce-la-vie"), /entradas y mesas por WhatsApp/);
+  for (const e of parties) {
+    const doc = holidayDocument(e);
+    assert.equal(doc.holiday!.schema.mainEntityOfPage, doc.canonical);
+    assert.doesNotMatch(doc.description, /https?:|wa\.me|\+595|₲|Gs\.|comprá|disponibles/i);
+    if (doc.archived) assert.doesNotMatch(doc.description, /Consultá|WhatsApp|Ticketea|Instagram/);
+  }
 });

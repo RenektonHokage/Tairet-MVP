@@ -25,7 +25,35 @@ export function holidayArtists(e: Holiday) {
 
 // The guide publishes civil dates in Paraguay (UTC−03:00). A date without a
 // confirmed time must remain date-only, including when an artist has a set time.
-const localDateTime = (date: string, time: string) => time ? date + "T" + time + ":00-03:00" : date;
+export const localDateTime = (date: string, time: string) => time ? date + "T" + time + ":00-03:00" : date;
+
+// Only describe a channel when the public access panel routes there.
+// Prices, links, stock and deadlines stay in the interactive profile.
+function accessSummary(e: Holiday) {
+  const tickets = e.entries.length > 0;
+  const tables = e.tables.length > 0;
+  const topics = [tickets && "entradas", tables && "mesas"].filter(Boolean).join(" y ");
+  const contact = (url: string) => url.startsWith("https://wa.me/") ? "WhatsApp"
+    : url.startsWith("https://www.instagram.com/") ? "Instagram" : "";
+  if (!topics) {
+    if (contact(e.tableUrl) === "WhatsApp") return "Consultas y reservas por WhatsApp.";
+    return e.ask ? "Consultas y ubicación." : "Cómo llegar.";
+  }
+  const direct = e.mode === "consultas" ? contact(e.ask)
+    : e.mode === "whatsapp" && e.entries.every(t => contact(t.url || e.entryUrl) === "WhatsApp") ? "WhatsApp" : "";
+  const tableOptions = e.tables.filter(t => t.state !== "Agotado");
+  const sameChannel = (channel: string) => tableOptions.length > 0 &&
+    tableOptions.every(t => contact(t.primary || (channel === "Instagram" ? e.ask : "")) === channel);
+  if (direct && (!tables || sameChannel(direct))) return "Consultá " + topics + " por " + direct + ".";
+  if (tickets && e.mode === "ticketera" && e.provider && e.entryUrl) {
+    if (tableOptions.length && tableOptions.every(t => t.primary === e.entryUrl)) {
+      return "Consultá " + topics + " en " + e.provider + ".";
+    }
+    const tableInfo = !tables ? "" : sameChannel("WhatsApp") ? " y mesas por WhatsApp" : " y opciones de mesas";
+    return "Consultá entradas en " + e.provider + tableInfo + ".";
+  }
+  return "Consultá " + topics + ".";
+}
 
 function searchDescription(e: Holiday, date: string) {
   if (archivedParty(e) || season(e) !== "Año Nuevo") {
@@ -41,13 +69,16 @@ function searchDescription(e: Holiday, date: string) {
   const label = phrase(name).includes(place) && !name.includes(" · ")
     ? name
     : [distinct, e.place].filter(Boolean).join(" en ");
-  const topics = [e.entries.length && "entradas", e.tables.length && "mesas"].filter(Boolean);
-  const info = topics.length ? "Consultá " + topics.join(" y ") + "." : e.ask ? "Consultas y ubicación." : "Cómo llegar.";
-  return label + ", " + e.city + ". " + date + ". " + info;
+  const lead = label + ", " + e.city + ". ";
+  const info = accessSummary(e);
+  const complete = lead + date + ". " + info;
+  // Drop only the weekday on longer descriptions. Keep the full age qualifier.
+  if (complete.length <= 160) return complete;
+  return lead + date.replace(/^[^,]+, /, "") + ". " + info;
 }
 
 // Called by the static renderer and by the lazy profile with the same record.
-// Keep offers, status and contact channels in the live access panel.
+// Keep offers, status and contact destinations in the live access panel.
 export function holidaySeo(e: Holiday, origin: string, local?: { path: string; name: string }) {
   const url = origin + "/fin-de-ano/fiesta/" + e.slug;
   const image = origin + e.art;
@@ -64,6 +95,7 @@ export function holidaySeo(e: Holiday, origin: string, local?: { path: string; n
     "@type": "Event",
     "@id": url + "#event",
     url,
+    mainEntityOfPage: url,
     name: e.title,
     description: [e.desc, ...artists].filter(Boolean).join("\n"),
     image,

@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { publicSeo } from "../../../lib/publicSeo";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, parsePath, useLocation, useSearchParams } from "react-router-dom";
+import { guideArchived, publicSeo, siteOrigin } from "../../../lib/publicSeo";
 import { ArrowDown, ArrowUp, ArrowUpRight, Heart } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure, measureParty } from "../../prelaunch/analyticsRuntime";
@@ -41,14 +41,24 @@ function readSaved() {
 export default function YearEndGuide() {
   const [cover] = useState(prepareGuidePoster);
   const [params, setParams] = useSearchParams();
+  const { pathname, key } = useLocation();
+  const field = useRef<HTMLInputElement>(null);
   const query = params.get("q") || "";
   const date = dates.find((d) => d.id === params.get("fecha"))?.id || "";
-  const change = (q: string, day: string) => {
-    const next = new URLSearchParams(params);
-    if (q) next.set("q", q);
-    else next.delete("q");
-    if (day) next.set("fecha", day);
-    else next.delete("fecha");
+  // Like the venue catalog, keep typing independent of pending router transitions.
+  useLayoutEffect(() => {
+    const current = parsePath(window.location.hash.slice(1));
+    if (current.pathname === pathname && (new URLSearchParams(current.search).get("q") ?? "") === query
+        && field.current && field.current.value !== query) field.current.value = query;
+  }, [key, pathname, query]);
+  const change = (patch: { q?: string; fecha?: string }) => {
+    const current = parsePath(window.location.hash.slice(1));
+    if (current.pathname !== pathname) return;
+    const next = new URLSearchParams(current.search);
+    for (const [name, value] of Object.entries(patch)) {
+      if (value) next.set(name, value);
+      else next.delete(name);
+    }
     setParams(next, { replace: true, preventScrollReset: true });
   };
   const now = useLocalTime();
@@ -73,7 +83,6 @@ export default function YearEndGuide() {
   const [excluded, setExcluded] = useState(() => saved.slice(MAX_FAVORITES));
   const [dialog, setDialog] = useState<"saved" | "limit" | null>(null);
   const [temporary, setTemporary] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
   const sharedPlan = params.get("plan");
   const mode = sharedPlan !== null ? "shared" : dialog;
   const collection = saved.flatMap(id => listedParties.filter(p => p.id === id));
@@ -113,8 +122,26 @@ export default function YearEndGuide() {
   }
 
   function reset() {
-    change("", "");
+    change({ q: "", fecha: "" });
     field.current?.focus({ preventScroll: true });
+  }
+  if (guideArchived) {
+    const page = publicSeo("/fin-de-ano/guia")!;
+    return (
+      <PublicLayout page="perfil" title={page.heading}>
+        <section className="discovery dis-events">
+          <div className="dis-inner">
+            <h1>{page.heading}</h1>
+            <p>{page.description}</p>
+            <Link className="dis-event-back" to="/eventos">Ver eventos <ArrowUpRight size={16} /></Link>
+          </div>
+        </section>
+        {sharedPlan !== null && (
+          <PartyPlanDialog entries={readSharedPlan(sharedPlan)} mode="shared" onClose={closeSaved}
+            excluded={excluded} onSelection={setExcluded} temporary={false} onRemove={toggleFavorite} />
+        )}
+      </PublicLayout>
+    );
   }
   const fan = n
     ? collection.slice(-3)
@@ -176,8 +203,8 @@ export default function YearEndGuide() {
                     type="search"
                     ref={field}
                     autoComplete="off"
-                    value={query}
-                    onChange={(e) => change(e.target.value, date)}
+                    defaultValue={query}
+                    onChange={(e) => change({ q: e.target.value })}
                   />
                 </label>
               </div>
@@ -188,7 +215,7 @@ export default function YearEndGuide() {
                     data-hw-date={o.id || "all"}
                     type="button"
                     aria-pressed={date === o.id}
-                    onClick={() => change(query, o.id)}
+                    onClick={() => change({ fecha: o.id })}
                   >
                     {o.id ? (
                       o.label
@@ -201,12 +228,16 @@ export default function YearEndGuide() {
                   </button>
                 ))}
               </div>
-              <div className="hw-grid" id="hw-grid" ref={grid}>
-                {filtered.map((p) => {
+              <div className="hw-grid" id="hw-grid" ref={grid} itemScope={filtered.length > 0}
+                itemType={filtered.length ? "https://schema.org/ItemList" : undefined}>
+                {filtered.map((p, index) => {
                   const id = p.id,
                     liked = saved.includes(id);
                   return (
-                    <article className="hw-event" key={id} data-event-id={p.slug}>
+                    <article className="hw-event" key={id} data-event-id={p.slug}
+                      itemProp="itemListElement" itemScope itemType="https://schema.org/ListItem">
+                      <meta itemProp="position" content={String(index + 1)} />
+                      <meta itemProp="url" content={siteOrigin + eventUrl(p)} />
                       <Link className="hw-card-link" to={eventUrl(p)} state={{ fromGuide: true }}
                         onClick={() => measureParty("party_guide_click", p.slug)}>
                         <div className="hw-event-art">
@@ -216,7 +247,7 @@ export default function YearEndGuide() {
                         </div>
                         <div className="hw-event-body">
                           <div className="hw-event-title">
-                            <h3>{p.title}</h3>
+                            <h3 itemProp="name">{p.title}</h3>
                             <ArrowUpRight size={20} aria-hidden="true" />
                           </div>
                           <p className="hw-event-date">

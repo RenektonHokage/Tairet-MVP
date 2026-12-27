@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { useSlowDestination } from "../layout/routeProgress";
+import { guideArchived } from "../../lib/publicSeo";
 import "./cta.css";
 
 export function YearEndCTA() {
   const loading = useSlowDestination().destination === "/fin-de-ano/guia";
+  if (guideArchived) return null;
   return (
     <Link
       aria-label="Fin de Año 2026 — Año Nuevo 2027"
