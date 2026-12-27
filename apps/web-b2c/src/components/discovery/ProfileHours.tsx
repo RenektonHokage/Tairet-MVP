@@ -48,7 +48,7 @@ export function useProfileDay(local: LocalInfo) {
 
 export default function ProfileHours({ local }: { local: LocalInfo }) {
   const { date, serviceDay, open } = useProfileDay(local);
-  const { weeks, dates } = profileHours(local);
+  const { weeks, dates } = profileHours(local, serviceDay);
   const specials = specialSchedule(local, serviceDay);
   const specialNight = specials.some(row => row.day === serviceDay);
   const serviceDate = local.operational_date || serviceDay;
@@ -60,7 +60,9 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
     isCurrent && hasOverride && !specialNight ? getTodayScheduleLabel(local) : null;
   const override = todayLabel && local.type === "club" ? datedHoursParts(todayLabel).hours : todayLabel;
   if (!dates.length && !weeks.length && !override && !specials.length) return null;
-  const today = getDayKeyFromOperationalIso(open ? serviceDay : date);
+  // Editorial weeks and their cards follow the same night, even without a known closing time.
+  const editorialWeek = local.type === "bar" && local.commercial_mode === "informational" && !local.opening_hours;
+  const today = getDayKeyFromOperationalIso(open || editorialWeek ? serviceDay : date);
   const serviceKey = getDayKeyFromOperationalIso(serviceDate);
   const applies = (month: string) => !month || serviceDate.startsWith(month + "-");
   const overrideShown = dates.some(d => d.iso === serviceDate)

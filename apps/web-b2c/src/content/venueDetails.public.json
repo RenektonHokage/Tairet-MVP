@@ -290,9 +290,9 @@
       "acceptsReservations": true
     },
     "regularHours": [
-      "Lun a Jue: Cerrado",
-      "Vie a Sáb: 18:00–02:00 hs",
-      "Dom: Cerrado"
+      "Lun a Jue: Solo eventos privados",
+      "Vie a Sáb: Desde las 18:00",
+      "Dom: Solo eventos privados"
     ],
     "dates": []
   },
@@ -344,11 +344,7 @@
     "barService": {
       "label": "Consultas por WhatsApp"
     },
-    "regularHours": [
-      "Lun a Jue: Cerrado",
-      "Vie a Sáb: 18:00–01:00 hs",
-      "Dom: Cerrado"
-    ],
+    "regularHours": [],
     "dates": []
   },
   "/bar/sanber-villa-aurora": {
@@ -370,8 +366,8 @@
       "label": "Consultas por WhatsApp"
     },
     "regularHours": [
-      "Lun a Jue: Cerrado",
-      "Vie a Dom: 15:00–23:30 hs"
+      "Lun a Mié: Cerrado",
+      "Jue a Dom: 16:00–01:00 hs"
     ],
     "dates": []
   },

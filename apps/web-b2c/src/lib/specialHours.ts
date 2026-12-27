@@ -17,7 +17,7 @@ const holidays: Record<string, { id: string; shifts: Shift[]; unconfirmedDay?: s
     id: "ac0080ec-683e-42b6-a3e7-5f768549705f",
     shifts: [
       { day: "2026-12-25", closed: true },
-      { day: "2026-12-26", start: "16:00" },
+      { day: "2026-12-26", start: "16:00", end: "00:00" },
     ],
   },
   "sanber-purapinta": {
@@ -81,6 +81,15 @@ const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "America/Asuncion", hourCycle: "h23", hour: "2-digit", minute: "2-digit",
 });
 
+export function shiftOpen(now: Date, date: string, start: string, end?: string) {
+  const at = getAsuncionOperationalDayIso(now, 0) + " " + clock.format(now);
+  if (at < date + " " + start) return false;
+  // An opening without a closing time does not prove the doors are still open.
+  if (!end) return null;
+  const closingDay = end < start ? addDaysToIso(date, 1) : date;
+  return at < closingDay + " " + end;
+}
+
 export function specialToday(local: Venue, now: Date, day = getAsuncionOperationalDayIso(now)) {
   const specials = specialSchedule(local, day);
   const shift = specials.find(s => s.day === day);
@@ -90,10 +99,7 @@ export function specialToday(local: Venue, now: Date, day = getAsuncionOperation
   }
   if (!shift) return;
   const date = getAsuncionOperationalDayIso(now, 0);
-  const at = date + " " + clock.format(now);
-  // An opening without a closing time does not prove that the venue is still open.
-  const open = shift.closed || (shift.start && at < shift.date + " " + shift.start) ? false
-    : shift.end ? at < shift.date + " " + shift.end : null;
+  const open = shift.closed ? false : shift.start ? shiftOpen(now, shift.date, shift.start, shift.end) : null;
   const label = (date < shift.date ? shift.date.slice(8) + "/" + shift.date.slice(5, 7) + " · " : "") + shift.label;
   return { label, open, closed: !!shift.closed };
 }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, type LocalInfo } from "../src/lib/locals";
+import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, catalogHours, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
@@ -176,13 +176,18 @@ test("Villa Aurora y PuraPinta conservan su semana fuera de las excepciones de N
   const load = (name: string) => JSON.parse(readFileSync("content/san-bernardino/sanber-" + name + ".json", "utf8"));
   const villa = load("villa-aurora"), pura = load("purapinta");
   assert.deepEqual(specialSchedule(villa, "2026-12-25").map(s => [s.day, s.label]), [
-    ["2026-12-25", "Cerrado"], ["2026-12-26", "Desde las 16:00"],
+    ["2026-12-25", "Cerrado"], ["2026-12-26", "16:00–00:00 hs"],
   ]);
   assert.equal(profileOpenNow(villa, at("25T19:00")), false);
   assert.equal(applySpecialHours(villa, at("25T19:00")).is_open_today, false);
   assert.equal(profileOpenNow(villa, at("26T15:59")), false);
-  assert.equal(profileOpenNow(villa, at("26T16:00")), null);
-  assert.equal(profileOpenNow(villa, at("27T15:05")), true);
+  assert.equal(profileOpenNow(villa, at("26T16:00")), true);
+  assert.equal(profileOpenNow(villa, at("26T23:59")), true);
+  assert.equal(profileOpenNow(villa, at("27T00:00")), false);
+  assert.equal(profileOpenNow(villa, at("27T15:05")), false);
+  assert.equal(profileOpenNow(villa, at("27T16:00")), true);
+  assert.equal(profileOpenNow(villa, at("28T00:59")), true);
+  assert.equal(profileOpenNow(villa, at("28T01:00")), false);
   const pending = applySpecialHours(pura, at("25T20:00"));
   assert.deepEqual([pending.is_open_today, pending.is_open_now, pending.today_hours], [null, null, "26/12 · Desde las 18:00"]);
   for (const day of ["26", "27"]) {
@@ -196,34 +201,76 @@ test("Villa Aurora y PuraPinta conservan su semana fuera de las excepciones de N
 
 test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos de madrugada", () => {
   const expected = {
-    "sanber-hetu": ["18:00–02:00 hs", "18:00–02:00 hs", "Cerrado"],
-    "sanber-kessel": ["18:00–00:00 hs", "12:00–15:00 hs / 18:00–01:00 hs", "12:00–18:00 hs"],
-    "sanber-purapinta": ["18:00–01:00 hs", "18:00–01:00 hs", "Cerrado"],
-    "sanber-villa-aurora": ["15:00–23:30 hs", "15:00–23:30 hs", "15:00–23:30 hs"],
+    "sanber-hetu": [...Array(4).fill("Solo eventos privados"), "Desde las 18:00", "Desde las 18:00", "Solo eventos privados"],
+    "sanber-kessel": [...Array(4).fill("Cerrado"), "18:00–00:00 hs", "12:00–15:00 hs / 18:00–01:00 hs", "12:00–18:00 hs"],
+    "sanber-purapinta": [...Array(4).fill("Cerrado"), "18:00–01:00 hs", "18:00–01:00 hs", "Cerrado"],
+    "sanber-villa-aurora": [...Array(3).fill("Cerrado"), ...Array(4).fill("16:00–01:00 hs")],
   };
-  for (const [slug, weekend] of Object.entries(expected)) {
+  for (const [slug, week] of Object.entries(expected)) {
     const patch = JSON.parse(readFileSync("content/san-bernardino/" + slug + ".json", "utf8"));
     const local = { ...patch, city: "San Bernardino" } as LocalInfo;
     assert.equal(local.slug, slug);
-    assert.deepEqual(local.hours, []);
-    const { weeks, dates } = profileHours(local);
+    const { weeks, dates } = profileHours(local, "2026-12-18");
     assert.equal(dates.length, 0);
     assert.equal(weeks.length, 1);
     assert.equal(weeks[0].label, "");
-    assert.deepEqual(weeks[0].rows.map(r => r.hours), [...Array(4).fill("Cerrado"), ...weekend]);
+    assert.deepEqual(weeks[0].rows.map(r => r.hours), week);
     const at = (time: string) => profileOpenNow(local, new Date(time + ":00-03:00"));
-    assert.equal(at("2026-12-17T20:00"), false);
-    assert.equal(at("2026-12-18T19:00"), true);
+    assert.equal(at("2026-12-17T20:00"), slug === "sanber-villa-aurora");
+    assert.equal(at("2026-12-18T19:00"), slug === "sanber-hetu" ? null : true);
     assert.equal(venueStatusLabel({ ...local, is_open_now: true }), "Abierto");
     assert.equal(venueStatusLabel({ ...local, is_open_now: false }), "Cerrado");
-    assert.equal(at("2026-12-19T00:59"), slug === "sanber-hetu" || slug === "sanber-purapinta");
-    assert.equal(at("2026-12-20T01:00"), slug === "sanber-hetu");
+    assert.equal(at("2026-12-19T00:59"), slug === "sanber-hetu" ? null : slug !== "sanber-kessel");
+    assert.equal(at("2026-12-20T01:00"), slug === "sanber-hetu" ? null : false);
     if (slug === "sanber-kessel") {
       assert.equal(at("2026-12-19T12:00"), true);
       assert.equal(at("2026-12-19T15:00"), false);
       assert.equal(at("2026-12-19T18:00"), true);
     }
   }
+});
+
+test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura al público en días privados", () => {
+  const load = (name: string) => JSON.parse(readFileSync("content/san-bernardino/sanber-" + name + ".json", "utf8"));
+  const pura = load("purapinta"), hetu = load("hetu");
+  const at = (iso: string) => new Date(iso + ":00-03:00");
+  for (const [local, iso, today, open] of [
+    [pura, "2026-12-30T21:00", false, false],
+    [pura, "2027-01-01T00:30", false, false],
+    [pura, "2027-01-01T18:00", true, true],
+    [pura, "2027-01-02T00:59", true, true],
+    [pura, "2027-01-02T01:00", true, false],
+    [pura, "2027-01-03T21:00", true, true],
+    [pura, "2027-01-04T00:00", true, false],
+    [pura, "2027-02-01T21:00", false, false],
+    [pura, "2027-02-02T17:59", true, false],
+    [pura, "2027-02-02T18:00", true, true],
+    [pura, "2027-02-28T23:59", true, true],
+    [hetu, "2027-01-01T17:59", true, false],
+    [hetu, "2027-01-01T18:00", true, null],
+    [hetu, "2027-01-03T21:00", false, false],
+    [hetu, "2027-01-07T21:00", false, false],
+  ] as const) {
+    const now = at(iso);
+    const row = catalogHours(local, now);
+    assert.deepEqual([row.is_open_today, row.is_open_now, profileOpenNow(local, now)], [today, open, open], iso);
+    assert.equal(row.today_hours, editorialHoursToday(local, now));
+  }
+  for (const month of ["01", "02"]) {
+    const { weeks } = profileHours(pura, "2027-" + month + "-06");
+    assert.deepEqual(weeks.map(w => w.label), [""]);
+    assert.deepEqual(weeks[0].rows.map(r => r.hours), ["Cerrado", ...Array(3).fill("18:00–00:00 hs"),
+      "18:00–01:00 hs", "18:00–01:00 hs", "18:00–00:00 hs"]);
+  }
+  const now = at("2027-01-05T21:00");
+  assert.deepEqual(profileHours(pura, "2027-03-01").weeks, []);
+  assert.equal(profileOpenNow(pura, at("2027-03-02T21:00")), null);
+  for (const other of [{ ...pura, id: "otro" }, { ...pura, commercial_mode: "affiliated" }, { ...pura, is_open_today: false }]) {
+    assert.equal(catalogHours(other, now), other);
+  }
+  assert.equal(profileOpenNow({ ...pura, is_open_today: false }, now), false);
+  const contacts = profileContacts(hetu.additional_info, null);
+  assert.ok(contacts.fiweex && contacts.instagram && contacts.notes.some(note => note.includes("10 personas o más")));
 });
 
 test("Los turnos de verano se restringen a su mes y a la noche de Paraguay", () => {

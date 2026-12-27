@@ -14,10 +14,10 @@
       "mon": { "closed": true, "ranges": [] },
       "tue": { "closed": true, "ranges": [] },
       "wed": { "closed": true, "ranges": [] },
-      "thu": { "closed": true, "ranges": [] },
-      "fri": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] },
-      "sat": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] },
-      "sun": { "closed": false, "ranges": [ { "start": "15:00", "end": "23:30" } ] }
+      "thu": { "closed": false, "ranges": [ { "start": "16:00", "end": "01:00" } ] },
+      "fri": { "closed": false, "ranges": [ { "start": "16:00", "end": "01:00" } ] },
+      "sat": { "closed": false, "ranges": [ { "start": "16:00", "end": "01:00" } ] },
+      "sun": { "closed": false, "ranges": [ { "start": "16:00", "end": "01:00" } ] }
     }
   }
 }

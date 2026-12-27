@@ -437,7 +437,9 @@ test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres 
     assert.ok(!hours.includes(item.announcement) && tickets.includes(item.announcement));
   }
   assert.match(details["/bar/sanber-kessel"].regularHours.join(" "), /12:00–15:00 hs \/ 18:00–01:00 hs/);
-  assert.ok(details["/bar/sanber-hetu"].regularHours.includes("Vie a Sáb: 18:00–02:00 hs"));
+  assert.ok(details["/bar/sanber-hetu"].regularHours.includes("Vie a Sáb: Desde las 18:00"));
+  assert.ok(details["/bar/sanber-villa-aurora"].regularHours.includes("Jue a Dom: 16:00–01:00 hs"));
+  assert.deepEqual(details["/bar/sanber-purapinta"].regularHours, []);
   for (const venue of Object.values(details)) assert.doesNotMatch(venue.regularHours.join(" "), /\baprox\b/i);
   const html = renderPage(readFileSync("index.html", "utf8"), publicSeo("/san-bernardino/discotecas"));
   assert.ok(html.includes("Reggaeton · +18"));

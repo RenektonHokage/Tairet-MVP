@@ -6,18 +6,15 @@
   "commercial_mode": "informational",
   "visibility": "published",
   "attributes": ["Cocteles", "Terraza", "Vinos"],
-  "hours": [],
-  "opening_hours": {
-    "version": 1,
-    "timezone": "America/Asuncion",
-    "days": {
-      "mon": { "closed": true, "ranges": [] },
-      "tue": { "closed": true, "ranges": [] },
-      "wed": { "closed": true, "ranges": [] },
-      "thu": { "closed": true, "ranges": [] },
-      "fri": { "closed": false, "ranges": [ { "start": "18:00", "end": "02:00" } ] },
-      "sat": { "closed": false, "ranges": [ { "start": "18:00", "end": "02:00" } ] },
-      "sun": { "closed": true, "ranges": [] }
-    }
-  }
+  "hours": [
+    "Lun a Jue y Dom: Solo eventos privados",
+    "Vie y Sáb: Desde las 18:00"
+  ],
+  "opening_hours": null,
+  "additional_info": [
+    "Reservas por Fiweex: https://fiweex.com/reservas_portal_bienvenida/aoJzhA%3D%3D",
+    "Instagram: https://www.instagram.com/hetusunsetbar/",
+    "Admite mascotas.",
+    "De domingo a jueves, eventos privados para grupos de 10 personas o más. Reservas al 0973 340 011."
+  ]
 }
