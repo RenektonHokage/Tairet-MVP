@@ -4,6 +4,20 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 27/12/2026 · Etapa 6 de rendimiento y cierre de las seis etapas
+
+`VERIFIED_RUNTIME` · Comprobado a las 00:45 de Paraguay. [B2C 8acd92e](https://github.com/RenektonHokage/Tairet-MVP/commit/8acd92eebdc05c34df7c9cd26764bbbffdbbab38) en www y dominio raíz, Vercel `dpl_13ainTcJVcXG2cLunsAyczKGDXXZ`. Incluye `966ecd0` sobre `97e9792`. Recuperación mediante `f6da390`.
+
+- **Rendimiento.** Carga selectiva de portadas, imágenes de locales y módulos de cada vista. La [guía](https://www.tairet.com.py/fin-de-ano/guia) difiere el mapa y usa 30 miniaturas 4:5 verificadas contra los archivos publicados. Conserva los originales y los usa si falla una miniatura. En `8acd92e` la precarga de la guía sigue el estado editorial incluso al entrar por una URL antigua con `#`. Se ensayaron en local diez casos con la temporada activa y diez con el cierre simulado.
+- **SEO y catálogo.** Se compararon el HTML inicial, contenido, canónicas, metadatos y datos estructurados con React en las 52 URLs del [sitemap](https://www.tairet.com.py/sitemap.xml) y las 11 fichas archivadas con `noindex`. Verificados 51 recorridos de navegación en el marcado, 15 eventos vigentes, 25 imágenes de locales, 26 flyers, enlaces internos, robots y redirecciones a www. La raíz conserva la resolución en el navegador para los enlaces con fragmento.
+- **Producción.** Chrome a 390 y 1440 px, 63 páginas en cada uno. Además, 13 en tablet y 13 en WebKit móvil emulados. Sin errores de consola ni desbordes en esas sesiones. Ciclo A16 → B48 → C29 → A16 comprobado a 390, 640 y 1440 px. Verificados [Sanber](https://www.tairet.com.py/san-bernardino), [Asunción](https://www.tairet.com.py/asuncion), Papaya, navegación desde Eventos hasta Starlight y Wynwood, vuelta, favoritos, mapa de 15 fiestas, ficha de COVER, convocatoria y páginas de contacto sin envíos.
+- **Buscador y planes.** En móvil y escritorio se cotejaron las seis categorías y diez consultas de terraza y reservas. Se verificaron sugerencias, Kessel, HETŪ, recarga de resultados y planes de una y dos fiestas con el ID original de COVER.
+- **Continuidad.** Se canceló la compilación automática del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios de planilla, base de datos, acceso privado, Auth, checkout o retornos. Sin activación comercial.
+
+`VERIFIED_REPOSITORY` · Compilación, control de tipos habitual, lint de TypeScript modificado y 130 pruebas del B2C correctos. Se cotejaron 97 documentos generados frente a la etapa 5, sitemap y robots. En local pasaron tres pruebas de presentación de Events, 18 recorridos de perfiles, cuatro de carga demorada de fiestas, 18 controles de interacción, atribución aislada, ahorro de datos, video bloqueado y recuperación de imágenes. Se repitieron por separado el recorrido de escritorio tras un fallo de recursos del navegador y 11 escenarios de recuperación de módulos. Con el notificador bloqueado a propósito se observó un error intermitente también en la base, sin pérdida de sesión. El control estricto adicional conserva los mismos 15 diagnósticos anteriores fuera del cambio.
+
+**Alcance de las mediciones.** La comparativa local de la candidata `966ecd0` con `f6da390` registró 72 cargas en frío con movimiento reducido. La mediana de bytes iniciales bajó 45 % en Inicio móvil y 29 % en escritorio. En la guía bajó 45 % y 65 %, respectivamente. Sin teléfono físico, medición de campo ni comprobación de posiciones o indexación en Google.
+
 ## 26/12/2026 · Etapa 5 de SEO del sitio y el catálogo
 
 `VERIFIED_RUNTIME` · 23:13 de Paraguay. [B2C f6da390](https://github.com/RenektonHokage/Tairet-MVP/commit/f6da3908c54293b1667c183d872ab7b8d30633c2) en www y dominio raíz, Vercel `dpl_KdXuqFAykgM4gx5RLxAczmsQEspT`. Incluye `aa05631` sobre `09ab49d`. Recuperación mediante `4357bd2`.
