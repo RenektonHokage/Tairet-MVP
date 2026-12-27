@@ -109,6 +109,8 @@ function initialContent(page: PublicSeo) {
 }
 
 export function renderPage(template: string, page?: PublicSeo, noindex = page?.archived) {
+  // Hash links can enter the guide through any document, including the indexable home page.
+  if (guideArchived) template = template.replace("<html ", "<html data-guide-archived ");
   let head = "<title>TAIRET</title>";
   let summary = "";
   if (page) {

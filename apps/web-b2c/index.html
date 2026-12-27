@@ -51,7 +51,7 @@
         if (!bootPath || bootPath === "/inicio") cover = matchMedia("(max-width: 560px) and (orientation: portrait)").matches ? "home-compact" : "home-wide";
         else if (/^\/asuncion(?:\/categorias)?$/.test(bootPath)) cover = matchMedia("(max-width: 560px)").matches ? "city-compact" : "city-wide";
         else if (/^\/san-bernardino(?:\/categorias)?$/.test(bootPath)) cover = "sanber";
-        else if (bootPath === "/fin-de-ano" || (bootPath === "/fin-de-ano/guia" && !document.querySelector('meta[name="robots"]'))) {
+        else if (bootPath === "/fin-de-ano" || (bootPath === "/fin-de-ano/guia" && !document.documentElement.hasAttribute("data-guide-archived"))) {
           cover = matchMedia("(max-width: 600px)").matches ? "guide-compact" : "guide-wide";
         }
         if (cover) document.querySelector('[data-entry-cover="' + cover + '"]').media = "all";
