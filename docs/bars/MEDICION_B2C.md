@@ -64,6 +64,8 @@ Los valores permitidos para `placement` son `profile_location`, `map`, `bar_rese
 
 Usuarios, sesiones, fuente, medio, campaña y contenido de campaña usan los informes nativos de adquisición. Los nombres de evento, ubicación de página y referente también son nativos. En perfiles se cuenta el mismo `page_view` con `venue_type` y `venue_slug`. Un clic en WhatsApp mide intención. Abrir el formulario, avanzar, ver el borrador validado y tocar «Abrir WhatsApp» se cuentan por separado. [Campos nativos de GA4](https://developers.google.com/analytics/devguides/collection/ga4/reference/config)
 
+En las discotecas informativas, `venue_ticket_click` cuenta en GA4 el clic en el enlace externo de entradas de Papaya Park o Amelia. Agrupar por `venue_slug`. Desplegar fechas no cuenta. No se envían el destino, el importe ni datos de la compra. No se registra como venta ni se comparte con Meta. Para las fiestas de la guía se mantiene `party_tickets`.
+
 ### Etiquetas de campaña admitidas
 
 | Parámetro de entrada | Valores públicos |
@@ -73,7 +75,11 @@ Usuarios, sesiones, fuente, medio, campaña y contenido de campaña usan los inf
 | `utm_campaign` | `fin_de_ano_2026`, `tairet_informativo` |
 | `utm_content` | `bio`, `story_01`, `post_01`, `qr_local_01`, `feed`, `reels` |
 
-Se admiten códigos antes de `#` y en la consulta de la ruta. Cada parámetro conflictivo, desconocido o ausente se omite. `utm_term` no tiene términos aprobados. `utm_id`, `fbclid` y el texto de búsqueda tampoco se transmiten a GA4. Para una visita referida se conserva únicamente el origen externo saneado. El tráfico directo puede quedar sin referente.
+Se admiten los códigos de la tabla antes de `#` y en la consulta de la ruta. Un valor UTM fuera del catálogo o con valores contradictorios se omite. `utm_term`, `utm_id` y el texto de búsqueda tampoco se transmiten a GA4. Para una visita referida se conserva únicamente el origen externo saneado. El tráfico directo puede quedar sin referente.
+
+En enlaces públicos se descartan `fbclid`, `igsh`, `igshid`, `gclid` y `gad_source` de la copia usada para medición. Pueden acompañar el enlace sin anular la primera vista. No se envían como identificadores ni se deducen campañas de ellos. Una clave desconocida, incluso junto a esos parámetros, sigue bloqueando la medición de la URL. Los permisos de estadísticas y publicidad son independientes.
+
+Antes de usar un enlace nuevo, probar el destino completo con los parámetros que agrega el canal, en móvil y escritorio. Comprobar una vista por navegación, la fuente y el medio autorizados en GA4, la URL limpia en Pixel y la ausencia de envíos al rechazar el permiso o entrar a un retorno privado. Distinguir emisión interceptada en QA de recepción en los informes reales.
 
 ## Configuración para futuras publicaciones autorizadas
 

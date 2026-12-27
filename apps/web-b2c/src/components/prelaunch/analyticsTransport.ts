@@ -27,6 +27,10 @@ type TagWindow = Window & {
 };
 export type Context = { page: PublicPage; referrer: string; campaign: Record<string, string> };
 
+function pixelAction(action: Action | PartyAction): action is Extract<Action, { name: keyof typeof metaEvents }> {
+  return !("party_slug" in action) && action.name !== "convocation_step" && action.name !== "venue_ticket_click";
+}
+
 export function clearMeasurementCookies(provider: Provider) {
   const names =
     provider === "ga4"
@@ -243,7 +247,7 @@ export function createTransport(provider: Provider, pixelAllowed: () => boolean)
     const { name, ...params } = action;
     if (provider === "ga4") {
       win.gtag!("event", name, { ...pageData(context), ...fields(context), ...params, send_to: GA4_ID });
-    } else if (!("party_slug" in action) && action.name !== "convocation_step") {
+    } else if (pixelAction(action)) {
       win.fbq!("trackSingleCustom", META_ID, metaEvents[action.name], { ...fields(context), ...params });
     }
   }
@@ -292,7 +296,7 @@ export function createTransport(provider: Provider, pixelAllowed: () => boolean)
     },
     view: ({ page }) => record({ page }),
     event: ({ page }, action) => {
-      if (!("party_slug" in action) && action.name !== "convocation_step") record({ page, action });
+      if (pixelAction(action)) record({ page, action });
     },
   } satisfies typeof transport;
 }

@@ -185,6 +185,10 @@ export function observePublicProfile(slug: string, type: PublicProfile["type"]) 
 export function measure(action: Action) {
   if (!engines.size) return;
   const safe = safeAction(action);
+  if (safe?.name === "venue_ticket_click") {
+    if (profile?.type === "club") engines.get("ga4")?.send(safe);
+    return;
+  }
   if (safe) engines.forEach((engine) => engine.send(safe));
 }
 export function measureWhatsApp(

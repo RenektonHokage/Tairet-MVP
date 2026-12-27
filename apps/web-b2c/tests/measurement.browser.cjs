@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const { harness, QA, KEY, unsafe, decoded } = require("./measurement-harness.cjs");
+const { harness, QA, KEY, unsafe, decoded, venues } = require("./measurement-harness.cjs");
 const { runPixelChecks } = require("./measurement-meta.cjs");
 const [dist, assets, evidence, playwrightModule, executablePath, group] = process.argv.slice(2);
 const { chromium } = require(playwrightModule);
@@ -210,6 +210,21 @@ async function consent() {
 async function acquisition() {
   for (const [label, ref, suffix, expected, dr] of [
     ["direct", "", "/#/inicio", {}, ""],
+    [
+      "Instagram story with share identifiers and public filter",
+      "",
+      "/asuncion/discotecas?igsh=QA_AD_ID&igshid=QA_PRIVATE&openToday=1&utm_source=instagram&utm_medium=organic_social&utm_content=story_01",
+      { cs: "instagram", cm: "organic_social", cc: "story_01" },
+      "",
+    ],
+    [
+      "Google click identifiers across document and fragment",
+      "",
+      "/?gclid=QA_AD_ID&utm_source=google#/san-bernardino/bares?gad_source=1&utm_medium=cpc&utm_campaign=tairet_informativo",
+      { cs: "google", cm: "cpc", cn: "tairet_informativo" },
+      "",
+    ],
+    ["click identifier does not imply a campaign", "", "/#/asuncion?igsh=QA_AD_ID&gclid=QA_PRIVATE", {}, ""],
     ["organic", "https://www.google.com/search?q=QA_REF_PRIVATE", "/#/asuncion", {}, "https://google.com/"],
     ["referral", "https://www.partner.com/private/QA_REF", "/#/inicio", {}, "https://partner.com/"],
     [
@@ -342,6 +357,10 @@ async function routing() {
     "/payments/access/status#/inicio",
     "/#access_token=QA_ACCESS",
     "/?code=QA_ACCESS#/inicio",
+    "/?igsh=QA_AD_ID&code=QA_ACCESS#/inicio",
+    "/?gclid=QA_AD_ID#/asuncion?gad_source=1&access_token=QA_ACCESS",
+    "/?igshid=QA_AD_ID#/inicio?gad_unknown=QA_PRIVATE",
+    "/payments/access/status?gclid=QA_AD_ID#/inicio",
     "/#/club/qa-private",
   ]) {
     await test("direct excluded " + url.split(/[?#]/)[0], { choice: choice(true, true) }, async (h) => {
@@ -421,6 +440,32 @@ async function yearEnd(h) {
   await link.click();
 }
 async function actions() {
+  const fixed = Date.parse("2026-12-27T22:00:00Z");
+  for (const slug of ["sanber-papaya-park", "sanber-amelia"]) {
+    const prefs = { ...choice(true, true), savedAt: fixed };
+    await test("external ticket click / " + slug, { choice: prefs, pixelFixture: true }, async (h) => {
+      const { id, name, additional_info } = require("../content/san-bernardino/" + slug + ".json");
+      const club = { ...venues[2], id, name, slug, additional_info, hours: ["02/01/2027: 23:00 hs"] };
+      await h.context.route("**/public/locals/by-slug/" + slug + "**", r => r.fulfill({ json: club }));
+      await h.page.clock.setFixedTime(fixed);
+      await h.page.addInitScript(() => document.addEventListener("click", (e) => {
+        if (e.target.closest('a[target="_blank"]')) e.preventDefault();
+      }, true));
+      await h.visit(QA + "/club/" + slug + "?igsh=QA_AD_ID");
+      await until(() => views(h).length === 1, "club profile");
+      if (slug === "sanber-papaya-park") await h.page.getByRole("button", { name: "Ver fechas" }).click();
+      const links = h.page.getByRole("link", { name: /Passline|Linke-Arte/ });
+      assert.equal(await links.count(), 1);
+      const clicks = () => h.hits("ga4").filter(hit => hit.en === "venue_ticket_click");
+      assert.equal(clicks().length, 0);
+      await links.click();
+      await until(() => clicks().length === 1, "one external click");
+      assert.equal(clicks()[0]["ep.venue_slug"], slug);
+      assert.equal(clicks()[0]["ep.venue_type"], "club");
+      assert(!JSON.stringify(clicks()).match(/passline|linke-arte/i));
+      assert(!(await h.queues()).some(q => /trackSingleCustom/.test(q)));
+    });
+  }
   const ownResults = [];
   for (const [label, opts] of [
     ["official SDKs", {}],

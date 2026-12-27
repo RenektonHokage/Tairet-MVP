@@ -5,6 +5,7 @@ import { profileContacts } from "@/lib/profileContacts";
 import { clubConditions } from "@/lib/clubConditions";
 import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
+import { measure } from "@/components/prelaunch/analyticsRuntime";
 import { Card } from "@/components/ui/card";
 import type { LocalInfo } from "@/lib/locals";
 import { buildWhatsAppReservationMessage } from "@/lib/whatsapp";
@@ -95,6 +96,7 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
           <div className="dis-ticket-provider">Venta externa · Passline</div>
           {dates.map(({ iso, label, hours, url }) => (
             <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
+              onClick={() => measure({ name: "venue_ticket_click" })}
               aria-label={`${label} · ${hours} · Venta externa en Passline, abre en otra pestaña`}>
               <time dateTime={iso}>{label}</time>
               <span>{hours}</span>
@@ -156,6 +158,7 @@ function OfferRows({ local, title, items, opening }: RowsProps) {
       <TicketCard {...offer} detail={opening.onSale ? "Venta externa" : "Linke-Arte desde el 23/12"}>
         {opening.onSale && (
           <a className="dis-dates-toggle" href={opening.url} target="_blank" rel="noopener noreferrer"
+            onClick={() => measure({ name: "venue_ticket_click" })}
             aria-label="Ver entradas de Amelia en Linke-Arte, abre en otra pestaña">
             Linke-Arte <ArrowUpRight size={16} aria-hidden="true" />
           </a>

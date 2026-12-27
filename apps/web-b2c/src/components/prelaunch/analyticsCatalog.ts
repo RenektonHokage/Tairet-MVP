@@ -90,6 +90,8 @@ export function publicLocation(url: URL) {
   if (venuePath.test(physical) && path !== physical) return null;
   const params = new URLSearchParams(url.search);
   if (split >= 0) new URLSearchParams(raw.slice(split + 1)).forEach((v, k) => params.append(k, v));
+  // Ignore click identifiers in both parts of a public link. Never use them as campaign data.
+  for (const key of ignoredClickKeys) params.delete(key);
   // Unknown keys can belong to login/payment callbacks on otherwise public entry URLs.
   for (const [key, value] of params) {
     if (key === "fecha" && path === guide && partyDates.has(value) && params.getAll(key).length === 1) continue;
@@ -131,11 +133,11 @@ const campaignFields = [
   ["utm_campaign", "campaign_name", ["fin_de_ano_2026", "tairet_informativo"]],
   ["utm_content", "campaign_content", ["bio", "story_01", "post_01", "qr_local_01", "feed", "reels"]],
 ] as const;
+const ignoredClickKeys = ["fbclid", "igsh", "igshid", "gclid", "gad_source"];
 const publicQueryKeys = new Set<string>([
   ...campaignFields.map(([key]) => key),
   "utm_term",
   "utm_id",
-  "fbclid",
   "q",
   "type",
   "city",
@@ -220,6 +222,7 @@ export type Action =
       flow: "venue" | "general" | "local" | "fin_de_ano_2026";
     }
   | { name: "directions_click" | "promo_open"; placement: Placement }
+  | { name: "venue_ticket_click" }
   | { name: "convocation_open"; flow: "fin_de_ano_2026"; placement: Placement }
   | { name: "convocation_step"; flow: "fin_de_ano_2026"; form_step: "paso_2" | "paso_3" | "paso_4" }
   | { name: "convocation_draft_ready"; flow: "fin_de_ano_2026" };
@@ -244,6 +247,8 @@ const placementCodes: readonly Placement[] = [
 export function safeAction(input: Action): Action | null {
   if ("placement" in input && !placementCodes.includes(input.placement)) return null;
   switch (input.name) {
+    case "venue_ticket_click":
+      return { name: input.name };
     case "contact_channel_click":
       return input.channel === "whatsapp" &&
         ["venue", "local", "general", "fin_de_ano_2026"].includes(input.flow)

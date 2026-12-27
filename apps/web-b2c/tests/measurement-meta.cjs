@@ -167,7 +167,9 @@ async function runPixelChecks({ test, choice, until, pref, localActions, yearEnd
     "search, URL, referrer and private markers",
     { choice: adsOnly(), referrer: "https://www.partner.com/QA_REF?q=QA_PRIVATE" },
     async (h) => {
-      await h.visit(QA + "/?fbclid=QA_AD_ID&utm_source=instagram#/bar/bar-uno?q=QA_PRIVATE");
+      await h.visit(
+        QA + "/?fbclid=QA_AD_ID&igsh=QA_PRIVATE&utm_source=instagram#/bar/bar-uno?q=QA_PRIVATE&igshid=QA_AD_ID&gclid=QA_AD_ID&gad_source=1",
+      );
       await until(() => hits(h).length >= 2, "profile view and content");
       await pause(500);
       assert.deepEqual(
