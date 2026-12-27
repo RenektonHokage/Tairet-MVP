@@ -698,7 +698,7 @@
     "priority": "Estándar",
     "title": "New Year · COVER",
     "date": "2027-01-01",
-    "start": "00:00",
+    "start": "00:30",
     "end": "",
     "age": "18",
     "ageFromProfile": true,
@@ -791,7 +791,7 @@
     "priority": "Alta",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
-    "start": "00:00",
+    "start": "00:30",
     "end": "06:00",
     "age": "18",
     "city": "Luque",
@@ -982,7 +982,7 @@
     "desc": "Dos pistas para recibir el año en Jack’s Social Club y Jack’s Terrace.",
     "services": "",
     "conditions": "General y Backstage incluyen acceso a las dos pistas, Ologram y Groovers, durante toda la fiesta. Ingreso por Andrade y O’Higgins.",
-    "artists": "Ologram · Ludmila Di Pasquale, Fa Volpe, Ariel Me Llamo, Koojo, Cass y Sorrentino.\nGroovers · Youniverse, Groovers, DJ Rally, Bastian y Mart.",
+    "artists": "Ologram · Ludmila Di Pasquale, Fa Volpe, Ariel Me Llamo, Koojo, Cass y Sorrentino.\nGroovers · Mar Monzon, Groovers, DJ Rally, Bastian y Mart.",
     "geo": [
       -25.2933561,
       -57.5770365
@@ -1732,7 +1732,7 @@
     "ask": "",
     "desc": "Cé La Vie celebra el primer amanecer del año en Plaza Moiety.",
     "services": "Los paquetes de mesa incluyen barra libre.",
-    "conditions": "Para reservar, indicá el sector por WhatsApp.",
+    "conditions": "El lote 1 está agotado. Para reservar una mesa, indicá el sector por WhatsApp.",
     "artists": "",
     "geo": [
       -25.2773743,
@@ -1741,10 +1741,10 @@
     "geoRef": "Sede",
     "entries": [
       {
-        "id": "2027-01-01-ce-la-vie-mujeres",
+        "id": "2027-01-01-ce-la-vie-mujeres-lote-2",
         "label": "Mujeres",
-        "batch": "Lote 1",
-        "price": 120000,
+        "batch": "Lote 2",
+        "price": 180000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -1752,10 +1752,10 @@
         "url": "https://wa.me/595994657777"
       },
       {
-        "id": "2027-01-01-ce-la-vie-hombres",
+        "id": "2027-01-01-ce-la-vie-hombres-lote-2",
         "label": "Hombres",
-        "batch": "Lote 1",
-        "price": 180000,
+        "batch": "Lote 2",
+        "price": 240000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -2272,7 +2272,7 @@
     "tableUrl": "https://wa.me/595981546736",
     "ask": "https://wa.me/595981546736",
     "desc": "Después del brindis del 31 de diciembre, recibí el 2027 en La Fernetería, en el rooftop del Shopping del Sol.",
-    "services": "Desayuno al amanecer con Bar Nacional y Gordito. Consultá el costo al reservar.",
+    "services": "Show de fuegos artificiales y desayuno al amanecer con Bar Nacional y Gordito. Consultá el costo del desayuno al reservar.",
     "conditions": "Consultá las condiciones de ingreso y las reservas por WhatsApp.",
     "artists": "DJ Monte · 01:00 del 1 de enero",
     "geo": [
@@ -2281,6 +2281,136 @@
     ],
     "geoRef": "Sede",
     "entries": [],
+    "tables": []
+  },
+  {
+    "id": "2027-01-01-kova-kream",
+    "slug": "kova-kream",
+    "priority": "Estándar",
+    "title": "Let’s Celebrate · KÖVA × KREAM",
+    "date": "2027-01-01",
+    "start": "01:00",
+    "end": "",
+    "age": "18",
+    "city": "Asunción",
+    "place": "Paseo Sacramento",
+    "address": "Itapúa 110 y Av. Santísimo Sacramento",
+    "art": "/fin-de-ano/2026/fiestas/kova-kream.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "presencial",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "https://wa.me/595992800483",
+    "ask": "https://wa.me/595992800483",
+    "desc": "KÖVA y KREAM reciben el 2027 juntos en Paseo Sacramento con DJ y barra libre.",
+    "services": "Barra libre de whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas.",
+    "conditions": "Reservas por WhatsApp.",
+    "paymentNotice": "Pago en efectivo en KÖVA o por transferencia.",
+    "artists": "",
+    "geo": [
+      -25.2656455,
+      -57.5821389
+    ],
+    "geoRef": "Sede",
+    "entries": [
+      {
+        "id": "2027-01-01-kova-kream-mujeres",
+        "label": "Mujeres",
+        "batch": "",
+        "price": 200000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      },
+      {
+        "id": "2027-01-01-kova-kream-hombres",
+        "label": "Hombres",
+        "batch": "",
+        "price": 300000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      }
+    ],
+    "tables": [
+      {
+        "id": "2027-01-01-kova-kream-derecho-a-mesa",
+        "name": "Derecho a mesa",
+        "sector": "",
+        "price": 300000,
+        "passes": "",
+        "tickets": null,
+        "ticketType": "",
+        "credit": null,
+        "state": "",
+        "rule": "",
+        "min": null,
+        "other": null,
+        "drinks": "",
+        "benefits": "",
+        "primary": "https://wa.me/595992800483",
+        "secondary": ""
+      }
+    ]
+  },
+  {
+    "id": "2027-01-01-mamba-carmelitas",
+    "slug": "mamba-carmelitas",
+    "priority": "Estándar",
+    "title": "Mamba Carmelitas",
+    "date": "2027-01-01",
+    "start": "00:00",
+    "end": "",
+    "age": "20",
+    "city": "Asunción",
+    "place": "Mamba Carmelitas",
+    "address": "Senador Long casi Av. España",
+    "art": "/fin-de-ano/2026/fiestas/mamba-carmelitas.jpg",
+    "width": 1080,
+    "height": 1350,
+    "mode": "consultas",
+    "provider": "",
+    "entryUrl": "",
+    "tableUrl": "https://wa.me/595981050201",
+    "ask": "https://wa.me/595981050201",
+    "desc": "Mamba recibe el año en Carmelitas con dos ambientes y premios.",
+    "services": "Bebida de bienvenida para quienes reserven.",
+    "conditions": "Consultas y reservas por WhatsApp.",
+    "artists": "",
+    "geo": [
+      -25.2859783,
+      -57.5767902
+    ],
+    "geoRef": "Sede",
+    "entries": [
+      {
+        "id": "2027-01-01-mamba-carmelitas-mujeres",
+        "label": "Mujeres",
+        "batch": "",
+        "price": 30000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      },
+      {
+        "id": "2027-01-01-mamba-carmelitas-hombres",
+        "label": "Hombres",
+        "batch": "",
+        "price": 50000,
+        "maximum": null,
+        "reference": false,
+        "until": "",
+        "untilTime": "",
+        "url": ""
+      }
+    ],
     "tables": []
   }
 ]

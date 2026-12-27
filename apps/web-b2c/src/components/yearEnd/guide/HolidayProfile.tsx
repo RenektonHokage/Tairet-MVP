@@ -484,7 +484,8 @@ function Entries({ e, now }: PartyProps & { now: string }) {
           Pedir por Instagram <ArrowUpRight size={16} />
         </Link>
       )}
-      {e.mode === "consultas" && (
+      {e.paymentNotice && <p className="fn-missing">{e.paymentNotice}</p>}
+      {(e.mode === "consultas" || e.mode === "presencial") && (
         <Contact
           id="request-message"
           url={e.ask}
@@ -595,6 +596,7 @@ function Tables({ e }: PartyProps) {
   return (
     <>
       {e.tableNotice && <p className="fn-missing">{e.tableNotice}</p>}
+      {e.paymentNotice && <p className="fn-missing">{e.paymentNotice}</p>}
       <fieldset className="r-options">
         <legend className="sr-only">Elegí una mesa</legend>
         {e.tables.map((r) => {

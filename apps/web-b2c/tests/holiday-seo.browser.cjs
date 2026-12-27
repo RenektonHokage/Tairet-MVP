@@ -132,7 +132,7 @@ async function guideFlow(page) {
     assert.equal(days[0], "2027-01-01");
     const cover = page.locator('[data-event-id="cover-new-year"]');
     assert.equal(await cover.locator("time").getAttribute("datetime"), days[0]);
-    assert.match(await cover.innerText(), /00:00/);
+    assert.match(await cover.innerText(), /00:30/);
   } else {
     for (const day of days) {
       await page.locator('[data-hw-date="' + day + '"]').click();
@@ -157,7 +157,7 @@ async function guideFlow(page) {
     await checkList(page, active.filter(p => p.date === days[0]));
     await page.locator('[data-hw-date="all"]').click();
   } else {
-    await search.fill("COVER 01/01 00:00");
+    await search.fill("COVER 01/01 00:30");
     await checkList(page, active.filter(p => p.slug === "cover-new-year"));
     await search.fill("");
   }

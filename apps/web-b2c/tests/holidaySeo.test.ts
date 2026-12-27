@@ -59,13 +59,13 @@ test("Una hora de actuación o una marca de finalización no reemplaza la apertu
 
 test("Medianoche, madrugada y cambio de año conservan la fecha civil de Paraguay", () => {
   const ox = holidaySeo(party("ox-grupo-flo"), siteOrigin);
-  assert.equal(ox.schema.startDate, "2027-01-01T00:00:00-03:00");
+  assert.equal(ox.schema.startDate, "2027-01-01T00:30:00-03:00");
   assert.equal(ox.schema.endDate, "2027-01-01T06:00:00-03:00");
   assert.equal(ox.schema.audience?.requiredMinAge, 18);
   const trip = holidaySeo(party("volantis-xmas-trip"), siteOrigin);
   assert.equal(trip.schema.endDate, "2026-12-26T06:30:00-03:00");
   const cover = party("cover-new-year");
-  assert.equal(holidaySeo(cover, siteOrigin).schema.startDate, "2027-01-01T00:00:00-03:00");
+  assert.equal(holidaySeo(cover, siteOrigin).schema.startDate, "2027-01-01T00:30:00-03:00");
   assert.equal(holidaySeo(cover, siteOrigin).schema.endDate, undefined);
   const overnight = { ...cover, date: "2026-12-31", start: "23:59", end: "03:00" };
   assert.equal(holidaySeo(overnight, siteOrigin).schema.endDate, "2027-01-01T03:00:00-03:00");
@@ -183,8 +183,8 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
 
 test("La descripción distingue nombre y sede y no atribuye una tarifa a La Fernetería", () => {
   const page = (slug: string) => holidayDocument(party(slug));
-  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*1 de enero de 2027.*00:00/);
-  assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:00/);
+  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*1 de enero de 2027.*00:30/);
+  assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:30/);
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
   assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
@@ -199,10 +199,12 @@ test("Las fichas describen el canal de cada gestión sin exponer contactos, prec
   const info = (slug: string) => holidayDocument(party(slug)).description;
   assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
   assert.match(info("vertigo-austria"), /entradas y mesas en Entry/);
-  assert.match(info("cover-new-year"), /00:00.*según el perfil.*entradas y mesas por WhatsApp/);
+  assert.match(info("cover-new-year"), /00:30.*según el perfil.*entradas y mesas por WhatsApp/);
   assert.match(info("liv-new-year"), /según el perfil.*entradas y mesas por Instagram/);
   assert.match(info("dlirio-noche-blanca"), /entradas en Entry y mesas por WhatsApp/);
   assert.match(info("ce-la-vie"), /entradas y mesas por WhatsApp/);
+  assert.match(info("kova-kream"), /Paseo Sacramento.*01:00.*entradas y mesas por WhatsApp/);
+  assert.match(info("mamba-carmelitas"), /^Mamba Carmelitas, Asunción.*00:00.*\+20 años.*entradas por WhatsApp/);
   for (const e of parties) {
     const doc = holidayDocument(e);
     assert.equal(doc.holiday!.schema.mainEntityOfPage, doc.canonical);

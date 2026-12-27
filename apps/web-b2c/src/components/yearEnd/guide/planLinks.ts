@@ -29,6 +29,8 @@ const aliases = new Map<string, [string, string]>([
   ["mccarthys-first-night", ["mc", "McCarthy’s"]],
   ["saoko-the-first-night", ["sa", "SAOKO"]],
   ["la-ferneteria", ["lf", "La Fernetería"]],
+  ["kova-kream", ["kk", "KÖVA × KREAM"]],
+  ["mamba-carmelitas", ["mb", "Mamba Carmelitas"]],
 ]);
 
 export function partyCode(slug: string) {

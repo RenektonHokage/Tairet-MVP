@@ -39,7 +39,7 @@ function accessSummary(e: Holiday) {
     if (contact(e.tableUrl) === "WhatsApp") return "Consultas y reservas por WhatsApp.";
     return e.ask ? "Consultas y ubicación." : "Cómo llegar.";
   }
-  const direct = e.mode === "consultas" ? contact(e.ask)
+  const direct = e.mode === "consultas" || e.mode === "presencial" ? contact(e.ask)
     : e.mode === "whatsapp" && e.entries.every(t => contact(t.url || e.entryUrl) === "WhatsApp") ? "WhatsApp" : "";
   const tableOptions = e.tables.filter(t => t.state !== "Agotado");
   const sameChannel = (channel: string) => tableOptions.length > 0 &&

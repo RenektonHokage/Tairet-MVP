@@ -193,5 +193,19 @@
     "place": "La Fernetería · Rooftop del Sol",
     "city": "Asunción",
     "venueId": "59279574-8237-5d7d-b853-f2cfdbe0bcce"
+  },
+  {
+    "slug": "kova-kream",
+    "title": "Let’s Celebrate · KÖVA × KREAM",
+    "date": "2027-01-01",
+    "place": "Paseo Sacramento",
+    "city": "Asunción"
+  },
+  {
+    "slug": "mamba-carmelitas",
+    "title": "Mamba Carmelitas",
+    "date": "2027-01-01",
+    "place": "Mamba Carmelitas",
+    "city": "Asunción"
   }
 ]

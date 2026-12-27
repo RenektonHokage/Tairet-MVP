@@ -120,9 +120,10 @@ export function mapParties(query: string, filter: MapFilter, date = "") {
 // "31/12/2026" is a civil date, while "Año Nuevo 2027" includes that night.
 const civilDate = /\b(\d{1,2})(?:\/(\d{1,2})| (?:de )?(dic(?:iembre)?|ene(?:ro)?))\b\.?(?:(?:\/| (?:del? )?)(\d{4}|\d{2})\b(?!:))?/;
 const edition = /\bfin de ano(?: (20\d{2}))?\b/;
+const partySearchText = (value: string) => normalizeForSearch(value.replace(/×/g, " x "));
 
 export function filterParties(query: string, date: string, source: readonly Holiday[] = parties) {
-  const text = normalizeForSearch(query);
+  const text = partySearchText(query);
   const match = text.match(civilDate);
   const month = match && (match[2] || (match[3].startsWith("dic") ? "12" : "01"));
   const day = match && month && month.padStart(2, "0") + "-" + match[1].padStart(2, "0");
@@ -139,7 +140,7 @@ export function filterParties(query: string, date: string, source: readonly Holi
     if (editionYear && Number(editionYear) !== Number(year) - (e.date.slice(5, 7) === "01" ? 1 : 0)) return false;
     if (!terms.length) return true;
     const { venue, series } = linkedVenues(e);
-    const haystack = normalizeForSearch([
+    const haystack = partySearchText([
       e.title, e.city, e.place, venue?.name, series?.name, season(e), when(e), e.address, e.artists, e.desc,
     ].join(" "));
     return terms.every(term => {
