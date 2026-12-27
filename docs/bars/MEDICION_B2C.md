@@ -1,5 +1,11 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+## Publicación del 27/12/2026
+
+`VERIFIED_RUNTIME` · Desde las 19:40 de Paraguay, B2C `9d1397a`. En el Administrador de eventos, la lista de autorizados del píxel de TAIRET contiene únicamente `tairet.com.py` y sus subdominios. El sitio conserva la restricción de carga a `https://www.tairet.com.py` en producción y el consentimiento independiente. Una nueva instalación en otro dominio requiere revisar ambos controles. La decisión de tráfico en Meta no cambia al revertir el B2C.
+
+Con los recursos publicados se validaron las emisiones de GA4 y Pixel en condiciones aisladas. Los identificadores de clic no sustituyen a las UTM para identificar campañas. Consultar la recepción real en la propiedad existente de GA4 y en el conjunto de datos de Meta, separada de las pruebas interceptadas. [Registro de la entrega](REGISTRO_TANDAS_B2C.md).
+
 ## Cómo consultar una fiesta de Navidad o Año Nuevo
 
 Usar el [proyecto de la web pública en Vercel](https://vercel.com/renekton-hokages-projects/tairet-mvp-web-b2c/analytics), entorno de producción. Indicar inicio y fin en hora de Paraguay, la fecha efectiva de activación y el último intervalo disponible. La medición empieza con el despliegue que la incorpora. Una respuesta vacía antes de esa fecha indica falta de medición.

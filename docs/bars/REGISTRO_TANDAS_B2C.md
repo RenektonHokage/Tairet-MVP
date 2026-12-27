@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 27/12/2026 · Etapa 7 de medición del B2C
+
+`VERIFIED_RUNTIME` · 19:40 de Paraguay. [B2C 9d1397a](https://github.com/RenektonHokage/Tairet-MVP/commit/9d1397ab20154b56ccc14253def2a05f54e33930) sobre `1b81018`. Vercel `dpl_6E7XXMhNQvbpDu2MQP9Wzi1Byud6` sirve www y dominio raíz. Recuperación web con `756a73c`. El permiso de tráfico del píxel es independiente del despliegue.
+
+- **Alcance.** Enlaces de Instagram y Google con identificadores de clic, códigos UTM admitidos y salida a ticketera externa de Papaya Park y Amelia en GA4. [Criterios de medición](MEDICION_B2C.md). Meta confirmó como único origen permitido `tairet.com.py` y sus subdominios, incluido www. Configuración verificada tras recargar. Sin cambios en campañas ni presupuestos.
+- **Comprobación.** Antes de publicar se repitieron 38 casos de medición y 8 de entradas en escritorio y móvil emulado. En la versión pública se verificaron 16 escenarios con código y datos públicos, bibliotecas oficiales guardadas y colectores interceptados. Una vista por entrada admitida, un clic de GA4 por salida de prueba con estadísticas y ninguna compra registrada. Respeto de permisos independientes, rechazo y exclusión de la ficha de fiesta en Meta. La sesión de GA4 no permitió consultar informes. La recepción de tráfico real posterior queda pendiente de comprobación.
+- **Continuidad.** Las seis categorías, búsquedas, navegación, fechas de Sanber, imágenes y mapa de Papaya pasaron en ambos tamaños. Sitemap y 54 documentos sin cambios de contenido inicial, metadatos o datos estructurados. Sin teléfono físico. Se canceló la compilación automática del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios de Auth, checkout, retornos, catálogo ni ventas. Sin gestiones de Search Console en esta publicación.
+
 ## 27/12/2026 · Seis categorías y ubicación de Papaya Park
 
 `VERIFIED_RUNTIME` · 15:12 de Paraguay. [B2C 756a73c](https://github.com/RenektonHokage/Tairet-MVP/commit/756a73c5fc40a516e263844a6abee6048fe651c2) en www y dominio raíz, Vercel `dpl_77HBFtdNGuwg3E4wij1KbwGbY1An`. Incluye `c329f4f` sobre `030b2e4`. Recuperación con `056c241`.
