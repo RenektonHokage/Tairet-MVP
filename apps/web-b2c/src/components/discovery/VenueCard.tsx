@@ -59,7 +59,7 @@ export function VenueCard({
   priority?: boolean;
 }) {
   const location = useLocation();
-  const schedule = useVenueHours(venue);
+  const schedule = useVenueHours(venue, position !== undefined);
   return (
     <Link
       className={"dis-card" + (city ? " city-card" : "")}

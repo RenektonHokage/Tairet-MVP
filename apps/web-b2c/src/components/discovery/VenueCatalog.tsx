@@ -61,7 +61,7 @@ function CatalogHero({
     : venues.slice(0, 3);
   const here = useLocation(),
     from = here.pathname + here.search;
-  const schedule = useVenueHours(feature);
+  const schedule = useVenueHours(feature, true);
   const featureDetails = feature && (
     <div className="dis-feature">
       <small className="dis-selection-label">Selección de TAIRET</small>

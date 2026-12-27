@@ -60,7 +60,7 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 </span>
 </Link>
 <p className="tf-footer-pitch">
-{"Bares, discotecas y eventos de Paraguay. Información para salir y herramientas para los locales."}
+<Link to="/bares" aria-label="Bares en Paraguay">Bares</Link>, <Link to="/discotecas" aria-label="Discotecas en Paraguay">discotecas</Link> y eventos de Paraguay. Información para salir y herramientas para los locales.
 </p>
 <div aria-label="Redes sociales" className="tf-socials">
 <a data-social-placement="footer" aria-label="Instagram de TAIRET, abre en una pestaña nueva" href="https://www.instagram.com/tairetpy/" rel="noopener noreferrer" target="_blank">

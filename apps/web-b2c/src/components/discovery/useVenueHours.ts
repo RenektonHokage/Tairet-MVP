@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { profileQuery } from "@/hooks/usePublicProfile";
-import { editorialHoursToday } from "@/lib/locals";
+import { catalogClubDate, editorialHoursToday } from "@/lib/locals";
 import { hoursLabel, inSanBernardino, venueReference, type Venue } from "@/lib/publicDiscovery";
 import { matchesCatalogQuery } from "@/lib/catalogQuery";
 
@@ -25,8 +25,9 @@ export function useEditorialOpenings(venues: Venue[], enabled: boolean, search: 
 
 // The list only reports structured hours. Sanber's seasonal schedules and
 // individual dates live on the public detail, shared with the profile cache.
-export function useVenueHours(venue?: Venue) {
+export function useVenueHours(venue?: Venue, category = false) {
   const summary = venue && hoursLabel(venue);
+  const seasonal = category && venue?.commercial_mode === "informational" && inSanBernardino(venue);
   const needDetail = !summary && venue?.commercial_mode === "informational" &&
     (inSanBernardino(venue) || venue.type === "club");
   const { data } = useQuery({
@@ -34,7 +35,7 @@ export function useVenueHours(venue?: Venue) {
     enabled: needDetail,
     refetchOnWindowFocus: true,
   });
-  return needDetail && data?.id === venue.id && data.commercial_mode === "informational"
-    ? hoursLabel(data)
-    : summary;
+  if (seasonal && venue.today_hours === "Solo eventos privados") return venue.today_hours;
+  if (!needDetail || data?.id !== venue.id || data.commercial_mode !== "informational") return summary;
+  return (seasonal ? catalogClubDate(venue, data) : null) ?? hoursLabel(data);
 }

@@ -57,6 +57,34 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
   assert.deepEqual(results("+1"), []);
 });
 
+test("Los descriptores del perfil identifican locales sin mezclar la sede, los artistas ni el tipo", () => {
+  const rooftops = ["Ko’ape Rooftop", "La Ferneteria", "Mala Vecina", "Mokäi"];
+  assert.deepEqual(results("bares rooftop en Asunción"), rooftops);
+  assert.deepEqual(results("ROOFTOPS"), rooftops);
+  assert.deepEqual(results("rooftops en Sanber"), []);
+  assert.deepEqual(results("rooftops sin reservas"), ["Mala Vecina"]);
+  assert.deepEqual(results("bar flotante"), ["Los López Bar de Río"]);
+  assert.deepEqual(results("pub irlandés"), ["Kilkenny Irish Pub", "McCarthy’s Irish Pub"]);
+  assert.deepEqual(results("pubs irlandeses en Asunción"), results("pub irlandés"));
+  assert.deepEqual(results("bares pubs en Asunción"), ["Kilkenny Irish Pub"]);
+  assert.deepEqual(results("bares pub irlandes"), ["Kilkenny Irish Pub"]);
+  assert.deepEqual(results("discoteca pub irlandés"), ["McCarthy’s Irish Pub"]);
+  assert.deepEqual(results("Wynwood"), ["Wynwood"]);
+  assert.deepEqual(results("Lauta"), []);
+});
+
+test("Los descriptores respetan la identidad de la ficha y la apertura confirmada", () => {
+  const bar = venues.find(({ venue }) => venue.slug === "mala-vecina")!.venue;
+  const query = catalogQuery("rooftop");
+  assert.ok(matchesCatalogQuery(bar, query, ""));
+  for (const change of [{ id: "otro" }, { slug: "otra-sede" }, { name: "Otro" }, { city: "San Bernardino" }, { type: "club" as const }]) {
+    assert.equal(matchesCatalogQuery({ ...bar, ...change }, query, ""), false);
+  }
+  const now = catalogQuery("rooftops abiertos ahora");
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_now: false }, now, ""), false);
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_now: true }, now, ""), true);
+});
+
 test("Terraza y terrazas devuelven los mismos bares, con o sin ciudad", () => {
   const expected = venues.filter(({ venue }) => venue.type === "bar" && venue.attributes.includes("Terraza"))
     .map(({ venue }) => venue.name);
@@ -120,6 +148,11 @@ test("La búsqueda parcial conserva palabras del nombre y variantes de apóstrof
 test("La apertura anunciada cuenta para hoy, pero el estado actual requiere confirmación", () => {
   const today = catalogQuery("discotecas abiertas hoy");
   const now = catalogQuery("bares abiertos ahora");
+  assert.deepEqual(catalogQuery("¿Qué boliches abren hoy en Asunción?"), catalogQuery("boliches abiertos hoy en Asunción"));
+  assert.deepEqual(catalogQuery("qué discotecas abren hoy"), today);
+  assert.deepEqual(catalogQuery("bares que abren hoy"), catalogQuery("bares abiertos hoy"));
+  assert.equal(catalogQuery("abren mañana").hours, undefined);
+  assert.equal(catalogQuery("bares que abren hoy").hours, "today");
   assert.equal(today.hours, "today");
   assert.equal(now.hours, "now");
   assert.equal(catalogQuery("bar nacional").hours, undefined);

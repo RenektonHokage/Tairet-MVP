@@ -257,6 +257,27 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
   }
 });
 
+test("La categoría expone el horario publicado sin afirmar disponibilidad actual ni mostrar artistas", () => {
+  const navigation = (path: string) => publicNavigation(publicSeo(path)!);
+  for (const [path, venue] of Object.entries(details)) {
+    const category = venueCategory(path)!;
+    for (const listing of [category, category.slice(category.lastIndexOf("/"))]) {
+      const html = navigation(listing);
+      const row = html.split('href="' + path + '"')[1].split("</li>")[0];
+      assert.doesNotMatch(row, /Abierto ahora|Hoy:|Sin informar|undefined/);
+      for (const hours of venue.regularHours.filter(h => !h.endsWith(": Cerrado"))) {
+        assert.ok(row.includes(hours), listing + " " + path + " " + hours);
+      }
+      for (const date of venue.dates) {
+        assert.ok(row.includes('datetime="' + date.iso + '"') && row.includes(date.hours));
+        if ("announcement" in date && date.announcement) assert.ok(!row.includes(date.announcement));
+      }
+      if ("barService" in venue && venue.barService) assert.ok(row.includes(venue.barService.label));
+      if (path === "/bar/sanber-purapinta") assert.doesNotMatch(row, /Horario habitual/);
+    }
+  }
+});
+
 test("El HTML y los datos estructurados solo describen fichas públicas y conservan la identidad", () => {
   const template = readFileSync("index.html", "utf8");
   assert.deepEqual(Object.keys(venues), Object.keys(details));

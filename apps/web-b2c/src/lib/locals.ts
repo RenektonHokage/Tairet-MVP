@@ -396,6 +396,26 @@ export function datedHoursParts(text: string) {
   return { hours, announcement: rest.join(" · ") };
 }
 
+type CatalogIdentity = Pick<LocalListItem, "id" | "slug" | "name" | "type" | "city" | "commercial_mode">;
+
+// The night remains on the card until the service-day rollover in Paraguay.
+// A published date is not evidence that the club is open right now.
+export function catalogClubDate(
+  venue: CatalogIdentity,
+  local: ProfileSchedule & CatalogIdentity & TodayScheduleSource,
+  now = new Date(),
+): string | null {
+  if (venue.type !== "club" || venue.commercial_mode !== "informational" ||
+      local.type !== venue.type || local.commercial_mode !== venue.commercial_mode ||
+      local.id !== venue.id || local.slug !== venue.slug || local.name !== venue.name || local.city !== venue.city ||
+      local.opening_hours || local.is_open_today != null || local.today_hours) return null;
+  const day = getAsuncionOperationalDayIso(now);
+  const next = profileHours(local).dates
+    .filter(date => date.iso >= day)
+    .sort((a, b) => a.iso.localeCompare(b.iso))[0];
+  return next ? next.label + " · " + datedHoursParts(next.hours).hours : null;
+}
+
 export function editorialHoursToday(local: ProfileSchedule, now = new Date(), day = getAsuncionOperationalDayIso(now)): string | null {
   const { weeks, dates } = profileHours(local);
   const week = weeks.find(w => w.month === day.slice(0, 7)) ?? weeks.find(w => !w.month);

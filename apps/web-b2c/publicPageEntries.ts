@@ -13,12 +13,26 @@ import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
 import { categoryLocation, placeReference, venueCategoryPage } from "./src/lib/venueCategories";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
-import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo } from "./src/lib/publicSeo";
+import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo, type VenueDetail } from "./src/lib/publicSeo";
 
 const holidayPages = new Map(holidayProgram.map(e => ["/fin-de-ano/fiesta/" + e.slug, e]));
 
 function escapeHtml(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function calendarDate(iso: string) {
+  const [year, month, day] = iso.split("-");
+  return `<time datetime="${escapeHtml(iso)}">${escapeHtml([day, month, year].join("/"))}</time>`;
+}
+
+// A static document cannot know which shift is active when it is read.
+// The public index already separates regular hours, dated nights and ticket copy.
+function catalogSchedule(venue: VenueDetail) {
+  const hours = venue.regularHours.filter(line => !line.endsWith(": Cerrado"));
+  const dates = venue.dates.map(d => calendarDate(d.iso) + " · " + escapeHtml(d.hours));
+  return (hours.length ? " · Horario habitual · " + escapeHtml(hours.join(" · ")) : "") +
+    (dates.length ? " · Fechas anunciadas · " + dates.join(" · ") : "");
 }
 
 // Use only the published indexes for the initial HTML. The React catalog still owns
@@ -27,7 +41,7 @@ export function publicNavigation(page: PublicSeo) {
   const path = new URL(page.canonical).pathname;
   const links = new Map<string, string>(discoveryLinks);
   if (guideArchived) links.delete("/fin-de-ano/guia");
-  const highlights = new Map<string, string>();
+  const highlights = new Map<string, { text: string; schedule?: string }>();
   const cityPath = path.replace(/\/categorias$/, "");
   if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
     for (const category of [cityPath + "/bares", cityPath + "/discotecas"]) {
@@ -52,7 +66,10 @@ export function publicNavigation(page: PublicSeo) {
         if (venue) {
           const reference = placeReference(venue.city, venue.area, venue.address);
           const place = categoryLocation(venue.city, reference, national);
-          highlights.set(href, [place, venueHighlights(venue)].filter(Boolean).join(" · "));
+          highlights.set(href, {
+            text: [place, venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
+            schedule: catalogSchedule(venue),
+          });
         }
       }
     }
@@ -68,21 +85,21 @@ export function publicNavigation(page: PublicSeo) {
     for (const [href, party] of holidayPages) {
       if (archivedParty(party)) continue;
       links.set(href, party.title);
-      highlights.set(href, [party.start, party.place, party.city].filter(Boolean).join(" · "));
+      highlights.set(href, { text: [party.start, party.place, party.city].filter(Boolean).join(" · ") });
     }
   }
   let position = 0;
   return Array.from(links, ([href, label]) => {
     const party = holidayPages.get(href);
     const date = party ? ` · <time datetime="${escapeHtml(party.date)}">${escapeHtml(when(party))}</time>` : "";
-    const detail = highlights.get(href);
+    const highlight = highlights.get(href);
+    const detail = highlight?.text ? " · " + escapeHtml(highlight.text) : "";
     if ((catalog && Object.hasOwn(venues, href)) || (path === "/fin-de-ano/guia" && party)) {
       return `<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">` +
         `<meta itemprop="position" content="${++position}"><a href="${escapeHtml(href)}" itemprop="url">` +
-        `<span itemprop="name">${escapeHtml(label)}</span></a>${date}${detail ? " · " + escapeHtml(detail) : ""}</li>`;
+        `<span itemprop="name">${escapeHtml(label)}</span></a>${date}${detail}${highlight?.schedule ?? ""}</li>`;
     }
-    return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${date}` +
-      (detail ? " · " + escapeHtml(detail) : "") + "</li>";
+    return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a>${date}${detail}</li>`;
   }).join("");
 }
 
@@ -97,8 +114,7 @@ function initialContent(page: PublicSeo) {
   const announcements: string[] = [];
   const dates = v.dates.map(date => {
     const { iso, hours } = date;
-    const [year, month, day] = iso.split("-");
-    const label = `<time datetime="${escapeHtml(iso)}">${escapeHtml([day, month, year].join("/"))}</time>`;
+    const label = calendarDate(iso);
     if ("announcement" in date && date.announcement) {
       announcements.push(`<p>${label} · ${escapeHtml(date.announcement)}</p>`);
     }
