@@ -66,6 +66,12 @@ export function placeReference(city: string, area?: string | null, address?: str
   return reference.replace(/^Avenida /i, "Av. ").replace(/^barrio /i, "Barrio ").replace(/^zona /i, "Zona ");
 }
 
+// An intercity road is useful for text search and directions, not as a zone.
+export function isCategoryZone(reference: string) {
+  return !!reference && !/^ruta\b/i.test(reference);
+}
+
 export function categoryLocation(city: string, reference: string, national: boolean) {
-  return national && reference ? city + " · " + reference : reference || city;
+  if (!isCategoryZone(reference)) return city;
+  return national ? city + " · " + reference : reference;
 }

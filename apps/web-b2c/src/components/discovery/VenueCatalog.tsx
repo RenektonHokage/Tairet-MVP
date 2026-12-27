@@ -27,7 +27,7 @@ import {
 } from "@/lib/publicDiscovery";
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { catalogCity, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
-import { categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
+import { categoryLocation, isCategoryZone, venueCategoryPage } from "@/lib/venueCategories";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
 import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
@@ -199,7 +199,7 @@ export default function VenueCatalog({
     a.localeCompare(b, "es"),
   );
   const references = new Map(venues.map(v => [v.id, venueReference(v)]));
-  const zones = [...new Set(references.values())].filter(Boolean).sort((a, b) => a.localeCompare(b, "es"));
+  const zones = [...new Set(references.values())].filter(isCategoryZone).sort((a, b) => a.localeCompare(b, "es"));
   const editorial = useEditorialOpenings(venues, state.openToday || search.hours === "today", search);
   const pending = query.isPending || editorial.pending;
   const selected = venues.filter(

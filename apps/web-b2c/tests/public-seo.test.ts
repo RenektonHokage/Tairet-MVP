@@ -257,6 +257,21 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
   }
 });
 
+test("Papaya muestra la ciudad en ambas categorías y conserva la ruta en su ficha", () => {
+  const path = "/club/sanber-papaya-park";
+  const venue = details[path];
+  const reference = placeReference(venue.city, venue.area, venue.address);
+  assert.equal(reference, "Ruta San Bernardino–Altos");
+  for (const listing of ["/discotecas", "/san-bernardino/discotecas"]) {
+    const row = publicNavigation(publicSeo(listing)!).split('href="' + path + '"')[1].split("</li>")[0];
+    assert.equal(categoryLocation(venue.city, reference, listing === "/discotecas"), "San Bernardino");
+    assert.equal(row.match(/San Bernardino/g)?.length, 1);
+    assert.ok(!row.includes(reference));
+  }
+  assert.ok(renderPage(readFileSync("index.html", "utf8"), publicSeo(path)).includes(reference));
+  assert.equal(categoryLocation("Asunción", "Carmelitas", false), "Carmelitas");
+});
+
 test("La categoría expone el horario publicado sin afirmar disponibilidad actual ni mostrar artistas", () => {
   const navigation = (path: string) => publicNavigation(publicSeo(path)!);
   for (const [path, venue] of Object.entries(details)) {
