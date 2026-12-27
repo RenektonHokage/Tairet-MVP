@@ -8,6 +8,10 @@ export function archivedParty(event: { date: string }) {
   return archivedDates.has(event.date);
 }
 
+export function hasUpcomingParties(events: readonly { date: string }[], today: string) {
+  return events.some(event => event.date >= today && !archivedParty(event));
+}
+
 export function when({ date }: { date: string }) {
   const day = new Date(date + "T12:00:00Z");
   return day.getUTCDate() + " " + month.format(day).replace(/\.$/, "");

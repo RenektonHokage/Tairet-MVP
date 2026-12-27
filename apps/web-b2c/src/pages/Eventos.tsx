@@ -1,16 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { z } from "zod";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import { YearEndCTA } from "@/components/yearEnd/YearEndCTA";
+import { hasUpcomingParties } from "@/components/yearEnd/guide/calendar";
 import guide from "@/components/yearEnd/guide/routes.json";
 import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
 import { listEvents } from "../lib/eventsCatalog";
 import { formatEventStart } from "../lib/events-v1-contracts/publicEventPresentation";
 
+const startTimestamp = z.string().datetime({ offset: true });
+
+function eventStart(startAt: string, timeZone: string) {
+  const label = formatEventStart(startAt, timeZone);
+  if (label === "Fecha y hora no disponibles" || !startTimestamp.safeParse(startAt).success) return label;
+  return <time dateTime={startAt}>{label}</time>;
+}
+
 export default function Eventos() {
   const today = getAsuncionOperationalDayIso(new Date(), 0);
-  const showGuide = guide.some(({ date }) => date >= today);
+  const showGuide = hasUpcomingParties(guide, today);
   const events = useQuery({
     queryKey: ["public", "events", "catalog"],
     queryFn: ({ signal }) => listEvents(signal),
@@ -51,7 +61,7 @@ export default function Eventos() {
                     </Link>
                   </h2>
                   <p>{event.location_name}</p>
-                  <p>{formatEventStart(event.starts_at, event.timezone)}</p>
+                  <p>{eventStart(event.starts_at, event.timezone)}</p>
                 </li>
               ))}
             </ul>

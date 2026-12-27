@@ -1,4 +1,4 @@
-import { socialImage, venueSchema, type PublicSeo } from "./publicSeo";
+import { publicSchemas, schemaIds, socialImage, type PublicSeo } from "./publicSeo";
 
 export function updatePageHead(page?: PublicSeo) {
   document.title = page?.title ?? "TAIRET";
@@ -26,19 +26,21 @@ export function updatePageHead(page?: PublicSeo) {
     meta(key.startsWith("og:") ? "property" : "name", key, value);
   }
 
-  const schema = page?.archived ? undefined : page?.holiday?.schema ?? venueSchema(page);
-  const key = page?.holiday ? "tairet-event-schema" : "tairet-venue-schema";
-  document.getElementById(page?.holiday ? "tairet-venue-schema" : "tairet-event-schema")?.remove();
-  let script = document.getElementById(key);
-  if (!schema) script?.remove();
-  else {
+  const blocks = publicSchemas(page);
+  for (const id of Object.values(schemaIds)) {
+    if (!blocks.some(([key]) => key === id)) document.getElementById(id)?.remove();
+  }
+  for (const [id, schema] of blocks) {
+    let script = document.getElementById(id);
     if (!script) {
       script = document.createElement("script");
-      script.id = key;
+      script.id = id;
       script.setAttribute("type", "application/ld+json");
-      document.head.append(script);
+      // A category can already have a trail when its first profile opens.
+      document.head.insertBefore(script, document.getElementById(schemaIds.trail));
     }
-    script.textContent = JSON.stringify(schema);
+    const json = JSON.stringify(schema);
+    if (script.textContent !== json) script.textContent = json;
   }
 
   let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');

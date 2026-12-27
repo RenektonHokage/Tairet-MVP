@@ -90,7 +90,9 @@ async function scenario(browser, viewport, route, mode) {
     assert.ok(initial.descriptions[0].includes(description));
     assert.deepEqual(initial.canonical, [site + route]);
     assert.deepEqual(initial.images, [site + image]);
-    assert.deepEqual(initial.schemas.map(schema => schema.id), ["tairet-venue-schema"]);
+    assert.deepEqual(initial.schemas.map(schema => schema.id), ["tairet-venue-schema", "tairet-breadcrumb-schema"]);
+    assert.deepEqual(initial.schemas[1].data.itemListElement.map(item => item.item),
+      ["/", "/" + profiles[route].split("/")[1], profiles[route], route].map(path => site + path));
     const schema = initial.schemas[0].data;
     assert.equal(schema["@id"], site + route + "#local");
     assert.equal(schema["@type"], type === "club" ? "NightClub" : "BarOrPub");
@@ -139,7 +141,8 @@ async function scenario(browser, viewport, route, mode) {
       const html = readFileSync(path.join(dist, target.slice(1), "index.html"), "utf8");
       const expected = await readHead(page, html);
       assert.deepEqual(expected.images, [site + event.art]);
-      assert.deepEqual(expected.schemas.map(s => s.data["@type"]), ["Event"]);
+      assert.deepEqual(expected.schemas.map(s => s.data["@type"]), ["Event", "BreadcrumbList"]);
+      assert.equal(expected.schemas[1].data.itemListElement.at(-1).item, site + target);
       assert.equal(expected.schemas[0].data.location["@id"], site + route + "#local");
       await page.goto(QA + "/#" + target);
       await page.locator('.r-description a[href="' + route + '"]').waitFor();
@@ -175,7 +178,8 @@ async function scenario(browser, viewport, route, mode) {
     await search.press("Escape");
     const catalog = await readHead(page);
     assert.deepEqual(catalog.canonical, [site + profiles[route]]);
-    assert.deepEqual(catalog.schemas, []);
+    assert.deepEqual(catalog.schemas.map(s => s.data["@type"]), ["BreadcrumbList"]);
+    assert.equal(catalog.schemas[0].data.itemListElement.at(-1).item, site + profiles[route]);
     assert.deepEqual(catalog.images, [site + "/tairet-social-512.png"]);
     await page.goBack();
     await checkProfile(route);

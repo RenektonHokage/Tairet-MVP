@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "
 import { UNSAFE_NavigationContext, useLocation, type To } from "react-router-dom";
 import { publicSeo, siteOrigin } from "@/lib/publicSeo";
 import { updatePageHead } from "@/lib/publicPageHead";
+import { publicLocation } from "../prelaunch/analyticsCatalog";
 import { resolvePublicEntry, venuePath } from "../prelaunch/publicPaths";
 
 function PageHead() {
@@ -26,6 +27,11 @@ function PageHead() {
 
 export default function PublicDocument({ children }: { children: ReactNode }) {
   const navigation = useContext(UNSAFE_NavigationContext);
+  const { pathname, search } = window.location;
+  // A campaign on the home page must not turn every public link into a fragment.
+  // Keep unknown query strings (including private callbacks) on their original route.
+  const preserveQuery = useMemo(() => pathname === "/" && !!search &&
+    !publicLocation(new URL(window.location.href)), [pathname, search]);
   // Only change the href rendered by Link. HashRouter still owns push, replace, state and Back.
   const documentLinks = useMemo(() => ({
     ...navigation,
@@ -34,7 +40,7 @@ export default function PublicDocument({ children }: { children: ReactNode }) {
       createHref(to: To) {
         const href = navigation.navigator.createHref(to);
         if (!href.startsWith("#/")) return href;
-        if (window.location.pathname === "/" && window.location.search) return href;
+        if (preserveQuery) return href;
         const path = href.slice(1);
         if (!/[?#]/.test(path)) {
           const page = publicSeo(path);
@@ -45,7 +51,7 @@ export default function PublicDocument({ children }: { children: ReactNode }) {
         return window.location.pathname === "/" ? href : "/" + href;
       },
     },
-  }), [navigation]);
+  }), [navigation, preserveQuery]);
   return <UNSAFE_NavigationContext.Provider value={documentLinks}>
     <PageHead />
     {children}

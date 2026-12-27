@@ -12,6 +12,95 @@ import { indexedVenueAddress, publicSeo, siteOrigin, venueCategory, venueSchema 
 import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
 
+test("Inicio identifica un único sitio y su responsable sin atribuirle los eventos", () => {
+  const template = readFileSync("index.html", "utf8");
+  for (const path of ["/", "/inicio", "/index.html"]) {
+    const page = publicSeo(path)!;
+    const html = renderPage(template, page);
+    assert.equal(html.match(/<meta property="og:site_name" content="TAIRET"/g)?.length, 1);
+    const scripts = [...html.matchAll(/<script id="tairet-site-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
+    assert.equal(scripts.length, 1);
+    const site = JSON.parse(scripts[0][1]);
+    assert.match(html, /<h1>¿Dónde salimos hoy\?<\/h1>/);
+    assert.equal(site["@type"], "WebSite");
+    assert.equal(site.name, "TAIRET");
+    assert.equal(site.url, siteOrigin + "/");
+    assert.equal(site.description, page.description);
+    assert.equal(site.publisher["@type"], "Organization");
+    assert.equal(site.publisher.name, site.name);
+    assert.equal(site.publisher.url, site.url);
+    assert.equal(site.publisher.logo, siteOrigin + "/tairet-social-512.png");
+    const logo = readFileSync("public/tairet-social-512.png");
+    assert.deepEqual([logo.readUInt32BE(16), logo.readUInt32BE(20)], [512, 512]);
+    assert.doesNotMatch(html, /tairet-(?:venue|event|breadcrumb)-schema/);
+  }
+});
+
+test("Cada ruta de exploración corresponde a enlaces reales del catálogo vigente", () => {
+  const template = readFileSync("index.html", "utf8");
+  const routes = [
+    ...Array.from(readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname),
+    ...Object.keys(venues), ...yearEndPaths,
+  ];
+  for (const path of routes) {
+    const page = publicSeo(path)!;
+    if (path === "/") continue;
+    const html = renderPage(template, page);
+    assert.doesNotMatch(html, /tairet-site-schema/);
+    const matches = [...html.matchAll(/<script id="tairet-breadcrumb-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
+    if (page.archived) {
+      assert.equal(matches.length, 0);
+      continue;
+    }
+    assert.equal(matches.length, 1, path);
+    const trail = JSON.parse(matches[0][1]);
+    assert.equal(trail["@type"], "BreadcrumbList");
+    const items = trail.itemListElement;
+    assert.ok(items.length >= 2);
+    assert.equal(items[0].item, siteOrigin + "/");
+    assert.equal(items.at(-1).item, page.canonical);
+    const labels: Record<string, string> = { "/asuncion": "Asunción", "/san-bernardino": "San Bernardino" };
+    const name = path.endsWith("/bares") ? "Bares" : path.endsWith("/discotecas") ? "Discotecas"
+      : labels[path] ?? page.heading;
+    assert.equal(items.at(-1).name, name);
+    if (path === "/eventos") {
+      assert.match(html, /<h1>Eventos<\/h1>/);
+      assert.equal(page.title, "Eventos en Paraguay | TAIRET");
+    }
+    let parent = "";
+    const seen = new Set<string>();
+    for (const [i, row] of items.entries()) {
+      assert.equal(row["@type"], "ListItem");
+      assert.equal(row.position, i + 1);
+      assert.ok(row.name.trim());
+      const href = new URL(row.item).pathname;
+      assert.ok(routes.includes(href) && !seen.has(href), row.item);
+      seen.add(href);
+      const current = publicSeo(href)!;
+      assert.equal(row.item, current.canonical);
+      assert.equal(current.archived, false);
+      if (i > 0) assert.ok(parent.includes('href="' + href + '"'), href);
+      if (i > 0 && href !== path) {
+        const ancestor = renderPage(template, current).match(/<script id="tairet-breadcrumb-schema" type="application\/ld\+json">(.*?)<\/script>/);
+        assert.ok(ancestor, href);
+        assert.deepEqual(JSON.parse(ancestor[1]).itemListElement, items.slice(0, i + 1), path);
+      }
+      parent = publicNavigation(current);
+    }
+    if (page.venue) {
+      assert.equal(items[1].name, page.venue.city);
+      assert.equal(items[2].item, siteOrigin + venueCategory(path));
+    } else if (yearEndPaths.includes(path)) {
+      assert.equal(items[1].item, siteOrigin + "/eventos");
+      assert.equal(items[2].item, siteOrigin + "/fin-de-ano/guia");
+    }
+  }
+  for (const path of ["/plan", "/halloween", "/evento/privado", "/checkout", "/club/inexistente", "/mapa"]) {
+    assert.doesNotMatch(renderPage(template, publicSeo(path)), /application\/ld\+json/);
+  }
+  assert.doesNotMatch(renderPage(template, publicSeo("/fin-de-ano/guia"), true), /application\/ld\+json/);
+});
+
 test("PuraPinta conserva sus especialidades sin la etiqueta nocturna retirada en filtros y HTML", () => {
   const path = "/bar/sanber-purapinta";
   const tags = ["Cocteles", "Después de las 12 am", "Vinos"];

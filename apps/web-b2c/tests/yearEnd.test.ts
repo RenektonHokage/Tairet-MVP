@@ -26,7 +26,7 @@ import { pinOffsets } from "../src/components/discovery/map/pinLayout";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
 import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
-import { dateOptions, season, when } from "../src/components/yearEnd/guide/calendar";
+import { dateOptions, hasUpcomingParties, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
 import { holidayRoutes } from "../scripts/holiday-routes";
 import { MAX_FAVORITES, planMessage, readSharedPlan, validFavorites, whatsappPlan } from "../src/components/yearEnd/guide/partyPlan";
@@ -225,6 +225,15 @@ test("Las fechas de tarjetas, búsqueda, enlaces y filtros coinciden con la fech
     ["Todas las fechas", "Navidad · 25 dic", "Año Nuevo · 31 dic", "Año Nuevo · 1 ene", "2 ene"]);
   assert.equal(filterParties("25 dic", "").length, 11);
   assert.deepEqual(routes, holidayRoutes(parties));
+});
+
+test("Eventos muestra la guía solo si queda una fecha sin archivar desde hoy", () => {
+  const archived = { date: "2026-12-25" };
+  const open = { date: "2027-01-02" };
+  assert.equal(hasUpcomingParties([archived], archived.date), false);
+  assert.equal(hasUpcomingParties([archived, open], archived.date), true);
+  assert.equal(hasUpcomingParties([open], open.date), true);
+  assert.equal(hasUpcomingParties([open], "2027-01-03"), false);
 });
 
 test("Guide and organizer pages have distinct public URLs and canonical metadata", () => {

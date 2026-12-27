@@ -13,7 +13,7 @@ import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
 import { categoryLocation, placeReference, venueCategoryPage } from "./src/lib/venueCategories";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
-import { discoveryLinks, guideArchived, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, venueSchema, type PublicSeo } from "./src/lib/publicSeo";
+import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo } from "./src/lib/publicSeo";
 
 const holidayPages = new Map(holidayProgram.map(e => ["/fin-de-ano/fiesta/" + e.slug, e]));
 
@@ -126,9 +126,7 @@ export function renderPage(template: string, page?: PublicSeo, noindex = page?.a
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">`;
     if (noindex) head += '\n    <meta name="robots" content="noindex, follow">';
-    const schema = page.archived ? undefined : page.holiday?.schema ?? venueSchema(page);
-    if (schema) {
-      const id = page.holiday ? "tairet-event-schema" : "tairet-venue-schema";
+    for (const [id, schema] of noindex ? [] : publicSchemas(page)) {
       head += `\n    <script id="${id}" type="application/ld+json">` +
         JSON.stringify(schema).replace(/</g, "\\u003c") + '</script>';
     }

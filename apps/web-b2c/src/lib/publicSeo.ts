@@ -60,7 +60,7 @@ const sections: Record<string, [string, string]> = {
   "/asuncion": ["Bares y discotecas en Asunción", "¿Dónde salir en Asunción? Explorá el mapa, buscá un bar o boliche por nombre y consultá horarios y ubicaciones."],
   "/fin-de-ano/guia": ["Guía de fiestas de Año Nuevo 2027 en Asunción y Luque", "Encontrá fiestas de fin de año en Paraguay para la madrugada del 1 de enero de 2027. Compará horarios, precios de entradas, mesas y ubicaciones."],
   "/fin-de-ano": ["Sumá tu fiesta de fin de año a TAIRET", "¿Organizás una fiesta de Año Nuevo en Paraguay? Enviá los datos y el flyer para que TAIRET revise tu propuesta. " + (guideArchived ? "Si buscás dónde salir, consultá los eventos." : "Si buscás dónde salir, abrí la guía de fiestas.")],
-  "/eventos": ["Eventos en Paraguay", "Consultá los eventos publicados en TAIRET y abrí cada ficha para ver la fecha, el lugar y las opciones de acceso disponibles."],
+  "/eventos": ["Eventos en Paraguay", "Explorá la agenda de eventos en Paraguay. Consultá fechas, lugares y opciones de ingreso en cada ficha publicada."],
   "/asuncion/categorias": ["Categorías de Asunción", "Elegí bares o discotecas para explorar los locales de Asunción."],
   "/mapa": ["Mapa de bares y discotecas", "Ubicá en el mapa los bares y discotecas publicados en TAIRET."],
   "/contacto": ["Contacto", "Contactá al equipo de TAIRET por consultas, correcciones de información o solicitudes de privacidad."],
@@ -141,9 +141,10 @@ export function publicSeo(pathname: string, profileName?: string, profileId?: st
   }
   const section = sections[path];
   if (section) {
-    const [heading, description] = section;
-    const title = path === "/" ? "TAIRET | " + heading
-      : path === "/fin-de-ano" ? heading : heading + " | TAIRET";
+    const [label, description] = section;
+    const title = path === "/" ? "TAIRET | " + label
+      : path === "/fin-de-ano" ? label : label + " | TAIRET";
+    const heading = path === "/" ? "¿Dónde salimos hoy?" : path === "/eventos" ? "Eventos" : label;
     return { heading, title, description, canonical, archived: false };
   }
   if (path === "/halloween" || /^\/halloween\/fiesta\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)) {
@@ -207,4 +208,61 @@ export function socialImage(page?: PublicSeo) {
     "og:image:alt": flyer ? "Flyer de " + page?.heading : image ? page?.heading : "Símbolo de TAIRET en blanco sobre fondo oscuro",
     "twitter:image": flyer ?? siteOrigin + (image ?? "/tairet-mark.png"),
   };
+}
+
+// Use the same public hierarchy on first load, reload and client-side navigation.
+// Filters, the referrer and the user's selected plan never define a new page.
+function breadcrumbs(page: PublicSeo) {
+  const path = page.canonical.slice(siteOrigin.length);
+  const trail: [string, string][] = [["/", "TAIRET"]];
+  let name = page.heading;
+  const categoryName = (href: string) => href.endsWith("/bares") ? "Bares" : "Discotecas";
+  if (page.venue) {
+    const category = venueCategory(path);
+    if (!category) return;
+    trail.push([cityPaths[page.venue.city], page.venue.city], [category, categoryName(category)]);
+  } else if (path === "/fin-de-ano/guia" || page.holiday) {
+    trail.push(["/eventos", "Eventos"]);
+    if (page.holiday) trail.push(["/fin-de-ano/guia", sections["/fin-de-ano/guia"][0]]);
+  } else {
+    const city = Object.entries(cityPaths).find(([, url]) => path === url || path.startsWith(url + "/"));
+    if (city && city[1] === path) name = city[0];
+    else if (venueCategoryPage(path)) {
+      if (city) trail.push([city[1], city[0]]);
+      name = categoryName(path);
+    } else if (path !== "/eventos" && path !== "/fin-de-ano") return;
+  }
+  trail.push([path, name]);
+  return {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: trail.map(([href, name], index) => ({
+      "@type": "ListItem", position: index + 1, name, item: siteOrigin + href,
+    })),
+  };
+}
+
+export const schemaIds = {
+  site: "tairet-site-schema", venue: "tairet-venue-schema",
+  event: "tairet-event-schema", trail: "tairet-breadcrumb-schema",
+} as const;
+
+export function publicSchemas(page?: PublicSeo): [string, object][] {
+  if (!page || page.archived) return [];
+  if (page.canonical === siteOrigin + "/") {
+    const url = page.canonical;
+    return [[schemaIds.site, {
+      "@context": "https://schema.org", "@type": "WebSite", "@id": url + "#website",
+      url, name: "TAIRET", description: page.description, inLanguage: "es-PY",
+      publisher: {
+        "@type": "Organization", "@id": url + "#organization", name: "TAIRET", url,
+        logo: siteOrigin + "/tairet-social-512.png",
+      },
+    }]];
+  }
+  const blocks: [string, object][] = [];
+  const entity = page.holiday?.schema ?? venueSchema(page);
+  if (entity) blocks.push([page.holiday ? schemaIds.event : schemaIds.venue, entity]);
+  const trail = breadcrumbs(page);
+  if (trail) blocks.push([schemaIds.trail, trail]);
+  return blocks;
 }

@@ -34,16 +34,8 @@ export function HomeView() {
 <section className="cinema-hero">
 <HomeReel />
 <div className="cinema-copy">
-<h1>
-{"¿Dónde salimos hoy?"}
-</h1>
-<h1 className="tmh-mobile-only" style={{"display":"none"}}>
-<span className="tmh-top">
-{"¿Dónde"}
-</span>
-<span className="tmh-bottom">
-{"salimos hoy?"}
-</span>
+<h1 className="tmh-title">
+<span className="tmh-top">¿Dónde</span>{" "}<span className="tmh-bottom">salimos hoy?</span>
 </h1>
 <p className="intro-line">
 {"Bares · Discotecas · Eventos"}
