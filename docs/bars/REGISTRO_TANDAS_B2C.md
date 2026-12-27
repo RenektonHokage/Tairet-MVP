@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 27/12/2026 · Seis categorías y ubicación de Papaya Park
+
+`VERIFIED_RUNTIME` · 15:12 de Paraguay. [B2C 756a73c](https://github.com/RenektonHokage/Tairet-MVP/commit/756a73c5fc40a516e263844a6abee6048fe651c2) en www y dominio raíz, Vercel `dpl_77HBFtdNGuwg3E4wij1KbwGbY1An`. Incluye `c329f4f` sobre `030b2e4`. Recuperación con `056c241`.
+
+- **Alcance.** Se actualizaron los textos de las seis categorías, los horarios y fechas en el HTML inicial, la agenda de Sanber en tarjetas, la búsqueda por tipo de local y apertura y los enlaces del pie. [Papaya Park](https://www.tairet.com.py/club/sanber-papaya-park) muestra San Bernardino en los listados. La ruta sigue en la dirección y dejó de ofrecerse como zona.
+- **Control local.** Compilación, typecheck del B2C, ESLint de los archivos modificados y 137 pruebas aprobadas. La comprobación estricta adicional con alias conserva los 49 diagnósticos de la base. Probados el cambio de jornada a las 06:00 y los horarios de temporada.
+- **Sitio público.** Chrome de escritorio y móvil emulado, seis categorías con 14/11 locales en Paraguay, 10/9 en Asunción y 4/2 en San Bernardino (bares/discotecas). Coinciden títulos, canónicas, listas y datos estructurados iniciales con React. Se verificaron 50 imágenes de tarjetas por dispositivo, nueve búsquedas, temas, pie, navegación, perfil de Amelia y mapa, dirección y enlace de Papaya. Sitemap sin cambios con 54 URLs únicas y 11 fiestas archivadas fuera de él. Sin teléfono físico ni solicitudes de indexación en esta tanda.
+- **Continuidad.** Sin altas ni bajas, cambios de base, planilla, Auth, certificación, checkout o retornos. Se canceló la compilación automática del panel para esta tanda. El panel sigue en `c99f454`, la API en `8b9ad8b2` y el worker en `9cf684c5`. Sin habilitación de ventas.
+
 ## 27/12/2026 · Dos altas y cinco correcciones de Año Nuevo, tres bares de Sanber
 
 `VERIFIED_RUNTIME` · 01:36 de Paraguay. [B2C 056c241](https://github.com/RenektonHokage/Tairet-MVP/commit/056c241afae1356aaf3a48d8a8169b044cf5fe40) en www y dominio raíz, Vercel `dpl_6A6196Dcm8dMmHnxF5nqZmqDT4gq`. Base Git `5a760d4`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) pasó de 15 a 17 fiestas el 01/01/2027 (16 Asunción, 1 Luque). Siguen en archivo las 11 de Navidad.
