@@ -24,7 +24,11 @@ function frame(el: HTMLElement, index: number, scene: HTMLElement) {
   let target = ty * h;
   if (mobile && index === 2) {
     const headline = scene.parentElement?.querySelector(".tmh-top");
-    const y = (headline?.getBoundingClientRect().top ?? 0) - scene.getBoundingClientRect().top;
+    // Use the first line only when the responsive title actually stacks it.
+    // On tablets the inline words wrap naturally and C29 keeps its scene anchor.
+    const y = headline && getComputedStyle(headline).display !== "inline"
+      ? headline.getBoundingClientRect().top - scene.getBoundingClientRect().top
+      : 0;
     target = (y > 75 ? Math.min(y - 21, Math.max(86, y * .73)) : Math.max(84, target)) + 2;
   }
   const height = Math.ceil(Math.max(Math.max(h, w / ratio) * zoom, (h - target) / (1 - fy)));

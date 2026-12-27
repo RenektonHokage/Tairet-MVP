@@ -202,6 +202,23 @@ try {
       await context.close();
     }
   });
+  await check("El título único conserva el encuadre de C29 en tablet angosta", async () => {
+    const { page, context } = await open(true);
+    try {
+      await page.setViewportSize({ width: 640, height: 880 });
+      await visit(page, "inicio");
+      const clip = page.locator('.home-reel video[data-clip="C29m"]').first();
+      await clip.waitFor({ state: "attached" });
+      assert.equal(await page.locator(".cinema-copy h1").count(), 1);
+      // The vertical focal point stays at 17% of the scene, with its 2px offset.
+      const error = await clip.evaluate(video => {
+        const frame = video.getBoundingClientRect();
+        const scene = video.parentElement.getBoundingClientRect();
+        return frame.top - scene.top + frame.height * .325 - (scene.height * .17 + 2);
+      });
+      assert.ok(Math.abs(error) < 1, "Desplazamiento vertical de C29 en px: " + error);
+    } finally { await context.close(); }
+  });
   await check("El fin del clip anterior no acorta Manos arriba", async () => {
     const { page, context } = await open(true);
     try {
