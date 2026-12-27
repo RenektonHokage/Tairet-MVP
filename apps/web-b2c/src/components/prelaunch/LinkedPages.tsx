@@ -2,11 +2,26 @@ import { publicContact } from "./publicContact";
 import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import { measureWhatsApp } from "./analyticsRuntime";
 import { ContactInquiry } from "./PublicInquiry";
+import { PublicLayout } from "./PublicLayout";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import asset2 from "../../assets/prelaunch/bares.webp";
 import asset3 from "../../assets/prelaunch/discotecas.webp";
 import asset4 from "../../assets/prelaunch/eventos.webp";
+
+const linkedPages = {
+  "/contacto": { page: "contact", title: "Contacto", View: ContactPage },
+  "/para-locales/bares": { page: "venue-bar", title: "Para bares", View: BarOwnerPage },
+  "/para-locales/discotecas": { page: "venue-club", title: "Para discotecas", View: ClubOwnerPage },
+  "/para-locales/organizadores": { page: "organizers", title: "Para organizadores", View: OrganizerPage },
+} as const;
+
+export type InquiryPath = keyof typeof linkedPages;
+
+export default function InquiryPage({ path }: { path: InquiryPath }) {
+  const { View, page, title } = linkedPages[path];
+  return <PublicLayout page={page} title={title}><View /></PublicLayout>;
+}
 
 export function ContactPage(){return (<section aria-labelledby="tf-contact-title" className="tf-page tf-new-page r4" data-page="contact">
 <div className="tf-wrap">

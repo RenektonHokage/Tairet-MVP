@@ -67,6 +67,8 @@ export default function ProfileImage({
       )}
       <img
         ref={node}
+        loading={primary ? "eager" : "lazy"}
+        decoding="async"
         {...priority}
         sizes={sizes}
         srcSet={venueSrcSet(src)}
@@ -75,8 +77,6 @@ export default function ProfileImage({
         className={className + " profile-image"}
         style={showWhole ? { objectFit: "contain" } : { objectPosition: venueFraming(src)?.position }}
         data-photo-state={state}
-        loading={primary ? "eager" : "lazy"}
-        decoding="async"
         draggable={draggable}
         aria-hidden={state === "error" || undefined}
       />

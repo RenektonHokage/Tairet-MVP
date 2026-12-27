@@ -175,7 +175,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                         menuTrigger.current = event.currentTarget;
                         setSelectedImage(image);
                       }}>
-                      <img onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(image.src)} sizes="(max-width: 600px) 45vw, 275px" src={image.src} alt="" decoding="async" loading="lazy" />
+                      <img onError={e => { retryVenueOriginal(e.currentTarget); }} loading="lazy" decoding="async" sizes="(max-width: 600px) 45vw, 275px" srcSet={venueSrcSet(image.src)} src={image.src} alt="" />
                       <span>Sección {index + 1}<ZoomIn size={16} aria-hidden="true" /></span>
                     </button>
                   ))}
@@ -188,7 +188,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
                 <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)} key={image.src}
                   className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
                   onClick={() => setSelectedImage(image)}>
-                  <img onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(image.src)} sizes="(max-width: 600px) 45vw, 275px" src={image.src} alt={image.alt} className="w-full h-full object-cover" decoding="async" loading="lazy" />
+                  <img onError={e => { retryVenueOriginal(e.currentTarget); }} loading="lazy" decoding="async" sizes="(max-width: 600px) 45vw, 275px" srcSet={venueSrcSet(image.src)} src={image.src} alt={image.alt} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>

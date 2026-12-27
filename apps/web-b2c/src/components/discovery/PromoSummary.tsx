@@ -16,15 +16,15 @@ export function PromoSummary({
       {promo.image_url && (
         <img
           className="dis-promo-art"
-          src={promo.image_url}
-          srcSet={venueSrcSet(promo.image_url)}
-          sizes={dimensions ? "auto, " + sizes : sizes}
           width={dimensions?.[0]}
           height={dimensions?.[1]}
           alt=""
           loading="lazy"
           decoding="async"
           onError={({ currentTarget }) => { retryVenueOriginal(currentTarget); }}
+          sizes={dimensions ? "auto, " + sizes : sizes}
+          srcSet={venueSrcSet(promo.image_url)}
+          src={promo.image_url}
         />
       )}
       <span className="dis-promo-copy">

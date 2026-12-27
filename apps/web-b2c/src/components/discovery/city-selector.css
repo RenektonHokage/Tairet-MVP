@@ -66,8 +66,13 @@
 }
 :is(#selector, #destinos) .destination[data-city="asuncion"] {
   left: 8.25cqw;
-  --art: url("../../assets/cities/asuncion.png");
+  --art: url("../../assets/cities/asuncion-text.webp");
   --y: 34%;
+}
+@media (max-width: 740px) {
+  :is(#selector, #destinos) .destination[data-city="sanber"] {
+    --art: url("../../assets/cities/sanber-text.webp");
+  }
 }
 :is(#selector, #destinos) .word {
   position: relative;

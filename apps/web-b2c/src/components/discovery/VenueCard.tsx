@@ -25,13 +25,14 @@ export function VenuePhoto({
 }) {
   return src ? (
     <img
-      onError={e => { retryVenueOriginal(e.currentTarget); }} srcSet={venueSrcSet(src, crop)}
-      sizes={sizes}
-      {...{ fetchpriority: priority ? "high" : "auto" }}
-      src={src}
-      alt={alt}
+      onError={e => { retryVenueOriginal(e.currentTarget); }}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
+      {...{ fetchpriority: priority ? "high" : "auto" }}
+      sizes={sizes}
+      srcSet={venueSrcSet(src, crop)}
+      src={src}
+      alt={alt}
     />
   ) : (
     <span

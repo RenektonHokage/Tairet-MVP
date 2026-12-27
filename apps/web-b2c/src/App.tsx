@@ -13,12 +13,14 @@ import PublicDocument from "./components/layout/PublicDocument";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
 import { linkedPaths } from "./components/prelaunch/publicPaths";
+import type { InquiryPath } from "./components/prelaunch/LinkedPages";
 import { prepareGuidePoster } from "./components/yearEnd/artworkPoster";
 
 import { publicQueryClient } from "@/lib/publicQueryClient";
 
 const Index = lazyPage(() => import("./pages/Index"));
 const LinkedPage = lazyPage(() => import("./components/prelaunch/LinkedPage"));
+const InquiryPage = lazyPage(() => import("./components/prelaunch/LinkedPages"));
 const YearEndGuide = lazyPage(() => {
   prepareGuidePoster();
   return import("./components/yearEnd/guide/YearEndGuide");
@@ -56,6 +58,10 @@ const AccessCheckinLanding = lazyPage(() => import("./pages/AccessCheckinLanding
 const PurchaseConfirmation = lazyPage(() => import("./pages/PurchaseConfirmation"));
 const ReservaForm = lazyPage(() => import("./pages/ReservaForm"));
 
+function isInquiryPath(path: typeof linkedPaths[number]): path is InquiryPath {
+  return path === "/contacto" || path.startsWith("/para-locales/");
+}
+
 const App = () => (
   <QueryClientProvider client={publicQueryClient}>
     <ThemeProvider attribute="class" defaultTheme="dark" storageKey="tairet-theme">
@@ -72,7 +78,9 @@ const App = () => (
             <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/inicio" element={<Index />} />
-            {linkedPaths.map(path => <Route key={path} path={path} element={<LinkedPage path={path} />} />)}
+            {linkedPaths.map(path => <Route key={path} path={path} element={
+              isInquiryPath(path) ? <InquiryPage path={path} /> : <LinkedPage path={path} />
+            } />)}
             <Route path="/fin-de-ano/guia" element={<YearEndGuide />} />
             <Route path="/fin-de-ano/fiesta/:slug" element={<HolidayProfile />} />
             <Route path="/fin-de-ano" element={<YearEndCampaign />} />

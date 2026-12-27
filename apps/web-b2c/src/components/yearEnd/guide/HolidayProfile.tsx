@@ -136,7 +136,7 @@ function Details({ e, wide }: PartyProps & { wide: boolean }) {
     <section className="r-main" aria-labelledby="event-profile-title">
       <div className="ep-hero">
         <div className="d-art">
-          <img src={e.art} width={e.width} height={e.height} alt={"Flyer de " + e.title} />
+          <img {...{ fetchpriority: "high" }} width={e.width} height={e.height} src={e.art} alt={"Flyer de " + e.title} />
         </div>
         {wide ? (
           <button

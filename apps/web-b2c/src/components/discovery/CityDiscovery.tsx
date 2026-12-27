@@ -123,8 +123,11 @@ function cityFeaturedVenues(venues: Venue[], isNight: boolean): Venue[] {
 
 function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: "/asuncion" | "/san-bernardino" }) {
   type Door = "bar" | "club";
+  const [hover] = useState(() => matchMedia("(any-hover: hover) and (any-pointer: fine)"));
   const [preview, setPreview] = useState<Door | null>(null);
   const [ready, setReady] = useState({ bar: false, club: false });
+  // Without hover, load on keyboard focus and keep decoded photos for the crossfade.
+  const photos = (["bar", "club"] as const).filter(kind => hover.matches || preview === kind || ready[kind]);
   // Keep the last decoded photo through a switch or a fade back to the city.
   const [layer, setLayer] = useState<{ kind: Door; mix: boolean } | null>(null);
   const pair = useRef<HTMLDivElement>(null);
@@ -155,7 +158,7 @@ function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: "/as
     setPreview(null);
   }, []);
   function inspect(kind: Door, pointer: string) {
-    if (pointer !== "mouse" || !matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) return;
+    if (pointer !== "mouse" || !hover.matches) return;
     if (kind === preview || kind === pending.current) return;
     cancelWait();
     // Dwell only on the first entry. Both links share one hover region.
@@ -229,7 +232,7 @@ function CategoryChooser({ sanber, cityPath }: { sanber: boolean; cityPath: "/as
             if (!preview && e.target === e.currentTarget && e.propertyName === "opacity") setLayer(null);
           }}
         >
-          {(["bar", "club"] as const).map((kind) => (
+          {photos.map((kind) => (
             <img
               className="tm-option-photo"
               data-kind={kind}

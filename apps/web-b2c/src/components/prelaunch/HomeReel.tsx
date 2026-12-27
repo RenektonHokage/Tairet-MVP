@@ -7,6 +7,7 @@ const scenes = [
   { id: "C29", shade: .28, framing: [[.568,.234,.75,.32,1.32],[.57,.325,.505,.17,1]] },
 ] as const;
 const fade = 405;
+const preloadLead = 3.6;
 const clamp = (n: number, min: number) => Math.max(min, Math.min(0, n));
 
 /** Keep the source focal point at its intended position, without exposing an edge. */
@@ -98,6 +99,13 @@ export function HomeReel() {
       if (!active || !playing() || switching || active.paused || !Number.isFinite(active.duration)) return;
       const remaining = active.duration - active.currentTime;
       if (remaining <= .42) { advance(); return; }
+      // Give the current scene priority. Leaving the page or pausing the
+      // reel cancels this timer before the next clip starts downloading.
+      if (!next && remaining > preloadLead + .05) {
+        timer = window.setTimeout(plan, (remaining - preloadLead) * 1000);
+        return;
+      }
+      next ??= load((index + 1) % scenes.length);
       timer = window.setTimeout(plan, remaining * 1000 - fade);
     }
     function play(video: HTMLVideoElement) {
@@ -128,7 +136,6 @@ export function HomeReel() {
           video.addEventListener("transitionend", drop, { once: true, signal });
           window.setTimeout(drop, fade + 120);
         }
-        next = load((i + 1) % scenes.length);
         plan();
       };
       play(video);

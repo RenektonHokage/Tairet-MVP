@@ -202,6 +202,22 @@ try {
       await context.close();
     }
   });
+  await check("Al salir pronto de Inicio no se descarga el segundo clip", async () => {
+    const { page, context } = await open(true);
+    const clips = [];
+    page.on("request", req => {
+      const name = new URL(req.url()).pathname;
+      if (name.startsWith("/portada/") && name.endsWith(".mp4")) clips.push(name);
+    });
+    try {
+      await visit(page, "inicio");
+      await page.waitForFunction(() => document.querySelector('video[data-clip="A16"]')?.currentTime > .15);
+      await page.locator(".cinema-copy .nycta-design").click();
+      await page.locator(".year-guide").waitFor();
+      await wait(1800);
+      assert.deepEqual([...new Set(clips)], ["/portada/A16.mp4"]);
+    } finally { await context.close(); }
+  });
   await check("El título único conserva el encuadre de C29 en tablet angosta", async () => {
     const { page, context } = await open(true);
     try {
@@ -604,7 +620,7 @@ try {
       await page.setViewportSize({ width: 320, height: 520 });
       for (const [route, target] of [
         ["asuncion/discotecas", ".dis-results .dis-card"],
-        ["mapa", ".dis-mobile-map-credit"],
+        ["mapa/asuncion", ".dis-mobile-map-credit"],
       ]) {
         await visit(page, route);
         const notice = page.locator("#r4-cookie-banner");
@@ -884,6 +900,22 @@ try {
       }
     },
   );
+  await check("Las categorías táctiles esperan al teclado para descargar las vistas previas", async () => {
+    const { page, context } = await open(true);
+    try {
+      await visit(page, "san-bernardino/categorias");
+      await page.locator("#dis-choice-title:focus").waitFor();
+      const photos = page.locator(".tm-option-photo");
+      assert.equal(await photos.count(), 0);
+      for (const [i, kind] of ["bar", "club"].entries()) {
+        await page.keyboard.press("Tab");
+        await page.locator('.dis-chooser[data-door="' + kind + '"]').waitFor();
+        assert.equal(await photos.count(), i + 1);
+      }
+      await page.keyboard.press("Escape");
+      await page.waitForURL(url => url.hash === "#/san-bernardino");
+    } finally { await context.close(); }
+  });
   await check("Volver en su columna y promociones en bucle cuando todas caben en escritorio", async () => {
     const { context, page } = await open(false);
     try {
@@ -906,12 +938,16 @@ try {
       const choices = page.locator(".dis-chooser-content a");
       await choices.nth(1).hover();
       await page.waitForFunction(() => {
-        const photo = document.querySelectorAll(".dis-chooser-backdrop")[1];
+        const photo = document.querySelector('.tm-choice-pair[data-top="club"] img[data-kind="club"]');
         return photo?.complete && photo.naturalWidth > 0 && getComputedStyle(photo).opacity === "1";
       });
-      assert.equal(await choices.nth(1).locator("strong").evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41), 10);
-      await choices.first().focus();
-      await page.waitForFunction(() => document.querySelector(".dis-chooser-backdrop")?.hasAttribute("data-active"));
+      await page.waitForFunction(() => {
+        const label = document.querySelector('a[data-choice="club"] strong');
+        return new DOMMatrix(getComputedStyle(label).transform).m41 === 2;
+      });
+      await choices.nth(1).focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.locator('.dis-chooser[data-door="bar"] .tm-choice-pair[data-top="bar"]').waitFor();
       await back.click();
       await page.waitForURL(url => url.hash === "#/asuncion");
       const rail = page.getByRole("region", { name: "Promociones vigentes" });
@@ -1012,7 +1048,9 @@ try {
           assert.ok((await summary.boundingBox()).height >= 44);
           assert.notEqual(await summary.evaluate(el => getComputedStyle(el, "::after").display), "none");
           await summary.click();
-          assert.ok(await group.getByRole("link", { name: "Asunción" }).isVisible());
+          const cities = group.getByRole("link", { name: "Ciudades", exact: true });
+          assert.ok(await cities.isVisible());
+          assert.equal(await cities.getAttribute("href"), "/ciudades");
         }
       }
     } finally { await context.close(); }
@@ -1026,6 +1064,7 @@ try {
         const { context, page } = await open(mobile);
         try {
           await visit(page, "mapa");
+          await page.locator('#selector a[href="/mapa/asuncion"]').click();
           const map = page.locator(".dis-map-surface");
           await map.waitFor();
           await page.locator(".dis-pin").first().waitFor();
@@ -1036,7 +1075,8 @@ try {
             y = box.y + box.height * 0.26;
           if (mobile) {
             const dock = await page.locator(".dock").boundingBox();
-            assert.ok(box.height >= 580);
+            // At 390 × 844 the published city controls end at 196px and credits start at 761px.
+            assert.ok(Math.abs(box.y - 196) < 2 && Math.abs(box.height - 565) < 2);
             const caption = await page.locator(".dis-mobile-map-credit").boundingBox();
             assert.ok(Math.abs(box.y + box.height - caption.y) <= 2);
             assert.ok(Math.abs(caption.y + caption.height - dock.y) <= 2);

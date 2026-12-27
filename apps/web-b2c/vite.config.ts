@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, normalizePath } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { publicPageEntries } from "./publicPageEntries";
+import { holidayPreviews } from "./scripts/holiday-previews";
 
 function checkCertificationConfig(mode: string) {
   const env = loadEnv(mode, __dirname, "VITE_EVENTS_CERT_AUTH_");
@@ -26,6 +27,7 @@ export default defineConfig(({ mode }) => {
   let entry: string | undefined;
   return {
     envDir: __dirname,
+    define: { __HOLIDAY_PREVIEWS__: JSON.stringify(holidayPreviews(path.join(__dirname, "public"))) },
     server: { host: true, port: 5174 },
     plugins: [
       react(),

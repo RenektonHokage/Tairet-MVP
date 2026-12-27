@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, Maximize, X } from "lucide-react";
 import { dateAndTime, eventUrl, finished, mapFilterForDate, mapFilters, mapParties, priceLabel } from "./program";
 import { LazySection } from "../../layout/LazySection";
+import { flyerPreviews, retryFlyer } from "./flyerPreviews";
 import { measureParty } from "../../prelaunch/analyticsRuntime";
 import type { SavedCamera } from "../../discovery/useMapCamera";
 import { readGuideReturn, saveGuideReturn } from "./guideReturn";
@@ -35,6 +36,23 @@ export function GuideMap({
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLButtonElement>(null);
   const cameraMemory = useRef<SavedCamera>(resume?.camera ?? null);
+  const section = useRef<HTMLElement>(null);
+  const [nearMap, setNearMap] = useState(!!resume);
+  useEffect(() => {
+    if (nearMap) return;
+    const trigger = section.current;
+    if (!trigger || !window.IntersectionObserver) {
+      setNearMap(true);
+      return;
+    }
+    // The catalog can span several screens. Load the camera before the
+    // canvas comes into view, then keep it mounted when scrolling back.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNearMap(true);
+    }, { rootMargin: "640px" });
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [nearMap]);
   const visible = useMemo(() => mapParties(query, filter, date), [query, filter, date]);
   const selected = visible.find((e) => e.id === selectedId) ?? visible.find(e => !finished(e, now)) ?? visible[0];
   const index = selected ? visible.indexOf(selected) : -1;
@@ -79,12 +97,12 @@ export function GuideMap({
             pending={<div className="guide-map dis-map-empty" role="status">Cargando mapa…</div>}
             unavailable={<div className="guide-map dis-map-empty" role="status">No se pudo cargar el mapa.</div>}
           >
-            <GuideAtlas
+            {nearMap || expanded ? <GuideAtlas
               memory={cameraMemory}
               events={visible}
               selected={selected}
               onSelect={setSelectedId}
-            />
+            /> : <div className="guide-map dis-map-empty" aria-hidden="true" />}
           </LazySection>
           <aside className="hp-map-detail" aria-label="Fiesta seleccionada">
             <div className="hp-map-detail-head">
@@ -108,7 +126,8 @@ export function GuideMap({
               </button>
             </div>
             <div className="hp-map-info" aria-live="polite" aria-atomic="true">
-              <img className="hp-map-poster" loading="lazy" decoding="async" src={selected.art} alt="" />
+              <img className="hp-map-poster" loading="lazy" decoding="async" sizes="280px" onError={retryFlyer}
+                srcSet={flyerPreviews[selected.art]} src={selected.art} alt="" />
               <h3>{selected.title}</h3>
               <p className="hp-map-date">{dateAndTime(selected)}</p>
               <p>{selected.place} · {selected.city}</p>
@@ -145,7 +164,7 @@ export function GuideMap({
     </div>
   );
   return (
-    <section className="hp-map-section hp-shell" aria-labelledby="hp-map-title">
+    <section ref={section} className="hp-map-section hp-shell" aria-labelledby="hp-map-title">
       <header className="hp-map-heading">
         <div>
           <h2 id="hp-map-title">¿Dónde pasa la noche?</h2>

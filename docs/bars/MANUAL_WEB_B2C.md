@@ -49,6 +49,7 @@ Elegir las filas afectadas y una vista de control. Comparar antes y después con
 - [ ] Comparar la lista de archivos, el contenido del cambio y la versión preparada contra la base. Incluir archivos nuevos y eliminados. Si aparece algo ajeno, aislarlo sin borrar trabajo de terceros.
 - [ ] Ejecutar los controles del B2C desde la raíz, el análisis de los archivos modificados y las pruebas de navegador aplicables. Para la guía fuera de temporada, simular en la prueba una fecha vigente y comprobar también la vista fuera de vigencia.
 - [ ] Probar en móvil, tablet y escritorio cuando cambie el diseño adaptable. Distinguir emulación de dispositivo físico. Verificar la consola, respuestas de red y las vistas de control. Conservar capturas si hay cambios visuales.
+- [ ] Para rendimiento, comparar compilaciones equivalentes con la misma red, datos, fecha, tema y tamaño de pantalla. Alternar al menos tres cargas en frío por versión y comparar medianas de bytes, solicitudes y LCP. Separar la prueba con movimiento reducido de la reproducción de video. Probar también salida rápida, ahorro de datos, desplazamiento hasta el mapa y apertura de un flyer si falla su miniatura. Contrastar contenido inicial, canónicas, datos estructurados y sitemap con la base.
 
 ```sh
 git status --short --branch

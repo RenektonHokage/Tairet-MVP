@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowUpRight, Heart } from "lucide-react";
 import { PublicLayout } from "../../prelaunch/PublicLayout";
 import { measure, measureParty } from "../../prelaunch/analyticsRuntime";
 import { usePartyImpressions } from "./usePartyImpressions";
+import { cardSizes, flyerPreviews, retryFlyer } from "./flyerPreviews";
 import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
 import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
@@ -26,7 +27,6 @@ import groupPhoto from "./navidad-grupo.jpg";
 import orgPhoto from "./fuegos.jpg";
 import "../campaign.css";
 import "../../halloweenPost/halloween-post.css";
-import "../../halloweenPost/halloween-ui.css";
 import "./guide.css";
 import "./cover.css";
 
@@ -245,8 +245,8 @@ export default function YearEndGuide() {
                         onClick={() => measureParty("party_guide_click", p.slug)}>
                         <div className="hw-event-art">
                           {/* Set loading before src so the browser can defer offscreen flyers at mount. */}
-                          <img className="hw-poster" loading="lazy" decoding="async"
-                            width={p.width} height={p.height} src={p.art} alt="" />
+                          <img className="hw-poster" loading="lazy" decoding="async" onError={retryFlyer}
+                            width={p.width} height={p.height} sizes={cardSizes} srcSet={flyerPreviews[p.art]} src={p.art} alt="" />
                         </div>
                         <div className="hw-event-body">
                           <div className="hw-event-title">
@@ -317,7 +317,7 @@ export default function YearEndGuide() {
               >
                 {fan.map((p) => (
                   <div key={p.slug} className="fan-poster">
-                    <img loading="lazy" decoding="async" src={p.art} alt="" />
+                    <img loading="lazy" decoding="async" onError={retryFlyer} sizes="180px" srcSet={flyerPreviews[p.art]} src={p.art} alt="" />
                     <strong>{p.title}</strong>
                     <small>
                       {when(p)} · {p.city}

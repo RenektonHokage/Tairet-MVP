@@ -20,6 +20,9 @@
     <link rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high" data-entry-cover="home-wide" href="/portada/A16.webp" />
     <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-compact" href="/src/assets/prelaunch/responsive/asuncion-noche-movil.avif" />
     <link rel="preload" as="image" type="image/avif" media="not all" fetchpriority="high" data-entry-cover="city-wide" href="/src/assets/prelaunch/responsive/asuncion-noche.avif" />
+    <link rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high" data-entry-cover="sanber" href="/src/assets/cities/sanber.webp" />
+    <link rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high" data-entry-cover="guide-compact" href="/src/components/yearEnd/convocatoria-movil.webp" />
+    <link rel="preload" as="image" type="image/webp" media="not all" fetchpriority="high" data-entry-cover="guide-wide" href="/src/components/yearEnd/convocatoria.webp" />
     <script>
       function showBootError() {
         const notice = document.getElementById("app-startup");
@@ -40,11 +43,21 @@
         else showBootError();
       }, true);
       const bootPath = (location.hash.startsWith("#/") ? location.hash.slice(1) : location.pathname).split(/[?#]/)[0].replace(/\/(?:index\.html)?$/, "");
-      const cover = !bootPath || bootPath === "/inicio" ? "home" : bootPath === "/asuncion" ? "city" : "";
-      if (location.hostname !== "tairet.com.py" && (!bootPath || /^\/(?:inicio|asuncion|bares|discotecas|mapa|bar|club|fin-de-ano)(?:\/|$)/.test(bootPath))) document.querySelectorAll("[data-public-font]").forEach(link => { link.media = "all"; });
-      if (cover && location.hostname !== "tairet.com.py") {
-        const compact = matchMedia(cover === "home" ? "(max-width: 560px) and (orientation: portrait)" : "(max-width: 560px)").matches;
-        document.querySelector('[data-entry-cover="' + cover + (compact ? '-compact' : '-wide') + '"]').media = "all";
+      if (location.hostname !== "tairet.com.py") {
+        if (!bootPath || /^\/(?:inicio|asuncion|san-bernardino|bares|discotecas|mapa|bar|club|fin-de-ano|eventos)(?:\/|$)/.test(bootPath)) {
+          document.querySelectorAll("[data-public-font]").forEach(link => { link.media = "all"; });
+        }
+        let cover;
+        if (!bootPath || bootPath === "/inicio") cover = matchMedia("(max-width: 560px) and (orientation: portrait)").matches ? "home-compact" : "home-wide";
+        else if (/^\/asuncion(?:\/categorias)?$/.test(bootPath)) cover = matchMedia("(max-width: 560px)").matches ? "city-compact" : "city-wide";
+        else if (/^\/san-bernardino(?:\/categorias)?$/.test(bootPath)) cover = "sanber";
+        else if (bootPath === "/fin-de-ano" || (bootPath === "/fin-de-ano/guia" && !document.querySelector('meta[name="robots"]'))) {
+          cover = matchMedia("(max-width: 600px)").matches ? "guide-compact" : "guide-wide";
+        }
+        if (cover) document.querySelector('[data-entry-cover="' + cover + '"]').media = "all";
+        // A direct party document knows its exact poster even before React loads.
+        const flyer = document.querySelector("link[data-entry-flyer]");
+        if (flyer && flyer.dataset.entryFlyer === bootPath) flyer.media = "all";
       }
       try {
         const theme = localStorage.getItem("tairet-theme");

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { renderPage } from "../publicPageEntries";
 import { holidayRoutes } from "../scripts/holiday-routes";
+import { holidayPreviews } from "../scripts/holiday-previews";
 import { linkedVenues } from "../src/lib/holidayVenues";
 import { eventUrl, parties } from "../src/components/yearEnd/guide/program";
 import { archivedParty, holidayTitle, season } from "../src/components/yearEnd/guide/calendar";
@@ -83,6 +84,31 @@ test("Solo una asociación explícita vincula al local y las líneas del cartel 
   assert.equal(capitao.summary.join(" ").match(/Jadiyi/g)?.length, 1);
 });
 
+test("Las copias de tarjeta son más livianas, conservan el 4:5 y dejan el original como última opción", () => {
+  const previews = holidayPreviews("public");
+  assert.deepEqual(holidayPreviews("sin-copias-de-tarjeta"), {});
+  for (const e of parties) {
+    const srcSet = previews[e.art];
+    if (archivedParty(e)) {
+      assert.equal(srcSet, undefined);
+      continue;
+    }
+    if (!srcSet) continue; // Future entries may ship only their original.
+    const sources = srcSet.split(", ");
+    assert.equal(sources.pop(), e.art + " " + e.width + "w");
+    for (const candidate of sources) {
+      const [url, width] = candidate.split(" ");
+      const file = readFileSync("public" + url);
+      assert.ok(file.length < readFileSync("public" + e.art).length, url);
+      assert.equal(file.toString("ascii", 12, 16), "VP8 ");
+      const w = file.readUInt16LE(26) & 0x3fff;
+      const h = file.readUInt16LE(28) & 0x3fff;
+      assert.equal(width, w + "w");
+      assert.equal(w * 5, h * 4);
+    }
+  }
+});
+
 test("HTML inicial, imagen social, datos estructurados y enlaces salen de la misma ficha", () => {
   for (const e of parties) {
     const path = eventUrl(e);
@@ -91,6 +117,8 @@ test("HTML inicial, imagen social, datos estructurados y enlaces salen de la mis
     const scripts = [...html.matchAll(/<script id="tairet-event-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
     assert.equal(page.archived, e.date === "2026-12-25");
     assert.equal(scripts.length, page.archived ? 0 : 1);
+    const preloads = [...html.matchAll(/<link [^>]*data-entry-flyer="([^"]+)" href="([^"]+)"/g)];
+    assert.deepEqual(preloads.map(m => [m[1], m[2]]), page.archived ? [] : [[path, e.art]]);
     if (page.archived) {
       assert.match(html, /noindex, follow/);
       assert.match(html, /Evento finalizado/);

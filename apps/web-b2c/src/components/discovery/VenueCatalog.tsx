@@ -118,7 +118,7 @@ function CatalogHero({
               }
               alt={feature?.name ?? ""}
               sizes="(max-width: 860px) 1px, 58vw"
-              priority
+              priority={matchMedia("(min-width: 861px)").matches}
             />
           )}
         </div>

@@ -4,6 +4,7 @@ import { measureParty } from "../../prelaunch/analyticsRuntime";
 import { ArrowUpRight, Check, Copy, Heart, MessageCircle, Trash2, X } from "lucide-react";
 import { dateAndTime, eventUrl, type Holiday } from "./program";
 import { archivedParty } from "./calendar";
+import { flyerPreviews, retryFlyer } from "./flyerPreviews";
 import { guideArchived } from "../../../lib/publicSeo";
 import { MAX_FAVORITES, planMessage, whatsappPlan } from "./partyPlan";
 import "./party-plan.css";
@@ -107,7 +108,7 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                     )}
                     <Link className="pp-profile" to={eventUrl(p)} state={{ fromGuide: true }}
                       onClick={() => measureParty("party_guide_click", p.slug)}>
-                      <img src={p.art} width="44" height="55" alt="" />
+                      <img onError={retryFlyer} sizes="44px" srcSet={flyerPreviews[p.art]} src={p.art} width="44" height="55" alt="" />
                       <span>
                         <strong>{p.title}</strong>
                         <small>{dateAndTime(p)} · {p.city}{archivedParty(p) && " · Finalizada"}</small>
