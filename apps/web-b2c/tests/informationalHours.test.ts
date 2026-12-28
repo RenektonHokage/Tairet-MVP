@@ -1,28 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, catalogHours, catalogClubDate, type LocalInfo } from "../src/lib/locals";
+import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, catalogHours, type LocalInfo } from "../src/lib/locals";
 import { profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
 import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
 import { normalizeDiscoveryText } from "../src/lib/search";
+import { cardHours } from "../src/lib/catalogDates";
 
-test("Las categorías respetan la jornada de Sanber y no ofrecen una fecha vencida", () => {
-  const club = {
-    id: "club-1", slug: "club-test", name: "Club", city: "San Bernardino",
-    type: "club", commercial_mode: "informational", opening_hours: null,
-    hours: ["09/01/2027: 23:00 hs · Artista B", "02/01/2027: 21:30 hs · Artista A"],
-  } as const;
-  const local = { ...club, hours: [...club.hours] };
-  const night = new Date("2027-01-03T05:59:00-03:00");
-  assert.equal(catalogClubDate(club, local, night), "Sáb 02/01 · 21:30 hs");
-  assert.equal(catalogClubDate(club, local, new Date("2027-01-03T06:00:00-03:00")), "Sáb 09/01 · 23:00 hs");
-  assert.equal(catalogClubDate(club, local, new Date("2027-01-10T06:00:00-03:00")), null);
+test("Las tarjetas muestran estado y hora sin mezclar una fecha futura con la jornada actual", () => {
+  assert.equal(cardHours("Hoy: Cerrado"), "Cerrado");
+  assert.equal(cardHours("Abierto · 18:00–01:00 hs"), "Abierto · 18:00–01:00 hs");
+  assert.equal(cardHours("Cerrado · Desde las 18:00"), "Cerrado · Desde las 18:00");
+  assert.equal(cardHours("12:00–15:00 hs / 18:00–01:00 hs"), "12:00–15:00 hs / 18:00–01:00 hs");
+  assert.equal(cardHours("Solo eventos privados"), "Solo eventos privados");
+  assert.equal(cardHours("23:00 hs · Artista"), "23:00 hs");
+  assert.equal(cardHours("Apertura especial"), null);
+  assert.equal(cardHours("26/12 · Desde las 18:00"), null);
+  const papaya = JSON.parse(readFileSync("content/san-bernardino/sanber-papaya-park.json", "utf8"));
+  const local = { ...papaya, city: "San Bernardino" };
+  const at = (time: string) => catalogHours(local, new Date(time + ":00-03:00")).today_hours;
+  assert.equal(at("2026-12-30T18:00"), undefined);
+  assert.equal(at("2027-01-03T05:59"), "23:00 hs");
+  assert.equal(at("2027-01-03T06:00"), undefined);
   for (const change of [{ commercial_mode: "affiliated_active" }, { type: "bar" }, { city: "Asunción" },
-    { id: "other" }, { name: "Other" }, { slug: "other" }, { is_open_today: false },
-    { today_hours: "Cerrado" }, { hours: ["Vie: Desde las 22:00"] }] satisfies Partial<LocalInfo>[]) {
-    assert.equal(catalogClubDate(club, { ...local, ...change }, night), null);
+    { id: "other" }, { name: "Other" }, { slug: "other" }, { is_open_today: false }]) {
+    const altered = { ...local, ...change };
+    assert.equal(catalogHours(altered, new Date("2027-01-02T23:30:00-03:00")), altered);
   }
 });
 

@@ -24,9 +24,16 @@ function hoursFor(venue: LocalListItem, index: VenueDetail, day: string) {
   return calendarHours(week, day);
 }
 
-export function dateLabel(iso: string, hours: string) {
-  const day = getDayKeyFromOperationalIso(iso);
-  return day ? OPENING_DAY_LABELS[day] + " " + iso.slice(8) + "/" + iso.slice(5, 7) + " · " + hours : undefined;
+// Keep the selected date in the filter. The card only shows the shift itself.
+// A placeholder or future announcement is not evidence of today's hours.
+export function cardHours(value?: string | null) {
+  if (!value) return null;
+  const parts = value.replace(/^Hoy:\s*/, "").split(" · ");
+  const status = parts[0] === "Abierto" || parts[0] === "Cerrado" ? parts.shift() : undefined;
+  const shift = parts[0];
+  if (shift === "Solo eventos privados") return shift;
+  const time = shift && /^(?:Desde las )?\d\d:\d\d/.test(shift) ? shift : null;
+  return [status, time].filter(Boolean).join(" · ") || null;
 }
 
 // "Este finde" includes the remaining service nights from Friday through Sunday.
@@ -61,10 +68,9 @@ function matchingDays(venues: LocalListItem[], days: string[], today: string) {
       const live = current && venue.is_open_today ? venue.today_hours : null;
       const hours = special?.label ?? live ?? hoursFor(venue, index, day);
       if (!hours || hours === "Cerrado" || hours === "Solo eventos privados") continue;
-      const label = dateLabel(special?.date ?? day, hours);
-      // Midnight belongs to the announced club night, not the start of that civil day.
-      if (label) matches.set(venue.id, venue.type === "club" && hours.startsWith("00:00")
-        ? "Noche del " + label : label);
+      // A confirmed opening without a public time still matches. An empty
+      // label deliberately prevents falling back to a different day's shift.
+      matches.set(venue.id, cardHours(hours) ?? "");
       break;
     }
   }

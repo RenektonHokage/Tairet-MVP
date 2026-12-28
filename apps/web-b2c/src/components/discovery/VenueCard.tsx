@@ -63,7 +63,7 @@ export function VenueCard({
   priority?: boolean;
 }) {
   const location = useLocation();
-  const currentSchedule = useVenueHours(venue, position !== undefined);
+  const currentSchedule = useVenueHours(venue);
   const schedule = requestedHours ?? currentSchedule;
   return (
     <Link

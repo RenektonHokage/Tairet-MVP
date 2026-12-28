@@ -9,6 +9,7 @@ import {
   type LocalInfo,
 } from "@/lib/locals";
 import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
+import { midnightNote } from "@/lib/venueOpeningHours";
 import { specialSchedule } from "@/lib/specialHours";
 
 function localDates(local: LocalInfo) {
@@ -93,12 +94,18 @@ export default function ProfileHours({ local }: { local: LocalInfo }) {
             {label && <p className="dis-hours-month">{label}</p>}
             {rows.length > 0 && (
               <dl className="dis-week-hours" aria-label={"Horario semanal de " + (label || local.name)}>
-                {rows.map(row => (
-                  <div key={row.dayKey} aria-current={!specialNight && (!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
-                    <dt>{row.label}:</dt>
-                    <dd>{replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours}</dd>
-                  </div>
-                ))}
+                {rows.map(row => {
+                  const display = replacement && applies(month) && row.dayKey === serviceKey ? replacement : row.hours;
+                  const nextDay = local.type === "club" && display.startsWith("00:00") &&
+                    local.opening_hours?.days?.[row.dayKey]?.ranges?.some(range =>
+                      range.start === "00:00" && range.start_day_offset === 1);
+                  return (
+                    <div key={row.dayKey} aria-current={!specialNight && (!month || date.startsWith(month + "-")) && row.dayKey === today ? "date" : undefined}>
+                      <dt>{row.label}:</dt>
+                      <dd>{display}{nextDay && midnightNote(row.dayKey)}</dd>
+                    </div>
+                  );
+                })}
               </dl>
             )}
             {notes.map((note, index) => <p key={index}>{note}</p>)}

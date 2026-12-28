@@ -11,7 +11,8 @@ import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
-import { categoryLocation, placeReference, venueCategoryPage } from "./src/lib/venueCategories";
+import { categoryLocation, venueCategoryPage } from "./src/lib/venueCategories";
+import { profileWeekLines } from "./src/lib/venueOpeningHours";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo, type VenueDetail } from "./src/lib/publicSeo";
 
@@ -29,7 +30,7 @@ function calendarDate(iso: string) {
 // A static document cannot know which shift is active when it is read.
 // The public index already separates regular hours, dated nights and ticket copy.
 function catalogSchedule(venue: VenueDetail) {
-  const hours = venue.regularHours.filter(line => !line.endsWith(": Cerrado"));
+  const hours = profileWeekLines(venue).filter(line => !line.endsWith(": Cerrado"));
   const dates = venue.dates.map(d => calendarDate(d.iso) + " · " + escapeHtml(d.hours));
   return (hours.length ? " · Horario habitual · " + escapeHtml(hours.join(" · ")) : "") +
     (dates.length ? " · Fechas anunciadas · " + dates.join(" · ") : "");
@@ -64,8 +65,7 @@ export function publicNavigation(page: PublicSeo) {
         links.set(href, name);
         const venue = publicSeo(href)?.venue;
         if (venue) {
-          const reference = placeReference(venue.city, venue.area, venue.address);
-          const place = categoryLocation(venue.city, reference, national);
+          const place = categoryLocation(venue.city, venue.area);
           highlights.set(href, {
             text: [place, venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
             schedule: catalogSchedule(venue),
@@ -110,7 +110,7 @@ function initialContent(page: PublicSeo) {
   if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
   const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
-  const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(v.regularHours) : "";
+  const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(profileWeekLines(v)) : "";
   const announcements: string[] = [];
   const dates = v.dates.map(date => {
     const { iso, hours } = date;

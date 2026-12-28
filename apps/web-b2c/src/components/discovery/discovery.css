@@ -636,6 +636,17 @@ html:has(.prelaunch[data-postlaunch]) {
   margin-top: 18px;
   padding: 6px;
 }
+@media (min-width: 861px) {
+  .prelaunch .dis-results .dis-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+  .prelaunch .dis-results .dis-card-copy {
+    display: flex;
+    flex-direction: column;
+  }
+  .prelaunch .dis-results .dis-card-copy p:last-of-type { margin-bottom: auto; }
+}
 .prelaunch .dis-related {
   margin-top: 40px;
   display: flex;

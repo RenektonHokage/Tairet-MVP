@@ -20,7 +20,6 @@ import {
   venueReference,
   singular,
   usePublishedVenues,
-  venueLocation,
   venueUrl,
   type Kind,
   type Venue,
@@ -28,7 +27,7 @@ import {
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { nextOpeningDay, requestedOpenings } from "@/lib/catalogDates";
 import { catalogCity, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
-import { categoryLocation, isCategoryZone, venueCategoryPage } from "@/lib/venueCategories";
+import { categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
 import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
@@ -63,13 +62,13 @@ function CatalogHero({
     : venues.slice(0, 3);
   const here = useLocation(),
     from = here.pathname + here.search;
-  const currentSchedule = useVenueHours(feature, true);
+  const currentSchedule = useVenueHours(feature);
   const schedule = (feature && shifts?.get(feature.id)) ?? currentSchedule;
   const featureDetails = feature && (
     <div className="dis-feature">
       <small className="dis-selection-label">Selección de TAIRET</small>
       <h2>{feature.name}</h2>
-      {venueLocation(feature) && <p>{venueLocation(feature)}</p>}
+      {feature.city && <p>{categoryLocation(feature.city, feature.location)}</p>}
       <div className="dis-facts">
         {schedule && (
           <span>
@@ -207,7 +206,8 @@ export default function VenueCatalog({
     a.localeCompare(b, "es"),
   );
   const references = new Map(venues.map(v => [v.id, venueReference(v)]));
-  const zones = [...new Set(references.values())].filter(isCategoryZone).sort((a, b) => a.localeCompare(b, "es"));
+  const zones = [...new Set(venues.flatMap(v => v.location?.trim() ? [v.location.trim()] : []))]
+    .sort((a, b) => a.localeCompare(b, "es"));
   const dated = search.when !== undefined;
   const openValue = dated ? "" : search.hours ??
     (params.get("openNow") === "1" ? "now" : state.openToday ? "today" : "");
@@ -619,7 +619,7 @@ export default function VenueCatalog({
                   position={category ? i + 1 : undefined}
                   requestedHours={shifts?.get(v.id)}
                   featured={feature === v}
-                  place={categoryLocation(v.city ?? "", references.get(v.id) ?? "", !cityOnly)}
+                  place={categoryLocation(v.city ?? "", v.location)}
                 />
               ))}
             </div>

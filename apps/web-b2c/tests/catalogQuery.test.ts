@@ -48,13 +48,13 @@ test("Un día explícito muestra el turno de la noche elegida y respeta cierres 
   const wed = "2027-01-06T19:30";
   const thu = dayResults("bares para reservar mañana en Asunción", wed);
   assert.deepEqual(thu, dayResults("bares con reservas el jueves en Asu", wed));
-  assert.equal(thu.kilkenny, "Jue 07/01 · 17:00–05:00 hs");
+  assert.equal(thu.kilkenny, "17:00–05:00 hs");
   assert.ok(!("mala-vecina" in thu));
-  assert.equal(dayResults("boliches el viernes", wed).space, "Noche del Vie 08/01 · 00:00–06:00 hs");
+  assert.equal(dayResults("boliches el viernes", wed).space, "00:00–06:00 hs");
   const sunday = dayResults("bares el domingo en Sanber", wed);
-  assert.equal(sunday["sanber-purapinta"], "Dom 10/01 · 18:00–00:00 hs");
+  assert.equal(sunday["sanber-purapinta"], "18:00–00:00 hs");
   assert.ok(!("sanber-hetu" in sunday));
-  assert.equal(dayResults("bares el lunes", "2026-12-27T18:00")["koape-rooftop"], "Lun 28/12 · 17:00–20:00 hs · After office");
+  assert.equal(dayResults("bares el lunes", "2026-12-27T18:00")["koape-rooftop"], "17:00–20:00 hs");
   assert.ok(!("koape-rooftop" in dayResults("bares el jueves", "2026-12-28T18:00")));
   assert.equal(nextOpeningDay(live.filter(v => v.type === "club" && v.city === "Asunción"),
     new Date("2026-12-28T18:00:00-03:00")), "Mié 30/12");
@@ -62,12 +62,12 @@ test("Un día explícito muestra el turno de la noche elegida y respeta cierres 
 
 test("El fin de semana de Sanber usa las fechas anunciadas una sola vez y corta a las 06:00", () => {
   const q = "boliches en Sanber este fin de semana";
-  const first = { "sanber-amelia": "Sáb 02/01 · 21:30 hs", "sanber-papaya-park": "Sáb 02/01 · 23:00 hs" };
+  const first = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
   assert.deepEqual(dayResults(q, "2026-12-28T21:00"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T05:59"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T06:00"), {});
   assert.deepEqual(dayResults("boliches sábado en Sanber", "2027-01-06T19:00"), {
-    "sanber-papaya-park": "Sáb 09/01 · 23:00 hs",
+    "sanber-papaya-park": "23:00 hs",
   });
   assert.deepEqual(dayResults(q, "2027-02-10T19:00"), {});
   assert.deepEqual(Object.keys(dayResults("boliches hoy en Sanber", "2027-01-02T23:30")), Object.keys(first));

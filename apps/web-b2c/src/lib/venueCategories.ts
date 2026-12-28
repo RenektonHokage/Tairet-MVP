@@ -39,14 +39,14 @@ const categories: Record<string, Category> = {
   "/san-bernardino/bares": {
     heading: "Bares en San Bernardino",
     title: "Bares en San Bernardino | Cartas, horarios y reservas",
-    intro: "Consultá horarios de bares en Sanber, terrazas y vistas al lago.",
-    description: "Buscá bares en Sanber por día y horario de temporada. Mirá dónde tomar algo frente al lago Ypacaraí, ver la carta o reservar una mesa.",
+    intro: "Elegí un bar en Sanber y consultá su carta y sus horarios.",
+    description: "Buscá bares en Sanber por día y horario de temporada. Mirá las cartas, las opciones de reserva y cómo llegar.",
     related: ["/san-bernardino/discotecas", "/asuncion/bares", "/bares"],
   },
   "/san-bernardino/discotecas": {
     heading: "Discotecas en San Bernardino",
     title: "Discotecas en San Bernardino | Entradas y mesas",
-    intro: "Buscá por día las próximas fechas de los boliches de Sanber.",
+    intro: "Buscá por día y consultá las fechas en cada perfil.",
     description: "¿Qué boliches abren este fin de semana en Sanber? Consultá las fechas anunciadas en San Bernardino, la edad de ingreso y las opciones de entradas y mesas.",
     related: ["/san-bernardino/bares", "/asuncion/discotecas", "/discotecas"],
   },
@@ -66,12 +66,10 @@ export function placeReference(city: string, area?: string | null, address?: str
   return reference.replace(/^Avenida /i, "Av. ").replace(/^barrio /i, "Barrio ").replace(/^zona /i, "Zona ");
 }
 
-// An intercity road is useful for text search and directions, not as a zone.
-export function isCategoryZone(reference: string) {
-  return !!reference && !/^ruta\b/i.test(reference);
-}
-
-export function categoryLocation(city: string, reference: string, national: boolean) {
-  if (!isCategoryZone(reference)) return city;
-  return national ? city + " · " + reference : reference;
+// Only the confirmed area belongs on the card. Free-text addresses are
+// searchable through placeReference and remain available on the profile.
+export function categoryLocation(city: string, area?: string | null) {
+  const zone = area?.trim();
+  if (!zone || city === "San Bernardino" || /^san ?ber$/i.test(city)) return city;
+  return zone;
 }

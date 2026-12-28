@@ -383,6 +383,7 @@
       "Lun a Mié: Cerrado",
       "Jue a Dom: 16:00–01:00 hs"
     ],
+    "seasonalHours": true,
     "dates": []
   },
   "/club/anormal": {
@@ -632,6 +633,9 @@
       "Lun a Jue: Cerrado",
       "Vie: 00:00–06:00 hs",
       "Sáb a Dom: Cerrado"
+    ],
+    "midnightNextDays": [
+      "fri"
     ],
     "dates": []
   },

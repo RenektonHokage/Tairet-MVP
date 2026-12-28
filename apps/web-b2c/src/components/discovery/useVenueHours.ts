@@ -1,8 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { profileQuery } from "@/hooks/usePublicProfile";
-import { catalogClubDate, editorialHoursToday, publishedCalendar } from "@/lib/locals";
-import { dateLabel } from "@/lib/catalogDates";
-import { getAsuncionOperationalDayIso } from "@/lib/operationalDay";
+import { editorialHoursToday, publishedCalendar } from "@/lib/locals";
+import { cardHours } from "@/lib/catalogDates";
 import { hoursLabel, inSanBernardino, venueReference, type Venue } from "@/lib/publicDiscovery";
 import { matchesCatalogQuery } from "@/lib/catalogQuery";
 
@@ -27,9 +26,8 @@ export function useEditorialOpenings(venues: Venue[], enabled: boolean, search: 
 
 // The API owns live availability. Use indexed dates to avoid loading a
 // separate profile for every seasonal venue on the category page.
-export function useVenueHours(venue?: Venue, category = false) {
-  const summary = venue && hoursLabel(venue);
-  const seasonal = category && venue?.commercial_mode === "informational" && inSanBernardino(venue);
+export function useVenueHours(venue?: Venue) {
+  const summary = venue && cardHours(hoursLabel(venue));
   const calendar = venue && publishedCalendar(venue);
   const needDetail = !summary && !calendar && venue?.commercial_mode === "informational" &&
     (inSanBernardino(venue) || venue.type === "club");
@@ -38,11 +36,7 @@ export function useVenueHours(venue?: Venue, category = false) {
     enabled: needDetail,
     refetchOnWindowFocus: true,
   });
-  if (seasonal && venue.type === "club" && calendar?.dates.length && venue.is_open_today !== false) {
-    const day = venue.operational_date || getAsuncionOperationalDayIso();
-    const next = calendar.dates.find(d => d.iso >= day);
-    if (next) return dateLabel(next.iso, next.hours);
-  }
-  if (!needDetail || data?.id !== venue.id || data.commercial_mode !== "informational") return summary;
-  return (seasonal ? catalogClubDate(venue, data) : null) ?? hoursLabel(data);
+  if (!needDetail || data?.id !== venue.id || data.slug !== venue.slug || data.name !== venue.name ||
+      data.city !== venue.city || data.type !== venue.type || data.commercial_mode !== "informational") return summary;
+  return cardHours(hoursLabel(data));
 }

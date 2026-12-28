@@ -145,7 +145,7 @@ export function HeaderSearch() {
                 <SuggestionLogo cover={v.cover_url} />
                 <span className="search-venue-text">
                   <strong>{v.name}</strong>
-                  <small>{[suggestionType[v.type], v.city?.trim(), shifts?.get(v.id)?.split(" · ")[0]].filter(Boolean).join(" · ")}</small>
+                  <small>{[suggestionType[v.type], v.city?.trim()].filter(Boolean).join(" · ")}</small>
                 </span>
               </Link>
             ))

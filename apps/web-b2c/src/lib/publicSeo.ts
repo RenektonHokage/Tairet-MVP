@@ -5,6 +5,7 @@ import venueDetails from "../content/venueDetails.public.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
 import { venueCategoryPage } from "./venueCategories";
+import { venueOpeningHours } from "./venueOpeningHours";
 import type { BarService } from "./profileContacts";
 
 export const siteOrigin = "https://www.tairet.com.py";
@@ -24,6 +25,8 @@ export type VenueDetail = {
   minAge: number | null;
   regularHours: string[];
   editorialHours?: string[];
+  midnightNextDays?: string[];
+  seasonalHours?: boolean;
   barService?: BarService | null;
   dates: { iso: string; hours: string; announcement?: string }[];
 };
@@ -188,10 +191,12 @@ export function venueSchema(page?: PublicSeo) {
   };
   const club = page.canonical.startsWith(siteOrigin + "/club/");
   const acceptsReservations = club ? undefined : v.barService?.acceptsReservations;
+  const openingHoursSpecification = venueOpeningHours(v);
   return {
     "@context": "https://schema.org", "@id": page.canonical + "#local",
     "@type": club ? "NightClub" : "BarOrPub",
     ...(typeof acceptsReservations === "boolean" && { acceptsReservations }),
+    ...(openingHoursSpecification.length > 0 && { openingHoursSpecification }),
     name: page.heading, url: page.canonical, mainEntityOfPage: page.canonical, address,
     ...(v.geo ? { geo: { "@type": "GeoCoordinates", latitude: v.geo[0], longitude: v.geo[1] } } : {}),
     description: v.description, image: siteOrigin + v.image,

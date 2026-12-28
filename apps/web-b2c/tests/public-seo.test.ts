@@ -8,7 +8,7 @@ import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
 import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
-import { indexedVenueAddress, publicSeo, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
+import { indexedVenueAddress, publicSchemas, publicSeo, schemaIds, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
 import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
 
@@ -252,7 +252,9 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
       const v = details[href];
       assert.ok(expected.includes(href) && row.includes(venues[href]));
       assert.ok(row.includes('itemprop="position" content="' + (i + 1) + '"'));
-      assert.ok(row.includes(categoryLocation(v.city, placeReference(v.city, v.area, v.address), national)));
+      assert.ok(row.includes(categoryLocation(v.city, v.area)));
+      assert.ok(row.includes(v.city === "San Bernardino" ? v.city : v.area || v.city));
+      assert.doesNotMatch(row, /Frente al lago|Plaza Moiety|Austria 1688|Av\. España|Edificio Zenith|Zona de Av\./i);
     }
   }
 });
@@ -264,12 +266,23 @@ test("Papaya muestra la ciudad en ambas categorías y conserva la ruta en su fic
   assert.equal(reference, "Ruta San Bernardino–Altos");
   for (const listing of ["/discotecas", "/san-bernardino/discotecas"]) {
     const row = publicNavigation(publicSeo(listing)!).split('href="' + path + '"')[1].split("</li>")[0];
-    assert.equal(categoryLocation(venue.city, reference, listing === "/discotecas"), "San Bernardino");
+    assert.equal(categoryLocation(venue.city, venue.area), "San Bernardino");
     assert.equal(row.match(/San Bernardino/g)?.length, 1);
     assert.ok(!row.includes(reference));
   }
   assert.ok(renderPage(readFileSync("index.html", "utf8"), publicSeo(path)).includes(reference));
-  assert.equal(categoryLocation("Asunción", "Carmelitas", false), "Carmelitas");
+  assert.equal(categoryLocation("Asunción", "Carmelitas"), "Carmelitas");
+});
+
+test("Las tarjetas usan la zona registrada o la ciudad y las fichas conservan la dirección", () => {
+  assert.equal(categoryLocation("Asunción", null), "Asunción");
+  assert.equal(categoryLocation("San Bernardino", "Colón"), "San Bernardino");
+  for (const href of ["/bar/sanber-hetu", "/club/wynwood-asuncion", "/bar/mala-vecina"]) {
+    const page = publicSeo(href)!;
+    const html = renderPage(readFileSync("index.html", "utf8"), page);
+    assert.ok(html.includes(page.venue!.address), href);
+  }
+  assert.match(renderPage(readFileSync("index.html", "utf8"), publicSeo("/club/space")), /madrugada del sábado/);
 });
 
 test("La categoría expone el horario publicado sin afirmar disponibilidad actual ni mostrar artistas", () => {
@@ -317,7 +330,8 @@ test("El HTML y los datos estructurados solo describen fichas públicas y conser
     const blocks = [...html.matchAll(/<script id="tairet-venue-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
     assert.equal(blocks.length, 1);
     assert.deepEqual(JSON.parse(blocks[0][1]), schema);
-    assert.doesNotMatch(blocks[0][1], /commercial_mode|aggregateRating|offers|ReserveAction|openingHours|wa\.me|telephone/i);
+    assert.deepEqual(JSON.parse(blocks[0][1]), publicSchemas(page).find(([id]) => id === schemaIds.venue)?.[1]);
+    assert.doesNotMatch(blocks[0][1], /commercial_mode|aggregateRating|offers|ReserveAction|"openingHours"|wa\.me|telephone/i);
     assert.equal(html.split('property="og:image"').length, 2);
     assert.ok(html.includes('property="og:image" content="' + siteOrigin + v.image + '"'));
     assert.equal(resolvePublicEntry(new URL(page.canonical), true), path + "#" + path);
@@ -327,6 +341,45 @@ test("El HTML y los datos estructurados solo describen fichas públicas y conser
     assert.ok(html.includes("tairet-social-512.png"));
     assert.doesNotMatch(html, /tairet-venue-schema/);
   }
+});
+
+test("El horario estructurado usa el día civil de inicio y respeta los dos turnos de una jornada", () => {
+  const weekly = (path: string) => venueSchema(publicSeo(path))?.openingHoursSpecification;
+  const shift = (dayOfWeek: string[], opens: string, closes: string) => ({
+    "@type": "OpeningHoursSpecification", dayOfWeek, opens, closes,
+  });
+  assert.deepEqual(weekly("/bar/kilkenny"), [
+    shift(["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "17:00:00", "05:00:00"),
+  ]);
+  assert.deepEqual(weekly("/bar/sanber-kessel"), [
+    shift(["Friday"], "18:00:00", "00:00:00"),
+    shift(["Saturday"], "12:00:00", "15:00:00"),
+    shift(["Saturday"], "18:00:00", "01:00:00"),
+    shift(["Sunday"], "12:00:00", "18:00:00"),
+  ]);
+  assert.deepEqual(weekly("/club/space"), [shift(["Saturday"], "00:00:00", "06:00:00")]);
+  const page = publicSeo("/club/space")!;
+  const midnight = (midnightNextDays?: string[]) => venueSchema({
+    ...page, venue: { ...page.venue!, regularHours: ["Dom: 00:00–04:00 hs"], midnightNextDays },
+  })?.openingHoursSpecification;
+  assert.deepEqual(midnight(), [shift(["Sunday"], "00:00:00", "04:00:00")]);
+  assert.deepEqual(midnight(["sun"]), [shift(["Monday"], "00:00:00", "04:00:00")]);
+});
+
+test("La agenda, los horarios de temporada, las reservas privadas y las horas sin cierre no son aperturas semanales", () => {
+  for (const path of [
+    "/bar/sanber-hetu", "/bar/sanber-purapinta", "/bar/sanber-villa-aurora",
+    "/club/sanber-amelia", "/club/sanber-papaya-park", "/club/mccarthys-irish-pub",
+  ]) {
+    assert.ok(!("openingHoursSpecification" in venueSchema(publicSeo(path))!), path);
+  }
+  const page = publicSeo("/bar/kilkenny")!;
+  const regularHours = ["Lun: Solo eventos privados", "Mar: Desde las 18:00", "Mié: 21:00–21:00 hs",
+    "Jue: 20:60–01:00 hs", "Vie: 20:00–25:00 hs", "Sáb: 21:00–04:00 hs · fecha especial", "Dom: 19:00–02:00 hs"];
+  const schema = venueSchema({ ...page, venue: { ...page.venue!, regularHours } })!;
+  assert.deepEqual(schema.openingHoursSpecification, [
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Sunday"], opens: "19:00:00", closes: "02:00:00" },
+  ]);
 });
 
 test("Las categorías de bares describen opciones de reserva y las discotecas conservan entradas y mesas", () => {
@@ -468,6 +521,24 @@ function scheduleSource(path: keyof typeof details) {
     gallery: [{ kind: "cover", path: "locales/" + slug + "/logo-" + hash + ".webp" }],
   };
 }
+
+test("El índice separa las madrugadas y conserva la vigencia al actualizar una ficha", () => {
+  const club = "/club/space";
+  const opening_hours = JSON.parse(readFileSync("content/asuncion/kilkenny.json", "utf8")).opening_hours;
+  const days = opening_hours.days;
+  days.thu = { closed: false, ranges: [{ start: "00:00", end: "06:00" }] };
+  days.fri = { closed: false, ranges: [{ start: "00:00", end: "06:00", start_day_offset: 1 }] };
+  const updated = venueIndex([{ ...scheduleSource(club), opening_hours }], details)[club];
+  assert.deepEqual(updated.midnightNextDays, ["fri"]);
+  assert.ok(updated.regularHours.includes("Vie: 00:00–06:00 hs"));
+  delete days.fri.ranges[0].start_day_offset;
+  assert.equal(venueIndex([{ ...scheduleSource(club), opening_hours }], details)[club].midnightNextDays, undefined);
+
+  const bar = "/bar/sanber-villa-aurora";
+  const row = scheduleSource(bar);
+  assert.equal(venueIndex([row], details)[bar].seasonalHours, true);
+  assert.equal(venueIndex([{ ...row, seasonalHours: false }], details)[bar].seasonalHours, undefined);
+});
 
 test("El índice conserva los turnos de temporada y distingue los eventos privados de la apertura al público", () => {
   for (const path of ["/bar/sanber-hetu", "/bar/sanber-purapinta", "/club/mccarthys-irish-pub"] as const) {

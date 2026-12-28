@@ -20,6 +20,7 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
   type: string;
   commercial_mode?: string | null;
   visibility?: string;
+  seasonalHours?: boolean; // Projection-only flag for a seasonal week without a confirmed end.
   is_published?: boolean;
   is_club_catalog_hidden?: boolean;
   gallery: Array<{ kind: string; path: string }>;
@@ -40,9 +41,12 @@ function publicShift(value: string) {
 // Use the same civil dates and ranges as ProfileHours. A dated announcement
 // is not a recurring weekly opening.
 function schedule(row: Profile, prior?: Detail) {
+  const seasonalHours = row.seasonalHours ?? prior?.seasonalHours;
   if (row.opening_hours === undefined && row.hours === undefined) {
     return {
       regularHours: prior?.regularHours ?? [],
+      ...(prior?.midnightNextDays && { midnightNextDays: prior.midnightNextDays }),
+      ...(seasonalHours && { seasonalHours: true }),
       ...(row.commercial_mode === "informational" && prior?.editorialHours && { editorialHours: prior.editorialHours }),
       dates: prior?.dates ?? [],
     };
@@ -57,6 +61,12 @@ function schedule(row: Profile, prior?: Detail) {
   }
   const { weeks, dates } = profileHours(local);
   assert(new Set(dates.map(d => d.iso)).size === dates.length, "Fecha repetida en " + row.slug);
+  // Keep a Friday business night searchable as Friday while describing
+  // the civil opening day (Saturday 00:00) to search engines.
+  const midnightNextDays = local.type === "club" && local.opening_hours
+    ? Object.entries(local.opening_hours.days).filter(([, day]) => !day.closed &&
+        day.ranges.some(range => range.start === "00:00" && range.start_day_offset === 1))
+      .map(([key]) => key) : [];
   const regularHours: string[] = [];
   // A partial week may have gaps. Never bridge a missing weekday or project
   // a month-specific shift as a permanent schedule.
@@ -68,6 +78,7 @@ function schedule(row: Profile, prior?: Detail) {
     for (let first = 0; first < rows.length;) {
       let last = first;
       while (rows[last + 1]?.hours === rows[first].hours &&
+        !midnightNextDays.includes(rows[last].dayKey) && !midnightNextDays.includes(rows[last + 1].dayKey) &&
         weekdays.indexOf(rows[last + 1].dayKey) === weekdays.indexOf(rows[last].dayKey) + 1) last++;
       const days = first === last ? rows[first].label : rows[first].label + " a " + rows[last].label;
       regularHours.push(days + ": " + rows[first].hours);
@@ -95,7 +106,12 @@ function schedule(row: Profile, prior?: Detail) {
     const announcement = tickets?.has(iso) && parts.announcement;
     return [{ iso, hours: parts.hours, ...(announcement && { announcement }) }];
   });
-  return { regularHours, ...(editorialHours.length > 0 && { editorialHours }), dates: calendar };
+  return {
+    regularHours,
+    ...(midnightNextDays.length && { midnightNextDays }),
+    ...(seasonalHours && { seasonalHours: true }),
+    ...(editorialHours.length > 0 && { editorialHours }), dates: calendar,
+  };
 }
 
 function publicFacts(row: Profile, prior?: Detail) {
