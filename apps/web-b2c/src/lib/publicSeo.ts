@@ -2,6 +2,7 @@ import yearEnd from "../components/yearEnd/guide/routes.json";
 import { archivedParty, holidayTitle, season, when } from "../components/yearEnd/guide/calendar";
 import venueNames from "../content/venues.public.json";
 import venueDetails from "../content/venueDetails.public.json";
+import { aboutDescription, aboutHeading, aboutName, aboutPath, tairetProfiles } from "../content/tairet";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
 import { venueCategoryPage } from "./venueCategories";
@@ -77,7 +78,6 @@ const sections: Record<string, [string, string]> = {
   "/mapa": ["Mapa de bares y discotecas", "Ubicá en el mapa los bares y discotecas publicados en TAIRET."],
   "/contacto": ["Contacto", "Contactá al equipo de TAIRET por consultas, correcciones de información o solicitudes de privacidad."],
   "/informacion": ["Información de TAIRET", "Conocé el servicio, encontrá ayuda y consultá las políticas de TAIRET."],
-  "/sobre/que-es-tairet": ["Qué es TAIRET", "Conocé la guía que conecta a quienes buscan dónde salir con bares, discotecas y organizadores de eventos de Paraguay."],
   "/sobre/como-funciona": ["Cómo funciona TAIRET", "Conocé cómo consultar locales, promociones y eventos, y cómo presentar tu local o tu fiesta."],
   "/sobre/preguntas-frecuentes": ["Preguntas frecuentes", "Encontrá respuestas sobre los locales, los eventos, los canales de acceso y la privacidad en TAIRET."],
   "/para-locales/publica-tu-local": ["Publicá tu local", "Conocé cómo presentar tu bar, discoteca o evento al equipo de TAIRET."],
@@ -202,6 +202,12 @@ export function publicSeo(
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
   const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
   const canonical = siteOrigin + path;
+  if (path === aboutPath) {
+    return {
+      heading: aboutHeading, title: aboutName + " | Guía de bares, discotecas y eventos en Paraguay",
+      description: aboutDescription, canonical, archived: false,
+    };
+  }
   if (path === "/fin-de-ano/guia" && guideArchived) {
     const heading = "Fin de Año 2026 · Edición finalizada";
     return { heading, title: heading + " | TAIRET", canonical, archived: true,
@@ -308,7 +314,9 @@ function breadcrumbs(page: PublicSeo) {
   const trail: [string, string][] = [["/", "TAIRET"]];
   let name = page.heading;
   const categoryName = (href: string) => href.endsWith("/bares") ? "Bares" : "Discotecas";
-  if (page.venue) {
+  if (path === aboutPath) {
+    name = aboutName;
+  } else if (page.venue) {
     const category = venueCategory(path);
     if (!category) return;
     trail.push([cityPaths[page.venue.city], page.venue.city], [category, categoryName(category)]);
@@ -333,9 +341,15 @@ function breadcrumbs(page: PublicSeo) {
 }
 
 export const schemaIds = {
-  site: "tairet-site-schema", venue: "tairet-venue-schema",
+  site: "tairet-site-schema", about: "tairet-about-schema", venue: "tairet-venue-schema",
   event: "tairet-event-schema", trail: "tairet-breadcrumb-schema",
 } as const;
+
+const publisher = {
+  "@type": "Organization", "@id": siteOrigin + "/#organization", name: "TAIRET",
+  url: siteOrigin + "/", logo: siteOrigin + "/tairet-social-512.png",
+  sameAs: Object.values(tairetProfiles),
+};
 
 export function publicSchemas(page?: PublicSeo): [string, object][] {
   if (!page || page.archived) return [];
@@ -344,13 +358,17 @@ export function publicSchemas(page?: PublicSeo): [string, object][] {
     return [[schemaIds.site, {
       "@context": "https://schema.org", "@type": "WebSite", "@id": url + "#website",
       url, name: "TAIRET", description: page.description, inLanguage: "es-PY",
-      publisher: {
-        "@type": "Organization", "@id": url + "#organization", name: "TAIRET", url,
-        logo: siteOrigin + "/tairet-social-512.png",
-      },
+      publisher,
     }]];
   }
   const blocks: [string, object][] = [];
+  if (page.canonical === siteOrigin + aboutPath) {
+    blocks.push([schemaIds.about, {
+      "@context": "https://schema.org", "@type": "AboutPage", "@id": page.canonical,
+      url: page.canonical, name: aboutName, description: page.description, inLanguage: "es-PY",
+      isPartOf: { "@id": siteOrigin + "/#website" }, mainEntity: publisher,
+    }]);
+  }
   const entity = page.holiday?.schema ?? venueSchema(page);
   if (entity) blocks.push([page.holiday ? schemaIds.event : schemaIds.venue, entity]);
   const trail = breadcrumbs(page);

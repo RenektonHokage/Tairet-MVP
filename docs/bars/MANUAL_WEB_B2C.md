@@ -51,6 +51,12 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 - Comparar HTML inicial, cabecera después de navegar y recarga directa. Verificar título, descripción, canónica, imagen social y el enlace de la entidad con su página. La identidad del negocio y su ficha se mantienen aunque se retire una opción de reservas o cambie la modalidad comercial.
 - En cabecera y listado probar nombre, nombre con ciudad, horarios, ubicación y las secciones publicadas. Probar también una sede incorrecta, una fecha vencida y un servicio ausente. Comprobar la carta de los bares y la información de entradas y mesas de las discotecas por separado. Una consulta por mesas no habilita compras. Evitar asignar a un local el nombre o el horario de una fiesta o de otra sede.
 
+### Identidad pública y atribución · etapa 11.6
+
+- Mantener [Qué es TAIRET y las redes del pie](../../apps/web-b2c/src/content/tairet.ts) alineados con las ciudades públicas, la revisión de datos, el canal de corrección y las modalidades disponibles. Una ficha informativa no acredita adhesión ni habilita cobros. Usar únicamente perfiles propios confirmados para `sameAs`. Mantener el mismo identificador de organización en portada y en la página institucional.
+- Comparar el contenido y los enlaces del HTML inicial con la vista interactiva. Probar Información → Qué es TAIRET → ambas ciudades, propuesta para locales y contacto. Revisar el regreso, la recarga directa, la canónica, el sitemap y la retirada de los datos estructurados de la página anterior al navegar. Usar Cómo funciona como vista de control.
+- Si se modifica la [atribución de GA4](MEDICION_B2C.md#adquisición-externa-en-ga4--etapa-1162), probar orígenes externos, etiquetas válidas y parciales, consentimiento, revocación y rutas privadas en una compilación aislada. Interceptar los envíos. Registrar por separado la recepción real cuando corresponda verificarla después de publicar.
+
 ### Estructura fija de las fichas
 
 Usar la misma plantilla por tipo en Asunción y San Bernardino. Una carga editorial cambia datos y canales dentro de la plantilla. Conservar orden, rótulos, componentes y distribución en ambas ciudades.

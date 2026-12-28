@@ -5,6 +5,7 @@ import { verifyFavicons } from "./scripts/verifyFavicons";
 import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
+import { aboutName, aboutPath, aboutSections } from "./src/content/tairet";
 import holidayRoutes from "./src/components/yearEnd/guide/routes.json";
 import { archivedParty, when } from "./src/components/yearEnd/guide/calendar";
 import holidayProgram from "./src/components/yearEnd/guide/program.json";
@@ -54,6 +55,12 @@ export function publicNavigation(page: PublicSeo) {
     : category ? [category] : catalog?.related ?? [];
   for (const url of localLinks) links.set(url, venueCategoryPage(url)!.heading);
   for (const [url, label] of discoveryLinks) if (!links.has(url)) links.set(url, label);
+  if (path === "/") links.set(aboutPath, aboutName);
+  if (path === aboutPath) {
+    for (const section of aboutSections) {
+      for (const [url] of section.links) links.delete(url); // Already linked in the corresponding section.
+    }
+  }
   if (guideArchived) links.delete("/fin-de-ano/guia");
   const highlights = new Map<string, { text: string; schedule?: string }>();
   if (isCity && path === cityPath) {
@@ -109,7 +116,14 @@ export function publicNavigation(page: PublicSeo) {
 }
 
 function initialContent(page: PublicSeo) {
-  const paragraphs = (lines: string[]) => lines.filter(Boolean).map(s => "<p>" + escapeHtml(s) + "</p>").join("");
+  const paragraphs = (lines: readonly string[]) => lines.filter(Boolean).map(s => "<p>" + escapeHtml(s) + "</p>").join("");
+  if (page.canonical === siteOrigin + aboutPath) {
+    return paragraphs([page.description]) + aboutSections.map(section =>
+      "<h2>" + escapeHtml(section.title) + "</h2>" +
+      paragraphs(section.paragraphs) +
+      section.links.map(([url, label]) => `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`).join(" · ")
+    ).join("");
+  }
   if (page.holiday) return paragraphs([page.archived ? "Evento finalizado" : "", ...page.holiday.summary]);
   const v = page.venue;
   if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);

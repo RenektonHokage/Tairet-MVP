@@ -30,10 +30,40 @@ test("Inicio identifica un único sitio y su responsable sin atribuirle los even
     assert.equal(site.publisher.name, site.name);
     assert.equal(site.publisher.url, site.url);
     assert.equal(site.publisher.logo, siteOrigin + "/tairet-social-512.png");
+    assert.deepEqual(site.publisher.sameAs, [
+      "https://www.instagram.com/tairetpy/", "https://www.tiktok.com/@tairetpy", "https://www.youtube.com/@tairetpy",
+    ]);
     const logo = readFileSync("public/tairet-social-512.png");
     assert.deepEqual([logo.readUInt32BE(16), logo.readUInt32BE(20)], [512, 512]);
     assert.doesNotMatch(html, /tairet-(?:venue|event|breadcrumb)-schema/);
   }
+});
+
+test("Qué es TAIRET comparte una identidad con la portada y explica las dos ciudades y las correcciones", () => {
+  const template = readFileSync("index.html", "utf8");
+  const path = "/sobre/que-es-tairet";
+  const page = publicSeo(path)!;
+  const html = renderPage(template, page);
+  assert.ok(publicNavigation(publicSeo("/")!).includes('href="' + path + '"'));
+  assert.equal(readFileSync("public/sitemap.xml", "utf8").split("<loc>" + siteOrigin + path + "</loc>").length, 2);
+  assert.equal(page.canonical, siteOrigin + path);
+  assert.match(html, /<h1>Salir, con la información a mano\.<\/h1>/);
+  assert.match(page.description, /Asunción y San Bernardino/);
+  assert.match(html, /horarios habituales de las fechas especiales/);
+  assert.match(html, /ficha informativa sin estar adherido/);
+  for (const href of ["/asuncion", "/san-bernardino", "/para-locales/publica-tu-local", "/contacto"]) {
+    assert.ok(octoberPaths.includes(href as typeof octoberPaths[number]));
+    assert.equal(html.split('href="' + href + '"').length, 2, href);
+  }
+  const about = JSON.parse(html.match(/id="tairet-about-schema" type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  const home = JSON.parse(renderPage(template, publicSeo("/")).match(/id="tairet-site-schema" type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  assert.equal(about["@type"], "AboutPage");
+  assert.equal(about.url, page.canonical);
+  assert.equal(about.description, page.description);
+  assert.equal(about.isPartOf["@id"], home["@id"]);
+  assert.deepEqual(about.mainEntity, home.publisher);
+  assert.equal(about.mainEntity["@id"], siteOrigin + "/#organization");
+  assert.doesNotMatch(renderPage(template, publicSeo("/sobre/como-funciona")), /tairet-about-schema/);
 });
 
 test("Cada ruta de exploración corresponde a enlaces reales del catálogo vigente", () => {
@@ -59,7 +89,9 @@ test("Cada ruta de exploración corresponde a enlaces reales del catálogo vigen
     assert.ok(items.length >= 2);
     assert.equal(items[0].item, siteOrigin + "/");
     assert.equal(items.at(-1).item, page.canonical);
-    const labels: Record<string, string> = { "/asuncion": "Asunción", "/san-bernardino": "San Bernardino" };
+    const labels: Record<string, string> = {
+      "/asuncion": "Asunción", "/san-bernardino": "San Bernardino", "/sobre/que-es-tairet": "Qué es TAIRET",
+    };
     const name = path.endsWith("/bares") ? "Bares" : path.endsWith("/discotecas") ? "Discotecas"
       : labels[path] ?? page.heading;
     assert.equal(items.at(-1).name, name);

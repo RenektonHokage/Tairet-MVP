@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tairetProfiles } from "../../content/tairet";
 import { HeaderSearch } from "../discovery/HeaderSearch";
 import approvedMark from "../../assets/postlaunch/tairet-mark.png";
 import { Link } from "react-router-dom";
@@ -63,7 +64,7 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 <Link to="/bares" aria-label="Bares en Paraguay">Bares</Link>, <Link to="/discotecas" aria-label="Discotecas en Paraguay">discotecas</Link> y eventos de Paraguay. Información para salir y herramientas para los locales.
 </p>
 <div aria-label="Redes sociales" className="tf-socials">
-<a data-social-placement="footer" aria-label="Instagram de TAIRET, abre en una pestaña nueva" href="https://www.instagram.com/tairetpy/" rel="noopener noreferrer" target="_blank">
+<a data-social-placement="footer" aria-label="Instagram de TAIRET, abre en una pestaña nueva" href={tairetProfiles.instagram} rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <rect height={17} rx="5.5" width={17} x="3.5" y="3.5">
 </rect>
@@ -73,13 +74,13 @@ export function PublicFooter({guide=false}:{guide?:boolean}){return (<footer ari
 </circle>
 </svg>
 </a>
-<a aria-label="TikTok de TAIRET, abre en una pestaña nueva" href="https://www.tiktok.com/@tairetpy" rel="noopener noreferrer" target="_blank">
+<a aria-label="TikTok de TAIRET, abre en una pestaña nueva" href={tairetProfiles.tiktok} rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <path d="M14.25 3a1 1 0 0 1 1 1c0 1.74 1.42 3.15 3.17 3.15a1 1 0 1 1 0 2A5.1 5.1 0 0 1 15.4 8v7.29a5.4 5.4 0 1 1-4.35-5.28 1 1 0 1 1-.38 1.96 3.4 3.4 0 1 0 2.73 3.33V4a1 1 0 0 1 1-1Z" fill="currentColor" stroke="none">
 </path>
 </svg>
 </a>
-<a aria-label="YouTube de TAIRET, abre en una pestaña nueva" href="https://www.youtube.com/@tairetpy" rel="noopener noreferrer" target="_blank">
+<a aria-label="YouTube de TAIRET, abre en una pestaña nueva" href={tairetProfiles.youtube} rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
 <rect height="11.6" rx="3.6" width="18.4" x="2.8" y="6.2">
 </rect>
