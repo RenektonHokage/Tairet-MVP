@@ -50,7 +50,12 @@ async function scenario(browser, viewport, route, mode) {
     const open = viewport.width < 600;
     const status = open ? "Abierto" : "Cerrado";
     const online = type === "bar" && mode === "affiliated_active";
-    if (type === "bar" && mode === "informational") local.whatsapp = "12345678";
+    if (type === "bar") {
+      local.gallery = [{ kind: "menu", id: "menu", order: 1, url: image, path: image }];
+      if (mode === "informational") local.whatsapp = "12345678";
+    } else if (mode === "informational") {
+      local.additional_info = ["Entradas: Entrada general", "Mesas: Mesa"];
+    }
     if (wynwood || type === "bar") {
       await page.clock.setFixedTime(new Date(open ? "2026-12-27T01:00:00-03:00" : "2026-12-26T17:30:00-03:00"));
       const days = Object.fromEntries(["mon","tue","wed","thu","fri","sat","sun"].map(key => [
@@ -118,6 +123,14 @@ async function scenario(browser, viewport, route, mode) {
         assert.deepEqual(current, expected);
         assert.equal(await profile.getByText("Enviá tu solicitud. El bar te confirma la disponibilidad.").isVisible(), online);
         assert.equal(await profile.locator(".dis-reservation button:enabled").count(), online ? 1 : 0);
+      } else if (type === "club" && mode !== "informational") {
+        // A managed club with empty catalogs must not inherit editorial sales copy.
+        const expected = structuredClone(initial);
+        expected.title = slug === "wynwood-asuncion" ? "Wynwood – Discoteca en Asunción | TAIRET"
+          : "Papaya Park – Fechas y ubicación en San Bernardino | TAIRET";
+        expected.schemas[0].data.mainEntityOfPage.name = expected.title;
+        expected.descriptions[0] = expected.descriptions[0].replace(" Consultá entradas y mesas.", "");
+        assert.deepEqual(current, expected);
       } else {
         assert.deepEqual(current, initial);
       }

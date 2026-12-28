@@ -45,6 +45,12 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 - Probar nombre, artista solo y con fecha correcta e incorrecta, por ejemplo «Darell», «Darell 30/01» y «Darell 02/01». El artista deja de aparecer al finalizar la jornada a las 06:00. En las tarjetas conservar solo el turno correspondiente.
 - Para horarios mensuales, contrastar la semana que ve el usuario con el mes y año de cada turno del HTML inicial. No presentar una temporada como semana permanente en los datos estructurados. Si la semana de verano aún no tiene fin conocido, la búsqueda por fecha usa la misma ventana cercana de siete días que la búsqueda semanal. Las fechas expresas y los meses confirmados conservan su vigencia.
 
+### Búsquedas por nombre · etapa 11.5
+
+- Preparar el [índice de perfiles](POSTLANZAMIENTO_B2C.md#perfiles-en-buscadores) con la ficha pública completa. El nombre y la ciudad identifican al local. Usar en el título y el resumen los servicios que figuran en esa ficha. Mantener los números de contacto, precios variables, cupos y promociones fuera del texto generado.
+- Comparar HTML inicial, cabecera después de navegar y recarga directa. Verificar título, descripción, canónica, imagen social y el enlace de la entidad con su página. La identidad del negocio y su ficha se mantienen aunque se retire una opción de reservas o cambie la modalidad comercial.
+- En cabecera y listado probar nombre, nombre con ciudad, horarios, ubicación y las secciones publicadas. Probar también una sede incorrecta, una fecha vencida y un servicio ausente. Comprobar la carta de los bares y la información de entradas y mesas de las discotecas por separado. Una consulta por mesas no habilita compras. Evitar asignar a un local el nombre o el horario de una fiesta o de otra sede.
+
 ### Estructura fija de las fichas
 
 Usar la misma plantilla por tipo en Asunción y San Bernardino. Una carga editorial cambia datos y canales dentro de la plantilla. Conservar orden, rótulos, componentes y distribución en ambas ciudades.

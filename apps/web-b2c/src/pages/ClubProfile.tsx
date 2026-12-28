@@ -3,7 +3,8 @@ import { LazySection } from "@/components/layout/LazySection";
 import { Navigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
-import ClubEditorialOffers, { ClubOfferRows, clubProfileNotes } from "@/components/club-profile/ClubEditorialOffers";
+import ClubEditorialOffers, { ClubOfferRows } from "@/components/club-profile/ClubEditorialOffers";
+import { clubProfileNotes } from "@/lib/clubConditions";
 import { ProfileBack } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ClubGallery from "@/components/club-profile/ClubGallery";
@@ -106,7 +107,8 @@ const ClubProfile = () => {
   const ticketNotes = notes.tickets.length || !local.ticket_price ? notes.tickets
     : ["Entrada general · Desde Gs. " + local.ticket_price.toLocaleString("es-PY")];
 
-  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId}><div className="dis-profile min-h-screen bg-background">
+  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId}
+    venueTopics={informational ? { tickets: ticketNotes.length > 0, tables: notes.tables.length > 0 } : null}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">

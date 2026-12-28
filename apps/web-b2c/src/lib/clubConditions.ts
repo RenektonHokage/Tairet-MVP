@@ -1,3 +1,24 @@
+export function clubProfileNotes(info: string[]) {
+  const tickets: string[] = [],
+    tables: string[] = [],
+    additional: string[] = [];
+  let previousWasTable = false;
+  for (const line of info) {
+    const extra = /^Beneficio de mesa:\s*(.+)$/i.exec(line.trim());
+    if (previousWasTable && extra) {
+      tables[tables.length - 1] += " · " + extra[1];
+      continue;
+    }
+    const match = /^(entradas|mesas):\s*(.+)$/i.exec(line.trim());
+    previousWasTable = match?.[1].toLowerCase() === "mesas";
+    if (!match && !extra) {
+      additional.push(line.trim());
+    } else if (match)
+      (match[1].toLowerCase() === "entradas" ? tickets : tables).push(match[2]);
+  }
+  return { tickets, tables, additional };
+}
+
 // Public admission and table policies only. Contacts, offers and benefits
 // continue to use their existing parsers.
 export function clubConditions(info: readonly string[], section: "Entradas" | "Mesas", minAge?: number | null) {

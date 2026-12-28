@@ -6,6 +6,7 @@ import { requestedOpenings, nextOpeningDay } from "../src/lib/catalogDates";
 import { catalogHours, type LocalListItem } from "../src/lib/locals";
 import { catalogCity, catalogDestination, catalogQuery, matchesCatalogQuery } from "../src/lib/catalogQuery";
 import { placeReference } from "../src/lib/venueCategories";
+import { venueTopics } from "../src/lib/publicSeo";
 
 type Venue = Parameters<typeof matchesCatalogQuery>[0];
 
@@ -273,6 +274,82 @@ test("La búsqueda parcial conserva palabras del nombre y variantes de apóstrof
   assert.ok(results("los lopez bar de rio").includes("Los López Bar de Río"));
   assert.deepEqual(results("'"), []);
   assert.equal(results("").length, venues.length);
+});
+
+test("Las consultas por nombre admiten variantes de escritura, tipo, horarios y ubicación", () => {
+  for (const text of ["Wynwood boliche", "Wynwood horarios", "Wynwood ubicación",
+    "Wynwood cómo llegar", "¿Cómo llegar a Wynwood?", "¿Dónde queda Wynwood?"]) {
+    assert.deepEqual(results(text), ["Wynwood"], text);
+  }
+  assert.deepEqual(results("celavie discoteca"), ["Cé La Vie"]);
+  assert.deepEqual(results("mc carthys boliche"), ["McCarthy’s Irish Pub"]);
+  assert.deepEqual(results("Pura Pinta horarios"), ["PuraPinta Jardín Cervecero"]);
+  assert.deepEqual(results("Koape bar"), ["Ko’ape Rooftop"]);
+  assert.deepEqual(results("Cómo llegar al Bar Nacional"), ["Bar Nacional"]);
+  assert.deepEqual(results("Chinchilla reservas"), ["Chinchilla"]);
+  assert.deepEqual(results("Mala Vecina sin reservas"), ["Mala Vecina"]);
+  assert.deepEqual(results("Villa Aurora consultas"), ["Villa Aurora Café Resto Bar"]);
+  for (const text of ["Q+ boliche", "Wynwood bar", "Papaya bar", "Koape discoteca",
+    "Mala Vecina con reservas", "Mala Vecina consultas", "Villa Aurora reservas", "SAOKO entradas"]) {
+    assert.deepEqual(results(text), [], text);
+  }
+});
+
+test("Cada nombre publicado con una consulta de su ficha identifica solo ese local", () => {
+  const now = new Date("2026-12-28T17:00:00-03:00");
+  for (const [path, name] of Object.entries(names)) {
+    const topic = venueTopics(details[path as keyof typeof details], "2026-12-28");
+    const terms = ["", "horarios", "cómo llegar", "ubicación"];
+    if (topic.menu) terms.push("carta");
+    if (topic.tickets) terms.push("entradas");
+    if (topic.tables) terms.push("mesas");
+    for (const term of terms) {
+      const raw = (name + " " + term).trim();
+      const query = catalogQuery(raw, now);
+      const hits = live.filter((v, i) => matchesCatalogQuery(v, query, venues[i].reference));
+      assert.deepEqual(hits.map(v => "/" + v.type + "/" + v.slug), [path], raw);
+    }
+  }
+});
+
+test("Los servicios de la ficha se buscan por nombre y respetan filtros y vigencia", () => {
+  const at = "2026-12-28T17:00";
+  const slugs = (text: string) => Object.keys(dayResults(text, at));
+  for (const text of ["entradas de Wynwood", "Wynwood mesas", "Wynwood reservas",
+    "Wynwood reservar una mesa", "Wynwood Asunción entradas +21"]) {
+    assert.deepEqual(slugs(text), ["wynwood-asuncion"], text);
+  }
+  assert.deepEqual(slugs("Papaya Park entradas"), ["sanber-papaya-park"]);
+  assert.deepEqual(slugs("Papaya entradas 30 enero Darell"), ["sanber-papaya-park"]);
+  assert.deepEqual(slugs("Amelia Sanber mesas 02/01"), ["sanber-amelia"]);
+  const amelia = live.find(v => v.slug === "sanber-amelia")!;
+  for (const text of ["Amelia entradas", "Amelia mesas", "Amelia reservas"]) {
+    const query = catalogQuery(text, new Date("2027-01-02T21:30:00-03:00"));
+    const closed = { ...amelia, is_open_today: false, operational_date: "2027-01-02" };
+    assert.equal(matchesCatalogQuery(closed, query, ""), false);
+    assert.equal(matchesCatalogQuery({ ...closed, operational_date: "2027-01-01" }, query, ""), true);
+  }
+  assert.deepEqual(slugs("Chinchilla carta"), ["chinchilla"]);
+  assert.deepEqual(slugs("menú de Ko’ape"), ["koape-rooftop"]);
+  assert.deepEqual(slugs("Pura Pinta carta Sanber"), ["sanber-purapinta"]);
+  assert.deepEqual(Object.keys(dayResults("Amelia entradas", "2027-01-03T06:00")), []);
+  for (const text of ["Papaya entradas 02/01 Darell", "Amelia entradas 9 enero", "Wynwood entradas +18",
+    "Papaya Park entradas Asunción", "McCarthy’s carta", "Wynwood carta", "Chinchilla entradas",
+    "Wynwood entradas abierto ahora", "Avenida España mesas", "Sanber entradas", "Plaza Moiety entradas"]) {
+    assert.deepEqual(slugs(text), [], text);
+  }
+  assert.deepEqual(slugs("reservar en San Bernardino"), ["sanber-hetu", "sanber-kessel", "sanber-purapinta"]);
+});
+
+test("Otra identidad o modalidad no hereda entradas ni mesas informativas por el nombre", () => {
+  const club = live.find(v => v.slug === "wynwood-asuncion")!;
+  for (const query of ["Wynwood entradas", "Wynwood reservas", "Wynwood mesas"].map(text => catalogQuery(text))) {
+    assert.ok(matchesCatalogQuery(club, query, ""));
+    for (const change of [{ id: "otro" }, { slug: "otra-sede" }, { city: "San Bernardino" },
+      { commercial_mode: "affiliated" as const }, { commercial_mode: undefined }, { name: "Wynwood 2" }]) {
+      assert.equal(matchesCatalogQuery({ ...club, ...change }, query, ""), false);
+    }
+  }
 });
 
 test("La apertura anunciada cuenta para hoy, pero el estado actual requiere confirmación", () => {

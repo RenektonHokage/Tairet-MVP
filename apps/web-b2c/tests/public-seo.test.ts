@@ -511,7 +511,9 @@ test("El generador conserva identidad y excluye estados comerciales y datos de c
   for (const commercial_mode of ["informational", "affiliated", "affiliated_active", null]) {
     const update = { ...row, commercial_mode, phone: "privado", ticket_price: 10, promotions: ["solo hoy"] };
     const entry = venueIndex([update], details)[path];
-    const { regularHours, dates, attributes, minAge, barService, ...identity } = details[path];
+    const { regularHours, dates, attributes, minAge, barService, topics, ...identity } = details[path];
+    assert.equal(topics.menu, true);
+    assert.equal(entry.topics, undefined); // new gallery contains only a cover
     assert.equal(barService.label, "Reservas por WhatsApp");
     assert.deepEqual(entry, commercial_mode?.startsWith("affiliated")
       ? { ...identity, regularHours: [], dates: [], attributes: [], minAge: null }
@@ -525,7 +527,9 @@ test("El generador conserva identidad y excluye estados comerciales y datos de c
     type: "club", is_published: false, is_club_catalog_hidden: false,
     gallery: [{ kind: "cover", path: "locales/wynwood-asuncion/logo-" +
       details["/club/wynwood-asuncion"].image.split("/").pop()!.split("-")[0] + ".webp" }] };
-  assert.deepEqual(venueIndex([club], details), details);
+  const { topics: earlier, ...identity } = details["/club/wynwood-asuncion"];
+  assert.deepEqual(earlier, { tickets: true, tables: true });
+  assert.deepEqual(venueIndex([club], details), { ...details, "/club/wynwood-asuncion": identity });
   assert.throws(() => venueIndex([{ ...club, is_club_catalog_hidden: true }], details), /oculta/);
   assert.throws(() => venueIndex([{ ...club, visibility: "hidden" }], details), /oculta/);
   assert.throws(() => venueIndex([{ ...row, slug: "sin-aprobar" }], details), /nombre y ruta/);
@@ -570,6 +574,60 @@ function scheduleSource(path: keyof typeof details) {
     gallery: [{ kind: "cover", path: "locales/" + slug + "/logo-" + hash + ".webp" }],
   };
 }
+
+test("Las fichas identifican la página canónica y distinguen servicios sin inventar una oferta", () => {
+  const template = readFileSync("index.html", "utf8");
+  const titles = new Set<string>(), descriptions = new Set<string>();
+  for (const [path, name] of Object.entries(venues)) {
+    const page = publicSeo(path)!;
+    const schema = venueSchema(page)!;
+    assert.ok(page.title.startsWith(name + " – ") && page.title.endsWith(" | TAIRET"));
+    assert.equal(page.title.split(page.venue!.city).length, 2, path);
+    assert.equal(schema.mainEntityOfPage["@id"], page.canonical);
+    assert.equal(schema.mainEntityOfPage.name, page.title);
+    assert.equal(schema.mainEntityOfPage.isPartOf["@id"], siteOrigin + "/#website");
+    assert.equal(schema.name, name);
+    assert.doesNotMatch(page.description, /comprá|disponible ahora|últimas mesas|abierto ahora|\bGs\.|₲/i);
+    const source = renderPage(template, page);
+    assert.ok(source.includes('property="og:title" content="' + page.title + '"'));
+    assert.ok(source.includes('name="twitter:description" content="' + page.description + '"'));
+    assert.equal(source.includes("<p>Carta</p>"), !!page.venue?.topics?.menu);
+    assert.equal(source.includes("<p>Entradas · Mesas</p>"), !!(page.venue?.topics?.tickets && page.venue.topics.tables && !page.venue.topics.until));
+    titles.add(page.title);
+    descriptions.add(page.description);
+  }
+  assert.equal(titles.size, Object.keys(venues).length);
+  assert.equal(descriptions.size, titles.size);
+  assert.match(publicSeo("/club/wynwood-asuncion")!.title, /Discoteca en Asunción.*Entradas y mesas/);
+  assert.match(publicSeo("/club/wynwood-asuncion")!.description, /sábados de 23:00 a 05:00.*\+21/);
+  assert.match(publicSeo("/club/space")!.description, /madrugada del sábado/);
+  assert.match(publicSeo("/club/mccarthys-irish-pub")!.description, /viernes a sábado desde las 22:00/);
+  assert.match(publicSeo("/bar/chinchilla")!.title, /Horarios y reservas en Asunción/);
+  assert.doesNotMatch(publicSeo("/bar/sanber-villa-aurora")!.title, /reservas/i);
+  assert.doesNotMatch(publicSeo("/bar/mala-vecina")!.title, /reservas/i);
+});
+
+test("Al retirar una sección no se arrastran su título ni sus condiciones", () => {
+  const path = "/club/wynwood-asuncion";
+  const row = scheduleSource(path);
+  const tickets = { ...row, additional_info: ["Entradas: General", "Beneficio de mesa: nota"] };
+  const projected = venueIndex([tickets], details)[path];
+  assert.deepEqual(projected.topics, { tickets: true });
+  const priceOnly = venueIndex([{ ...row, ticket_price: 51001 }], details)[path];
+  assert.deepEqual(priceOnly.topics, { tickets: true });
+  assert.doesNotMatch(JSON.stringify(priceOnly), /51001|ticket_price/);
+  const active = publicSeo(path, row.name, row.id, undefined, projected.topics)!;
+  assert.match(active.title, /Entradas/);
+  assert.doesNotMatch(active.description + active.title, /mesas/i);
+  const removed = publicSeo(path, row.name, row.id, undefined, null)!;
+  assert.doesNotMatch(removed.title + removed.description, /entradas|mesas/i);
+  assert.equal(removed.canonical, active.canonical);
+  const bar = "/bar/chinchilla";
+  const missing = publicSeo(bar, venues[bar], details[bar].id, null, null)!;
+  assert.doesNotMatch(missing.title + missing.description, /carta|reservas|WhatsApp/i);
+  assert.equal(venueIndex([{ ...tickets, commercial_mode: "affiliated" }], details)[path].topics, undefined);
+  assert.equal(venueIndex([{ ...tickets, additional_info: [] }], details)[path].topics, undefined);
+});
 
 test("El índice separa las madrugadas y conserva la vigencia al actualizar una ficha", () => {
   const club = "/club/space";

@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { chooseConsent, MediaPreferences, useConsentState } from "./consent";
 import { ConsentBanner, ConsentDialog, PublicFooter, PublicHeader } from "./PublicChrome";
 import { warmPublicRoute } from "@/lib/publicQueryClient";
-import { publicSeo } from "@/lib/publicSeo";
+import { publicSeo, type VenueDetail } from "@/lib/publicSeo";
 import type { BarService } from "@/lib/profileContacts";
 import { updatePageHead } from "@/lib/publicPageHead";
 import { providerEnabled } from "./analyticsCatalog";
@@ -15,7 +15,7 @@ import "./global-typography.css";
 import "../discovery/discovery.css";
 import "../discovery/public-interactions.css";
 
-export function PublicLayout({ page, title, children, onOpenParty, venueName, venueId, barService, headerCenter }: { headerCenter?: ReactNode; page: string; title: string; children: ReactNode; onOpenParty?: () => void; venueName?: string; venueId?: string; barService?: BarService | null }) {
+export function PublicLayout({ page, title, children, onOpenParty, venueName, venueId, barService, venueTopics, headerCenter }: { venueTopics?: VenueDetail["topics"] | null; headerCenter?: ReactNode; page: string; title: string; children: ReactNode; onOpenParty?: () => void; venueName?: string; venueId?: string; barService?: BarService | null }) {
   const root = useRef<HTMLDivElement>(null);
   const priorOverflow = useRef<string | null>(null);
   const { resolvedTheme, setTheme } = useTheme();
@@ -55,13 +55,13 @@ export function PublicLayout({ page, title, children, onOpenParty, venueName, ve
   useEffect(() => {
     if (footerOnly) return;
     const detailName = isGuide ? title : venueName;
-    const seo = publicSeo(location.pathname, detailName, venueId, barService);
+    const seo = publicSeo(location.pathname, detailName, venueId, barService, venueTopics);
     if (detailName && seo) updatePageHead(seo);
     if (!seo) {
       updatePageHead();
       document.title = title + " — TAIRET";
     }
-  }, [location.pathname, title, venueName, venueId, barService, isGuide, footerOnly]);
+  }, [location.pathname, title, venueName, venueId, barService, venueTopics, isGuide, footerOnly]);
 
   useEffect(() => {
     const shell = root.current;

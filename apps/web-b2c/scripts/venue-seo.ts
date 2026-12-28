@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 import names from "../src/content/venues.public.json";
 import widths from "../src/lib/venuePreviewWidths.json";
 import { buildOpeningHoursWeekRows, datedHoursParts, profileHours, type LocalInfo } from "../src/lib/locals";
-import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+import { clubTicketLinks, hasOpeningOffer, openingNight } from "../src/components/club-profile/clubTicketLinks";
+import { clubProfileNotes } from "../src/lib/clubConditions";
 import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 import { publicVenueAttributes } from "../src/lib/search";
 import { barReservationOptions } from "../src/lib/profileContacts";
@@ -13,7 +14,7 @@ import { barReservationOptions } from "../src/lib/profileContacts";
 // An offline projection of approved public details. Never serialize the API response.
 type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
   "attributes" | "min_age" | "location" | "latitude" | "longitude" | "opening_hours" | "hours" |
-  "whatsapp" | "phone" | "additional_info"
+  "whatsapp" | "phone" | "additional_info" | "ticket_price"
 >> & {
   slug: string;
   name: string;
@@ -119,6 +120,25 @@ function schedule(row: Profile, prior?: Detail) {
   };
 }
 
+// Only project section presence. Prices, contacts and ticket providers stay out
+// of search metadata. Regenerate from the full approved gallery and notes.
+function profileTopics(row: Profile, dates: Detail["dates"]): Detail["topics"] {
+  if (row.commercial_mode !== "informational") return;
+  if (row.type === "bar") {
+    return row.gallery.some(g => g.kind === "menu" && g.path.trim()) ? { menu: true } : undefined;
+  }
+  if (row.type !== "club") return;
+  const { tickets, tables } = clubProfileNotes(row.additional_info ?? []);
+  const showTickets = tickets.length > 0 || (row.ticket_price ?? 0) > 0;
+  if (!showTickets && !tables.length) return;
+  const opening = hasOpeningOffer({ id: row.id, slug: row.slug, type: row.type, commercial_mode: row.commercial_mode });
+  if (opening && !dates.some(date => date.iso === openingNight)) return;
+  return {
+    ...(showTickets && { tickets: true }), ...(tables.length && { tables: true }),
+    ...(opening && { until: openingNight }),
+  };
+}
+
 function publicFacts(row: Profile, prior?: Detail) {
   const samePlace = prior && row.address.trim() === prior.address && row.city.trim() === prior.city;
   const location = row.location === undefined ? (samePlace ? prior.area : null) : row.location?.trim();
@@ -149,13 +169,16 @@ function publicFacts(row: Profile, prior?: Detail) {
       }).service : null;
   assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
   assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
+  const calendar = schedule(row, editorial);
+  const topics = profileTopics(row, calendar.dates);
   return {
     area: location && location !== row.city.trim() ? location : null,
     geo,
     attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,
     ...(barService && { barService }),
-    ...schedule(row, editorial),
+    ...calendar,
+    ...(topics && { topics }),
   };
 }
 

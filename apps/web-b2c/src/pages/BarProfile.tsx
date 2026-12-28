@@ -81,7 +81,8 @@ function BarProfileContent({ slug }: { slug?: string }) {
     );
   }
   const apiPromotions = local.promotions ?? [];
-  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId} barService={reservation.service}><div className="dis-profile min-h-screen bg-background">
+  return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId} barService={reservation.service}
+    venueTopics={local.gallery.some(item => item.kind === "menu" && item.url) ? { menu: true } : null}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">

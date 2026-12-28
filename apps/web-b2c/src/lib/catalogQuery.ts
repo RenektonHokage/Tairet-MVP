@@ -1,12 +1,12 @@
 import { requestedDays } from "./catalogDates";
 import { getDayKeyFromOperationalIso, type LocalListItem } from "./locals";
 import { getAsuncionOperationalDayIso, months } from "./operationalDay";
-import { indexedVenue } from "./publicSeo";
+import { indexedVenue, venueTopics } from "./publicSeo";
 import { normalizeDiscoveryText } from "./search";
 import { venueDescriptor } from "./venueCategories";
 
 type SearchVenue = Pick<LocalListItem,
-  "id" | "slug" | "name" | "type" | "city" | "location" | "attributes" | "min_age" | "is_open_now" | "is_open_today" | "commercial_mode"
+  "id" | "slug" | "name" | "type" | "city" | "location" | "attributes" | "min_age" | "is_open_now" | "is_open_today" | "operational_date" | "commercial_mode"
 >;
 
 export function catalogCity(city?: string | null) {
@@ -41,6 +41,7 @@ const searchText = (text: string) => normalizeDiscoveryText(text)
 function queryText(raw: string) {
   return searchText(raw)
     .replace(/^[¿¡]|[?!.]+$/g, "")
+    .replace(/\b(?:como (?:puedo )?llegar(?: al?)?|donde (?:queda|esta))\b/g, "ubicacion")
     .replace(/^(?:a ?donde|donde) (?:puedo |podemos |se puede |hay )?/, "")
     .replace(/^(?:lugares para )?(?:salir a |ir a )?bailar\b/, "boliches")
     .replace(/^(?:lugares para )?(?:salir a |ir a )?tomar algo\b/, "bares")
@@ -148,10 +149,24 @@ export function matchesCatalogQuery(
   const profile = indexedVenue(
     "/" + venue.type + "/" + encodeURIComponent(venue.slug), venue.id, venue.name, venue.city?.trim() ?? "",
   );
+  const name = searchText(venue.name);
+  const compact = name.replaceAll(" ", "");
+  // A named request can refer to a club's table information. A generic
+  // reservation filter must still return only bars that take reservations.
+  const named = query.terms.some(word => word.length >= 3 &&
+    !/^(bar|pub|club|asuncion|san|bernardino|sanber|paraguay)$/.test(word) && compact.includes(word));
+  // Opening-only sections disappear on a confirmed closure of that night.
+  // A closure on any other day does not withdraw a future announcement.
+  const until = profile?.topics?.until;
+  const closed = until && venue.operational_date === until && venue.is_open_today === false;
+  const hasTopic = (topic: "menu" | "tickets" | "tables") =>
+    named && profile && !closed && venue.commercial_mode === "informational" &&
+    venueTopics(profile, query.today || undefined)[topic];
   if (query.acceptsReservations !== undefined) {
-    if (venue.type !== "bar") return false;
     // Inquiries alone are not evidence for either "con" or "sin reservas".
-    if (profile?.barService?.acceptsReservations !== query.acceptsReservations) return false;
+    if (venue.type === "club") {
+      if (!query.acceptsReservations || !hasTopic("tables")) return false;
+    } else if (profile?.barService?.acceptsReservations !== query.acceptsReservations) return false;
   }
   if (!query.terms.length) return true;
 
@@ -159,7 +174,7 @@ export function matchesCatalogQuery(
   const category = venue.type === "club" ? "discotecas boliches" : "bares";
   const descriptor = venueDescriptor(profile?.description);
   const text = searchText([
-    venue.name, venue.location, reference, city, city === "san bernardino" && "sanber",
+    name, venue.location, reference, city, city === "san bernardino" && "sanber",
     category, descriptor, ...venue.attributes,
   ].filter(Boolean).join(" "));
   const remaining: string[] = [];
@@ -168,7 +183,18 @@ export function matchesCatalogQuery(
       if (word !== "+" + venue.min_age) return false;
     } else if (word === "paraguay") {
       if (city !== "asuncion" && city !== "san bernardino") return false;
-    } else if (!text.includes(word)) remaining.push(word);
+    } else if (/^(bar|bares|discotecas?|boliches?)$/.test(word)) {
+      // An artist surname (e.g. Barrios) does not make a club a bar.
+      if (!category.includes(word)) return false;
+    } else if (/^(entradas?|mesas?|carta|menu)$/.test(word)) {
+      const topic = word.startsWith("entrada") ? "tickets" : word.startsWith("mesa") ? "tables" : "menu";
+      if (!hasTopic(topic)) return false;
+    } else if (/^(ubicacion|direccion|horarios?|consultas?)$/.test(word)) {
+      if (!named || !profile) return false;
+      if (word.startsWith("consulta") && !profile.barService?.label.startsWith("Consultas")) return false;
+      if (word.startsWith("horario") && !profile.regularHours.length &&
+        !profile.editorialHours?.length && !profile.dates.length) return false;
+    } else if (!text.includes(word) && !(word.length >= 3 && compact.includes(word))) remaining.push(word);
   }
   if (!remaining.length) return true;
 

@@ -11,13 +11,14 @@ const papayaTickets: ReadonlyMap<string, `https://www.passline.com/eventos/${str
 ]);
 
 // Only this announced opening uses Linke-Arte. The promoter takes table requests separately.
-export function hasOpeningOffer(local: LocalInfo) {
+export const openingNight = "2027-01-02";
+export function hasOpeningOffer(local: Pick<LocalInfo, "type" | "slug" | "id" | "commercial_mode">) {
   return local.type === "club" && local.commercial_mode === "informational" &&
     local.slug === "sanber-amelia" && local.id === "7dda8372-8623-4866-b03d-ebbe9b08bb14";
 }
 
 export function openingOffer(local: LocalInfo, serviceDay: string, date: string) {
-  const night = "2027-01-02";
+  const night = openingNight;
   if (!hasOpeningOffer(local) || !profileHours(local).dates.some(d => d.iso === night)) return;
   return {
     ended: serviceDay > night || (local.operational_date === night && local.is_open_today === false),

@@ -117,6 +117,10 @@ function initialContent(page: PublicSeo) {
   const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
   const seasonal = profileSeasonLines(v);
   const heading = v.seasonalHours ? "Horario de temporada" : "Horario habitual";
+  const sections = v.topics?.until ? [] : [
+    v.topics?.menu && "Carta", v.topics?.tickets && "Entradas", v.topics?.tables && "Mesas",
+  ].filter(Boolean);
+  const summary = sections.length ? paragraphs([sections.join(" · ")]) : "";
   const week = v.regularHours.length ? "<h2>" + heading + "</h2>" + paragraphs(profileWeekLines(v)) : "";
   const season = seasonal.length ? "<h2>Horarios de temporada</h2>" + paragraphs(seasonal) : "";
   const announcements: string[] = [];
@@ -128,7 +132,7 @@ function initialContent(page: PublicSeo) {
     }
     return `<p>${label} · ${escapeHtml(hours)}</p>`;
   });
-  return facts + week + season + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
+  return facts + summary + week + season + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
     + (announcements.length ? "<h2>Entradas por fecha</h2>" + announcements.join("") : "");
 }
 

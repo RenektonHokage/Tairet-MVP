@@ -5,8 +5,9 @@ import venueDetails from "../content/venueDetails.public.json";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
 import { venueCategoryPage } from "./venueCategories";
-import { venueOpeningHours } from "./venueOpeningHours";
+import { profileWeekLines, venueOpeningHours } from "./venueOpeningHours";
 import type { BarService } from "./profileContacts";
+import { getAsuncionOperationalDayIso } from "./operationalDay";
 
 export const siteOrigin = "https://www.tairet.com.py";
 const publishedNames: Record<string, string> = venueNames;
@@ -28,8 +29,15 @@ export type VenueDetail = {
   midnightNextDays?: string[];
   seasonalHours?: boolean;
   barService?: BarService | null;
+  topics?: { menu?: boolean; tickets?: boolean; tables?: boolean; until?: string };
   dates: { iso: string; hours: string; announcement?: string; artist?: string }[];
 };
+// Sections with published information, never a claim of stock or online sales.
+export function venueTopics(venue: VenueDetail, today?: string): NonNullable<VenueDetail["topics"]> {
+  const topics = venue.topics;
+  if (!topics || (topics.until && (today ?? getAsuncionOperationalDayIso()) > topics.until)) return {};
+  return topics;
+}
 const details: Record<string, VenueDetail> = venueDetails;
 const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
 
@@ -102,30 +110,95 @@ export function venueHighlights(v: VenueDetail) {
   return [...v.attributes, v.minAge == null ? "" : "+" + v.minAge].filter(Boolean).join(" · ");
 }
 
-// Describe the venue, not a sale or a particular night's availability.
-function describeVenue(v: VenueDetail, club: boolean) {
-  const text = v.description.trim();
-  const where = v.city === "San Bernardino" ? "Sanber" : v.area || v.city;
-  const location = text.toLowerCase().includes(where.toLowerCase()) ? "" : " en " + where;
-  // A bounded program stays useful without calling a past date "the next one".
-  if (club && v.dates.length > 1) {
-    const dates = v.dates.map(d => d.iso).sort();
-    const label = (iso: string) => iso.split("-").reverse().join("/");
-    const span = " Del " + label(dates[0]) + " al " + label(dates[dates.length - 1]) + ". Consultá entradas y mesas.";
-    if ((text + span).length <= 160) return text + span;
+// Public profile titles keep the venue name first and the registered city once.
+// Only name sections that the visitor can actually consult.
+function venueTitle(name: string, v: VenueDetail, club: boolean) {
+  const city = name.endsWith(v.city) ? "" : " en " + v.city;
+  const topics = v.topics;
+  const titled = (subject: string) => name + " – " + subject + city + " | TAIRET";
+  const hours = v.regularHours.length || v.editorialHours?.length;
+  if (!club) {
+    if (!hours) return titled(topics?.menu ? "Carta y ubicación" : "Bar");
+    if (!city && topics?.menu) return titled(v.barService?.acceptsReservations ? "Carta y reservas" : "Carta y horarios");
+    const typeInName = /\b(?:bar|pub)\b/i.test(name);
+    const service = !typeInName && v.barService?.acceptsReservations ? "Horarios y reservas"
+      : topics?.menu ? "Carta y horarios" : "Horarios";
+    const title = titled(service);
+    return title.length > 60 ? titled("Horarios") : title;
   }
-  const detail = club && v.dates.length
-    ? "Consultá fechas, entradas y mesas" + location + "."
-    : v.regularHours.length || v.editorialHours?.length || v.dates.length
-      ? (club ? "Consultá horarios, entradas" : "Mirá horarios") + " y ubicación" + location + "."
-      : "Mirá cómo llegar.";
-  const service = !club && v.barService ? " " + v.barService.label + "." : "";
-  const full = text + " " + detail + service;
-  if (full.length <= 160) return full;
-  return (text + service).length <= 160 ? text + service : text;
+  if (v.dates.length) {
+    if (topics?.until) return titled("Fecha de apertura");
+    return titled(topics?.tickets ? "Fechas y entradas" : "Fechas y ubicación");
+  }
+  const type = name === "aNormal" || name === "Qmas" ? "Boliche" : "Discoteca";
+  const subject = type + city;
+  const extra = topics?.tickets && topics.tables ? " · Entradas y mesas" : topics?.tickets ? " · Entradas" : "";
+  const full = name + " – " + subject + extra + " | TAIRET";
+  return full.length > 62 ? titled(type) : full;
 }
 
-export function publicSeo(pathname: string, profileName?: string, profileId?: string, barService?: BarService | null): PublicSeo | undefined {
+function clubSections(v: VenueDetail) {
+  const topics = v.topics;
+  if (!topics || topics.until) return "";
+  return [topics.tickets && "entradas", topics.tables && "mesas"].filter(Boolean).join(" y ");
+}
+
+const dayNames: Record<string, string> = {
+  Lun: "lunes", Mar: "martes", Mié: "miércoles", Jue: "jueves", Vie: "viernes", Sáb: "sábados", Dom: "domingos",
+};
+
+function regularNight(shift: string, description: string) {
+  const match = /^(\S+)(?: a (\S+))?: (.+)$/.exec(shift);
+  if (!match || !dayNames[match[1]] || match[3].includes("/")) return;
+  const [, first, last, hours] = match;
+  if (last && !dayNames[last]) return;
+  const singular = (day: string) => dayNames[day].replace(/^(sábado|domingo)s$/, "$1");
+  const days = last ? "De " + singular(first) + " a " + singular(last)
+    : description.toLowerCase().includes(dayNames[first]) ? "Horario habitual" : "Los " + dayNames[first];
+  const range = /^(\d\d:\d\d)–(\d\d:\d\d) hs$/.exec(hours);
+  if (range) return days + " de " + range[1] + " a " + range[2] + ".";
+  if (/^Desde las \d\d:\d\d$/.test(hours)) return days + " " + hours.toLowerCase() + ".";
+  // The following calendar day is explicit for midnight openings such as Space.
+  const midnight = /^00:00–(\d\d:\d\d) hs \((madrugada del [^)]+)\)$/.exec(hours);
+  if (midnight) return "En la " + midnight[2] + ", de 00:00 a " + midnight[1] + ".";
+}
+
+// Keep the confirmed description intact. A single weekly shift can be
+// summarized without flattening different days, seasonal or split hours.
+function describeVenue(v: VenueDetail, club: boolean, title: string) {
+  const text = v.description.trim();
+  const shifts = profileWeekLines(v).filter(line => !line.endsWith(": Cerrado"));
+  const hours = shifts.length || v.editorialHours?.length;
+  const service = !club && v.barService ? " " + v.barService.label + "." : "";
+  const sections = clubSections(v);
+  const parts: string[] = [];
+  if (club) {
+    if (v.dates.length > 1) {
+      const dates = v.dates.map(d => d.iso).sort();
+      const label = (iso: string) => iso.split("-").reverse().join("/");
+      parts.push("Del " + label(dates[0]) + " al " + label(dates[dates.length - 1]) + ".");
+    } else if (shifts.length === 1 && !v.seasonalHours && !v.dates.length) {
+      const night = regularNight(shifts[0], text);
+      if (night) parts.push(night);
+    }
+    if (v.minAge != null) parts.push("Ingreso +" + v.minAge + ".");
+    if (sections && !title.toLowerCase().includes(sections)) parts.push("Consultá " + sections + ".");
+    if (!parts.length) parts.push(hours ? "Consultá horarios y ubicación." : "Mirá cómo llegar.");
+  } else {
+    const fields = [v.topics?.menu && !/\bcarta\b/i.test(text) && "la carta", hours && "los horarios"].filter(Boolean);
+    parts.push(fields.length ? "Mirá " + fields.join(", ") + " y cómo llegar." : "Mirá cómo llegar.");
+  }
+  let snippet = text;
+  for (const part of parts) {
+    if ((snippet + " " + part + service).length <= 160) snippet += " " + part;
+  }
+  return snippet + service;
+}
+
+export function publicSeo(
+  pathname: string, profileName?: string, profileId?: string,
+  barService?: BarService | null, topics?: VenueDetail["topics"] | null,
+): PublicSeo | undefined {
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
   const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
   const canonical = siteOrigin + path;
@@ -170,14 +243,15 @@ export function publicSeo(pathname: string, profileName?: string, profileId?: st
     const indexed = details[path];
     if (indexed && publishedNames[path] === profileName && (!profileId || indexed.id === profileId)) {
       // Before the detail loads, use the published index. A live null clears a former channel.
-      const venue = kind === "bar" && barService !== undefined ? { ...indexed, barService } : indexed;
-      const city = profileName.endsWith(venue.city) ? "" : " en " + venue.city;
-      const bar = /\bbar\b/i.test(profileName) && venue.regularHours.length ? "Horarios" : "Bar";
-      const club = path === "/club/anormal" || path === "/club/qmas" ? "Boliche" : "Discoteca";
-      const type = kind === "bar" ? bar : venue.dates.length ? "Fechas y entradas" : club;
+      const venue = {
+        ...indexed,
+        ...(kind === "bar" && barService !== undefined && { barService }),
+        ...(topics !== undefined && { topics: topics ? { ...topics, until: indexed.topics?.until } : undefined }),
+      };
+      const title = venueTitle(profileName, venue, kind === "discoteca");
       return {
-        heading: profileName, title: profileName + " – " + type + city + " | TAIRET",
-        description: describeVenue(venue, kind === "discoteca"),
+        heading: profileName, title,
+        description: describeVenue(venue, kind === "discoteca", title),
         canonical, archived: false, venue,
       };
     }
@@ -204,7 +278,11 @@ export function venueSchema(page?: PublicSeo) {
     "@type": club ? "NightClub" : "BarOrPub",
     ...(typeof acceptsReservations === "boolean" && { acceptsReservations }),
     ...(openingHoursSpecification.length > 0 && { openingHoursSpecification }),
-    name: page.heading, url: page.canonical, mainEntityOfPage: page.canonical, address,
+    name: page.heading, url: page.canonical, address,
+    mainEntityOfPage: {
+      "@type": "WebPage", "@id": page.canonical, url: page.canonical, name: page.title,
+      inLanguage: "es-PY", isPartOf: { "@id": siteOrigin + "/#website" },
+    },
     ...(v.geo ? { geo: { "@type": "GeoCoordinates", latitude: v.geo[0], longitude: v.geo[1] } } : {}),
     description: v.description, image: siteOrigin + v.image,
   };
