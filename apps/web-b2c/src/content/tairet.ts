@@ -14,16 +14,14 @@ export const aboutSections = [
   {
     title: "Para quienes salen.",
     paragraphs: [
-      "Compará horarios y ubicaciones. Si hay entradas o reservas, la ficha te indica con quién gestionarlas.",
+      "Descubrí bares, discotecas y eventos. Consultá horarios, ubicaciones y opciones de ingreso. Según el establecimiento, podés reservar mesas y adquirir entradas a través de sus canales oficiales o directamente en TAIRET cuando esa opción esté habilitada.",
     ],
     links: [["/asuncion", "Explorar Asunción"], ["/san-bernardino", "Explorar San Bernardino"]],
   },
   {
     title: "Para quienes los reciben.",
     paragraphs: [
-      "El equipo de TAIRET contrasta los datos de cada ficha con la información del local o del organizador. Distinguimos los horarios habituales de las fechas especiales.",
-      "Un local puede tener una ficha informativa sin estar adherido a TAIRET. Las herramientas de reservas y venta de entradas se habilitan por separado.",
-      "Si ves un dato desactualizado, mandanos el enlace de la ficha y la corrección.",
+      "TAIRET conecta a los establecimientos con personas que buscan dónde salir. Los locales adheridos pueden gestionar su perfil y acceder a herramientas de reservas, entradas, free pass y estadísticas.",
     ],
     links: [["/para-locales/publica-tu-local", "Propuesta para locales"], ["/contacto", "Informar un cambio"]],
   },

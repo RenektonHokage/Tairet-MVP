@@ -39,7 +39,7 @@ test("Inicio identifica un único sitio y su responsable sin atribuirle los even
   }
 });
 
-test("Qué es TAIRET comparte una identidad con la portada y explica las dos ciudades y las correcciones", () => {
+test("Qué es TAIRET comparte la identidad de la portada y distingue los canales y servicios para locales adheridos", () => {
   const template = readFileSync("index.html", "utf8");
   const path = "/sobre/que-es-tairet";
   const page = publicSeo(path)!;
@@ -49,8 +49,9 @@ test("Qué es TAIRET comparte una identidad con la portada y explica las dos ciu
   assert.equal(page.canonical, siteOrigin + path);
   assert.match(html, /<h1>Salir, con la información a mano\.<\/h1>/);
   assert.match(page.description, /Asunción y San Bernardino/);
-  assert.match(html, /horarios habituales de las fechas especiales/);
-  assert.match(html, /ficha informativa sin estar adherido/);
+  assert.match(html, /canales oficiales o directamente en TAIRET cuando esa opción esté habilitada/);
+  assert.match(html, /Los locales adheridos pueden gestionar su perfil y acceder a herramientas de reservas, entradas, free pass y estadísticas\./);
+  assert.match(html, /href="\/contacto">Informar un cambio<\/a>/);
   for (const href of ["/asuncion", "/san-bernardino", "/para-locales/publica-tu-local", "/contacto"]) {
     assert.ok(octoberPaths.includes(href as typeof octoberPaths[number]));
     assert.equal(html.split('href="' + href + '"').length, 2, href);
