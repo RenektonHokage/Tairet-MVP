@@ -72,16 +72,22 @@ Usuarios, sesiones, fuente, medio, campaña y contenido de campaña usan los inf
 
 En las discotecas informativas, `venue_ticket_click` cuenta en GA4 el clic en el enlace externo de entradas de Papaya Park o Amelia. Agrupar por `venue_slug`. Desplegar fechas no cuenta. No se envían el destino, el importe ni datos de la compra. No se registra como venta ni se comparte con Meta. Para las fiestas de la guía se mantiene `party_tickets`.
 
-### Etiquetas de campaña admitidas
+### Adquisición externa en GA4 · etapa 11.6.2
+
+`VERIFIED_REPOSITORY` · Candidata local. El último cierre publicado figura en el [registro de tandas](REGISTRO_TANDAS_B2C.md). Esta revisión no modifica la propiedad de GA4, los permisos, el Pixel ni las campañas. Los datos históricos se mantienen.
 
 | Parámetro de entrada | Valores públicos |
 | --- | --- |
-| `utm_source` | `instagram`, `facebook`, `whatsapp`, `tairet`, `qr`, `tiktok`, `google` |
+| `utm_source` | `instagram` (también acepta `ig`), `facebook`, `whatsapp`, `tairet`, `qr`, `tiktok`, `google` |
 | `utm_medium` | `social`, `organic_social`, `paid_social`, `referral`, `offline`, `cpc` |
 | `utm_campaign` | `fin_de_ano_2026`, `tairet_informativo` |
 | `utm_content` | `bio`, `story_01`, `post_01`, `qr_local_01`, `feed`, `reels` |
 
-Se admiten los códigos de la tabla antes de `#` y en la consulta de la ruta. Un valor UTM fuera del catálogo o con valores contradictorios se omite. `utm_term`, `utm_id` y el texto de búsqueda tampoco se transmiten a GA4. Para una visita referida se conserva únicamente el origen externo saneado. El tráfico directo puede quedar sin referente.
+Usar los códigos de la tabla antes de `#` o en la consulta de la ruta. Para atribuir una campaña se requiere una fuente y un medio admitidos y sin contradicciones entre ambas partes del enlace. `ig` e `instagram` se cuentan como `instagram`. Si falta un miembro del par o alguno es inválido, se mantiene la vista autorizada con el referente disponible y se omiten los campos manuales de campaña. El nombre y el contenido son opcionales y se validan por separado. `utm_term`, `utm_id` y el texto de búsqueda tampoco se transmiten a GA4.
+
+Para la biografía propia de Instagram, un ejemplo compatible es `?utm_source=instagram&utm_medium=social&utm_campaign=tairet_informativo&utm_content=bio`. No etiquetar enlaces internos. Para referencias externas usar la URL pública limpia. El filtro de origen conserva también `flow.page`, `visitparaguay.travel` y `senatur.gov.py` sin subdominio, ruta, consulta ni fragmento. No atribuir otros sitios a `gov.py`. Si el navegador omite el referente, no se infiere el origen ni se presume que provenga de publicidad.
+
+En Adquisición de tráfico revisar la fuente y el medio de la sesión. Separar las sesiones con al menos un `contact_channel_click` de la cantidad de clics y observar los picos por fecha y hora antes de comparar períodos. Una sesión puede incluir varias acciones y ningún mensaje enviado.
 
 En enlaces públicos se descartan `fbclid`, `igsh`, `igshid`, `gclid` y `gad_source` de la copia usada para medición. Pueden acompañar el enlace sin anular la primera vista. No se envían como identificadores ni se deducen campañas de ellos. Una clave desconocida, incluso junto a esos parámetros, sigue bloqueando la medición de la URL. Los permisos de estadísticas y publicidad son independientes.
 

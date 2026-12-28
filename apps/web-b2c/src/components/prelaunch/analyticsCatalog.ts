@@ -153,12 +153,18 @@ const publicQueryKeys = new Set<string>([
 export function safeCampaign(params?: URLSearchParams) {
   const campaign: Record<string, string> = {};
   for (const [key, field, allowed] of campaignFields) {
-    const values = new Set(params?.getAll(key));
+    const values = new Set(params?.getAll(key).map((code) =>
+      key === "utm_source" && code === "ig" ? "instagram" : code,
+    ));
     const [value] = values;
     if (values.size === 1 && (allowed as readonly string[]).includes(value)) campaign[field] = value;
   }
-  return campaign;
+  // Do not override referral attribution with a partial or contradictory source/medium pair.
+  return campaign.campaign_source && campaign.campaign_medium ? campaign : {};
 }
+
+// Only these public origins are admitted for their suffixes. Never forward a subdomain.
+const referralDomains = ["flow.page", "visitparaguay.travel", "senatur.gov.py"];
 
 export function safeReferrer(raw: string, origin: string) {
   try {
@@ -168,6 +174,9 @@ export function safeReferrer(raw: string, origin: string) {
       return "";
     const host = ref.hostname.toLowerCase();
     if (host === "tairet.com.py" || host.endsWith(".tairet.com.py")) return "";
+    const domain = referralDomains.find((name) => host === name || host.endsWith("." + name));
+    if (domain) return ref.protocol + "//" + domain + "/";
+    if (host === "gov.py" || host.endsWith(".gov.py")) return "";
     // Keep a registrable-looking public domain; discard arbitrary subdomains (they may contain user IDs).
     const match = host.match(
       /(?:^|\.)([a-z][a-z0-9-]{0,39}\.(?:com\.py|com\.ar|com\.br|co\.uk|com|org|net|edu|gov|py|io|me|app|es))$/,
