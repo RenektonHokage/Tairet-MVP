@@ -74,7 +74,7 @@ En las discotecas informativas, `venue_ticket_click` cuenta en GA4 el clic en el
 
 ### Adquisición externa en GA4 · etapa 11.6.2
 
-`VERIFIED_REPOSITORY` · Candidata local. El último cierre publicado figura en el [registro de tandas](REGISTRO_TANDAS_B2C.md). Esta revisión no modifica la propiedad de GA4, los permisos, el Pixel ni las campañas. Los datos históricos se mantienen.
+`VERIFIED_RUNTIME` · Publicada el 28/12/2026 en el B2C. Con los recursos públicos se comprobaron los envíos de GA4 mediante interceptación en navegador. No se enviaron eventos de prueba a la propiedad real. Se conservan los permisos, el Pixel, las campañas y los datos históricos. [Registro de tandas](REGISTRO_TANDAS_B2C.md).
 
 | Parámetro de entrada | Valores públicos |
 | --- | --- |

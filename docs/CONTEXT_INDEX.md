@@ -4,18 +4,20 @@ El catálogo informativo tiene corte del **28/12/2026**, hora de Asunción. Las 
 
 | Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `8717b6b` · 25 locales, 19 en Asunción y 6 en San Bernardino. Son 14 bares y 11 discotecas. La guía muestra 17 fiestas de Año Nuevo el 01/01 y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `ef7868e` · 25 locales, 19 en Asunción y 6 en San Bernardino. Son 14 bares y 11 discotecas. La guía muestra 17 fiestas de Año Nuevo el 01/01 y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
 | [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
 | [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
 | [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
 | [Events](events/CURRENT_STATE.md) | Panel de organizador R2.2 y perfil público R1.1 publicados en `9cf684c5`. | R5 cerrado. La primera edición comercial y sus ventas siguen pendientes. |
 | [Access Core](access-core/CURRENT_STATE.md) | Último cierre de producto propio `9E.5B4B`. Un worker compartido atiende la primera entrega de Local y Events bajo la continuidad acordada. | B6 y B7 siguen bloqueados y requieren autorización separada. |
-| [Medición pública](bars/MEDICION_B2C.md) | Desde el 27/12 a las 19:40, enlaces etiquetados y clics a ticketeras externas desde discotecas informativas en GA4. Se conservan las vistas y acciones por fiesta del 24/12. | Meta restringido a tairet.com.py y sus subdominios, con permiso publicitario independiente. El cierre distingue emisiones interceptadas de recepciones reales. |
+| [Medición pública](bars/MEDICION_B2C.md) | Desde el 28/12, GA4 reconoce tres orígenes adicionales y normaliza `ig`. Se conservan las acciones por fiesta y los clics a ticketeras externas. | Meta restringido a tairet.com.py y sus subdominios, con permiso publicitario independiente. El cierre distingue emisiones interceptadas de recepciones reales. |
 | [Bancard Pago Ocasional](events/OPERACION_COMERCIAL.md#certificación-de-pago-ocasional) | R1 aceptada. Acceso privado R2 implementado y comprobado en local sobre `7583cdb2`. | Pendientes la publicación de R2, la disposición privada de claves, el cotejo del Portal y la autorización de operaciones. Los cobros comerciales siguen cerrados. |
 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
 ## Publicaciones de referencia
+
+`VERIFIED_RUNTIME` El 28/12/2026 se publicaron 11.6.1 y 11.6.2 con `d4e1866`. A las 19:25 de Paraguay se comprobó `ef7868e` con la corrección del domingo de Chinchilla. Se conserva la URL de Qué es TAIRET y se incorpora al sitemap, que contiene 55 páginas. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
 
 `VERIFIED_RUNTIME` El 28/12/2026 a las 17:48 de Paraguay se publicó `8717b6b`. SEO 11.5 del B2C. Búsquedas por nombre y servicios verificados, metadatos de las 25 fichas y las mismas 54 URL del sitemap. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
 

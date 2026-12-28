@@ -4,6 +4,17 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · SEO 11.6.1, 11.6.2 y cierre dominical de Chinchilla
+
+`VERIFIED_RUNTIME` · Primero se publicó [d4e1866](https://github.com/RenektonHokage/Tairet-MVP/commit/d4e1866aca27a2e5346cf3c4fbdf4e8d5980956e) sobre `20776ce`, despliegue `dpl_8nst6TdfqaPeVBvD7z5MgF8bNaEy`. A las 19:25 de Paraguay se verificó en www y dominio raíz [ef7868e](https://github.com/RenektonHokage/Tairet-MVP/commit/ef7868ee36817c075d213430c93fccd6eb61c9ef), despliegue `dpl_FRxpNQdBT1pshbvG5cULQ9xUbApP`, tras repetir la compilación detenida al clonar. El B2C previo a ambas etapas era `8717b6b`, despliegue `dpl_9JLeRpypHZy8qCnd5pyoLaXX86nm`. Revertir el B2C no cambia la base.
+
+- [Qué es TAIRET](https://www.tairet.com.py/sobre/que-es-tairet) usa el mismo texto en HTML y React, identifica las dos ciudades y los servicios sujetos a habilitación, enlaza a Contacto y comparte la entidad de portada y sus tres redes. Las 54 URL anteriores se conservan. Se agregó la ruta institucional ya existente al sitemap. [Manual](MANUAL_WEB_B2C.md#identidad-pública-y-atribución--etapa-116).
+- [Medición de GA4](MEDICION_B2C.md#adquisición-externa-en-ga4--etapa-1162). Se validaron 54 escenarios de adquisición, permisos, navegación y acciones y 14 adicionales en móvil y escritorio. Verificación con recursos públicos y envíos interceptados. La recepción de tráfico real se evalúa por separado.
+- [Chinchilla](https://www.tairet.com.py/bar/chinchilla). Cierre confirmado por el titular a partir del aviso del local. Domingo de 18:00 a 01:00 del lunes, antes hasta las 00:00. Se validó y ensayó el cambio parcial V1 con reversión y se aplicó solo el horario de esa ficha. Se cotejaron base, API, índice de perfiles, HTML, ficha y horario estructurado. Sin cambios en las excepciones ni en los otros días. En la maestra de temporada solo se encontró una fecha puntual de Chinchilla.
+- Pasaron compilación, typecheck, lint de los cambios, 170 pruebas del B2C, 27 de interacción y 18 de perfiles. Chrome a 360, 390, 768 y 1440 px y WebKit a 390 px para la página institucional. Tras corregir el horario se repitieron compilación, tipos, lint, pruebas del B2C y doce comprobaciones de horario en Chrome a 390 y 1440 px, incluida la transición del lunes a las 01:00.
+- En producción se contrastaron 55 URL, 25 fichas, 74 turnos en 19 locales, cinco redirecciones HTTP y la navegación al dominio canónico de Qué es TAIRET. Se probaron la página institucional y Chinchilla en Chrome de escritorio y móvil emulado. Se mantienen los cinco bares del grupo y las 17 fiestas de la guía. No se usó teléfono físico ni se enviaron formularios.
+- Se cancelaron solo las compilaciones del panel de esta tanda. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios en la planilla, campañas, Auth, certificación, checkout, retornos ni habilitaciones comerciales.
+
 ## 28/12/2026 · SEO 11.5 · Fichas y búsquedas por nombre
 
 `VERIFIED_RUNTIME` · 17:48 de Paraguay. [B2C 8717b6b](https://github.com/RenektonHokage/Tairet-MVP/commit/8717b6b002907643a35007cef2542cd75dfa4f9b) sobre `3b11111`. Vercel `dpl_9JLeRpypHZy8qCnd5pyoLaXX86nm` en www y dominio raíz. Recuperación con `90e95f9` y `dpl_CA3q3ngZWfTaeiqjPgMjujqpjbJd`.
