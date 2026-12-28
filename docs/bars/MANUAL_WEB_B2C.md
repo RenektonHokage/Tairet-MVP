@@ -57,6 +57,12 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 - Comparar el contenido y los enlaces del HTML inicial con la vista interactiva. Probar Información → Qué es TAIRET → ambas ciudades, propuesta para locales y contacto. Revisar el regreso, la recarga directa, la canónica, el sitemap y la retirada de los datos estructurados de la página anterior al navegar. Usar Cómo funciona como vista de control.
 - Si se modifica la [atribución de GA4](MEDICION_B2C.md#adquisición-externa-en-ga4--etapa-1162), probar orígenes externos, etiquetas válidas y parciales, consentimiento, revocación y rutas privadas en una compilación aislada. Interceptar los envíos. Registrar por separado la recepción real cuando corresponda verificarla después de publicar.
 
+### Bajas y reactivación
+
+- Usar `visibility: hidden` en la ficha existente. Conservar el UUID, el slug y los originales. Retirar el local de índices, destacados, vínculos y miniaturas de uso exclusivo. Probar lista, detalle de API, mapa, buscador y enlaces limpios y antiguos.
+- Para recuperar un bar con aprobación, verificar la ficha vigente por UUID y retirar su slug tanto de `withdrawnAsuncionBars` en `publicPaths.ts` como de la regla temporal en `vercel.json`. Si era el último, quitar la regla vacía. Recuperar solo los medios vigentes y sus entradas de índice. Para las bajas del 28/12, la referencia anterior es `a3c160a`. Regenerar los índices desde los datos actuales y revisar los vínculos de sede. Mantener los cambios de otras tandas.
+- La recuperación de una fiesta es independiente. Solo para la misma edición, conservar ID, slug y código de plan. Revisar su vigencia, la selección de la maestra y los medios, quitar la redirección temporal de esa fiesta y regenerar las rutas. No reasignar `lf` a otra fecha. Comprobar selección, planes, sitemap y canónicas antes de la publicación autorizada.
+
 ### Estructura fija de las fichas
 
 Usar la misma plantilla por tipo en Asunción y San Bernardino. Una carga editorial cambia datos y canales dentro de la plantilla. Conservar orden, rótulos, componentes y distribución en ambas ciudades.

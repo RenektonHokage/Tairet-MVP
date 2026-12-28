@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · Baja informativa de cinco bares y una fiesta
+
+`VERIFIED_RUNTIME` · A las 20:41 de Paraguay el dominio y www sirven [9f31899](https://github.com/RenektonHokage/Tairet-MVP/commit/9f31899fa56b2f928477c4c7be3d2d00106bd751) sobre `a3c160a`, Vercel `dpl_6atrDE6tbfgj9NvN6WDhKmmkA8rW`. Versión previa `ef7868e`. No revertir la versión completa para recuperar una ficha.
+
+- Operación V1 de visibilidad sobre Bar Nacional, Capitão Bar Carmelitas, Kilkenny Irish Pub, La Fernetería y Mokäi. Validación, ensayo aislado y ensayo con reversión. Aplicación conjunta y cotejo por UUID del resto de los datos. Se conservan los cinco registros con sus 86 referencias de galería. Se excluyeron de los índices públicos y del B2C 168 copias optimizadas exclusivas de estos bares.
+- Se retiró La Fernetería · The New Year’s Party, incluidas las tres imágenes del B2C. Código `lf` reservado. Los planes mixtos mantienen las otras fiestas. Los archivos de Navidad de NAVIKILK y After Navi conservan su URL histórica sin vínculo a los bares, fuera del sitemap y con `noindex`.
+- Maestra de temporada. Año Nuevo B16 y el control de Lectura Codex B32 pasan a «Fuera de selección». Perfiles B22 lo refleja y AA22 conserva la identidad. Tras la lectura de control quedan 16 para guía.
+- En local pasaron build, typecheck, ESLint, 172 pruebas del B2C, 27 escenarios de interacción, 18 de perfiles, 4 de fiestas y 3 de portada y Eventos. En el dominio se comprobaron las 49 páginas del sitemap, cinco respuestas 404 de la API y seis redirecciones temporales. Chrome a 390 y 1440 px y WebKit a 390 px, en emulación móvil. Catálogo, búsqueda, 14 pines de Asunción, guía, planes y enlaces antiguos. No se probó un teléfono físico. Sin solicitudes de indexación ni cambios en permisos comerciales.
+- Se canceló únicamente la compilación automática del panel de la publicación del B2C. El panel mantiene `c99f454`. Sin cambios de código de API, worker, Auth ni checkout. Para una nueva publicación seguir la [recuperación por identidad](MANUAL_WEB_B2C.md#bajas-y-reactivación).
+
 ## 28/12/2026 · SEO 11.6.1, 11.6.2 y cierre dominical de Chinchilla
 
 `VERIFIED_RUNTIME` · Primero se publicó [d4e1866](https://github.com/RenektonHokage/Tairet-MVP/commit/d4e1866aca27a2e5346cf3c4fbdf4e8d5980956e) sobre `20776ce`, despliegue `dpl_8nst6TdfqaPeVBvD7z5MgF8bNaEy`. A las 19:25 de Paraguay se verificó en www y dominio raíz [ef7868e](https://github.com/RenektonHokage/Tairet-MVP/commit/ef7868ee36817c075d213430c93fccd6eb61c9ef), despliegue `dpl_FRxpNQdBT1pshbvG5cULQ9xUbApP`, tras repetir la compilación detenida al clonar. El B2C previo a ambas etapas era `8717b6b`, despliegue `dpl_9JLeRpypHZy8qCnd5pyoLaXX86nm`. Revertir el B2C no cambia la base.
