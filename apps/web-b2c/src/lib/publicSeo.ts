@@ -28,7 +28,7 @@ export type VenueDetail = {
   midnightNextDays?: string[];
   seasonalHours?: boolean;
   barService?: BarService | null;
-  dates: { iso: string; hours: string; announcement?: string }[];
+  dates: { iso: string; hours: string; announcement?: string; artist?: string }[];
 };
 const details: Record<string, VenueDetail> = venueDetails;
 const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
@@ -57,11 +57,11 @@ const homeDescription = "Elegí dónde salir en Asunción y San Bernardino. Enco
 const sections: Record<string, [string, string]> = {
   "/": [homeHeading, homeDescription],
   "/ciudades": ["¿Dónde salimos?", "Elegí Asunción o San Bernardino para explorar bares y discotecas."],
-  "/san-bernardino": ["Bares y discotecas en San Bernardino", "¿Dónde salir en Sanber? Explorá el mapa de San Bernardino, Paraguay. Consultá bares frente al lago, boliches, fechas y horarios."],
+  "/san-bernardino": ["Bares y discotecas en San Bernardino", "¿Dónde salir en Sanber? Explorá el mapa de San Bernardino, ubicá los bares y consultá las fechas de las discotecas de verano."],
   "/san-bernardino/categorias": ["Categorías de San Bernardino", "Elegí bares o discotecas de San Bernardino."],
   "/mapa/san-bernardino": ["Mapa de San Bernardino", "Ubicá los bares y discotecas de San Bernardino."],
   "/mapa/asuncion": ["Mapa de Asunción", "Ubicá los bares y discotecas de Asunción."],
-  "/asuncion": ["Bares y discotecas en Asunción", "¿Dónde salir en Asunción? Explorá el mapa, buscá un bar o boliche por nombre y consultá horarios y ubicaciones."],
+  "/asuncion": ["Bares y discotecas en Asunción", "¿Dónde salir en Asunción? Explorá el mapa de la ciudad, encontrá locales por nombre o zona y mirá cómo llegar."],
   "/fin-de-ano/guia": ["Guía de fiestas de Año Nuevo 2027 en Asunción y Luque", "Encontrá fiestas de fin de año en Paraguay para la madrugada del 1 de enero de 2027. Compará horarios, precios de entradas, mesas y ubicaciones."],
   "/fin-de-ano": ["Sumá tu fiesta de fin de año a TAIRET", "¿Organizás una fiesta de Año Nuevo en Paraguay? Enviá los datos y el flyer para que TAIRET revise tu propuesta. " + (guideArchived ? "Si buscás dónde salir, consultá los eventos." : "Si buscás dónde salir, abrí la guía de fiestas.")],
   "/eventos": ["Eventos en Paraguay", "Explorá la agenda de eventos en Paraguay. Consultá fechas, lugares y opciones de ingreso en cada ficha publicada."],
@@ -107,6 +107,13 @@ function describeVenue(v: VenueDetail, club: boolean) {
   const text = v.description.trim();
   const where = v.city === "San Bernardino" ? "Sanber" : v.area || v.city;
   const location = text.toLowerCase().includes(where.toLowerCase()) ? "" : " en " + where;
+  // A bounded program stays useful without calling a past date "the next one".
+  if (club && v.dates.length > 1) {
+    const dates = v.dates.map(d => d.iso).sort();
+    const label = (iso: string) => iso.split("-").reverse().join("/");
+    const span = " Del " + label(dates[0]) + " al " + label(dates[dates.length - 1]) + ". Consultá entradas y mesas.";
+    if ((text + span).length <= 160) return text + span;
+  }
   const detail = club && v.dates.length
     ? "Consultá fechas, entradas y mesas" + location + "."
     : v.regularHours.length || v.editorialHours?.length || v.dates.length

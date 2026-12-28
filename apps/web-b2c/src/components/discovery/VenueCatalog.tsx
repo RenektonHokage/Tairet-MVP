@@ -214,8 +214,10 @@ export default function VenueCatalog({
   const editorial = useEditorialOpenings(venues, openValue === "today", search);
   const pending = query.isPending || editorial.pending;
   const shifts = requestedOpenings(venues, search.when);
-  const eligible = (v: Venue, text = search) =>
-      matchesCatalogQuery(v, text, references.get(v.id) ?? "", editorial.open.has(v.id)) &&
+  const displayedHours = shifts ?? new Map<string, string>();
+  const activeQuery = openValue ? { ...search, hours: openValue } as const : search;
+  const eligible = (v: Venue, text = activeQuery, artistShifts?: Map<string, string>) =>
+      matchesCatalogQuery(v, text, references.get(v.id) ?? "", editorial.open.has(v.id), artistShifts) &&
       (!state.tags.length ||
         state.tags.some((t) =>
           v.attributes.some(
@@ -228,7 +230,7 @@ export default function VenueCatalog({
         )) &&
       (!state.promos || !!v.promotions?.length);
   const selected = venues.filter(v =>
-    (!shifts || shifts.has(v.id)) && eligible(v) &&
+    (!shifts || shifts.has(v.id)) && eligible(v, activeQuery, displayedHours) &&
     (openValue !== "today" || v.is_open_today === true || editorial.open.has(v.id)) &&
     (openValue !== "now" || v.is_open_now === true),
   );
@@ -375,7 +377,7 @@ export default function VenueCatalog({
   );
   const onlyToday = openValue === "today";
   const next = onlyToday && !selected.length && !pending && venues.length
-    ? nextOpeningDay(venues.filter(v => eligible(v, { ...search, hours: undefined })))
+    ? nextOpeningDay(venues, undefined, (v, date) => eligible(v, { ...search, hours: undefined, when: { date } }))
     : undefined;
   // When filtering, the highlight and thumbnails must belong to the same
   // result set. Reuse the larger rendition if a cover also appears above the fold.
@@ -429,7 +431,7 @@ export default function VenueCatalog({
               venues={featured}
               firstCards={selected.slice(0, 3)}
               feature={feature}
-              shifts={shifts}
+              shifts={displayedHours}
               pending={query.isPending}
             />
           </div>
@@ -595,7 +597,7 @@ export default function VenueCatalog({
               </button>
             )}
           </div>
-          {kind ? <h1 className="dis-list-title">{category?.heading ?? title}</h1>
+          {kind ? <h1 className="dis-list-title" id="catalog-title" itemProp={category ? "name" : undefined}>{category?.heading ?? title}</h1>
             : <h2 className="dis-list-title">Resultados</h2>}
           {pending || query.isError || selected.length === 0 ? (
             <CatalogStatus
@@ -611,13 +613,15 @@ export default function VenueCatalog({
               }
             />
           ) : (
-            <div className="dis-results" ref={results} itemScope={!!category} itemType={category ? "https://schema.org/ItemList" : undefined}>
+            <div className="dis-results" ref={results} itemScope={!!category}
+              itemType={category ? "https://schema.org/ItemList" : undefined}
+              itemRef={category ? "catalog-title" : undefined}>
               {selected.map((v, i) => (
                 <VenueCard
                   venue={v}
                   key={v.id}
                   position={category ? i + 1 : undefined}
-                  requestedHours={shifts?.get(v.id)}
+                  requestedHours={displayedHours.get(v.id)}
                   featured={feature === v}
                   place={categoryLocation(v.city ?? "", v.location)}
                 />

@@ -11,8 +11,8 @@ import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
-import { categoryLocation, venueCategoryPage } from "./src/lib/venueCategories";
-import { profileWeekLines } from "./src/lib/venueOpeningHours";
+import { categoryLocation, venueCategoryPage, venueDescriptor } from "./src/lib/venueCategories";
+import { profileSeasonLines, profileWeekLines } from "./src/lib/venueOpeningHours";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo, type VenueDetail } from "./src/lib/publicSeo";
 
@@ -31,8 +31,11 @@ function calendarDate(iso: string) {
 // The public index already separates regular hours, dated nights and ticket copy.
 function catalogSchedule(venue: VenueDetail) {
   const hours = profileWeekLines(venue).filter(line => !line.endsWith(": Cerrado"));
+  const seasonal = profileSeasonLines(venue);
   const dates = venue.dates.map(d => calendarDate(d.iso) + " · " + escapeHtml(d.hours));
-  return (hours.length ? " · Horario habitual · " + escapeHtml(hours.join(" · ")) : "") +
+  const label = venue.seasonalHours ? "Horario de temporada" : "Horario habitual";
+  return (hours.length ? " · " + label + " · " + escapeHtml(hours.join(" · ")) : "") +
+    (seasonal.length ? " · Horarios de temporada · " + escapeHtml(seasonal.join(" · ")) : "") +
     (dates.length ? " · Fechas anunciadas · " + dates.join(" · ") : "");
 }
 
@@ -40,26 +43,29 @@ function catalogSchedule(venue: VenueDetail) {
 // filtering, availability and the visible layout after startup.
 export function publicNavigation(page: PublicSeo) {
   const path = new URL(page.canonical).pathname;
-  const links = new Map<string, string>(discoveryLinks);
+  // Keep local category links ahead of the global navigation on city and
+  // profile documents. Each path gets one anchor, including overlapping links.
+  const links = new Map<string, string>();
+  const category = venueCategory(path);
+  const catalog = venueCategoryPage(path);
+  const cityPath = path.replace(/\/categorias$/, "");
+  const isCity = cityPath === "/asuncion" || cityPath === "/san-bernardino";
+  const localLinks = isCity ? [cityPath + "/bares", cityPath + "/discotecas"]
+    : category ? [category] : catalog?.related ?? [];
+  for (const url of localLinks) links.set(url, venueCategoryPage(url)!.heading);
+  for (const [url, label] of discoveryLinks) if (!links.has(url)) links.set(url, label);
   if (guideArchived) links.delete("/fin-de-ano/guia");
   const highlights = new Map<string, { text: string; schedule?: string }>();
-  const cityPath = path.replace(/\/categorias$/, "");
-  if (cityPath === "/asuncion" || cityPath === "/san-bernardino") {
-    for (const category of [cityPath + "/bares", cityPath + "/discotecas"]) {
-      links.set(category, publicSeo(category)!.heading);
-      if (path !== cityPath) continue;
+  if (isCity && path === cityPath) {
+    for (const category of localLinks) {
       for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
         if (venueCategory(href) === category) links.set(href, name);
       }
     }
   }
-  const catalog = venueCategoryPage(path);
   if (catalog) {
     const national = path === "/bares" || path === "/discotecas";
     const prefix = path.endsWith("/bares") ? "/bar/" : "/club/";
-    for (const related of catalog.related) {
-      links.set(related, venueCategoryPage(related)!.heading);
-    }
     for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
       if (national ? href.startsWith(prefix) : venueCategory(href) === path) {
         links.set(href, name);
@@ -67,15 +73,14 @@ export function publicNavigation(page: PublicSeo) {
         if (venue) {
           const place = categoryLocation(venue.city, venue.area);
           highlights.set(href, {
-            text: [place, venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
+            text: [place, national && place !== venue.city && venue.city,
+              venueDescriptor(venue.description), venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
             schedule: catalogSchedule(venue),
           });
         }
       }
     }
   }
-  const category = venueCategory(path);
-  if (category) links.set(category, publicSeo(category)!.heading);
   const event = holidayPages.get(path);
   if (event) {
     const { venue, series } = linkedVenues(event);
@@ -110,7 +115,10 @@ function initialContent(page: PublicSeo) {
   if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
   const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
-  const week = v.regularHours.length ? "<h2>Horario habitual</h2>" + paragraphs(profileWeekLines(v)) : "";
+  const seasonal = profileSeasonLines(v);
+  const heading = v.seasonalHours ? "Horario de temporada" : "Horario habitual";
+  const week = v.regularHours.length ? "<h2>" + heading + "</h2>" + paragraphs(profileWeekLines(v)) : "";
+  const season = seasonal.length ? "<h2>Horarios de temporada</h2>" + paragraphs(seasonal) : "";
   const announcements: string[] = [];
   const dates = v.dates.map(date => {
     const { iso, hours } = date;
@@ -120,7 +128,7 @@ function initialContent(page: PublicSeo) {
     }
     return `<p>${label} · ${escapeHtml(hours)}</p>`;
   });
-  return facts + week + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
+  return facts + week + season + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
     + (announcements.length ? "<h2>Entradas por fecha</h2>" + announcements.join("") : "");
 }
 
@@ -154,9 +162,11 @@ export function renderPage(template: string, page?: PublicSeo, noindex = page?.a
     }
     const body = initialContent(page);
     const path = new URL(page.canonical).pathname;
-    const list = venueCategoryPage(path) || (path === "/fin-de-ano/guia" && !guideArchived)
-      ? ' itemscope itemtype="https://schema.org/ItemList"' : "";
-    summary = `<main><h1>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul${list}>${publicNavigation(page)}</ul></nav></main>`;
+    const category = venueCategoryPage(path);
+    const heading = category ? ' id="catalog-title" itemprop="name"' : "";
+    const list = category || (path === "/fin-de-ano/guia" && !guideArchived)
+      ? ' itemscope itemtype="https://schema.org/ItemList"' + (category ? ' itemref="catalog-title"' : "") : "";
+    summary = `<main><h1${heading}>${escapeHtml(page.heading)}</h1>${body}<nav aria-label="Explorar TAIRET"><ul${list}>${publicNavigation(page)}</ul></nav></main>`;
   }
   for (const [key, value] of Object.entries(socialImage(page))) {
     if (value) head += `\n    <meta ${key.startsWith("og:") ? "property" : "name"}="${key}" content="${escapeHtml(value)}" />`;

@@ -1,5 +1,7 @@
 const ASUNCION_TIME_ZONE = "America/Asuncion";
 export const NIGHT_CUTOFF_HOUR = 6;
+export const months = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+export const monthLine = new RegExp("^(" + months.join("|") + ") (\\d{4}) · (.+)$", "i");
 
 const pad2 = (value: number): string => value.toString().padStart(2, "0");
 

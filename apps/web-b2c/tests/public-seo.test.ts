@@ -234,7 +234,8 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
   for (const path of pages) {
     const category = venueCategoryPage(path)!;
     const html = renderPage(template, publicSeo(path));
-    assert.ok(html.includes("<h1>" + category.heading + "</h1>"));
+    assert.ok(html.includes('<h1 id="catalog-title" itemprop="name">' + category.heading + "</h1>"));
+    assert.ok(html.includes('itemref="catalog-title"'));
     assert.ok(html.includes(category.intro));
     assert.match(html, /itemtype="https:\/\/schema.org\/ItemList"/);
     assert.doesNotMatch(html, /MPH8\+97M|href="[^"]+[?]zones=/);
@@ -257,6 +258,54 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
       assert.doesNotMatch(row, /Frente al lago|Plaza Moiety|Austria 1688|Av\. España|Edificio Zenith|Zona de Av\./i);
     }
   }
+});
+
+test("Ciudad, perfil y lista priorizan la categoría de su ciudad sin duplicar enlaces", () => {
+  for (const href of Object.keys(venues)) {
+    const category = venueCategory(href)!;
+    const city = category.slice(0, category.lastIndexOf("/"));
+    for (const route of [href, city, category.slice(city.length)]) {
+      const links = Array.from(publicNavigation(publicSeo(route)!).matchAll(/href="([^"]+)"/g), m => m[1]);
+      assert.ok(links.indexOf(category) >= 0 && links.indexOf(category) < 2);
+      assert.equal(links.filter(link => link === category).length, 1);
+    }
+  }
+  assert.match(publicNavigation(publicSeo("/bares")!), /Ciudad Nueva · Asunción · Bar cultural/);
+  assert.match(publicNavigation(publicSeo("/asuncion/bares")!), /Costanera · Bar flotante/);
+  assert.match(publicSeo("/asuncion/discotecas")!.title, /Discotecas y boliches en Asunción/);
+  assert.match(publicSeo("/club/sanber-papaya-park")!.description, /02\/01\/2027 al 06\/02\/2027/);
+});
+
+test("PuraPinta y Villa Aurora distinguen temporada de semana permanente en el HTML inicial", () => {
+  const template = readFileSync("index.html", "utf8");
+  const path = "/bar/sanber-purapinta";
+  for (const route of [path, "/bares", "/san-bernardino/bares"]) {
+    const html = renderPage(template, publicSeo(route));
+    const segment = route === path ? html : html.split('href="' + path + '"')[1].split("</li>")[0];
+    assert.match(segment, /Horarios de temporada/);
+    assert.doesNotMatch(segment, /Horario habitual/);
+    for (const line of details[path].editorialHours.filter(h => !h.endsWith("Cerrado"))) {
+      assert.equal(segment.split(line).length, 2);
+    }
+  }
+  const villa = renderPage(template, publicSeo("/bar/sanber-villa-aurora"));
+  assert.match(villa, /Horario de temporada/);
+  for (const url of [path, "/bar/sanber-villa-aurora"]) {
+    assert.equal(venueSchema(publicSeo(url))?.openingHoursSpecification, undefined);
+  }
+});
+
+test("Solo el artista de la apertura confirmada de Amelia queda asociado a su noche", () => {
+  const path = "/club/sanber-amelia";
+  const row = scheduleSource(path);
+  const hours = ["02/01/2027: 21:30 hs · Apertura con Lauta"];
+  assert.deepEqual(venueIndex([{ ...row, hours }], details)[path].dates, details[path].dates);
+  assert.equal(details[path].dates[0].artist, "Lauta");
+  for (const change of [{ description: "Otra apertura" }, { commercial_mode: "affiliated" },
+    { hours: ["02/01/2027: 21:30 hs · Apertura con Artista"] }]) {
+    assert.equal(venueIndex([{ ...row, hours, ...change }], details)[path].dates[0]?.artist, undefined);
+  }
+  assert.doesNotMatch(renderPage(readFileSync("index.html", "utf8"), publicSeo(path)), /<h2>Entradas por fecha/);
 });
 
 test("Papaya muestra la ciudad en ambas categorías y conserva la ruta en su ficha", () => {
@@ -388,7 +437,7 @@ test("Las categorías de bares describen opciones de reserva y las discotecas co
     assert.match(publicSeo(city + "/discotecas")!.description, /entradas y mesas/);
   }
   assert.equal(publicSeo("/san-bernardino/bares")!.title, "Bares en San Bernardino | Cartas, horarios y reservas | TAIRET");
-  assert.equal(publicSeo("/san-bernardino/discotecas")!.title, "Discotecas en San Bernardino | Entradas y mesas | TAIRET");
+  assert.equal(publicSeo("/san-bernardino/discotecas")!.title, "Discotecas y boliches en San Bernardino | Fechas | TAIRET");
 });
 
 test("La descripción, el HTML y el marcado distinguen reservas, consultas e ingreso sin reserva", () => {

@@ -564,7 +564,8 @@
     "dates": [
       {
         "iso": "2027-01-02",
-        "hours": "21:30 hs"
+        "hours": "21:30 hs",
+        "artist": "Lauta"
       }
     ]
   },

@@ -1,3 +1,4 @@
+import { monthLine } from "./operationalDay";
 import type { VenueDetail } from "./publicSeo";
 
 const labels = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -18,6 +19,18 @@ export function profileWeekLines(venue: VenueDetail) {
     const day = labels.indexOf(line.split(":")[0]);
     const key = weekdays[day]?.slice(0, 3).toLowerCase();
     return key && venue.midnightNextDays?.includes(key) ? line + midnightNote(key) : line;
+  });
+}
+
+// The public index already validates day groups. Keep the month and year
+// attached to every shift so a static page never freezes the build day's week.
+const monthShift = /^(?:lun|mar|mi[eé]|jue|vie|s[aá]b|dom)[^:·]*: (.+)$/i;
+
+export function profileSeasonLines(venue: VenueDetail) {
+  return [...new Set(venue.editorialHours)].filter(line => {
+    const hours = monthShift.exec(monthLine.exec(line)?.[3] ?? "")?.[1];
+    return hours?.split(/\s*\/\s*/).every(part =>
+      range.test(part) || /^(?:Desde las )?(?:[01]\d|2[0-3]):[0-5]\d(?: hs)?$/.test(part));
   });
 }
 

@@ -37,6 +37,14 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 - Para Google generar `openingHoursSpecification` desde los turnos semanales visibles con apertura y cierre confirmados. Verificar turnos partidos, cruce de medianoche y `start_day_offset` en las discotecas. Excluir turnos privados, fechas sueltas y semanas de temporada. Si una semana estacional no tiene fin confirmado, marcar `seasonalHours: true` solo en la proyección pública del índice, fuera del cargador de locales. Quitar la marca con `false` al confirmar la semana permanente. Contrastar el HTML inicial y la ficha cargada.
 - Las consultas generales de ciudad y tipo llevan a su categoría. Las variantes filtradas conservan la misma canónica y quedan fuera del sitemap. Los seis destinos, las fichas y el directorio de ciudad deben resolver los mismos nombres, tipos y URLs.
 
+### Categorías y agenda de Sanber · comprobaciones 11.3 y 11.4
+
+- Mantener las seis categorías y sus rutas. Las páginas de país comparan ciudades. Las de Asunción y San Bernardino resuelven la búsqueda local. Verificar que ciudad y perfil enlacen su categoría, que la lista use el título visible y que los filtros conserven la canónica. Si cambia el catálogo, comprobar cualquier nombre de local citado en los textos de categoría.
+- Usar solo descriptores del propio perfil que estén confirmados. La descripción de una sede, una fiesta y el artista de una noche no acreditan el género habitual, la zona ni el tipo de otro local.
+- En una discoteca informativa con fechas, conservar el formato de agenda aprobado. El buscador toma los anuncios vinculados a su fecha de entrada. Para una apertura con artista, el texto `02/01/2027: 21:30 hs · Apertura con Lauta` solo aporta el nombre si también figura en la descripción pública. Volver a generar el índice de perfiles. Confirmar el día operativo de Paraguay, la hora de apertura y la fecha del show por separado. No habilitar ventas ni crear eventos a partir de estos datos.
+- Probar nombre, artista solo y con fecha correcta e incorrecta, por ejemplo «Darell», «Darell 30/01» y «Darell 02/01». El artista deja de aparecer al finalizar la jornada a las 06:00. En las tarjetas conservar solo el turno correspondiente.
+- Para horarios mensuales, contrastar la semana que ve el usuario con el mes y año de cada turno del HTML inicial. No presentar una temporada como semana permanente en los datos estructurados. Si la semana de verano aún no tiene fin conocido, la búsqueda por fecha usa la misma ventana cercana de siete días que la búsqueda semanal. Las fechas expresas y los meses confirmados conservan su vigencia.
+
 ### Estructura fija de las fichas
 
 Usar la misma plantilla por tipo en Asunción y San Bernardino. Una carga editorial cambia datos y canales dentro de la plantilla. Conservar orden, rótulos, componentes y distribución en ambas ciudades.

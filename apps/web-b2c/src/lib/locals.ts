@@ -6,7 +6,7 @@
 import { API_URL } from "@/constants";
 import type { ApiPromotion } from "./types";
 import { formatHoursDisplay } from "./hours";
-import { getAsuncionOperationalDayIso } from "./operationalDay";
+import { getAsuncionOperationalDayIso, monthLine, months } from "./operationalDay";
 import { applySpecialHours, shiftOpen, specialToday } from "./specialHours";
 import { indexedVenue } from "./publicSeo";
 import { publicVenueAttributes } from "./search";
@@ -345,8 +345,6 @@ export function buildProfileHoursWeek(local: ProfileSchedule) {
 
 // Editorial hours can describe only some weekdays, separate months or individual dates.
 // Never turn those into a perpetual opening_hours schedule for reservations.
-const months = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
-const monthLine = new RegExp("^(" + months.join("|") + ") (\\d{4}) · (.+)$", "i");
 const dateLine = /^(\d{2})\/(\d{2})\/(\d{4}): (.+)$/;
 
 export function profileHours(local: ProfileSchedule, serviceDay?: string) {

@@ -10,7 +10,7 @@ import type { VenueDetail } from "./publicSeo";
 // Parse the published week once, not once per venue, keystroke and day.
 const calendars = new WeakMap<VenueDetail, ReturnType<typeof profileHours>>();
 
-function hoursFor(venue: LocalListItem, index: VenueDetail, day: string) {
+function hoursFor(venue: LocalListItem, index: VenueDetail, day: string, today: string) {
   const exact = index.dates.find(d => d.iso === day);
   if (exact) return exact.hours;
   let week = calendars.get(index);
@@ -21,6 +21,10 @@ function hoursFor(venue: LocalListItem, index: VenueDetail, day: string) {
     });
     calendars.set(index, week);
   }
+  // A seasonal week with no confirmed end supports the same near-term
+  // choices as the weekday picker, never an arbitrary date months away.
+  if (index.seasonalHours && day > addDaysToIso(today, 7) &&
+    !week.weeks.some(w => w.month === day.slice(0, 7))) return null;
   return calendarHours(week, day);
 }
 
@@ -38,7 +42,8 @@ export function cardHours(value?: string | null) {
 
 // "Este finde" includes the remaining service nights from Friday through Sunday.
 // At 01:00 on Saturday, Friday's night still belongs to Friday.
-function requestedDays(when: CatalogWhen, today: string) {
+export function requestedDays(when: CatalogWhen, today: string) {
+  if (typeof when === "object") return [when.date];
   if (when === "tomorrow") return [addDaysToIso(today, 1)];
   const weekday = new Date(today).getUTCDay();
   if (when !== "weekend") return [addDaysToIso(today, (when - weekday + 7) % 7)];
@@ -66,7 +71,7 @@ function matchingDays(venues: LocalListItem[], days: string[], today: string) {
       const special = specials.find(s => s.day === day);
       if (special?.closed) continue;
       const live = current && venue.is_open_today ? venue.today_hours : null;
-      const hours = special?.label ?? live ?? hoursFor(venue, index, day);
+      const hours = special?.label ?? live ?? hoursFor(venue, index, day, today);
       if (!hours || hours === "Cerrado" || hours === "Solo eventos privados") continue;
       // A confirmed opening without a public time still matches. An empty
       // label deliberately prevents falling back to a different day's shift.
@@ -79,11 +84,16 @@ function matchingDays(venues: LocalListItem[], days: string[], today: string) {
 
 // Only used when today's list is empty. Leave the filters intact and give
 // the next confirmed date, without counting it among today's results.
-export function nextOpeningDay(venues: LocalListItem[], now = new Date()) {
+export function nextOpeningDay(
+  venues: LocalListItem[], now = new Date(),
+  eligible?: (venue: LocalListItem, date: string) => boolean,
+) {
   const today = getAsuncionOperationalDayIso(now);
   for (let i = 1; i <= 7; i++) {
     const day = addDaysToIso(today, i);
-    if (matchingDays(venues, [day], today).size) {
+    // An artist on a later night does not make an earlier opening a match.
+    const matches = matchingDays(venues, [day], today);
+    if (matches.size && (!eligible || venues.some(v => matches.has(v.id) && eligible(v, day)))) {
       const key = getDayKeyFromOperationalIso(day)!;
       return OPENING_DAY_LABELS[key] + " " + day.slice(8) + "/" + day.slice(5, 7);
     }

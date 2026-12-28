@@ -104,7 +104,12 @@ function schedule(row: Profile, prior?: Detail) {
     if (!publicShift(parts.hours)) return [];
     // Only a date with a visible ticket listing has a separate announcement.
     const announcement = tickets?.has(iso) && parts.announcement;
-    return [{ iso, hours: parts.hours, ...(announcement && { announcement }) }];
+    // An opening act named in both the dated program and public profile is
+    // searchable for that night. It does not create a ticket or a weekly shift.
+    const name = /^Apertura con ([\p{L}\p{M}][\p{L}\p{M} .'-]{0,59})$/u.exec(parts.announcement)?.[1];
+    const artist = !announcement && name && local.type === "club" &&
+      local.commercial_mode === "informational" && row.description.includes(name) ? name : undefined;
+    return [{ iso, hours: parts.hours, ...(announcement && { announcement }), ...(artist && { artist }) }];
   });
   return {
     regularHours,

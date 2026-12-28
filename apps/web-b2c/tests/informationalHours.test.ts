@@ -8,6 +8,8 @@ import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/comp
 import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
 import { normalizeDiscoveryText } from "../src/lib/search";
 import { cardHours } from "../src/lib/catalogDates";
+import { profileSeasonLines, venueOpeningHours } from "../src/lib/venueOpeningHours";
+import details from "../src/content/venueDetails.public.json";
 
 test("Las tarjetas muestran estado y hora sin mezclar una fecha futura con la jornada actual", () => {
   assert.equal(cardHours("Hoy: Cerrado"), "Cerrado");
@@ -341,6 +343,36 @@ test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura a
   assert.ok(contacts.fiweex && contacts.instagram);
   assert.deepEqual(contacts.group, { minimum: 10, phone: "+595973340011" });
   assert.deepEqual(contacts.notes, ["Admite mascotas."]);
+});
+
+test("El índice de PuraPinta conserva los turnos con su vigencia y coincide con la semana de cada mes", () => {
+  const pura = details["/bar/sanber-purapinta"];
+  const lines = profileSeasonLines(pura);
+  assert.deepEqual(lines, [
+    "Diciembre 2026 · Vie y Sáb: 18:00–01:00 hs",
+    "Enero 2027 · Mar a Jue y Dom: 18:00–00:00 hs",
+    "Enero 2027 · Vie y Sáb: 18:00–01:00 hs",
+    "Febrero 2027 · Mar a Jue y Dom: 18:00–00:00 hs",
+    "Febrero 2027 · Vie y Sáb: 18:00–01:00 hs",
+  ]);
+  const source = JSON.parse(readFileSync("content/san-bernardino/sanber-purapinta.json", "utf8"));
+  for (const day of ["2026-12-31", "2027-01-01", "2027-02-28", "2027-03-01"]) {
+    const openings = (hours: string[]) => profileHours({ ...source, hours }, day).weeks
+      .flatMap(w => w.rows.filter(r => r.hours !== "Cerrado"));
+    assert.deepEqual(openings(lines), openings(source.hours), day);
+  }
+  assert.deepEqual(venueOpeningHours(pura), []);
+  assert.deepEqual(profileSeasonLines(details["/bar/sanber-hetu"]), []);
+  assert.deepEqual(profileSeasonLines(details["/bar/sanber-villa-aurora"]), []);
+});
+
+test("Los horarios de temporada excluyen notas, fechas sueltas y duplicados", () => {
+  const split = "Enero 2027 · Vie: 12:00–15:00 hs / 18:00–01:00 hs";
+  const start = "Febrero 2027 · Sáb: Desde las 18:00";
+  const editorialHours = [split, start, split, "02/01/2027: 23:00 hs", "Enero · Mar: 10:00–14:00 hs",
+    "Vie: 12:00–15:00 hs", "Enero 2027 · Dom: Solo eventos privados", "Enero 2027 · Sáb: 23:00 hs · DJ",
+    "Febrero 2027 · Dom: 29:00–03:00 hs", "Enero 2027 · Consultas: 12:00–15:00 hs"];
+  assert.deepEqual(profileSeasonLines({ ...details["/bar/sanber-purapinta"], editorialHours }), [split, start]);
 });
 
 test("Los turnos de verano se restringen a su mes y a la noche de Paraguay", () => {

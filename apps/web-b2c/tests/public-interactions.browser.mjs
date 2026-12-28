@@ -1183,7 +1183,10 @@ try {
         try {
           for (const bar of bars) {
             await visit(page, "bar/" + bar.slug);
-            const profile = page.locator(".dis-profile");
+            // Hash navigation can leave the previous bar in the DOM for a render.
+            const profile = page.locator(".dis-profile").filter({
+              has: page.getByRole("heading", { level: 1, name: bar.name, exact: true }),
+            });
             await profile.locator(".dis-location").waitFor();
             const order = await profile.locator('[aria-label="Galería del bar"], .dis-reservation, .dis-location')
               .evaluateAll(nodes => nodes.map(n => n.classList.contains("dis-location") ? "ubicación" :

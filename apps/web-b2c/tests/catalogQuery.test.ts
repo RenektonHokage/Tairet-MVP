@@ -24,12 +24,13 @@ const live: LocalListItem[] = venues.map(({ venue }) => ({
 
 function dayResults(text: string, at: string) {
   const now = new Date(at + ":00-03:00");
-  const query = catalogQuery(text);
+  const query = catalogQuery(text, now);
   const rows = live.map(v => catalogHours(v, now));
   const shifts = requestedOpenings(rows, query.when, now);
+  const displayed = shifts ?? new Map<string, string>();
   return Object.fromEntries(rows.flatMap((v, i) =>
-    (!shifts || shifts.has(v.id)) && matchesCatalogQuery(v, query, venues[i].reference)
-      ? [[v.slug, shifts?.get(v.id) ?? v.today_hours ?? null]]
+    (!shifts || shifts.has(v.id)) && matchesCatalogQuery(v, query, venues[i].reference, false, displayed)
+      ? [[v.slug, displayed.get(v.id) ?? v.today_hours ?? null]]
       : []));
 }
 
@@ -128,20 +129,77 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
   assert.deepEqual(results("+1"), []);
 });
 
-test("Los descriptores del perfil identifican locales sin mezclar la sede, los artistas ni el tipo", () => {
+test("Los descriptores del perfil identifican locales sin mezclar la sede ni el tipo", () => {
   const rooftops = ["Ko’ape Rooftop", "La Ferneteria", "Mala Vecina", "Mokäi"];
   assert.deepEqual(results("bares rooftop en Asunción"), rooftops);
   assert.deepEqual(results("ROOFTOPS"), rooftops);
   assert.deepEqual(results("rooftops en Sanber"), []);
   assert.deepEqual(results("rooftops sin reservas"), ["Mala Vecina"]);
   assert.deepEqual(results("bar flotante"), ["Los López Bar de Río"]);
+  assert.deepEqual(results("bares culturales en Asu"), ["Chinchilla"]);
+  assert.deepEqual(results("sport bar"), ["Capitão Bar Carmelitas"]);
+  assert.deepEqual(results("jardín cervecero en Sanber"), ["PuraPinta Jardín Cervecero"]);
+  assert.deepEqual(results("cafÉ de especialidad"), ["Villa Aurora Café Resto Bar"]);
+  assert.deepEqual(results("bares de cocina paraguaya"), ["Bar Nacional"]);
+  assert.deepEqual(results("jardín gastronómico en Asunción"), []);
   assert.deepEqual(results("pub irlandés"), ["Kilkenny Irish Pub", "McCarthy’s Irish Pub"]);
   assert.deepEqual(results("pubs irlandeses en Asunción"), results("pub irlandés"));
   assert.deepEqual(results("bares pubs en Asunción"), ["Kilkenny Irish Pub"]);
   assert.deepEqual(results("bares pub irlandes"), ["Kilkenny Irish Pub"]);
   assert.deepEqual(results("discoteca pub irlandés"), ["McCarthy’s Irish Pub"]);
   assert.deepEqual(results("Wynwood"), ["Wynwood"]);
-  assert.deepEqual(results("Lauta"), []);
+  assert.deepEqual(results("nueva sede"), []);
+});
+
+test("Las fechas en lenguaje natural y numéricas muestran el turno de la noche elegida en Paraguay", () => {
+  const december = "2026-12-28T17:00";
+  const both = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
+  for (const date of ["2 enero", "02/01", "2/1/2027", "sábado 2 de enero de 2027"]) {
+    assert.deepEqual(dayResults("boliches de Sanber el " + date, december), both, date);
+  }
+  assert.deepEqual(dayResults("Papaya 2 enero", december), { "sanber-papaya-park": "23:00 hs" });
+  assert.deepEqual(dayResults("Amelia 2 de enero", december), { "sanber-amelia": "21:30 hs" });
+  for (const date of ["9 de enero", "02/01/2026", "31/02", "viernes 02/01", "mañana 02/01", "hoy 02/01"]) {
+    assert.deepEqual(dayResults("Amelia " + date, december), {}, date);
+  }
+  const query = "discotecas en Sanber 02/01";
+  assert.equal(catalogDestination(query), "/san-bernardino/discotecas?q=" + encodeURIComponent(query));
+});
+
+test("La agenda encuentra invitados solo en su propia discoteca, noche y ciudad", () => {
+  const december = "2026-12-28T17:00";
+  const papaya = ["sanber-papaya-park"];
+  const amelia = ["sanber-amelia"];
+  for (const text of ["Darell", "Darell 30/01", "Papaya 30 enero con Darell", "boliche +18 Lázaro Boldrini 6/2", "Diego Maciel este finde"]) {
+    assert.deepEqual(Object.keys(dayResults(text, december)), papaya, text);
+  }
+  assert.deepEqual(Object.keys(dayResults("Lauta", december)), amelia);
+  assert.deepEqual(dayResults("Darell", december), { "sanber-papaya-park": "23:00 hs" });
+  assert.deepEqual(dayResults("Lauta", december), { "sanber-amelia": "21:30 hs" });
+  assert.deepEqual(dayResults("Villa Aurora 01/07/2027", december), {});
+  assert.deepEqual(dayResults("Villa Aurora 02/01", december), { "sanber-villa-aurora": "16:00–01:00 hs" });
+  assert.deepEqual(dayResults("PuraPinta 03/02/2027", december), { "sanber-purapinta": "18:00–00:00 hs" });
+  assert.deepEqual(Object.keys(dayResults("Amelia 02/01 con Lauta", december)), amelia);
+  for (const text of ["Darell 02/01", "Darell este finde", "Darell Diego Maciel", "Lauta Papaya",
+    "bares Darell", "Darell en Asunción", "Darell +21", "Lauta el 3/1"]) {
+    assert.deepEqual(dayResults(text, december), {}, text);
+  }
+  const night = "2027-01-03T05:59";
+  assert.deepEqual(Object.keys(dayResults("Lauta hoy 02/01", night)), amelia);
+  assert.deepEqual(dayResults("Lauta ahora 02/01", night), {});
+  assert.deepEqual(dayResults("Darell hoy", night), {});
+  assert.deepEqual(dayResults("Lauta", "2027-01-03T06:00"), {});
+  assert.deepEqual(dayResults("Papaya con Darell", "2027-01-31T06:00"), {});
+});
+
+test("Los artistas confirmados no se transfieren al cambiar de sede, identidad o modalidad", () => {
+  const papaya = live.find(v => v.slug === "sanber-papaya-park")!;
+  const query = catalogQuery("Darell", new Date("2027-01-01T18:00:00-03:00"));
+  assert.ok(matchesCatalogQuery(papaya, query, ""));
+  for (const change of [{ id: "otro" }, { slug: "otra-sede" }, { city: "Asunción" }, { name: "Otro" },
+    { commercial_mode: "affiliated_active" as const }, { type: "bar" as const }]) {
+    assert.equal(matchesCatalogQuery({ ...papaya, ...change }, query, ""), false);
+  }
 });
 
 test("Los descriptores respetan la identidad de la ficha y la apertura confirmada", () => {
