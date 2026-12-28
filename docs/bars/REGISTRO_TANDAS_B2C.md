@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · SEO 11.3 y 11.4 · Categorías y temporada de Sanber
+
+`VERIFIED_RUNTIME` · 17:10 de Paraguay. [B2C 90e95f9](https://github.com/RenektonHokage/Tairet-MVP/commit/90e95f94aabbd6df33467f6f3c55a45239bb55d0) sobre `7d3312f`, Vercel `dpl_CA3q3ngZWfTaeiqjPgMjujqpjbJd` en www y dominio raíz. Recuperación con `9840ad5` y `dpl_8N9b6dyXk1TJeZHD8KDmDN4KWmib`.
+
+- Se ajustaron los textos y enlaces de las seis categorías, la identificación de los listados y la búsqueda por características confirmadas, artista y fecha. Se proyectaron los turnos mensuales de PuraPinta en el HTML inicial y se delimitó la temporada de Papaya en su descripción. Lauta quedó asociado a la noche de apertura de Amelia. [Criterios de carga](MANUAL_WEB_B2C.md#categorías-y-agenda-de-sanber--comprobaciones-113-y-114).
+- En local se repitieron compilación, tipos del proyecto, ESLint, 163 pruebas, 18 escenarios de SEO, 27 de interacción, los recorridos del catálogo en Chrome a 390, 768 y 1440 px y WebKit a 390 px, y 48 controles de agenda y cambio de mes. La compilación coincide con la candidata revisada.
+- En producción se verificaron las 54 URL del sitemap, títulos, canónicas, HTML inicial, JSON-LD, 25 fichas, 74 turnos semanales en 19 fichas y cinco redirecciones. Pasaron 38 controles de Chrome a 390 y 1440 px, con navegación, filtros, imágenes visibles, recarga, regreso y perfiles de Sanber. Sin errores de consola ni envíos. Móvil emulado, sin teléfono físico.
+- Se canceló la compilación automática del panel de esta tanda. Se conservaron el panel `c99f454`, la API `8b9ad8b2` y el worker `9cf684c5`. Sin cambios de identidad, rutas, diseño, datos productivos, Auth, certificación, checkout, retornos ni habilitación comercial. El efecto en Google requiere un nuevo rastreo. Sin solicitudes de indexación en esta publicación.
+
 ## 28/12/2026 · Reservas y fichas de bares
 
 `VERIFIED_RUNTIME` · 15:00 de Paraguay. [B2C 9840ad5](https://github.com/RenektonHokage/Tairet-MVP/commit/9840ad59c8a03c66a7acf23354f48dea9da859ec) incluye `d13b7ae` sobre `278d26e`. Vercel `dpl_8N9b6dyXk1TJeZHD8KDmDN4KWmib` en ambos dominios. Recuperación web con `e5e8e72`. Los datos se recuperan por separado con el cargador informativo.
