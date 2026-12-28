@@ -55,7 +55,7 @@ export const hasCoordinates = (v: Pick<Venue, "latitude" | "longitude">) =>
   Number.isFinite(v.longitude) &&
   Math.abs(v.longitude) <= 180;
 export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | "is_open_today" | "is_open_now" | "today_hours" | "city"> & Partial<Pick<LocalInfo, "opening_hours" | "hours">>) {
-  if (v.today_hours === "Solo eventos privados") return v.today_hours;
+  if (v.today_hours === "Solo eventos privados") return "Cerrado";
   if (v.is_open_today === false) return getTodayScheduleLabel(v);
   const status = venueStatusLabel(v);
   const today = v.today_hours?.trim();

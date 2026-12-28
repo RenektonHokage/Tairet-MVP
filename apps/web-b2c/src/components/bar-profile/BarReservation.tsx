@@ -1,12 +1,13 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Calendar, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Calendar, MessageCircle } from "lucide-react";
 import { trackWhatsappClick } from "@/lib/api";
 import { measureWhatsApp } from "../prelaunch/analyticsRuntime";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { type ContactInfo } from "@/lib/contact";
+import type { barReservationOptions } from "@/lib/profileContacts";
 import {
   buildWhatsAppReservationMessage,
   buildWhatsAppUrl,
@@ -17,8 +18,7 @@ import {
 interface BarReservationProps {
   localId: string;
   venueName: string;
-  onlineEnabled: boolean;
-  fiweex?: string;
+  reservation: ReturnType<typeof barReservationOptions>;
   contactInfo?: ContactInfo | null;
 }
 
@@ -26,9 +26,9 @@ const BarReservation: React.FC<BarReservationProps> = ({
   localId,
   venueName,
   contactInfo,
-  onlineEnabled,
-  fiweex,
+  reservation,
 }) => {
+  const { online: onlineEnabled, fiweex, disabled, group, inquiries, service } = reservation;
   const navigate = useNavigate();
   const { barId } = useParams();
 
@@ -50,20 +50,39 @@ const BarReservation: React.FC<BarReservationProps> = ({
                 </span>
               </div>
               <h3 className="text-2xl md:text-3xl font-bold text-foreground">
-                Reservá tu mesa
+                {disabled ? "Este bar no admite reservas"
+                  : inquiries ? "Disponibilidad de mesas"
+                  : service ? "Reservá tu mesa" : "Sin canal de reserva disponible"}
               </h3>
-              <p className="text-muted-foreground text-sm md:text-base">
-                {onlineEnabled
-                  ? "Enviá tu solicitud. El bar te confirma la disponibilidad."
-                  : contactInfo?.whatsapp || contactInfo?.phone || fiweex
-                    ? "Consultá la disponibilidad directamente con el bar."
-                    : "Información de reservas pendiente de confirmar."}
-              </p>
+              {group ? (
+                <p className="text-muted-foreground text-sm md:text-base">
+                  Para grupos de {group.minimum} personas o más, llamá al{" "}
+                  <a className="underline whitespace-nowrap" href={"tel:" + group.phone}>
+                    {group.phone.replace(/^\+595(9\d{2})(\d{3})(\d{3})$/, "0$1 $2 $3")}
+                  </a>.
+                </p>
+              ) : service && !disabled && !inquiries && (
+                <p className="text-muted-foreground text-sm md:text-base">
+                  {onlineEnabled
+                    ? "Enviá tu solicitud. El bar te confirma la disponibilidad."
+                    : "Consultá la disponibilidad directamente con el bar."}
+                </p>
+              )}
             </div>
 
             {/* Right side - CTA */}
             <div className="flex flex-col sm:flex-row gap-3">
-              {onlineEnabled ? (
+              {disabled || !service ? (
+                <button type="button" className="dis-reserve-link" disabled>Reservar</button>
+              ) : inquiries ? (
+                <a className="dis-reserve-link" href={inquiries} target="_blank" rel="noopener noreferrer"
+                  onClick={() => {
+                    void trackWhatsappClick(localId, undefined, "bar_reservation");
+                    measureWhatsApp("bar_reservation");
+                  }}>
+                  Consultar por WhatsApp <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ) : onlineEnabled ? (
                 <>
                   <Button
                     onClick={handleReserve}

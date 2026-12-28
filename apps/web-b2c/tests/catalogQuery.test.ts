@@ -54,6 +54,8 @@ test("Un día explícito muestra el turno de la noche elegida y respeta cierres 
   const sunday = dayResults("bares el domingo en Sanber", wed);
   assert.equal(sunday["sanber-purapinta"], "18:00–00:00 hs");
   assert.ok(!("sanber-hetu" in sunday));
+  const thursday = dayResults("bares el jueves en Sanber", wed);
+  assert.equal(thursday["sanber-hetu"], "Desde las 18:00");
   assert.equal(dayResults("bares el lunes", "2026-12-27T18:00")["koape-rooftop"], "17:00–20:00 hs");
   assert.ok(!("koape-rooftop" in dayResults("bares el jueves", "2026-12-28T18:00")));
   assert.equal(nextOpeningDay(live.filter(v => v.type === "club" && v.city === "Asunción"),
@@ -171,10 +173,11 @@ test("Reservas usa los canales publicados, sin incluir simples consultas", () =>
   assert.ok(expected.length);
   assert.deepEqual(results("bares con reservas"), expected);
   assert.deepEqual(results("bares con reserva"), expected);
-  const sanber = ["HETŪ Sunset Bar", "Kessel San Bernardino"];
+  const terrace = ["HETŪ Sunset Bar", "Kessel San Bernardino"];
+  const sanber = [...terrace, "PuraPinta Jardín Cervecero"];
   assert.deepEqual(results("bares en Sanber con reservas"), sanber);
   assert.deepEqual(results("reservar en San Bernardino"), sanber);
-  assert.deepEqual(results("bares con terrazas y reservas en Sanber"), sanber);
+  assert.deepEqual(results("bares con terrazas y reservas en Sanber"), terrace);
   assert.deepEqual(results("bares sin reservas"), ["Mala Vecina"]);
   assert.deepEqual(results("bares sin reservas en Sanber"), []);
   assert.equal(results("bares con reservas en Asunción").length, expected.length - sanber.length);
@@ -293,7 +296,9 @@ test("La edad exacta, la música y las reservas conservan las restricciones de c
   assert.deepEqual(results("clubes con música electrónica en Asu"), ["Club Constitución"]);
   assert.deepEqual(results("discotecas de música reguetón 18+ en Asu"), results("boliches de reggaetón +18 en Asunción"));
   assert.deepEqual(results("bares para reservar"), results("bares con reserva"));
-  assert.deepEqual(results("¿Dónde puedo reservar una mesa en San Ber?"), ["HETŪ Sunset Bar", "Kessel San Bernardino"]);
+  assert.deepEqual(results("¿Dónde puedo reservar una mesa en San Ber?"), [
+    "HETŪ Sunset Bar", "Kessel San Bernardino", "PuraPinta Jardín Cervecero",
+  ]);
   assert.deepEqual(results("bares sin reserva en Asu"), ["Mala Vecina"]);
   assert.deepEqual(results("bares para after office"), ["Recoleto"]);
   assert.deepEqual(results("bares en zona Carmelitas con música en vivo"), results("bares con música en vivo en Carmelitas"));

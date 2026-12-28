@@ -5,6 +5,7 @@
   "type": "bar",
   "commercial_mode": "informational",
   "visibility": "published",
+  "additional_info": ["Música en vivo", "Microteatro"],
   "opening_hours": {
     "version": 1,
     "timezone": "America/Asuncion",

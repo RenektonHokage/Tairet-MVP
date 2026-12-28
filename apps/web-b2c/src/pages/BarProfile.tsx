@@ -115,9 +115,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
         </section>
 
         {/* Reservation Section */}
-        {reservation.showSection && (
-          <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} onlineEnabled={reservation.online} fiweex={reservation.fiweex} />
-        )}
+        <BarReservation localId={localId} venueName={venueDisplayName} contactInfo={contactInfo} reservation={reservation} />
 
         {/* Promociones vigentes de la API */}
         {localId && apiPromotions.length > 0 && (

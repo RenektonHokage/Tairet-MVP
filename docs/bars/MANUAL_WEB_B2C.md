@@ -30,12 +30,24 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 
 ### Horarios y búsquedas por día · etapa 10
 
-- Para una semana parcial cargar únicamente los días comprobados. Se admiten líneas como `Mié y Jue: 21:00–05:00 hs`, `Sáb: 12:00–15:00 hs / 18:00–01:00 hs` o `Vie: Desde las 18:00`. Un día ausente queda sin confirmar. Usar `Cerrado` o `Solo eventos privados` cuando corresponda.
+- Para una semana parcial cargar únicamente los días comprobados. Se admiten líneas como `Mié y Jue: 21:00–05:00 hs`, `Sáb: 12:00–15:00 hs / 18:00–01:00 hs` o `Vie: Desde las 18:00`. Un día ausente queda sin confirmar. Si ese día solo se admiten eventos privados, cargar `Cerrado` para el público. Mantener los requisitos y el teléfono de grupos en Reservas.
 - Para temporada delimitar el mes y año. Para una noche aislada usar fecha completa, por ejemplo `02/01/2027: 21:30 hs`. Una nota en texto libre no reemplaza una fecha calculable. Actualizar el índice de perfiles en la misma tanda. La disponibilidad actual respeta las excepciones de la API y la jornada de Paraguay hasta las 06:00.
 - Comprobar en cabecera y catálogo el nombre del local, «hoy», «ahora», un día y «este fin de semana». El fin de semana abarca las noches restantes de viernes a domingo. La tarjeta muestra el primer turno aplicable. Una apertura sin cierre puede figurar en «hoy», pero no acredita «abierto ahora». Probar cambio de mes, madrugada y fin de vigencia.
 - En los listados usar solo el barrio registrado o la ciudad. San Bernardino se muestra como ciudad. Mantener la dirección y las referencias buscables en la ficha. La tarjeta muestra únicamente estado y horario de la jornada, o el horario del filtro elegido. Sin filtro, conservar las fechas futuras en la ficha sin presentarlas como apertura diaria.
 - Para Google generar `openingHoursSpecification` desde los turnos semanales visibles con apertura y cierre confirmados. Verificar turnos partidos, cruce de medianoche y `start_day_offset` en las discotecas. Excluir turnos privados, fechas sueltas y semanas de temporada. Si una semana estacional no tiene fin confirmado, marcar `seasonalHours: true` solo en la proyección pública del índice, fuera del cargador de locales. Quitar la marca con `false` al confirmar la semana permanente. Contrastar el HTML inicial y la ficha cargada.
 - Las consultas generales de ciudad y tipo llevan a su categoría. Las variantes filtradas conservan la misma canónica y quedan fuera del sitemap. Los seis destinos, las fichas y el directorio de ciudad deben resolver los mismos nombres, tipos y URLs.
+
+### Estructura fija de las fichas
+
+Usar la misma plantilla por tipo en Asunción y San Bernardino. Una carga editorial cambia datos y canales dentro de la plantilla. Conservar orden, rótulos, componentes y distribución en ambas ciudades.
+
+- **Bares.** Identidad, galería, Reservas, promociones vigentes si existen y Ubicación. El bloque Reservas siempre se conserva. Una mesa confirmada por WhatsApp usa `whatsapp`. Fiweex usa el enlace verificado. Para un canal de consultas usar `phone` y la marca `Consultas por WhatsApp`, sin afirmar que se puede reservar. Si el bar declara `Sin reservas`, conservar el aviso y desactivar el botón sin enlace. La ausencia de un contacto no prueba esa política.
+- **Horarios.** Mantener la semana en Ubicación. Horarios especiales se muestra dentro del mismo apartado, encima de la semana habitual, solo durante su vigencia. Los horarios de temporada reemplazan la semana del período que corresponda. Omitir cierres desconocidos y separar la hora de cocina del cierre del local.
+- **Información adicional de bares.** Solo diferencias útiles para decidir, una por línea. Ejemplos válidos son bar flotante, música en vivo, microteatro, mascotas o accesibilidad. Omitir el bloque si está vacío. Evitar repetir categorías de galería, direcciones o contactos. Las marcas técnicas de `additional_info` se interpretan y nunca se muestran como notas. Para grupos con mínimo confirmado usar `Reservas para grupos: 10` con la cantidad real y `phone` como número de llamada.
+- **Discotecas.** Conservar identidad, galería, Entradas, Mesas y Ubicación según la información disponible. Las fechas de temporada de Sanber siguen en la agenda del perfil. No agregar la tarjeta de reservas del bar ni Información adicional.
+- **Eventos.** Mantener la plantilla de la ficha de evento y su modalidad autorizada. Una fecha especial de un local no se convierte automáticamente en evento ni habilita ventas.
+
+Antes de entregar, contrastar los enlaces, la política de reservas y los horarios entre ficha, búsqueda, mapa, HTML inicial y datos estructurados. Probar también los estados de consulta y sin reservas en celular y escritorio con las [pruebas del B2C](../../apps/web-b2c/tests/public-interactions.browser.mjs).
 
 ## 4. Qué debe seguir funcionando
 

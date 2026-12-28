@@ -7,14 +7,15 @@
   "visibility": "published",
   "attributes": ["Cocteles", "Terraza", "Vinos"],
   "hours": [
-    "Lun a Jue y Dom: Solo eventos privados",
-    "Vie y Sáb: Desde las 18:00"
+    "Lun a Mié y Dom: Cerrado",
+    "Jue a Sáb: Desde las 18:00"
   ],
   "opening_hours": null,
+  "phone": "+595973340011",
   "additional_info": [
     "Reservas por Fiweex: https://fiweex.com/reservas_portal_bienvenida/aoJzhA%3D%3D",
     "Instagram: https://www.instagram.com/hetusunsetbar/",
-    "Admite mascotas.",
-    "De domingo a jueves, eventos privados para grupos de 10 personas o más. Reservas al 0973 340 011."
+    "Reservas para grupos: 10",
+    "Admite mascotas."
   ]
 }

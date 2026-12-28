@@ -478,10 +478,13 @@ try {
         await profile(page, venue);
         const view = page.locator(".dis-profile");
         assert.doesNotMatch(await view.innerText(), /pendiente de confirmar|sin informar|por confirmar/i);
-        assert.equal(await view.locator(".dis-week-hours, .dis-location-details aside, .dis-reserve-link").count(), 0);
+        assert.equal(await view.locator(".dis-week-hours, .dis-location-details aside, .dis-location .dis-reserve-link").count(), 0);
         if (venue.type === "bar") {
           assert.equal(await view.locator(".dis-bar-gallery button").count(), 5);
-          assert.equal(await view.locator(".dis-reservation").count(), 0);
+          assert.equal(await view.locator(".dis-reservation").count(), 1);
+          assert.equal(await view.locator(".dis-reservation button:disabled").count(), 1);
+          assert.equal(await view.locator(".dis-reservation a").count(), 0);
+          assert.doesNotMatch(await view.innerText(), /no admite reservas/i);
         } else {
           assert.equal(await view.locator(".dis-offer, .dis-regulation").count(), 0);
           assert.doesNotMatch(await view.innerText(), /23:00–05:00 hs/);

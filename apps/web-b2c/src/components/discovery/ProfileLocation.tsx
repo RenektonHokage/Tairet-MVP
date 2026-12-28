@@ -33,7 +33,8 @@ export default function ProfileLocation({
   const canNavigate = Boolean(coords || local.address);
   const area = venueLocation(local);
   const address = local.address?.trim();
-  const phone = (local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
+  // The groups-only phone is shown with its conditions in the reservation block.
+  const phone = (local.type === "bar" && informational && contacts.group ? null : local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
   const canReserve = !informational || (!contacts.noReservations && (contacts.fiweex || buildPublicWhatsAppUrl(local.whatsapp)));
   return (
     <section className="dis-location">
@@ -63,7 +64,7 @@ export default function ProfileLocation({
                     }}>
                     {phone}
                   </a>
-                ) : local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
+                ) : phone && local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
                   <a className="dis-contact-number" href={"tel:" + local.phone}>
                     {local.phone}
                   </a>

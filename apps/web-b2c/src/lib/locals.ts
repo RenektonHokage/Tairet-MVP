@@ -356,7 +356,8 @@ export function profileHours(local: ProfileSchedule, serviceDay?: string) {
   if (!weekly && local.commercial_mode === "informational") {
     for (const raw of Array.isArray(local.hours) ? local.hours : []) {
       if (typeof raw !== "string") continue;
-      const line = raw.trim();
+      // Private events are closed to the public.
+      const line = raw.trim().replace(/: Solo eventos privados$/i, ": Cerrado");
       if (!line) continue;
       const date = dateLine.exec(line);
       if (date) {

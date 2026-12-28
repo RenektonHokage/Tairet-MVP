@@ -6,6 +6,13 @@
   "commercial_mode": "informational",
   "visibility": "published",
   "attributes": ["Cocteles"],
+  "phone": "+595986852979",
+  "whatsapp": null,
+  "additional_info": [
+    "Consultas por WhatsApp",
+    "Admite mascotas.",
+    "Cuenta con un sector climatizado."
+  ],
   "hours": [],
   "opening_hours": {
     "version": 1,

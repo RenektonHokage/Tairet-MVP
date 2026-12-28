@@ -396,7 +396,7 @@ test("La descripción, el HTML y el marcado distinguen reservas, consultas e ing
   for (const [path, label, accepts] of [
     ["/bar/sanber-hetu", "Reservas por Fiweex", true],
     ["/bar/sanber-kessel", "Reservas por WhatsApp", true],
-    ["/bar/sanber-purapinta", "Consultas por WhatsApp", undefined],
+    ["/bar/sanber-purapinta", "Reservas por WhatsApp", true],
     ["/bar/sanber-villa-aurora", "Consultas por WhatsApp", undefined],
     ["/bar/mala-vecina", "Sin reservas", false],
   ] as const) {
@@ -609,7 +609,9 @@ test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres 
     assert.ok(!hours.includes(item.announcement) && tickets.includes(item.announcement));
   }
   assert.match(details["/bar/sanber-kessel"].regularHours.join(" "), /12:00–15:00 hs \/ 18:00–01:00 hs/);
-  assert.ok(details["/bar/sanber-hetu"].regularHours.includes("Vie a Sáb: Desde las 18:00"));
+  assert.deepEqual(details["/bar/sanber-hetu"].regularHours, [
+    "Lun a Mié: Cerrado", "Jue a Sáb: Desde las 18:00", "Dom: Cerrado",
+  ]);
   assert.ok(details["/bar/sanber-villa-aurora"].regularHours.includes("Jue a Dom: 16:00–01:00 hs"));
   assert.deepEqual(details["/bar/sanber-purapinta"].regularHours, []);
   for (const venue of Object.values(details)) assert.doesNotMatch(venue.regularHours.join(" "), /\baprox\b/i);

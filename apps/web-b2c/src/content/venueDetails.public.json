@@ -290,13 +290,13 @@
       "acceptsReservations": true
     },
     "regularHours": [
-      "Lun a Jue: Solo eventos privados",
-      "Vie a Sáb: Desde las 18:00",
-      "Dom: Solo eventos privados"
+      "Lun a Mié: Cerrado",
+      "Jue a Sáb: Desde las 18:00",
+      "Dom: Cerrado"
     ],
     "editorialHours": [
-      "Lun a Jue y Dom: Solo eventos privados",
-      "Vie y Sáb: Desde las 18:00"
+      "Lun a Mié y Dom: Cerrado",
+      "Jue a Sáb: Desde las 18:00"
     ],
     "dates": []
   },
@@ -346,7 +346,8 @@
     ],
     "minAge": null,
     "barService": {
-      "label": "Consultas por WhatsApp"
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
     },
     "regularHours": [],
     "editorialHours": [

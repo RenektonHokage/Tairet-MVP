@@ -31,7 +31,7 @@ export function cardHours(value?: string | null) {
   const parts = value.replace(/^Hoy:\s*/, "").split(" · ");
   const status = parts[0] === "Abierto" || parts[0] === "Cerrado" ? parts.shift() : undefined;
   const shift = parts[0];
-  if (shift === "Solo eventos privados") return shift;
+  if (shift === "Solo eventos privados") return "Cerrado";
   const time = shift && /^(?:Desde las )?\d\d:\d\d/.test(shift) ? shift : null;
   return [status, time].filter(Boolean).join(" · ") || null;
 }

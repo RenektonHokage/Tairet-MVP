@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, catalogHours, type LocalInfo } from "../src/lib/locals";
-import { profileContacts } from "../src/lib/profileContacts";
+import { barReservationOptions, profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
 import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
@@ -14,7 +14,7 @@ test("Las tarjetas muestran estado y hora sin mezclar una fecha futura con la jo
   assert.equal(cardHours("Abierto · 18:00–01:00 hs"), "Abierto · 18:00–01:00 hs");
   assert.equal(cardHours("Cerrado · Desde las 18:00"), "Cerrado · Desde las 18:00");
   assert.equal(cardHours("12:00–15:00 hs / 18:00–01:00 hs"), "12:00–15:00 hs / 18:00–01:00 hs");
-  assert.equal(cardHours("Solo eventos privados"), "Solo eventos privados");
+  assert.equal(cardHours("Solo eventos privados"), "Cerrado");
   assert.equal(cardHours("23:00 hs · Artista"), "23:00 hs");
   assert.equal(cardHours("Apertura especial"), null);
   assert.equal(cardHours("26/12 · Desde las 18:00"), null);
@@ -153,13 +153,41 @@ test("Los horarios de Asunción respetan cada día de apertura y los cierres de 
   }
 });
 
+test("El bloque de reservas distingue canal confirmado, consultas y política expresa", () => {
+  const load = (slug: string) => JSON.parse(readFileSync("content/san-bernardino/sanber-" + slug + ".json", "utf8"));
+  const pura = barReservationOptions(load("purapinta"));
+  assert.equal(pura.service?.acceptsReservations, true);
+  assert.equal(pura.inquiries, undefined);
+  const villa = barReservationOptions(load("villa-aurora"));
+  assert.equal(villa.service?.acceptsReservations, undefined);
+  assert.equal(new URL(villa.inquiries!).pathname, "/595986852979");
+  assert.match(new URL(villa.inquiries!).searchParams.get("text")!, /TAIRET.*consulta.*Villa Aurora/s);
+  const hetu = barReservationOptions(load("hetu"));
+  assert.ok(hetu.fiweex && hetu.group && !hetu.inquiries);
+  assert.equal(hetu.online, false);
+  const disabled = barReservationOptions({ ...load("purapinta"), additional_info: ["Sin reservas"] });
+  assert.equal(disabled.disabled, true);
+  assert.equal(disabled.service?.acceptsReservations, false);
+  const missing = barReservationOptions({ ...load("villa-aurora"), additional_info: [] });
+  assert.equal(missing.service, null);
+  assert.equal(missing.disabled, false);
+});
+
+test("Las notas de los bares destacan diferencias con el mismo criterio en ambas ciudades", () => {
+  assert.deepEqual(asuncionBar("bar-nacional").additional_info, []);
+  assert.deepEqual(asuncionBar("chinchilla").additional_info, ["Música en vivo", "Microteatro"]);
+  assert.equal(asuncionBar("los-lopez-bar-de-rio").additional_info[0], "Bar flotante");
+  const oldWeek = profileHours({ ...bar, hours: ["Dom: Solo eventos privados"] });
+  assert.equal(oldWeek.weeks[0].rows[0].hours, "Cerrado");
+});
+
 test("La cocina de Mala Vecina cierra antes que el bar y el aviso de reservas no se duplica", () => {
   const local = asuncionBar("mala-vecina");
   assert.equal(local.phone, null);
   assert.equal(local.whatsapp, null);
   const contacts = profileContacts(local.additional_info, local.phone);
   assert.equal(contacts.noReservations, true);
-  assert.deepEqual(contacts.notes, ["Cartas separadas de comida y tragos.", "Cocina hasta las 23:00 hs."]);
+  assert.deepEqual(contacts.notes, ["Cocina hasta las 23:00 hs."]);
   assert.equal(profileOpenNow(local, new Date("2026-12-18T23:30:00-03:00")), true);
 });
 
@@ -236,7 +264,7 @@ test("Villa Aurora y PuraPinta conservan su semana fuera de las excepciones de N
 
 test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos de madrugada", () => {
   const expected = {
-    "sanber-hetu": [...Array(4).fill("Solo eventos privados"), "Desde las 18:00", "Desde las 18:00", "Solo eventos privados"],
+    "sanber-hetu": [...Array(3).fill("Cerrado"), ...Array(3).fill("Desde las 18:00"), "Cerrado"],
     "sanber-kessel": [...Array(4).fill("Cerrado"), "18:00–00:00 hs", "12:00–15:00 hs / 18:00–01:00 hs", "12:00–18:00 hs"],
     "sanber-purapinta": [...Array(4).fill("Cerrado"), "18:00–01:00 hs", "18:00–01:00 hs", "Cerrado"],
     "sanber-villa-aurora": [...Array(3).fill("Cerrado"), ...Array(4).fill("16:00–01:00 hs")],
@@ -251,7 +279,7 @@ test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos d
     assert.equal(weeks[0].label, "");
     assert.deepEqual(weeks[0].rows.map(r => r.hours), week);
     const at = (time: string) => profileOpenNow(local, new Date(time + ":00-03:00"));
-    assert.equal(at("2026-12-17T20:00"), slug === "sanber-villa-aurora");
+    assert.equal(at("2026-12-17T20:00"), slug === "sanber-hetu" ? null : slug === "sanber-villa-aurora");
     assert.equal(at("2026-12-18T19:00"), slug === "sanber-hetu" ? null : true);
     assert.equal(venueStatusLabel({ ...local, is_open_now: true }), "Abierto");
     assert.equal(venueStatusLabel({ ...local, is_open_now: false }), "Cerrado");
@@ -286,7 +314,10 @@ test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura a
     [hetu, "2027-01-01T17:59", true, false],
     [hetu, "2027-01-01T18:00", true, null],
     [hetu, "2027-01-03T21:00", false, false],
-    [hetu, "2027-01-07T21:00", false, false],
+    [hetu, "2027-01-06T21:00", false, false],
+    [hetu, "2027-01-07T17:59", true, false],
+    [hetu, "2027-01-07T18:00", true, null],
+    [hetu, "2027-01-07T21:00", true, null],
   ] as const) {
     const now = at(iso);
     const row = catalogHours(local, now);
@@ -306,8 +337,10 @@ test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura a
     assert.equal(catalogHours(other, now), other);
   }
   assert.equal(profileOpenNow({ ...pura, is_open_today: false }, now), false);
-  const contacts = profileContacts(hetu.additional_info, null);
-  assert.ok(contacts.fiweex && contacts.instagram && contacts.notes.some(note => note.includes("10 personas o más")));
+  const contacts = profileContacts(hetu.additional_info, hetu.phone);
+  assert.ok(contacts.fiweex && contacts.instagram);
+  assert.deepEqual(contacts.group, { minimum: 10, phone: "+595973340011" });
+  assert.deepEqual(contacts.notes, ["Admite mascotas."]);
 });
 
 test("Los turnos de verano se restringen a su mes y a la noche de Paraguay", () => {

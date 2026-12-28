@@ -1173,6 +1173,36 @@ try {
         }
       },
     );
+  if (informationalOnly) {
+    const venues = await (await fetch(origin + "/api/public/locals?discovery=1")).json();
+    const bars = venues.filter(v => v.type === "bar" && v.commercial_mode === "informational");
+    assert.ok(bars.length);
+    for (const mobile of [true, false]) {
+      await check("Misma estructura en todos los bares · " + (mobile ? "móvil" : "escritorio"), async () => {
+        const { context, page } = await open(mobile);
+        try {
+          for (const bar of bars) {
+            await visit(page, "bar/" + bar.slug);
+            const profile = page.locator(".dis-profile");
+            await profile.locator(".dis-location").waitFor();
+            const order = await profile.locator('[aria-label="Galería del bar"], .dis-reservation, .dis-location')
+              .evaluateAll(nodes => nodes.map(n => n.classList.contains("dis-location") ? "ubicación" :
+                n.classList.contains("dis-reservation") ? "reservas" : "galería"));
+            assert.deepEqual(order, ["galería", "reservas", "ubicación"], bar.slug);
+            const section = profile.locator(".dis-reservation");
+            const hours = await profile.locator(".dis-location-details").innerText();
+            assert.doesNotMatch(hours, /Solo eventos privados/i);
+            const notes = await profile.locator(".dis-location-details aside").allTextContents();
+            assert.ok(notes.length <= 1 && notes.every(t => !/wa\.me|fiweex|Reservas (al|para grupos:)|Instagram:/i.test(t)));
+            if (await section.getByText("Este bar no admite reservas").count()) {
+              assert.equal(await section.locator("button:disabled").count(), 1);
+              assert.equal(await profile.locator(".dis-reserve-link[href]").count(), 0);
+            }
+          }
+        } finally { await context.close(); }
+      });
+    }
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(consoleErrors, []);
   writeFileSync(
