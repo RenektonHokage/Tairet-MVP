@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · SEO 11.5 · Fichas y búsquedas por nombre
+
+`VERIFIED_RUNTIME` · 17:48 de Paraguay. [B2C 8717b6b](https://github.com/RenektonHokage/Tairet-MVP/commit/8717b6b002907643a35007cef2542cd75dfa4f9b) sobre `3b11111`. Vercel `dpl_9JLeRpypHZy8qCnd5pyoLaXX86nm` en www y dominio raíz. Recuperación con `90e95f9` y `dpl_CA3q3ngZWfTaeiqjPgMjujqpjbJd`.
+
+- Las 25 fichas mantienen identidad, diseño y URL. Cambiaron 18 títulos y 24 descripciones. El índice incorpora las secciones informativas confirmadas para búsquedas por nombre, con vigencia de la apertura de Amelia. [Criterios de ficha y controles](MANUAL_WEB_B2C.md#búsquedas-por-nombre--etapa-115).
+- La compilación local coincide con la candidata aprobada. Pasaron tipos del proyecto, ESLint, 169 pruebas, 27 escenarios de interacción y 18 de SEO de fichas. Se repitieron las búsquedas y la revisión de los 25 perfiles en Chrome a 390 y 1440 px y en WebKit a 390 px.
+- En producción se contrastaron 54 URL del sitemap, 74 turnos semanales en 19 fichas y cinco redirecciones. En Chrome de escritorio y celular emulado se verificaron los 25 perfiles por tamaño, los metadatos iniciales y tras cargar React, ocho consultas por tamaño y 14 recorridos desde el buscador, sin errores de consola. No se usó teléfono físico ni se enviaron formularios.
+- Se canceló la compilación automática del panel para este commit. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Sin cambios en la base, la planilla, Auth, certificación, checkout, retornos, campañas ni permisos comerciales. La posición en Google se medirá tras el rastreo. No se solicitaron indexaciones en esta publicación.
+
 ## 28/12/2026 · SEO 11.3 y 11.4 · Categorías y temporada de Sanber
 
 `VERIFIED_RUNTIME` · 17:10 de Paraguay. [B2C 90e95f9](https://github.com/RenektonHokage/Tairet-MVP/commit/90e95f94aabbd6df33467f6f3c55a45239bb55d0) sobre `7d3312f`, Vercel `dpl_CA3q3ngZWfTaeiqjPgMjujqpjbJd` en www y dominio raíz. Recuperación con `9840ad5` y `dpl_8N9b6dyXk1TJeZHD8KDmDN4KWmib`.
