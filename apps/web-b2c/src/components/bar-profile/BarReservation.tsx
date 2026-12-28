@@ -28,7 +28,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
   contactInfo,
   reservation,
 }) => {
-  const { online: onlineEnabled, fiweex, disabled, group, inquiries, service } = reservation;
+  const { online: onlineEnabled, fiweex, disabled, inquiries, service } = reservation;
   const navigate = useNavigate();
   const { barId } = useParams();
 
@@ -54,14 +54,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                   : inquiries ? "Disponibilidad de mesas"
                   : service ? "Reservá tu mesa" : "Sin canal de reserva disponible"}
               </h3>
-              {group ? (
-                <p className="text-muted-foreground text-sm md:text-base">
-                  Para grupos de {group.minimum} personas o más, llamá al{" "}
-                  <a className="underline whitespace-nowrap" href={"tel:" + group.phone}>
-                    {group.phone.replace(/^\+595(9\d{2})(\d{3})(\d{3})$/, "0$1 $2 $3")}
-                  </a>.
-                </p>
-              ) : service && !disabled && !inquiries && (
+              {service && !disabled && !inquiries && (
                 <p className="text-muted-foreground text-sm md:text-base">
                   {onlineEnabled
                     ? "Enviá tu solicitud. El bar te confirma la disponibilidad."
@@ -80,7 +73,7 @@ const BarReservation: React.FC<BarReservationProps> = ({
                     void trackWhatsappClick(localId, undefined, "bar_reservation");
                     measureWhatsApp("bar_reservation");
                   }}>
-                  Consultar por WhatsApp <ArrowUpRight size={16} aria-hidden="true" />
+                  Reservar <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
               ) : onlineEnabled ? (
                 <>

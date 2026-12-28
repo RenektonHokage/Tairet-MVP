@@ -33,8 +33,8 @@ export default function ProfileLocation({
   const canNavigate = Boolean(coords || local.address);
   const area = venueLocation(local);
   const address = local.address?.trim();
-  // The groups-only phone is shown with its conditions in the reservation block.
-  const phone = (local.type === "bar" && informational && contacts.group ? null : local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
+  const group = local.type === "bar" && informational ? contacts.group : undefined;
+  const phone = (local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
   const canReserve = !informational || (!contacts.noReservations && (contacts.fiweex || buildPublicWhatsAppUrl(local.whatsapp)));
   return (
     <section className="dis-location">
@@ -56,7 +56,13 @@ export default function ProfileLocation({
               <Phone />
               <div>
                 <strong>{contacts.inquiries ? "Consultas por WhatsApp" : "Contacto"}</strong>
-                {contacts.inquiries ? (
+                {group ? (
+                  <p>Grupos de {group.minimum} personas o más{" · "}
+                    <a className="dis-contact-number whitespace-nowrap" href={"tel:" + group.phone}>
+                      {group.phone.replace(/^\+595(9\d{2})(\d{3})(\d{3})$/, "0$1 $2 $3")}
+                    </a>
+                  </p>
+                ) : contacts.inquiries ? (
                   <a className="dis-contact-number" href={contacts.inquiries} target="_blank" rel="noopener noreferrer"
                     onClick={() => {
                       void trackWhatsappClick(local.id, undefined, "profile_location");
@@ -64,7 +70,7 @@ export default function ProfileLocation({
                     }}>
                     {phone}
                   </a>
-                ) : phone && local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
+                ) : local.phone && /^\+?[0-9 ()-]{6,}$/.test(local.phone) ? (
                   <a className="dis-contact-number" href={"tel:" + local.phone}>
                     {local.phone}
                   </a>

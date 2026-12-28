@@ -1190,6 +1190,13 @@ try {
                 n.classList.contains("dis-reservation") ? "reservas" : "galería"));
             assert.deepEqual(order, ["galería", "reservas", "ubicación"], bar.slug);
             const section = profile.locator(".dis-reservation");
+            const labels = await profile.locator(".dis-reserve-link").allTextContents();
+            assert.ok(labels.length && labels.every(label => label.trim() === "Reservar"), bar.slug);
+            if (bar.slug === "sanber-hetu") {
+              assert.equal(await section.locator("p").innerText(), "Consultá la disponibilidad directamente con el bar.");
+              assert.equal(await section.locator('a[href^="https://fiweex.com/"]').count(), 1);
+              assert.equal(await profile.locator('.dis-location a[href^="tel:"]').count(), 1);
+            }
             const hours = await profile.locator(".dis-location-details").innerText();
             assert.doesNotMatch(hours, /Solo eventos privados/i);
             const notes = await profile.locator(".dis-location-details aside").allTextContents();

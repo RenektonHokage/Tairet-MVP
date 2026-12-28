@@ -163,7 +163,7 @@ test("El bloque de reservas distingue canal confirmado, consultas y política ex
   assert.equal(new URL(villa.inquiries!).pathname, "/595986852979");
   assert.match(new URL(villa.inquiries!).searchParams.get("text")!, /TAIRET.*consulta.*Villa Aurora/s);
   const hetu = barReservationOptions(load("hetu"));
-  assert.ok(hetu.fiweex && hetu.group && !hetu.inquiries);
+  assert.ok(hetu.fiweex && !hetu.inquiries);
   assert.equal(hetu.online, false);
   const disabled = barReservationOptions({ ...load("purapinta"), additional_info: ["Sin reservas"] });
   assert.equal(disabled.disabled, true);

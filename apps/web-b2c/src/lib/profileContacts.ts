@@ -66,6 +66,5 @@ export function barReservationOptions(local: Pick<LocalInfo,
   return {
     online, fiweex, service, disabled,
     inquiries: informational && service === services.inquiries ? contacts.inquiries : undefined,
-    group: informational ? contacts.group : undefined,
   };
 }

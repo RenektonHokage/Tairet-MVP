@@ -63,7 +63,7 @@ export function ReservationLink({
   if (!href && fiweex) {
     return (
       <a className="dis-reserve-link" href={fiweex} target="_blank" rel="noopener noreferrer">
-        Reservar por Fiweex <ArrowUpRight size={16} aria-hidden="true" />
+        Reservar <ArrowUpRight size={16} aria-hidden="true" />
       </a>
     );
   }
