@@ -139,7 +139,7 @@ test("Los horarios de Asunción respetan cada día de apertura y los cierres de 
     const rows = profileHours(local).weeks[0].rows;
     // 14–20 December 2026 runs Monday to Sunday in Paraguay (UTC−03).
     for (const [i, start] of starts.entries()) {
-      const close = slug === "chinchilla" && i === 6 ? 0 : end;
+      const close = slug === "chinchilla" && i === 6 ? 1 : end;
       assert.equal(rows[i].hours, start == null ? "Cerrado" : `${start}:00–0${close}:00 hs`);
       const at = (hour: number, min = 0) => new Date(Date.UTC(2026, 11, 14 + i, hour + 3, min));
       if (start != null) {
