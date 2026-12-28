@@ -28,7 +28,7 @@ Codex recupera los datos disponibles. Si se pide revisar, inspecciona y presenta
 
 En altas y bajas comprobar duplicados, índices, título, descripción, canónica, imagen social y sitemap generado. Cada URL vigente debe aparecer una vez donde corresponda. Las correcciones mantienen identidad y enlaces. Trabajar en hora de Paraguay. Omitir datos sin confirmar y separar los pendientes del lote listo.
 
-### Horarios y búsquedas por día · candidata local de la etapa 10
+### Horarios y búsquedas por día · etapa 10
 
 - Para una semana parcial cargar únicamente los días comprobados. Se admiten líneas como `Mié y Jue: 21:00–05:00 hs`, `Sáb: 12:00–15:00 hs / 18:00–01:00 hs` o `Vie: Desde las 18:00`. Un día ausente queda sin confirmar. Usar `Cerrado` o `Solo eventos privados` cuando corresponda.
 - Para temporada delimitar el mes y año. Para una noche aislada usar fecha completa, por ejemplo `02/01/2027: 21:30 hs`. Una nota en texto libre no reemplaza una fecha calculable. Actualizar el índice de perfiles en la misma tanda. La disponibilidad actual respeta las excepciones de la API y la jornada de Paraguay hasta las 06:00.

@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · Etapa 10 de SEO y horarios del catálogo
+
+`VERIFIED_RUNTIME` · 13:06 de Paraguay. [B2C e5e8e72](https://github.com/RenektonHokage/Tairet-MVP/commit/e5e8e722da7e46574236e2e75ef15926ae1240a5) incluye `79f3291` sobre `7b1c9e4`. Vercel `dpl_CMWf4QN5W5SQCgWtarMaKu6mLtMi` sirve www y dominio raíz. Recuperación con `9d1397a`.
+
+- Las seis categorías permiten buscar por día y mantienen una canónica por categoría. Los directorios nombran la ciudad. Las tarjetas muestran el barrio registrado o la ciudad y el turno aplicable. Se mantienen las direcciones y agendas en las fichas. [Criterios de horarios](MANUAL_WEB_B2C.md#horarios-y-búsquedas-por-día--etapa-10).
+- En local pasaron la compilación, el control de tipos del B2C, 153 pruebas y 25 escenarios de interacción. Se comprobaron 99 documentos generados y 56 vistas de horarios. Chrome a 390, 768 y 1440 px y WebKit a 390 px. Sin teléfono físico. ESLint conserva el aviso de Fast Refresh en ProfileHours.
+- En producción se verificaron 54 URLs del sitemap, títulos, canónicas, contenido inicial y datos estructurados. De 25 fichas, 19 declaran 74 turnos semanales. HETŪ, McCarthy’s, PuraPinta, Villa Aurora, Papaya y Amelia conservan la información disponible sin declarar horarios permanentes. Se comprobaron cinco redirecciones internas a www y la portada del dominio raíz con canónica a www.
+- En Chrome de escritorio y móvil emulado pasaron 32 comprobaciones de las categorías, imágenes, filtros y recargas, la ficha de Kilkenny, ambos directorios y la guía con 17 fiestas. Sin errores de consola. El filtro por día deberá validarse con datos autogestionados antes de la primera adhesión. Sin solicitudes de indexación ni cambios de catálogo, analítica, Auth, certificación, checkout, retornos o ventas. Se canceló la compilación del panel de esta entrega. Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados.
+
 ## 27/12/2026 · Etapa 7 de medición del B2C
 
 `VERIFIED_RUNTIME` · 19:40 de Paraguay. [B2C 9d1397a](https://github.com/RenektonHokage/Tairet-MVP/commit/9d1397ab20154b56ccc14253def2a05f54e33930) sobre `1b81018`. Vercel `dpl_6E7XXMhNQvbpDu2MQP9Wzi1Byud6` sirve www y dominio raíz. Recuperación web con `756a73c`. El permiso de tráfico del píxel es independiente del despliegue.
