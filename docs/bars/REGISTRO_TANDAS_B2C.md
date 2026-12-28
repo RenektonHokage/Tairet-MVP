@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 28/12/2026 · Reservas y fichas de bares
+
+`VERIFIED_RUNTIME` · 15:00 de Paraguay. [B2C 9840ad5](https://github.com/RenektonHokage/Tairet-MVP/commit/9840ad59c8a03c66a7acf23354f48dea9da859ec) incluye `d13b7ae` sobre `278d26e`. Vercel `dpl_8N9b6dyXk1TJeZHD8KDmDN4KWmib` en ambos dominios. Recuperación web con `e5e8e72`. Los datos se recuperan por separado con el cargador informativo.
+
+- Los 14 bares mantienen el bloque Reservas y la acción «Reservar». HETŪ abre al público de jueves a sábado desde las 18:00 según Fiweex. Número de grupos en Contacto. PuraPinta admite reservas por WhatsApp. Villa Aurora conserva la consulta sin prometer la aceptación de mesas. Mala Vecina mantiene el botón desactivado.
+- Se validaron siete perfiles. Se ensayaron y aplicaron seis actualizaciones parciales por identidad en la modalidad informativa. Se actualizaron los horarios, teléfono y notas de HETŪ, WhatsApp y notas de PuraPinta y notas de Bar Nacional, Chinchilla, Los López y Mala Vecina. Villa Aurora ya tenía los datos necesarios. Sin cambios en imágenes, visibilidad o promociones.
+- Pasaron 155 pruebas y 27 escenarios de interacción locales, compilación y control de tipos. En producción se verificaron los 14 bares en Chrome a 390 y 1440 px, en móvil emulado y escritorio, con sus destinos, horarios, estructura y datos de búsqueda. Sin errores de consola ni envíos. Sin teléfono físico. Se verificaron 54 páginas del sitemap y cinco redirecciones.
+- Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` conservados. Se canceló la compilación automática del panel. Sin cambios en la planilla, Auth, certificación, checkout, retornos ni habilitación comercial.
+
 ## 28/12/2026 · Etapa 10 de SEO y horarios del catálogo
 
 `VERIFIED_RUNTIME` · 13:06 de Paraguay. [B2C e5e8e72](https://github.com/RenektonHokage/Tairet-MVP/commit/e5e8e722da7e46574236e2e75ef15926ae1240a5) incluye `79f3291` sobre `7b1c9e4`. Vercel `dpl_CMWf4QN5W5SQCgWtarMaKu6mLtMi` sirve www y dominio raíz. Recuperación con `9d1397a`.
