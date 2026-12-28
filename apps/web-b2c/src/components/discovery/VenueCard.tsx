@@ -50,16 +50,21 @@ export function VenueCard({
   place,
   position,
   city = false,
+  requestedHours,
+  featured = false,
   priority = false,
 }: {
   venue: Venue;
+  requestedHours?: string;
+  featured?: boolean;
   place?: string;
   position?: number;
   city?: boolean;
   priority?: boolean;
 }) {
   const location = useLocation();
-  const schedule = useVenueHours(venue, position !== undefined);
+  const currentSchedule = useVenueHours(venue, position !== undefined);
+  const schedule = requestedHours ?? currentSchedule;
   return (
     <Link
       className={"dis-card" + (city ? " city-card" : "")}
@@ -87,7 +92,12 @@ export function VenueCard({
             sizes="(max-width: 700px) calc(100vw - 24px), (max-width: 860px) calc(50vw - 18px), (min-width: 1584px) 372px, calc(25vw - 24px)"
           />
         ) : (
-          <VenuePhoto priority={priority} src={venue.cover_url} alt={venue.name} />
+          <VenuePhoto
+            priority={priority}
+            sizes={featured ? "(max-width: 700px) 90vw, (max-width: 860px) 44vw, 58vw" : undefined}
+            src={venue.cover_url}
+            alt={venue.name}
+          />
         )}
       </div>
       <div className="dis-card-copy">

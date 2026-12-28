@@ -37,7 +37,7 @@ function CityDirectory({ venues, city, path }: { venues: Venue[]; city: string; 
           <section key={kind}>
             <h2>
               <Link to={categoryUrl(kind, path)} aria-label={categoryName[kind] + " en " + city}>
-                {categoryName[kind]} <ArrowRight size={15} aria-hidden="true" />
+                {categoryName[kind]} en {city} <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </h2>
             <ul>

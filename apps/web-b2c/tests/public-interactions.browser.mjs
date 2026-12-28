@@ -689,11 +689,11 @@ try {
           const shape = await dockShape(page);
           assert.deepEqual(
             shape.map((x) => x.text),
-            ["Inicio", "Asunción", "Mapa", "Eventos", "Información"],
+            ["Inicio", "Ciudades", "Mapa", "Eventos", "Información"],
           );
           const node = await dock.elementHandle();
           for (const [name, slug] of [
-            ["Asunción", "asuncion"],
+            ["Ciudades", "ciudades"],
             ["Mapa", "mapa"],
             ["Eventos", "eventos"],
             ["Información", "informacion"],
@@ -730,7 +730,7 @@ try {
               assert.ok(await footer.isVisible());
               await footer.locator("summary").first().click();
               await footer
-                .getByRole("link", { name: "Asunción", exact: true })
+                .getByRole("link", { name: "Ciudades", exact: true })
                 .waitFor();
               await page
                 .getByRole("button", { name: "Configurar cookies" })
@@ -742,38 +742,28 @@ try {
               await shot(page, "footer-movil-" + theme);
             }
           }
-          await page.locator(".gateway-in").evaluate((el) =>
-            window.scrollTo({
-              top: el.getBoundingClientRect().top + scrollY - 90,
-              behavior: "instant",
-            }),
-          );
+          // The approved home now has two city links instead of a single Asunción tile.
+          const gateway = page.locator("#destinos");
+          await gateway.scrollIntoViewIfNeeded();
           await nextPaint(page);
-          const card = await page.locator(".gateway-in").boundingBox(),
-            photo = await page.locator(".gateway-in figure").boundingBox();
-          assert.ok(
-            photo.width / card.width > 0.4 && photo.width / card.width < 0.46,
-          );
-          assert.ok(card.height >= 175 && card.height <= 192);
-          await page
-            .getByText("Conocé lo que se viene para tu próxima noche.", {
-              exact: true,
-            })
-            .waitFor();
+          assert.equal(await gateway.getByRole("link").count(), 2);
           await page.locator(".flow-mobile-editorial").waitFor();
           assert.equal(await page.locator(".flow-title").isVisible(), false);
           await shot(page, "inicio-movil-" + theme);
-          const gateway = page.locator("a.gateway-in");
-          assert.equal(await gateway.getByRole("link").count(), 0);
-          for (const part of [".photo", "h2", ".gateway-link"]) {
-            await gateway.locator(part).tap();
-            await page.waitForURL(/#\/asuncion$/);
+          for (const city of ["asuncion", "san-bernardino"]) {
+            const link = gateway.locator('a[href="/' + city + '"]');
+            const box = await link.boundingBox();
+            assert.ok(box.width >= 44 && box.height >= 44);
+            await link.tap();
+            await page.waitForURL(url => url.hash === "#/" + city);
             await page.locator(".dis-city-hero").waitFor();
+            await page.locator('.dis-directory h2 a[href="/' + city + '/discotecas"]').waitFor();
             await page.goBack();
             await gateway.waitFor();
           }
-          await gateway.focus();
-          await gateway.press("Enter");
+          const asuncion = gateway.locator('a[href="/asuncion"]');
+          await asuncion.focus();
+          await asuncion.press("Enter");
           await page.waitForURL(/#\/asuncion$/);
           await page.goBack();
           await gateway.waitFor();
@@ -1013,7 +1003,8 @@ try {
       let published = true;
       await page.route("**/api/public/locals?*discovery=1*", async route => {
         const response = await route.fetch(), venues = await response.json();
-        const bar = venues.find(v => v.type === "bar" && v.is_published), club = venues.find(v => v.type === "club");
+        const bar = venues.find(v => v.city === "Asunción" && v.type === "bar" && v.is_published);
+        const club = venues.find(v => v.city === "Asunción" && v.type === "club");
         assert.ok(bar && club);
         const selected = order.map((slug, i) => ({
           ...(i % 2 ? bar : club), slug, id: "00000000-0000-4000-8000-00000000000" + i,

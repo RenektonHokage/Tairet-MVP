@@ -7,7 +7,8 @@ import {
   usePublishedVenues,
   venueUrl,
 } from "@/lib/publicDiscovery";
-import { catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
+import { requestedOpenings } from "@/lib/catalogDates";
+import { catalogDestination, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
 import { useEditorialOpenings } from "./useVenueHours";
 
 const suggestionType = { bar: "Bar", club: "Discoteca" } as const;
@@ -37,9 +38,11 @@ export function HeaderSearch() {
     open = focused && typed.length > 0;
   const catalog = usePublishedVenues(open);
   const search = catalogQuery(typed);
+  const destination = catalogDestination(typed, search);
+  const shifts = requestedOpenings(catalog.data ?? [], search.when);
   const editorial = useEditorialOpenings(catalog.data ?? [], open && search.hours === "today", search);
   const matches = (open ? catalog.data ?? [] : [])
-    .filter((v) => matchesCatalogQuery(v, search, venueReference(v), editorial.open.has(v.id)))
+    .filter((v) => (!shifts || shifts.has(v.id)) && matchesCatalogQuery(v, search, venueReference(v), editorial.open.has(v.id)))
     .slice(0, 6);
   useLayoutEffect(() => {
     setFocused(false);
@@ -68,7 +71,7 @@ export function HeaderSearch() {
   function go() {
     if (!typed) return;
     setFocused(false);
-    navigate("/explorar?q=" + encodeURIComponent(typed));
+    navigate(destination);
   }
   return (
     <form
@@ -142,14 +145,14 @@ export function HeaderSearch() {
                 <SuggestionLogo cover={v.cover_url} />
                 <span className="search-venue-text">
                   <strong>{v.name}</strong>
-                  <small>{[suggestionType[v.type], v.city?.trim()].filter(Boolean).join(" · ")}</small>
+                  <small>{[suggestionType[v.type], v.city?.trim(), shifts?.get(v.id)?.split(" · ")[0]].filter(Boolean).join(" · ")}</small>
                 </span>
               </Link>
             ))
           ) : (
             <p role="status">Sin coincidencias.</p>
           )}
-          <Link to={"/explorar?q=" + encodeURIComponent(typed)}>
+          <Link to={destination}>
             Ver todos los resultados
           </Link>
         </div>

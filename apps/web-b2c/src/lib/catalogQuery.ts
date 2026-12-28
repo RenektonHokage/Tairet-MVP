@@ -12,8 +12,16 @@ export function catalogCity(city?: string | null) {
   return key === "asu" ? "asuncion" : key;
 }
 
-const openPhrase = /\b(?:abiert[oa]s?|(?:que )?abren?) (hoy|ahora)\b/;
-const reservationPhrase = /\b(?:(con|sin) )?reserv(?:as?|ar)\b/;
+// Sunday is 0. The catalog resolves the requested night in Paraguay, not the
+// device's time zone. A named day must never also filter by today's status.
+export type CatalogWhen = 0 | 1 | 2 | 3 | 4 | 5 | 6 | "weekend" | "tomorrow";
+const calendarDays = new Map<string, CatalogWhen>([
+  ["domingo", 0], ["domingos", 0], ["lunes", 1], ["martes", 2], ["miercoles", 3],
+  ["jueves", 4], ["viernes", 5], ["sabado", 6], ["sabados", 6],
+  ["manana", "tomorrow"], ["finde", "weekend"],
+]);
+const opening = /\b(?:que )?(?:estan? |hay )?(abiert[oa]s?|abren?)\b/;
+const reservationPhrase = /\b(?:(con|sin|para) )?reserv(?:as?|ar)(?: (?:una )?mesas?)?\b/;
 
 const searchText = (text: string) => normalizeDiscoveryText(text)
   .replace(/\bsan-bernardino\b/g, "san bernardino")
@@ -23,20 +31,75 @@ const searchText = (text: string) => normalizeDiscoveryText(text)
   .replace(/\bpub irlandeses\b/g, "pub irlandes")
   .replace(/\bav\.?(?=\s|$)/g, "avenida");
 
+function queryText(raw: string) {
+  return searchText(raw)
+    .replace(/^[¿¡]|[?!.]+$/g, "")
+    .replace(/^(?:a ?donde|donde) (?:puedo |podemos |se puede |hay )?/, "")
+    .replace(/^(?:lugares para )?(?:salir a |ir a )?bailar\b/, "boliches")
+    .replace(/^(?:lugares para )?(?:salir a |ir a )?tomar algo\b/, "bares")
+    .replace(/^(?:(?:lugares para )?(?:salir|salimos|ir)|que hacer|que hay(?: para hacer)?)\b/, "")
+    // Looking up a schedule is useful while the venue is closed too.
+    .replace(/\ba que hora (?:abren?|cierran?)\b/, "")
+    .replace(/^horarios? (?:de )?/, "")
+    .replace(/^que (?=(?:bar(?:es)?|discos?|discotecas?|boliches?|club(?:es|s)?)\b)/, "")
+    .replace(/\bsan[ -]ber\b/g, "sanber")
+    .replace(/\basu\b/g, "asuncion")
+    .replace(/\b(?:fin|fines) de semana\b/g, "finde")
+    .replace(/\besta noche\b/g, "hoy")
+    .replace(/\bahora mismo\b/g, "ahora")
+    .replace(/\b(?:mayores de |desde los )(\d{2})(?: anos)?\b/g, "+$1")
+    .replace(/\b(\d{2})\s*\+(?=\s|$)/g, "+$1")
+    .replace(/(^|\s)\+\s+(\d{2})\b/g, "$1+$2")
+    .replace(/\bmusica (?:de )?(?=reggaeton\b|electronica\b|pop\b)/g, "")
+    .trim();
+}
+
 export function catalogQuery(raw: string) {
-  const text = searchText(raw)
-    .replace(/^¿?que (?=(?:bar(?:es)?|discotecas?|boliches?)\b)/, "")
-    .replace(/\b\?$/, "");
-  const type = /^(bar|bares)\b/.test(text) ? "bar"
-    : /^(discotecas?|boliches?)\b/.test(text) ? "club" : undefined;
-  const when = text.match(openPhrase)?.[1];
-  const hours = when === "ahora" ? "now" : when === "hoy" ? "today" : undefined;
+  const text = queryText(raw);
+  const words = text.split(/\s+/);
+  const day = words.findIndex(word => calendarDays.has(word));
+  const when = day < 0 ? undefined : calendarDays.get(words[day]);
+  if (when !== undefined) {
+    words.splice(day, 1);
+    if (/^(este|estos|proximo)$/.test(words[day - 1])) words.splice(day - 1, 1);
+  }
+  const open = text.match(opening)?.[1];
+  const hours = when !== undefined ? undefined
+    : words.includes("ahora") ? "now"
+    : words.includes("hoy") ? "today"
+    : open?.startsWith("abiert") ? "now" : undefined;
   const reservation = text.match(reservationPhrase);
   const acceptsReservations = reservation ? reservation[1] !== "sin" : undefined;
-  const words = text.replace(openPhrase, "").replace(reservationPhrase, "").split(/\s+/).filter(Boolean);
+  const phrase = when !== undefined || hours === "today"
+    ? words.join(" ").replace(/\b(?:a|por|en) la noche\b/, "")
+    : words.join(" ");
+  const rest = phrase.replace(opening, "").replace(reservationPhrase, "")
+    .replace(/\b(?:hoy|ahora)\b/g, "").trim()
+    .replace(/^(?:discos?|club(?:es|s)?)\b/, "discotecas");
+  const type = /^(bar|bares)\b/.test(rest) ? "bar"
+    : /^(discotecas?|boliches?)\b/.test(rest) ? "club" : undefined;
   // Skip connecting words, but keep a standalone fragment as a partial search.
-  const terms = words.filter(word => !/^(en|con|de|del|el|la|las|los)$/.test(word) && !(reservation && word === "y"));
-  return { type, hours, acceptsReservations, terms: terms.length || reservation ? terms : words } as const;
+  const tokens = rest.split(/\s+/).filter(Boolean);
+  const terms = tokens.filter(word => !/^(en|con|de|del|el|la|las|los|para|y|zona|barrio)$/.test(word));
+  return {
+    type, hours, acceptsReservations, ...(when !== undefined && { when }),
+    terms: terms.length || reservation || hours || when !== undefined ? terms : tokens,
+  } as const;
+}
+
+// A category query should land on the existing city page. Keep names and
+// ambiguous requests in Explore. A more specific query remains editable.
+export function catalogDestination(raw: string, query = catalogQuery(raw)) {
+  const q = "?q=" + encodeURIComponent(raw);
+  const { type, terms } = query;
+  if (!type) return "/explorar" + q;
+  const asu = terms.includes("asuncion");
+  const sanber = terms.includes("sanber") || terms.join(" ").includes("san bernardino");
+  const city = asu === sanber ? "" : asu ? "/asuncion" : "/san-bernardino";
+  const path = city + (type === "bar" ? "/bares" : "/discotecas");
+  const general = !query.hours && query.when === undefined && query.acceptsReservations === undefined &&
+    /^(?:bares|bar|discotecas?|boliches?)(?: (?:asuncion|sanber|san bernardino|paraguay))?$/.test(terms.join(" "));
+  return general ? path : city ? path + q : "/explorar" + q;
 }
 
 export function matchesCatalogQuery(

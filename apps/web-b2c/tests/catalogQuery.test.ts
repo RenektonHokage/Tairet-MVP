@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import names from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
-import { catalogCity, catalogQuery, matchesCatalogQuery } from "../src/lib/catalogQuery";
+import { requestedOpenings, nextOpeningDay } from "../src/lib/catalogDates";
+import { catalogHours, type LocalListItem } from "../src/lib/locals";
+import { catalogCity, catalogDestination, catalogQuery, matchesCatalogQuery } from "../src/lib/catalogQuery";
 import { placeReference } from "../src/lib/venueCategories";
 
 type Venue = Parameters<typeof matchesCatalogQuery>[0];
@@ -14,6 +16,73 @@ const venues = Object.entries(details).map(([path, data]) => {
     city: data.city, location: data.area, attributes: data.attributes, min_age: data.minAge,
   };
   return { venue, reference: placeReference(data.city, data.area, data.address) };
+});
+
+const live: LocalListItem[] = venues.map(({ venue }) => ({
+  ...venue, commercial_mode: "informational", cover_url: null,
+}));
+
+function dayResults(text: string, at: string) {
+  const now = new Date(at + ":00-03:00");
+  const query = catalogQuery(text);
+  const rows = live.map(v => catalogHours(v, now));
+  const shifts = requestedOpenings(rows, query.when, now);
+  return Object.fromEntries(rows.flatMap((v, i) =>
+    (!shifts || shifts.has(v.id)) && matchesCatalogQuery(v, query, venues[i].reference)
+      ? [[v.slug, shifts?.get(v.id) ?? v.today_hours ?? null]]
+      : []));
+}
+
+test("La cabecera lleva categorías al destino de ciudad y conserva las consultas específicas", () => {
+  assert.equal(catalogDestination("boliches en Asu"), "/asuncion/discotecas");
+  assert.equal(catalogDestination("bares de San Ber"), "/san-bernardino/bares");
+  assert.equal(catalogDestination("Discotecas en Paraguay"), "/discotecas");
+  assert.equal(catalogDestination("bar"), "/bares");
+  const q = "boliches 18+ en Asunción este sábado";
+  assert.equal(catalogDestination(q), "/asuncion/discotecas?q=" + encodeURIComponent(q));
+  assert.equal(catalogDestination("bar nacional"), "/explorar?q=bar%20nacional");
+  assert.equal(catalogDestination("Qmas"), "/explorar?q=Qmas");
+});
+
+test("Un día explícito muestra el turno de la noche elegida y respeta cierres especiales", () => {
+  const wed = "2027-01-06T19:30";
+  const thu = dayResults("bares para reservar mañana en Asunción", wed);
+  assert.deepEqual(thu, dayResults("bares con reservas el jueves en Asu", wed));
+  assert.equal(thu.kilkenny, "Jue 07/01 · 17:00–05:00 hs");
+  assert.ok(!("mala-vecina" in thu));
+  assert.equal(dayResults("boliches el viernes", wed).space, "Noche del Vie 08/01 · 00:00–06:00 hs");
+  const sunday = dayResults("bares el domingo en Sanber", wed);
+  assert.equal(sunday["sanber-purapinta"], "Dom 10/01 · 18:00–00:00 hs");
+  assert.ok(!("sanber-hetu" in sunday));
+  assert.equal(dayResults("bares el lunes", "2026-12-27T18:00")["koape-rooftop"], "Lun 28/12 · 17:00–20:00 hs · After office");
+  assert.ok(!("koape-rooftop" in dayResults("bares el jueves", "2026-12-28T18:00")));
+  assert.equal(nextOpeningDay(live.filter(v => v.type === "club" && v.city === "Asunción"),
+    new Date("2026-12-28T18:00:00-03:00")), "Mié 30/12");
+});
+
+test("El fin de semana de Sanber usa las fechas anunciadas una sola vez y corta a las 06:00", () => {
+  const q = "boliches en Sanber este fin de semana";
+  const first = { "sanber-amelia": "Sáb 02/01 · 21:30 hs", "sanber-papaya-park": "Sáb 02/01 · 23:00 hs" };
+  assert.deepEqual(dayResults(q, "2026-12-28T21:00"), first);
+  assert.deepEqual(dayResults(q, "2027-01-03T05:59"), first);
+  assert.deepEqual(dayResults(q, "2027-01-03T06:00"), {});
+  assert.deepEqual(dayResults("boliches sábado en Sanber", "2027-01-06T19:00"), {
+    "sanber-papaya-park": "Sáb 09/01 · 23:00 hs",
+  });
+  assert.deepEqual(dayResults(q, "2027-02-10T19:00"), {});
+  assert.deepEqual(Object.keys(dayResults("boliches hoy en Sanber", "2027-01-02T23:30")), Object.keys(first));
+  assert.deepEqual(dayResults("boliches ahora en Sanber", "2027-01-02T23:30"), {});
+});
+
+test("La proyección descarta otra identidad y no contradice un cierre del catálogo", () => {
+  const venue = live.find(v => v.slug === "kilkenny")!;
+  const now = new Date("2027-01-08T20:00:00-03:00");
+  for (const change of [{id:"otro"}, {name:"Otro local"}, {city:"San Bernardino"},
+    {commercial_mode:"affiliated_active" as const}, {is_open_today:false}]) {
+    assert.equal(requestedOpenings([{ ...venue, ...change }], 5, now)?.size, 0);
+  }
+  assert.equal(requestedOpenings([venue], 5, now)?.size, 1);
+  assert.equal(requestedOpenings([venue], undefined, now), undefined);
 });
 
 function results(text: string) {
@@ -164,4 +233,70 @@ test("La apertura anunciada cuenta para hoy, pero el estado actual requiere conf
   assert.equal(matchesCatalogQuery({ ...club, is_open_today: true, is_open_now: false }, today, ""), true);
   assert.equal(matchesCatalogQuery({ ...bar, is_open_today: true, is_open_now: null }, now, "", true), false);
   assert.equal(matchesCatalogQuery({ ...bar, is_open_now: true }, now, ""), true);
+});
+
+test("Hoy, esta noche y ahora dependen de la intención aunque cambie el orden", () => {
+  const today = catalogQuery("boliches abiertos hoy en Asunción");
+  for (const raw of ["boliches hoy en Asu", "boliches para hoy en Asunción", "boliches esta noche en Asu",
+    "boliches abiertos en Asunción hoy", "¿Qué boliches abren hoy en Asunción?", "¿Dónde salir a bailar hoy en Asunción?"]) {
+    assert.deepEqual(catalogQuery(raw), today, raw);
+  }
+  assert.deepEqual(catalogQuery("bares abiertos en Asunción hoy"), catalogQuery("bares abiertos hoy en Asunción"));
+  assert.deepEqual(catalogQuery("¿Qué discoteca está abierta hoy?"), catalogQuery("discoteca hoy"));
+  assert.deepEqual(catalogQuery("¿Qué disco está abierta hoy?"), catalogQuery("discotecas hoy"));
+  assert.deepEqual(catalogQuery("¿Dónde hay bares abiertos hoy a la noche?"), catalogQuery("bares hoy"));
+  assert.deepEqual(catalogQuery("¿Dónde salir esta noche en San Ber?"), catalogQuery("hoy en Sanber"));
+  assert.deepEqual(catalogQuery("¿Qué hay hoy en Asu?"), catalogQuery("hoy en Asunción"));
+  assert.deepEqual(catalogQuery("bares abiertos ahora"), catalogQuery("bares ahora mismo"));
+  assert.deepEqual(catalogQuery("bares abiertos"), catalogQuery("bares ahora"));
+  assert.deepEqual(catalogQuery("¿Dónde tomar algo en Sanber ahora?"), catalogQuery("bares en Sanber ahora"));
+  assert.equal(catalogQuery("¿Qué discotecas están abiertas?").hours, "now");
+  assert.equal(catalogQuery("salir ahora").hours, "now");
+  assert.equal(catalogQuery("esta noche").hours, "today");
+  assert.equal("when" in today, false);
+});
+
+test("Consultar un horario no exige que el local esté abierto en ese momento", () => {
+  assert.deepEqual(results("¿A qué hora abre Wynwood?"), ["Wynwood"]);
+  assert.deepEqual(results("a qué hora cierra Kilkenny"), ["Kilkenny Irish Pub"]);
+  assert.deepEqual(results("horarios de McCarthy's"), ["McCarthy’s Irish Pub"]);
+  assert.equal(catalogQuery("a qué hora abre Papaya Park hoy").hours, "today");
+  assert.deepEqual(catalogQuery("a qué hora abre Papaya Park mañana"), catalogQuery("Papaya Park mañana"));
+});
+
+test("El día solicitado se conserva para el calendario de la sede sin mezclar el estado actual", () => {
+  const days = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  days.forEach((day, index) => {
+    const query = catalogQuery("¿Qué boliches abren este " + day + " en Sanber?");
+    assert.deepEqual(query, { ...catalogQuery("boliches en Sanber"), when: index });
+    assert.equal(query.hours, undefined);
+  });
+  assert.deepEqual(catalogQuery("bares abiertos los sábados"), { ...catalogQuery("bares"), when: 6 });
+  assert.deepEqual(catalogQuery("abren los domingos"), { ...catalogQuery(""), when: 0 });
+  assert.deepEqual(catalogQuery("boliches este fin de semana en Sanber"),
+    { ...catalogQuery("boliches en Sanber"), when: "weekend" });
+  assert.deepEqual(catalogQuery("lugares para salir este finde en San Ber"),
+    { ...catalogQuery("Sanber"), when: "weekend" });
+  assert.deepEqual(catalogQuery("abren mañana"), { ...catalogQuery(""), when: "tomorrow" });
+  assert.deepEqual(catalogQuery("bares en Asu mañana por la noche"), { ...catalogQuery("bares en Asunción"), when: "tomorrow" });
+  assert.deepEqual(catalogQuery("boliches en San Ber el sábado a la noche"), { ...catalogQuery("boliches en Sanber"), when: 6 });
+  assert.equal("when" in catalogQuery("Cé La Vie"), false);
+  assert.equal("when" in catalogQuery("san"), false);
+});
+
+test("La edad exacta, la música y las reservas conservan las restricciones de cada ficha", () => {
+  for (const suffix of ["18+", "18 +", "+ 18", "para mayores de 18", "desde los 18 años"]) {
+    assert.deepEqual(results("boliches " + suffix), results("boliches +18"), suffix);
+  }
+  assert.ok(!results("bares 18+").includes("HETŪ Sunset Bar"));
+  assert.ok(!results("boliches 18+").includes("Wynwood"));
+  assert.deepEqual(results("clubes con música electrónica en Asu"), ["Club Constitución"]);
+  assert.deepEqual(results("discotecas de música reguetón 18+ en Asu"), results("boliches de reggaetón +18 en Asunción"));
+  assert.deepEqual(results("bares para reservar"), results("bares con reserva"));
+  assert.deepEqual(results("¿Dónde puedo reservar una mesa en San Ber?"), ["HETŪ Sunset Bar", "Kessel San Bernardino"]);
+  assert.deepEqual(results("bares sin reserva en Asu"), ["Mala Vecina"]);
+  assert.deepEqual(results("bares para after office"), ["Recoleto"]);
+  assert.deepEqual(results("bares en zona Carmelitas con música en vivo"), results("bares con música en vivo en Carmelitas"));
+  assert.deepEqual(results("discotecas en el barrio Villa Morra"), ["Space"]);
+  assert.deepEqual(results("bares en zona sin identificar"), []);
 });

@@ -8,8 +8,7 @@ import type { ApiPromotion } from "./types";
 import { formatHoursDisplay } from "./hours";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
 import { applySpecialHours, shiftOpen, specialToday } from "./specialHours";
-import { hours as hetuHours, id as hetuId } from "../../content/san-bernardino/sanber-hetu.json";
-import { hours as puraHours, id as puraId } from "../../content/san-bernardino/sanber-purapinta.json";
+import { indexedVenue } from "./publicSeo";
 import { publicVenueAttributes } from "./search";
 
 function getApiBase(): string {
@@ -116,7 +115,7 @@ export interface OpeningHoursV1 {
 
 const OPENING_DAY_ORDER: OpeningHoursDayKey[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-const OPENING_DAY_LABELS: Record<OpeningHoursDayKey, string> = {
+export const OPENING_DAY_LABELS: Record<OpeningHoursDayKey, string> = {
   mon: "Lun",
   tue: "Mar",
   wed: "Mié",
@@ -417,33 +416,50 @@ export function catalogClubDate(
 }
 
 export function editorialHoursToday(local: ProfileSchedule, now = new Date(), day = getAsuncionOperationalDayIso(now)): string | null {
-  const { weeks, dates } = profileHours(local);
+  return calendarHours(profileHours(local), day);
+}
+
+export function calendarHours({ weeks, dates }: ReturnType<typeof profileHours>, day: string) {
   const week = weeks.find(w => w.month === day.slice(0, 7)) ?? weeks.find(w => !w.month);
   const key = getDayKeyFromOperationalIso(day);
   const date = dates.find(d => d.iso === day);
   return date ? datedHoursParts(date.hours).hours : week?.rows.find(r => r.dayKey === key)?.hours ?? null;
 }
 
-// The summary endpoint omits editorial hours. Reuse the two published loader
-// payloads so cards, maps and filters do not need a request per venue.
-function editorialBarShift(local: Pick<LocalListItem, "slug" | "type" | "commercial_mode"> & { id?: string }, now: Date, day: string) {
-  if (local.type !== "bar" || local.commercial_mode !== "informational") return;
-  const hours = local.id === hetuId && local.slug === "sanber-hetu" ? hetuHours :
-    local.id === puraId && local.slug === "sanber-purapinta" ? puraHours : null;
-  if (!hours) return;
-  const label = editorialHoursToday({ ...local, opening_hours: null, hours }, now, day);
+// Never reuse a previous tenant's hours or override a managed venue's live status.
+export function publishedCalendar(local: CatalogIdentity) {
+  if (local.commercial_mode !== "informational") return;
+  return indexedVenue("/" + local.type + "/" + local.slug, local.id, local.name, local.city?.trim() ?? "");
+}
+
+export function editorialShift(label: string | null | undefined, now: Date, day: string) {
   if (!label) return;
-  const time = /^(?:Desde las )?(\d\d:\d\d)(?:–(\d\d:\d\d) hs)?$/.exec(label);
-  if (!time && label !== "Cerrado" && label !== "Solo eventos privados") return;
-  return { today_hours: label, is_open_today: !!time, operational_date: day,
-    is_open_now: time ? shiftOpen(now, day, time[1], time[2]) : false };
+  if (label === "Cerrado" || label === "Solo eventos privados") {
+    return { today_hours: label, operational_date: day, is_open_today: false, is_open_now: false };
+  }
+  // Multiple services may be separated by a break. An end time is required
+  // to say "open now", even after an announced start.
+  let open: boolean | null = false;
+  for (const part of label.split(/\s*\/\s*/)) {
+    const range = /^(?:Desde las )?(\d\d:\d\d)(?:[–-](\d\d:\d\d))?(?: hs)?$/.exec(part);
+    if (!range || !STRICT_HHMM_REGEX.test(range[1]) ||
+      (range[2] && !STRICT_HHMM_REGEX.test(range[2])) || range[1] === range[2]) return;
+    const active = shiftOpen(now, day, range[1], range[2]);
+    if (active) open = true;
+    else if (active == null && !open) open = null;
+  }
+  return { today_hours: label, operational_date: day, is_open_today: true, is_open_now: open };
 }
 
 export function catalogHours(local: LocalListItem, now: Date, day = getAsuncionOperationalDayIso(now)) {
   const special = applySpecialHours(local, now, day);
   if (special !== local || local.is_open_today != null || local.today_hours) return special;
-  const shift = editorialBarShift(local, now, day);
-  return shift ? { ...local, ...shift } : local;
+  const calendar = publishedCalendar(local);
+  if (!calendar) return local;
+  const label = calendar.dates.find(date => date.iso === day)?.hours ??
+    (calendar.editorialHours && editorialHoursToday({ ...local, opening_hours: null, hours: calendar.editorialHours }, now, day));
+  const shift = editorialShift(label, now, day);
+  return shift ? { ...local, ...shift, is_open_now: local.is_open_now ?? shift.is_open_now } : local;
 }
 
 export function buildOpeningHoursWeekLines(openingHours: unknown): string[] {
@@ -537,7 +553,7 @@ export function venueStatusLabel(local: PublicVenue & { is_open_now?: boolean | 
 // The detail endpoint returns the week instead of is_open_now.
 // Local service days start at 06:00. The end time is exclusive.
 export function profileOpenNow(
-  local: PublicVenue & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today"> & { id?: string },
+  local: PublicVenue & Pick<LocalInfo, "opening_hours" | "operational_date" | "is_open_today"> & Partial<Pick<LocalInfo, "id" | "hours">>,
   now: Date,
   serviceDay = getAsuncionOperationalDayIso(now),
 ) {
@@ -545,10 +561,10 @@ export function profileOpenNow(
   if (special) return special.open;
   if (local.commercial_mode !== "informational") return null;
   if (!isOpeningHoursV1(local.opening_hours)) {
-    const shift = editorialBarShift(local, now, serviceDay);
-    if (!shift) return null;
     if (local.is_open_today === false && (!local.operational_date || local.operational_date === serviceDay)) return false;
-    return shift.is_open_now;
+    if (!local.hours?.length) return null;
+    const label = editorialHoursToday({ ...local, hours: local.hours }, now, serviceDay);
+    return editorialShift(label, now, serviceDay)?.is_open_now ?? null;
   }
   const key = getDayKeyFromOperationalIso(serviceDay);
   if (!key) return null;

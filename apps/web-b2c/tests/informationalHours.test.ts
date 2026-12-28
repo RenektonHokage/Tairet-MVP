@@ -179,6 +179,18 @@ test("Todos los bares informativos con horarios usan el mismo estado y respetan 
   }
 });
 
+test("El detalle editorial distingue turnos partidos, aperturas sin cierre y fechas privadas", () => {
+  const local = { ...asuncionBar("kilkenny"), opening_hours: null, hours: [
+    "Vie: 12:00–15:00 hs / 18:00–01:00 hs", "Sáb: Desde las 19:00", "Dom: Solo eventos privados",
+    "08/01/2027: 17:00–20:00 hs",
+  ] };
+  const at = (t: string) => profileOpenNow(local, new Date("2027-01-" + t + ":00-03:00"));
+  assert.deepEqual(["01T12:00", "01T15:00", "01T18:00", "02T00:59", "02T01:00"].map(at),
+    [true, false, true, true, false]);
+  assert.deepEqual(["02T18:00", "02T19:00", "03T20:00", "04T21:00"].map(at), [false, null, false, null]);
+  assert.deepEqual(["08T12:00", "08T17:00", "08T20:00"].map(at), [false, true, false]);
+});
+
 test("Una semana parcial conserva los dos turnos y no crea horarios ni cierres", () => {
   const hours = ["Vie: 18:00–00:00 hs", "Sáb: 12:00–15:00 hs / 18:00–01:00 hs", "Dom: 12:00–18:00 hs"];
   const schedule = { ...bar, hours };
@@ -250,7 +262,9 @@ test("Los cuatro bares de Sanber usan la semana completa y respetan los turnos d
 
 test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura al público en días privados", () => {
   const load = (name: string) => JSON.parse(readFileSync("content/san-bernardino/sanber-" + name + ".json", "utf8"));
-  const pura = load("purapinta"), hetu = load("hetu");
+  // The files are partial updates. The public catalog supplies the venue city.
+  const pura = { ...load("purapinta"), city: "San Bernardino" };
+  const hetu = { ...load("hetu"), city: "San Bernardino" };
   const at = (iso: string) => new Date(iso + ":00-03:00");
   for (const [local, iso, today, open] of [
     [pura, "2026-12-30T21:00", false, false],
@@ -283,7 +297,7 @@ test("PuraPinta cambia una sola semana a la vez y HETŪ nunca anuncia apertura a
   const now = at("2027-01-05T21:00");
   assert.deepEqual(profileHours(pura, "2027-03-01").weeks, []);
   assert.equal(profileOpenNow(pura, at("2027-03-02T21:00")), null);
-  for (const other of [{ ...pura, id: "otro" }, { ...pura, commercial_mode: "affiliated" }, { ...pura, is_open_today: false }]) {
+  for (const other of [{ ...pura, id: "otro" }, { ...pura, city: "Asunción" }, { ...pura, name: "otro" }, { ...pura, commercial_mode: "affiliated" }, { ...pura, is_open_today: false }]) {
     assert.equal(catalogHours(other, now), other);
   }
   assert.equal(profileOpenNow({ ...pura, is_open_today: false }, now), false);

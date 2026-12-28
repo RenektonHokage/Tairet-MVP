@@ -294,6 +294,10 @@
       "Vie a Sáb: Desde las 18:00",
       "Dom: Solo eventos privados"
     ],
+    "editorialHours": [
+      "Lun a Jue y Dom: Solo eventos privados",
+      "Vie y Sáb: Desde las 18:00"
+    ],
     "dates": []
   },
   "/bar/sanber-kessel": {
@@ -345,6 +349,16 @@
       "label": "Consultas por WhatsApp"
     },
     "regularHours": [],
+    "editorialHours": [
+      "Diciembre 2026 · Lun a Jue y Dom: Cerrado",
+      "Diciembre 2026 · Vie y Sáb: 18:00–01:00 hs",
+      "Enero 2027 · Lun: Cerrado",
+      "Enero 2027 · Mar a Jue y Dom: 18:00–00:00 hs",
+      "Enero 2027 · Vie y Sáb: 18:00–01:00 hs",
+      "Febrero 2027 · Lun: Cerrado",
+      "Febrero 2027 · Mar a Jue y Dom: 18:00–00:00 hs",
+      "Febrero 2027 · Vie y Sáb: 18:00–01:00 hs"
+    ],
     "dates": []
   },
   "/bar/sanber-villa-aurora": {
@@ -476,6 +490,15 @@
     "regularHours": [
       "Lun a Jue: Cerrado",
       "Vie a Sáb: Desde las 22:00",
+      "Dom: Cerrado"
+    ],
+    "editorialHours": [
+      "Lun: Cerrado",
+      "Mar: Cerrado",
+      "Mié: Cerrado",
+      "Jue: Cerrado",
+      "Vie: Desde las 22:00",
+      "Sáb: Desde las 22:00",
       "Dom: Cerrado"
     ],
     "dates": []

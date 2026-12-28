@@ -1,0 +1,85 @@
+import type { CatalogWhen } from "./catalogQuery";
+import { addDaysToIso, getAsuncionOperationalDayIso } from "./operationalDay";
+import {
+  calendarHours, getDayKeyFromOperationalIso, OPENING_DAY_LABELS,
+  profileHours, publishedCalendar, type LocalListItem,
+} from "./locals";
+import { specialSchedule } from "./specialHours";
+import type { VenueDetail } from "./publicSeo";
+
+// Parse the published week once, not once per venue, keystroke and day.
+const calendars = new WeakMap<VenueDetail, ReturnType<typeof profileHours>>();
+
+function hoursFor(venue: LocalListItem, index: VenueDetail, day: string) {
+  const exact = index.dates.find(d => d.iso === day);
+  if (exact) return exact.hours;
+  let week = calendars.get(index);
+  if (!week) {
+    week = profileHours({
+      type: venue.type, commercial_mode: "informational", opening_hours: null,
+      hours: index.editorialHours ?? index.regularHours,
+    });
+    calendars.set(index, week);
+  }
+  return calendarHours(week, day);
+}
+
+export function dateLabel(iso: string, hours: string) {
+  const day = getDayKeyFromOperationalIso(iso);
+  return day ? OPENING_DAY_LABELS[day] + " " + iso.slice(8) + "/" + iso.slice(5, 7) + " · " + hours : undefined;
+}
+
+// "Este finde" includes the remaining service nights from Friday through Sunday.
+// At 01:00 on Saturday, Friday's night still belongs to Friday.
+function requestedDays(when: CatalogWhen, today: string) {
+  if (when === "tomorrow") return [addDaysToIso(today, 1)];
+  const weekday = new Date(today).getUTCDay();
+  if (when !== "weekend") return [addDaysToIso(today, (when - weekday + 7) % 7)];
+  const end = (7 - weekday) % 7;
+  return [end - 2, end - 1, end].filter(i => i >= 0).map(i => addDaysToIso(today, i));
+}
+
+// The same date and shift must be used in the search box, hero and results.
+// Only intersect the public index with the live list of visible venues.
+export function requestedOpenings(venues: LocalListItem[], when?: CatalogWhen, now = new Date()) {
+  if (when === undefined) return;
+  const today = getAsuncionOperationalDayIso(now);
+  return matchingDays(venues, requestedDays(when, today), today);
+}
+
+function matchingDays(venues: LocalListItem[], days: string[], today: string) {
+  const matches = new Map<string, string>();
+  for (const venue of venues) {
+    const index = publishedCalendar(venue);
+    if (!index) continue;
+    const specials = specialSchedule(venue, today);
+    for (const day of days) {
+      const current = day === today && (!venue.operational_date || venue.operational_date === day);
+      if (current && venue.is_open_today === false) continue;
+      const special = specials.find(s => s.day === day);
+      if (special?.closed) continue;
+      const live = current && venue.is_open_today ? venue.today_hours : null;
+      const hours = special?.label ?? live ?? hoursFor(venue, index, day);
+      if (!hours || hours === "Cerrado" || hours === "Solo eventos privados") continue;
+      const label = dateLabel(special?.date ?? day, hours);
+      // Midnight belongs to the announced club night, not the start of that civil day.
+      if (label) matches.set(venue.id, venue.type === "club" && hours.startsWith("00:00")
+        ? "Noche del " + label : label);
+      break;
+    }
+  }
+  return matches;
+}
+
+// Only used when today's list is empty. Leave the filters intact and give
+// the next confirmed date, without counting it among today's results.
+export function nextOpeningDay(venues: LocalListItem[], now = new Date()) {
+  const today = getAsuncionOperationalDayIso(now);
+  for (let i = 1; i <= 7; i++) {
+    const day = addDaysToIso(today, i);
+    if (matchingDays(venues, [day], today).size) {
+      const key = getDayKeyFromOperationalIso(day)!;
+      return OPENING_DAY_LABELS[key] + " " + day.slice(8) + "/" + day.slice(5, 7);
+    }
+  }
+}

@@ -26,12 +26,26 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
 };
 const previews: Record<string, number[]> = widths;
 const target = "src/content/venueDetails.public.json";
+const weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+// The detail accepts free text. Only project hours, never contact details or
+// announcements, into the schedule used by the discovery filters.
+function publicShift(value: string) {
+  if (value === "Cerrado" || value === "Solo eventos privados") return true;
+  return value.split(/\s*\/\s*/).every(part =>
+    /^(?:Desde las )?(?:[01]\d|2[0-3]):[0-5]\d(?:[–-](?:[01]\d|2[0-3]):[0-5]\d)?(?: hs)?$/.test(part),
+  );
+}
 
 // Use the same civil dates and ranges as ProfileHours. A dated announcement
 // is not a recurring weekly opening.
 function schedule(row: Profile, prior?: Detail) {
   if (row.opening_hours === undefined && row.hours === undefined) {
-    return { regularHours: prior?.regularHours ?? [], dates: prior?.dates ?? [] };
+    return {
+      regularHours: prior?.regularHours ?? [],
+      ...(row.commercial_mode === "informational" && prior?.editorialHours && { editorialHours: prior.editorialHours }),
+      dates: prior?.dates ?? [],
+    };
   }
   const local: Pick<LocalInfo, "type" | "slug" | "city" | "commercial_mode" | "opening_hours" | "hours"> = {
     type: row.type === "club" ? "club" : "bar", slug: row.slug, city: row.city,
@@ -44,28 +58,44 @@ function schedule(row: Profile, prior?: Detail) {
   const { weeks, dates } = profileHours(local);
   assert(new Set(dates.map(d => d.iso)).size === dates.length, "Fecha repetida en " + row.slug);
   const regularHours: string[] = [];
-  // Skip incomplete or month-specific schedules and never project a UI fallback.
+  // A partial week may have gaps. Never bridge a missing weekday or project
+  // a month-specific shift as a permanent schedule.
   const week = weeks[0];
   if ((local.opening_hours || local.commercial_mode === "informational") &&
-      weeks.length === 1 && !week.month && week.rows.length === 7 && !week.notes.length) {
+      weeks.length === 1 && !week.month && !week.notes.length &&
+      (local.opening_hours || week.rows.every(r => publicShift(r.hours)))) {
     const rows = week.rows;
     for (let first = 0; first < rows.length;) {
       let last = first;
-      while (rows[last + 1]?.hours === rows[first].hours) last++;
+      while (rows[last + 1]?.hours === rows[first].hours &&
+        weekdays.indexOf(rows[last + 1].dayKey) === weekdays.indexOf(rows[last].dayKey) + 1) last++;
       const days = first === last ? rows[first].label : rows[first].label + " a " + rows[last].label;
       regularHours.push(days + ": " + rows[first].hours);
       first = last + 1;
     }
   }
+  // Editorial weeks are absent from the summary API. Keep their original
+  // grouping for service-day filters. Standalone club dates already have dates.
+  const needsCalendar = weeks.some(w => w.rows.length > 0) || (local.type === "bar" && dates.length > 0);
+  const editorialHours = !local.opening_hours && local.commercial_mode === "informational" && needsCalendar
+    ? local.hours.flatMap(raw => {
+        const line = profileHours({ ...local, hours: [raw] });
+        if (line.dates.length) {
+          const clean = datedHoursParts(line.dates[0].hours).hours;
+          return publicShift(clean) ? [datedHoursParts(raw.trim()).hours] : [];
+        }
+        const rows = line.weeks[0]?.rows;
+        return rows?.length && rows.every(r => publicShift(r.hours)) ? [raw.trim()] : [];
+      }) : [];
   const tickets = clubTicketLinks({ ...local, id: row.id });
-  const calendar = dates.map(({ iso, hours }) => {
-    if (local.type !== "club") return { iso, hours };
+  const calendar = dates.flatMap(({ iso, hours }) => {
     const parts = datedHoursParts(hours);
+    if (!publicShift(parts.hours)) return [];
     // Only a date with a visible ticket listing has a separate announcement.
     const announcement = tickets?.has(iso) && parts.announcement;
-    return { iso, hours: parts.hours, ...(announcement && { announcement }) };
+    return [{ iso, hours: parts.hours, ...(announcement && { announcement }) }];
   });
-  return { regularHours, dates: calendar };
+  return { regularHours, ...(editorialHours.length > 0 && { editorialHours }), dates: calendar };
 }
 
 function publicFacts(row: Profile, prior?: Detail) {

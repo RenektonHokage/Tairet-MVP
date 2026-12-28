@@ -23,6 +23,7 @@ export type VenueDetail = {
   attributes: string[];
   minAge: number | null;
   regularHours: string[];
+  editorialHours?: string[];
   barService?: BarService | null;
   dates: { iso: string; hours: string; announcement?: string }[];
 };
@@ -103,9 +104,9 @@ function describeVenue(v: VenueDetail, club: boolean) {
   const text = v.description.trim();
   const where = v.city === "San Bernardino" ? "Sanber" : v.area || v.city;
   const location = text.toLowerCase().includes(where.toLowerCase()) ? "" : " en " + where;
-  const detail = v.dates.length
+  const detail = club && v.dates.length
     ? "Consultá fechas, entradas y mesas" + location + "."
-    : v.regularHours.length
+    : v.regularHours.length || v.editorialHours?.length || v.dates.length
       ? (club ? "Consultá horarios, entradas" : "Mirá horarios") + " y ubicación" + location + "."
       : "Mirá cómo llegar.";
   const service = !club && v.barService ? " " + v.barService.label + "." : "";

@@ -459,6 +459,71 @@ test("La adhesión conserva la URL de Papaya sin arrastrar fechas ni condiciones
   }
 });
 
+function scheduleSource(path: keyof typeof details) {
+  const { id, city, address, description, image } = details[path];
+  const [, type, slug] = path.split("/");
+  const hash = image.split("/").pop()!.split("-")[0];
+  return {
+    id, city, address, description, type, slug, name: venues[path], commercial_mode: "informational",
+    gallery: [{ kind: "cover", path: "locales/" + slug + "/logo-" + hash + ".webp" }],
+  };
+}
+
+test("El índice conserva los turnos de temporada y distingue los eventos privados de la apertura al público", () => {
+  for (const path of ["/bar/sanber-hetu", "/bar/sanber-purapinta", "/club/mccarthys-irish-pub"] as const) {
+    const row = scheduleSource(path);
+    const city = row.city === "Asunción" ? "asuncion" : "san-bernardino";
+    const fixture = JSON.parse(readFileSync("content/" + city + "/" + row.slug + ".json", "utf8"));
+    const venue = venueIndex([{ ...row, ...fixture }], details)[path];
+    assert.deepEqual(venue.editorialHours, fixture.hours);
+    assert.deepEqual(venue.editorialHours, details[path].editorialHours);
+    assert.deepEqual(venue.regularHours, details[path].regularHours);
+    assert.deepEqual(venue.dates, details[path].dates);
+    assert.deepEqual(venueIndex([row], details)[path].editorialHours, fixture.hours);
+    for (const mode of ["affiliated", "affiliated_active", null, undefined]) {
+      assert.equal(venueIndex([{ ...row, commercial_mode: mode }], details)[path].editorialHours, undefined);
+    }
+    assert.equal(venueIndex([{ ...row, hours: [] }], details)[path].editorialHours, undefined);
+  }
+});
+
+test("Los turnos parciales no inventan días entre dos aperturas ni un cierre para las horas de inicio", () => {
+  for (const path of ["/bar/kilkenny", "/club/wynwood-asuncion"] as const) {
+    const row = scheduleSource(path);
+    const hours = ["Mié y Vie: 21:00–05:00 hs", "Sáb y Dom: Desde las 18:00"];
+    const projected = venueIndex([{ ...row, hours }], details)[path];
+    assert.deepEqual(projected.regularHours, ["Mié: 21:00–05:00 hs", "Vie: 21:00–05:00 hs", "Sáb a Dom: Desde las 18:00"]);
+    assert.deepEqual(projected.editorialHours, hours);
+    assert.deepEqual(projected.dates, []);
+  }
+});
+
+test("El calendario editorial excluye notas, enlaces y artistas y deja fechas aisladas de discoteca en la agenda", () => {
+  const path = "/bar/kilkenny";
+  const row = scheduleSource(path);
+  const hours = ["Jue: 18:00–01:00 hs", "Vie: DJ sin confirmar", "Línea interna",
+    "31/12/2026: 12:00–16:00 hs", "01/01/2027: 19:00–00:00 hs · DJ invitado",
+    "02/01/2027: https://example.org", "Enero 2027 · Sáb: https://example.org", "31/02/2027: 18:00 hs"];
+  const venue = venueIndex([{ ...row, hours }], details)[path];
+  assert.deepEqual(venue.regularHours, []);
+  assert.deepEqual(venue.editorialHours, ["Jue: 18:00–01:00 hs", "31/12/2026: 12:00–16:00 hs", "01/01/2027: 19:00–00:00 hs"]);
+  assert.deepEqual(venue.dates, [
+    { iso: "2026-12-31", hours: "12:00–16:00 hs" }, { iso: "2027-01-01", hours: "19:00–00:00 hs" },
+  ]);
+  const club = "/club/wynwood-asuncion";
+  const calendar = venueIndex([{ ...scheduleSource(club), hours: ["02/01/2027: 23:00 hs · DJ invitado"] }], details)[club];
+  assert.deepEqual(calendar.dates, [{ iso: "2027-01-02", hours: "23:00 hs" }]);
+  assert.equal(calendar.editorialHours, undefined);
+  assert.deepEqual(calendar.regularHours, []);
+  const mixed = venueIndex([{ ...scheduleSource(club), hours: ["Vie: 22:00–04:00 hs", "02/01/2027: 23:00 hs · DJ invitado"] }], details)[club];
+  assert.deepEqual(mixed.editorialHours, ["Vie: 22:00–04:00 hs", "02/01/2027: 23:00 hs"]);
+  const structured = JSON.parse(readFileSync("content/asuncion/kilkenny.json", "utf8"));
+  const regular = venueIndex([{ ...row, ...structured, hours }], details)[path];
+  assert.equal(regular.editorialHours, undefined);
+  assert.deepEqual(regular.dates, []);
+  assert.deepEqual(regular.regularHours, details[path].regularHours);
+});
+
 test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres estimados", () => {
   const papaya = details["/club/sanber-papaya-park"];
   assert.equal(papaya.dates.length, 6);
