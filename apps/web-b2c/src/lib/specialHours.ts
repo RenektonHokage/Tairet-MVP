@@ -50,20 +50,6 @@ const holidays: Record<string, { id: string; shifts: Shift[]; unconfirmedDay?: s
       { day: "2027-01-01", closed: true },
     ],
   },
-  kilkenny: {
-    id: "5018364f-1352-582a-b697-b09e85072691",
-    shifts: [
-      { day: "2026-12-24", nextDay: true, start: "00:30", note: "NAVIKILK" },
-      { day: "2026-12-25", closed: true, note: "por la noche" },
-    ],
-  },
-  "capitao-bar-carmelitas": {
-    id: "6fc2df8f-f69b-5715-b01d-5fa366102a2e",
-    shifts: [
-      { day: "2026-12-24", closed: true },
-      { day: "2026-12-25", note: "After Navi · Noche Retro Latina" },
-    ],
-  },
 };
 
 export function specialSchedule(local: Venue, serviceDay: string) {

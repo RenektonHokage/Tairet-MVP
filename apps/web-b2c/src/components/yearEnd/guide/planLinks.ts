@@ -28,7 +28,7 @@ const aliases = new Map<string, [string, string]>([
   ["zazil", ["za", "Zazil"]],
   ["mccarthys-first-night", ["mc", "McCarthy’s"]],
   ["saoko-the-first-night", ["sa", "SAOKO"]],
-  ["la-ferneteria", ["lf", "La Fernetería"]],
+  // Retired code "lf" stays reserved for its original event.
   ["kova-kream", ["kk", "KÖVA × KREAM"]],
   ["mamba-carmelitas", ["mb", "Mamba Carmelitas"]],
 ]);

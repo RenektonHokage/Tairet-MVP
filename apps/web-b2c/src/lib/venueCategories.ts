@@ -26,7 +26,7 @@ const categories: Record<string, Category> = {
     heading: "Bares en Asunción",
     title: "Bares en Asunción por zona | Horarios y reservas",
     intro: "Encontrá un bar abierto ahora o elegí por zona y horario.",
-    description: "¿Qué bares abren hoy en Asunción? Buscá rooftops, pubs y bares con música en vivo en el Centro, Carmelitas y otras zonas. Mirá cartas, horarios y reservas.",
+    description: "¿Qué bares abren hoy en Asunción? Explorá Ciudad Nueva, la Costanera y Recoleta. Mirá cartas, horarios, ubicaciones y opciones de reserva.",
     related: ["/asuncion/discotecas", "/san-bernardino/bares", "/bares"],
   },
   "/asuncion/discotecas": {

@@ -12,7 +12,7 @@ import PublicDock from "./components/layout/PublicDock";
 import PublicDocument from "./components/layout/PublicDocument";
 import ScrollToTop from "./components/ScrollToTop";
 import AnalyticsRouteCoordinator from "./components/prelaunch/AnalyticsRouteCoordinator";
-import { linkedPaths } from "./components/prelaunch/publicPaths";
+import { linkedPaths, withdrawnAsuncionBars } from "./components/prelaunch/publicPaths";
 import type { InquiryPath } from "./components/prelaunch/LinkedPages";
 import { prepareGuidePoster } from "./components/yearEnd/artworkPoster";
 
@@ -91,6 +91,9 @@ const App = () => (
             <Route path="/zona/ciudad-del-este" element={<ZonaCiudadDelEste />} />
             <Route path="/evento/:eventId" element={<EventProfile />} />
             <Route path="/club/:clubId" element={<ClubProfile />} />
+            {withdrawnAsuncionBars.flatMap(slug => ["bar", "reservar"].map(prefix =>
+              <Route key={prefix + "/" + slug} path={`/${prefix}/${slug}`} element={<Navigate replace to="/asuncion/bares" />} />
+            ))}
             <Route path="/bar/:barId" element={<BarProfile />} />
             
             {/* Navigation pages */}

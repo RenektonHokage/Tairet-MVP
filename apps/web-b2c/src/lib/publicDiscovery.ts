@@ -18,7 +18,7 @@ import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime
 export type Venue = LocalListItem;
 export type Kind = Venue["type"];
 export const categoryName = { bar: "Bares", club: "Discotecas" } as const;
-const featuredSlug: Record<Kind, string> = { bar: "kilkenny", club: "ce-la-vie" };
+const featuredSlug: Partial<Record<Kind, string>> = { club: "ce-la-vie" };
 export function categoryFeaturedVenue(kind: Kind, venues: Venue[]) {
   return venues.find((venue) => venue.type === kind && venue.slug === featuredSlug[kind]);
 }

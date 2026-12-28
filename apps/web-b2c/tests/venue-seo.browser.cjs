@@ -11,7 +11,7 @@ const { chromium } = require(playwrightModule);
 const site = "https://www.tairet.com.py";
 const profiles = {
   "/club/wynwood-asuncion": "/asuncion/discotecas",
-  "/bar/kilkenny": "/asuncion/bares",
+  "/bar/los-lopez-bar-de-rio": "/asuncion/bares",
   "/club/sanber-papaya-park": "/san-bernardino/discotecas",
 };
 

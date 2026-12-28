@@ -7,10 +7,24 @@ import type { OpeningHoursV1 } from "../src/lib/locals";
 import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
-import { octoberPaths, resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
+import { octoberPaths, resolvePublicEntry, withdrawnAsuncionBars, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { indexedVenueAddress, publicSchemas, publicSeo, schemaIds, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
 import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
+
+test("Las bajas temporales coinciden en enlaces directos y guardados y no ocultan fichas vigentes", () => {
+  const { redirects } = JSON.parse(readFileSync("vercel.json", "utf8"));
+  const temporary = redirects.filter((r: { permanent: boolean }) => !r.permanent);
+  const bars = temporary.find((r: { source: string }) => r.source.startsWith("/bar/:slug("));
+  if (withdrawnAsuncionBars.length) {
+    assert.equal(bars.source, "/bar/:slug(" + withdrawnAsuncionBars.join("|") + ")");
+    assert.equal(bars.destination, siteOrigin + "/asuncion/bares");
+  } else assert.equal(bars, undefined);
+  for (const slug of withdrawnAsuncionBars) assert.equal(publicSeo("/bar/" + slug), undefined);
+  for (const event of yearEndPaths) {
+    assert.ok(!temporary.some((r: { source: string }) => r.source === event), event);
+  }
+});
 
 test("Inicio identifica un único sitio y su responsable sin atribuirle los eventos", () => {
   const template = readFileSync("index.html", "utf8");
@@ -392,6 +406,11 @@ test("El HTML y los datos estructurados solo describen fichas públicas y conser
   const template = readFileSync("index.html", "utf8");
   assert.deepEqual(Object.keys(venues), Object.keys(details));
   assert.deepEqual(venueIndex([], details), details);
+  // A visibility-only withdrawal drops the old index entry even with no replacement rows.
+  const retired = "/bar/retirado-de-prueba";
+  assert.deepEqual(venueIndex([], { ...details, [retired]: details["/bar/chinchilla"] }), details);
+  assert.equal(publicSeo(retired), undefined);
+  assert.equal(venueCategory(retired), undefined);
   for (const [path, v] of Object.entries(details)) {
     const page = publicSeo(path)!;
     const html = renderPage(template, page);
@@ -430,8 +449,9 @@ test("El horario estructurado usa el día civil de inicio y respeta los dos turn
   const shift = (dayOfWeek: string[], opens: string, closes: string) => ({
     "@type": "OpeningHoursSpecification", dayOfWeek, opens, closes,
   });
-  assert.deepEqual(weekly("/bar/kilkenny"), [
-    shift(["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "17:00:00", "05:00:00"),
+  assert.deepEqual(weekly("/bar/chinchilla"), [
+    shift(["Wednesday", "Thursday", "Friday", "Saturday"], "19:00:00", "02:00:00"),
+    shift(["Sunday"], "18:00:00", "01:00:00"),
   ]);
   assert.deepEqual(weekly("/bar/sanber-kessel"), [
     shift(["Friday"], "18:00:00", "00:00:00"),
@@ -455,7 +475,7 @@ test("La agenda, los horarios de temporada, las reservas privadas y las horas si
   ]) {
     assert.ok(!("openingHoursSpecification" in venueSchema(publicSeo(path))!), path);
   }
-  const page = publicSeo("/bar/kilkenny")!;
+  const page = publicSeo("/bar/chinchilla")!;
   const regularHours = ["Lun: Solo eventos privados", "Mar: Desde las 18:00", "Mié: 21:00–21:00 hs",
     "Jue: 20:60–01:00 hs", "Vie: 20:00–25:00 hs", "Sáb: 21:00–04:00 hs · fecha especial", "Dom: 19:00–02:00 hs"];
   const schema = venueSchema({ ...page, venue: { ...page.venue!, regularHours } })!;
@@ -497,16 +517,13 @@ test("La descripción, el HTML y el marcado distinguen reservas, consultas e ing
 });
 
 test("El cambio de canal conserva la URL e identidad y solo anuncia una solicitud online con un horario habilitado", () => {
-  const path = "/bar/kilkenny";
-  const { id, description, address, city, image } = details[path];
-  const hash = image.split("/").pop()!.split("-")[0];
+  const path = "/bar/los-lopez-bar-de-rio";
+  const { id } = details[path];
   const closed = { closed: true, ranges: [] };
   const days = { mon: closed, tue: closed, wed: closed, thu: closed, fri: closed, sat: closed, sun: closed };
   const opening_hours: OpeningHoursV1 = { version: 1, timezone: "America/Asuncion",
     days: { ...days, sat: { closed: false, ranges: [{ start: "18:00", end: "02:00" }] } } };
-  const row = { id, description, address, city, type: "bar", slug: "kilkenny", name: venues[path],
-    gallery: [{ kind: "cover", path: "locales/kilkenny/logo-" + hash + ".webp" }],
-    additional_info: [] as string[], opening_hours, commercial_mode: "informational", phone: "12345678" };
+  const row = { ...scheduleSource(path), additional_info: [] as string[], opening_hours, phone: "12345678" };
   const project = (extra: Partial<typeof row> & { whatsapp?: string }) => venueIndex([{ ...row, ...extra }], details)[path].barService;
   const fiweex = ["Reservas por Fiweex: https://fiweex.com/reservas_portal_bienvenida/test"];
   assert.equal(project({}), undefined);
@@ -536,11 +553,8 @@ test("El cambio de canal conserva la URL e identidad y solo anuncia una solicitu
 });
 
 test("El generador conserva identidad y excluye estados comerciales y datos de contacto", () => {
-  const path = "/bar/kilkenny";
-  const { id, description, address, city, image } = details[path];
-  const hash = image.split("/").pop()!.split("-")[0];
-  const row = { id, description, address, city, type: "bar", slug: "kilkenny", name: venues[path],
-    gallery: [{ kind: "cover", path: "locales/kilkenny/logo-" + hash + ".webp" }] };
+  const path = "/bar/chinchilla";
+  const row = scheduleSource(path);
   for (const commercial_mode of ["informational", "affiliated", "affiliated_active", null]) {
     const update = { ...row, commercial_mode, phone: "privado", ticket_price: 10, promotions: ["solo hoy"] };
     const entry = venueIndex([update], details)[path];
@@ -664,7 +678,7 @@ test("Al retirar una sección no se arrastran su título ni sus condiciones", ()
 
 test("El índice separa las madrugadas y conserva la vigencia al actualizar una ficha", () => {
   const club = "/club/space";
-  const opening_hours = JSON.parse(readFileSync("content/asuncion/kilkenny.json", "utf8")).opening_hours;
+  const opening_hours = JSON.parse(readFileSync("content/asuncion/chinchilla.json", "utf8")).opening_hours;
   const days = opening_hours.days;
   days.thu = { closed: false, ranges: [{ start: "00:00", end: "06:00" }] };
   days.fri = { closed: false, ranges: [{ start: "00:00", end: "06:00", start_day_offset: 1 }] };
@@ -699,7 +713,7 @@ test("El índice conserva los turnos de temporada y distingue los eventos privad
 });
 
 test("Los turnos parciales no inventan días entre dos aperturas ni un cierre para las horas de inicio", () => {
-  for (const path of ["/bar/kilkenny", "/club/wynwood-asuncion"] as const) {
+  for (const path of ["/bar/chinchilla", "/club/wynwood-asuncion"] as const) {
     const row = scheduleSource(path);
     const hours = ["Mié y Vie: 21:00–05:00 hs", "Sáb y Dom: Desde las 18:00"];
     const projected = venueIndex([{ ...row, hours }], details)[path];
@@ -710,7 +724,7 @@ test("Los turnos parciales no inventan días entre dos aperturas ni un cierre pa
 });
 
 test("El calendario editorial excluye notas, enlaces y artistas y deja fechas aisladas de discoteca en la agenda", () => {
-  const path = "/bar/kilkenny";
+  const path = "/bar/chinchilla";
   const row = scheduleSource(path);
   const hours = ["Jue: 18:00–01:00 hs", "Vie: DJ sin confirmar", "Línea interna",
     "31/12/2026: 12:00–16:00 hs", "01/01/2027: 19:00–00:00 hs · DJ invitado",
@@ -728,7 +742,7 @@ test("El calendario editorial excluye notas, enlaces y artistas y deja fechas ai
   assert.deepEqual(calendar.regularHours, []);
   const mixed = venueIndex([{ ...scheduleSource(club), hours: ["Vie: 22:00–04:00 hs", "02/01/2027: 23:00 hs · DJ invitado"] }], details)[club];
   assert.deepEqual(mixed.editorialHours, ["Vie: 22:00–04:00 hs", "02/01/2027: 23:00 hs"]);
-  const structured = JSON.parse(readFileSync("content/asuncion/kilkenny.json", "utf8"));
+  const structured = JSON.parse(readFileSync("content/asuncion/chinchilla.json", "utf8"));
   const regular = venueIndex([{ ...row, ...structured, hours }], details)[path];
   assert.equal(regular.editorialHours, undefined);
   assert.deepEqual(regular.dates, []);

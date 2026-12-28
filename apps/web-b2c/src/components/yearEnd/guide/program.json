@@ -49,7 +49,6 @@
   {
     "id": "2026-12-25-navikilk",
     "slug": "navikilk",
-    "venueId": "5018364f-1352-582a-b697-b09e85072691",
     "priority": "Estándar",
     "title": "NAVIKILK · Kilkenny",
     "date": "2026-12-25",
@@ -661,7 +660,6 @@
   {
     "id": "2026-12-25-after-navi-capitao",
     "slug": "after-navi-capitao",
-    "venueId": "6fc2df8f-f69b-5715-b01d-5fa366102a2e",
     "priority": "Estándar",
     "title": "After Navi · Noche Retro Latina",
     "date": "2026-12-25",
@@ -2249,39 +2247,6 @@
         "secondary": ""
       }
     ]
-  },
-  {
-    "id": "2027-01-01-la-ferneteria",
-    "slug": "la-ferneteria",
-    "venueId": "59279574-8237-5d7d-b853-f2cfdbe0bcce",
-    "priority": "Estándar",
-    "title": "La Fernetería · The New Year’s Party",
-    "date": "2027-01-01",
-    "start": "",
-    "end": "",
-    "age": "21",
-    "city": "Asunción",
-    "place": "La Fernetería · Rooftop del Sol",
-    "address": "Av. Aviadores del Chaco, Shopping del Sol, local 909",
-    "art": "/fin-de-ano/2026/fiestas/la-ferneteria.jpg",
-    "width": 1080,
-    "height": 1350,
-    "mode": "consultas",
-    "provider": "",
-    "entryUrl": "",
-    "tableUrl": "https://wa.me/595981546736",
-    "ask": "https://wa.me/595981546736",
-    "desc": "Después del brindis del 31 de diciembre, recibí el 2027 en La Fernetería, en el rooftop del Shopping del Sol.",
-    "services": "Show de fuegos artificiales y desayuno al amanecer con Bar Nacional y Gordito. Consultá el costo del desayuno al reservar.",
-    "conditions": "Consultá las condiciones de ingreso y las reservas por WhatsApp.",
-    "artists": "DJ Monte · 01:00 del 1 de enero",
-    "geo": [
-      -25.2833532,
-      -57.5682751
-    ],
-    "geoRef": "Sede",
-    "entries": [],
-    "tables": []
   },
   {
     "id": "2027-01-01-kova-kream",

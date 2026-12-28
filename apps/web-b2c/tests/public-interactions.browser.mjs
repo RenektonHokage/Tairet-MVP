@@ -530,23 +530,23 @@ try {
   await check("Sugerencias con logo, tipo y ciudad que siguen buscando por barrio", async () => {
     const { context, page } = await open(true);
     try {
-      const venue = { location: "Carmelitas", attributes: [], is_published: true };
+      const venue = { location: "Ciudad Nueva", attributes: [], is_published: true };
       await page.route("**/api/public/locals?*discovery=1*", route => route.fulfill({ json: [
-        { ...venue, id: "1", slug: "kilkenny", name: "Kilkenny Irish Pub", type: "bar",
-          city: "Asunción", cover_url: "/locales/kilkenny/cover-148d018b10fc.webp" },
+        { ...venue, id: "1", slug: "chinchilla", name: "Chinchilla", type: "bar",
+          city: "Asunción", cover_url: "/locales/chinchilla/logo-marca-ecdf402fba83.webp" },
         { ...venue, id: "2", slug: "prueba", name: "Prueba", type: "club",
           city: "San Bernardino", cover_url: null },
       ] }));
       await visit(page, "informacion");
       const input = page.locator(".discovery-search input");
-      await input.fill("Carmelitas");
+      await input.fill("Ciudad Nueva");
       const rows = page.locator(".search-options .search-venue");
       await rows.nth(1).waitFor();
       assert.deepEqual(await rows.locator("small").allTextContents(),
         ["Bar · Asunción", "Discoteca · San Bernardino"]);
       const logo = rows.first().locator("img");
       await logo.evaluate(img => img.decode());
-      assert.equal(await logo.getAttribute("src"), "/venue-previews/6d97d2201408-icon.webp");
+      assert.equal(await logo.getAttribute("src"), "/venue-previews/938fb76a65dd-icon.webp");
       assert.ok(await rows.nth(1).locator(".search-logo svg").isVisible());
       await input.fill("San Bernardino");
       assert.deepEqual(await rows.locator("strong").allTextContents(), ["Prueba"]);

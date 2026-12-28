@@ -49,12 +49,12 @@ test("WhatsApp de fiestas conserva la fecha civil y distingue consultas, cantida
 });
 
 test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enlace", () => {
-  const slugs = ["la-ferneteria", "saoko-the-first-night", "mccarthys-first-night", "zazil", "ce-la-vie"];
+  const slugs = ["oleary", "saoko-the-first-night", "mccarthys-first-night", "zazil", "ce-la-vie"];
   const selected = slugs.map(slug => parties.find(p => p.slug === slug)!);
   const text = planMessage(selected);
   assert.equal(MAX_FAVORITES, 5);
   assert.deepEqual(text.split("\n").filter(line => /^\d\./.test(line)), [
-    "1. La Fernetería", "2. SAOKO", "3. McCarthy’s", "4. Zazil · 00:30", "5. Cé La Vie",
+    "1. O’Leary", "2. SAOKO", "3. McCarthy’s", "4. Zazil · 00:30", "5. Cé La Vie",
   ]);
   assert.equal(text.match(/Asunción/g)?.length, 1);
   assert.equal(text.match(/1 ene/g)?.length, 1);
@@ -62,7 +62,7 @@ test("Mis fiestas comparte cinco opciones en orden, con una fecha y un solo enla
   const url = new URL(text.split("\n").at(-1)!);
   assert.equal(url.origin + url.pathname, siteOrigin + "/plan");
   const plan = url.searchParams.get("f")!;
-  assert.equal(plan, "lf.sa.mc.za.cl");
+  assert.equal(plan, "ol.sa.mc.za.cl");
   assert.deepEqual(readSharedPlan(plan), selected);
   const previous = new URL(siteOrigin + guidePath + "?plan=" + plan);
   assert.ok(url.href.length < previous.href.length);
@@ -97,7 +97,7 @@ test("El plan usa solo fichas públicas y mantiene ciudad, fecha y hora cuando c
   assert.ok(planMessage([events[0]]).endsWith(siteOrigin + "/plan?f=nk"));
   assert.deepEqual(readSharedPlan("nk.nk.unknown.ox"), events);
   assert.deepEqual(readSharedPlan("constructor.__proto__.malicious"), []);
-  assert.equal(readSharedPlan("nk.ox.lf.sa.mc.za.cl").length, MAX_FAVORITES);
+  assert.equal(readSharedPlan("nk.ox.ol.sa.mc.za.cl").length, MAX_FAVORITES);
   for (const party of parties) {
     const single = new URL(planMessage([party]).split("\n").at(-1)!);
     assert.equal(resolvePublicEntry(single, true), eventUrl(party) + "#" + eventUrl(party));
@@ -114,13 +114,29 @@ test("Conserva favoritos anteriores al límite sin compartir datos corruptos ni 
   assert.deepEqual(validFavorites("oops"), []);
 });
 
+test("Retirar una fiesta conserva las demás favoritas y los enlaces de los planes anteriores", () => {
+  const retired = "2027-01-01-la-ferneteria";
+  const path = "/fin-de-ano/fiesta/la-ferneteria";
+  const rest = readSharedPlan("sa.mc.za.cl");
+  assert.deepEqual(rest.map(e => e.slug), ["saoko-the-first-night", "mccarthys-first-night", "zazil", "ce-la-vie"]);
+  assert.deepEqual(readSharedPlan("lf.sa.mc.za.cl"), rest);
+  assert.deepEqual(readSharedPlan("lf"), []);
+  assert.deepEqual(validFavorites(JSON.stringify([retired, ...rest.map(e => e.id)])), rest.map(e => e.id));
+  assert.equal(parties.some(e => e.id === retired), false);
+  assert.equal(yearEndPaths.includes(path), false);
+  assert.equal(publicSeo(path), undefined);
+  assert.equal(resolvePublicEntry(new URL(siteOrigin + "/plan?f=lf")), "/#" + guidePath + "?plan=lf");
+  assert.deepEqual(mapParties("fernete", "Todas"), []);
+  assert.deepEqual(filterParties("ferneteria", "2027-01-01"), []);
+});
+
 test("La prioridad editorial rota por día paraguayo y conserva el orden al filtrar", () => {
   const initial = parties.map(e => e.id);
   const today = editorialOrder("2026-12-22 00:00");
   assert.equal(new Set(today.map(e => e.id)).size, parties.length);
   assert.deepEqual(today.slice(0, 3).map(e => e.slug), ["liv-xmas", "la-dulceria-xmas", "ox-grupo-flo"]);
   assert.deepEqual(today.map(e => e.priority), [
-    ...Array(7).fill("Alta"), ...Array(7).fill("Normal"), ...Array(14).fill("Estándar"),
+    ...Array(7).fill("Alta"), ...Array(7).fill("Normal"), ...Array(13).fill("Estándar"),
   ]);
   assert.deepEqual(editorialOrder("2026-12-22 23:59"), today);
   const tomorrow = editorialOrder("2026-12-23 00:00");
@@ -148,11 +164,11 @@ test("La guía prioriza Año Nuevo el 26 y deja las fiestas finalizadas al final
 
 test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Año Nuevo"]);
-  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [17, 17]);
+  assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [16, 16]);
   assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [1, 1]);
   assert.deepEqual(mapFilters.map(f => mapParties("Vértigo", f).length), [1, 1]);
   assert.deepEqual(dates.map(day => day.id), ["", "2027-01-01"]);
-  assert.equal(listedParties.length, 17);
+  assert.equal(listedParties.length, 16);
   assert.equal(mapParties("", "Navidad").length, 0);
   assert.equal(filterParties("Navidad", "", listedParties).length, 0);
   assert.deepEqual(readSharedPlan("ld.wy").map(p => p.slug), ["la-dulceria-xmas", "wynwood-starlight"]);
@@ -271,8 +287,8 @@ test("Los flyers de la guía de Fin de Año coinciden con las tarjetas 4:5", () 
 
 test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
-  assert.equal(parties.length, 28);
-  assert.equal(parties.filter((p) => !p.start).length, 7);
+  assert.equal(parties.length, 27);
+  assert.equal(parties.filter((p) => !p.start).length, 6);
   assert.equal(parties.reduce((total, p) => total + p.entries.length, 0), 35);
   assert.equal(parties.reduce((total, p) => total + p.tables.length, 0), 59);
   for (const p of parties) {
@@ -367,7 +383,7 @@ test("La guía reconoce la celebración y conserva el orden de las fiestas vigen
   const ordered = editorialOrder("2026-12-26 18:00", listedParties);
   const query = "fiestas de año nuevo 2027 en Asunción";
   const inCity = ordered.filter(e => e.city === "Asunción");
-  assert.equal(inCity.length, 16);
+  assert.equal(inCity.length, 15);
   assert.deepEqual(filterParties(query, "", ordered), inCity);
   assert.deepEqual(filterParties("Fiestas de fin de año 2026 en Asunción", "", ordered), inCity);
   assert.deepEqual(filterParties("Fin de año en Paraguay", "", ordered), ordered);
@@ -375,7 +391,7 @@ test("La guía reconoce la celebración y conserva el orden de las fiestas vigen
   assert.deepEqual(filterParties("Austria 1783", "", ordered).map(e => e.slug), ["vertigo-austria"]);
   assert.deepEqual(mapParties(query, "Todas"), listedParties.filter(e => e.city === "Asunción"));
   assert.deepEqual(mapParties("año nuevo 2027 en Luque", "Año Nuevo").map(e => e.slug), ["ox-grupo-flo"]);
-  assert.equal(mapParties("Año Nuevo 2027", "Todas").length, 17);
+  assert.equal(mapParties("Año Nuevo 2027", "Todas").length, 16);
   assert.equal(mapParties("fiestas de Navidad 2026", "Todas").length, 0);
 });
 
@@ -399,7 +415,7 @@ test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de 
   for (const hour of ["01:00", "1:00", "00:00"]) {
     const expected = listedParties.filter(e => e.date === "2027-01-01" && e.start === hour.padStart(5, "0"));
     assert.deepEqual(mapParties("1 de enero " + hour, "Todas"), expected);
-    assert.ok(expected.length > 0 && !expected.some(e => e.slug === "la-ferneteria"));
+    assert.ok(expected.length > 0 && !expected.some(e => e.slug === "oleary"));
   }
   const cover = listedParties.find(e => e.slug === "cover-new-year")!;
   const misleading = { ...cover, date: "2026-12-31", start: "23:59", address: "1 de enero 2028", artists: "Show 01:00" };
@@ -409,7 +425,7 @@ test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de 
 
 test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos vinculados en la ciudad", () => {
   assert.deepEqual(mapParties("Blindaje 10", "Todas").map(e => e.slug), ["boticario", "zazil"]);
-  assert.deepEqual(mapParties("fernete", "Todas").map(e => e.slug), ["la-ferneteria"]);
+  assert.deepEqual(mapParties("wynw", "Todas").map(e => e.slug), ["wynwood-starlight"]);
   const linked = parties.find(e => e.seriesVenueId)!;
   const fixture = { ...linked, title: "Fin de semana", place: "Pista", desc: "", artists: "" };
   for (const name of ["Wynwood", "aNormal"]) {
@@ -442,14 +458,11 @@ test("Las altas de Año Nuevo separan el pago en el local de las consultas y los
   assert.match(ce.conditions, /lote 1 está agotado/i);
   assert.deepEqual(mapParties("Mar Monzon", "Todas").map(e => e.slug), ["jacks-ologram-groovers"]);
   assert.equal(mapParties("Youniverse", "Todas").length, 0);
-  const [ferneteria] = readSharedPlan("lf");
-  assert.match(ferneteria.services, /fuegos artificiales/);
-  assert.equal(ferneteria.start, "");
 });
 
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
   assert.equal(filterParties("", "2026-12-25").length, 11);
-  assert.equal(filterParties("", "2027-01-01").length, 17);
+  assert.equal(filterParties("", "2027-01-01").length, 16);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
   assert.equal(bySlug("zazil").start, "00:30");
   assert.equal(bySlug("ox-grupo-flo").start, "00:30");
@@ -531,18 +544,12 @@ test("Vértigo dirige los dos productos vigentes a Entry y separa las consultas"
   assert.deepEqual(e.tables.map(t => [t.price,t.tickets,t.benefits,t.primary]), [[1500000,10,"Catering inicial.",e.entryUrl]]);
 });
 
-test("Space y La Fernetería mantienen las consultas sin inventar tarifas ni horarios", () => {
+test("Space mantiene las consultas de Navidad sin inventar tarifas", () => {
   const [space] = filterParties("space", "2026-12-25");
-  const [ferne] = filterParties("ferneteria", "2027-01-01");
   assert.deepEqual([space.start, space.age, space.tableUrl], ["01:00", "18", "https://wa.me/595971795599"]);
-  assert.deepEqual([ferne.start, ferne.age, ferne.tableUrl], ["", "21", "https://wa.me/595981546736"]);
-  assert.match(ferne.artists, /Monte.*01:00/);
-  assert.equal(finished(ferne, "2027-01-01 01:00"), false);
-  for (const e of [space, ferne]) {
-    assert.equal(e.mode, "consultas");
-    assert.equal(e.entries.length + e.tables.length, 0);
-    assert.equal(priceLabel(e, e.date + " 01:00"), "Mesas");
-  }
+  assert.equal(space.mode, "consultas");
+  assert.equal(space.entries.length + space.tables.length, 0);
+  assert.equal(priceLabel(space, space.date + " 01:00"), "Mesas");
   assert.equal(filterParties("space", "2027-01-01")[0].entries[0].price, 140000);
   assert.equal(filterParties("california", "").length, 0);
 });

@@ -5,7 +5,7 @@ import details from "../src/content/venueDetails.public.json";
 import { requestedOpenings, nextOpeningDay } from "../src/lib/catalogDates";
 import { catalogHours, type LocalListItem } from "../src/lib/locals";
 import { catalogCity, catalogDestination, catalogQuery, matchesCatalogQuery } from "../src/lib/catalogQuery";
-import { placeReference } from "../src/lib/venueCategories";
+import { placeReference, venueDescriptor } from "../src/lib/venueCategories";
 import { venueTopics } from "../src/lib/publicSeo";
 
 type Venue = Parameters<typeof matchesCatalogQuery>[0];
@@ -50,7 +50,7 @@ test("Un día explícito muestra el turno de la noche elegida y respeta cierres 
   const wed = "2027-01-06T19:30";
   const thu = dayResults("bares para reservar mañana en Asunción", wed);
   assert.deepEqual(thu, dayResults("bares con reservas el jueves en Asu", wed));
-  assert.equal(thu.kilkenny, "17:00–05:00 hs");
+  assert.equal(thu.chinchilla, "19:00–02:00 hs");
   assert.ok(!("mala-vecina" in thu));
   assert.equal(dayResults("boliches el viernes", wed).space, "00:00–06:00 hs");
   const sunday = dayResults("bares el domingo en Sanber", wed);
@@ -79,7 +79,7 @@ test("El fin de semana de Sanber usa las fechas anunciadas una sola vez y corta 
 });
 
 test("La proyección descarta otra identidad y no contradice un cierre del catálogo", () => {
-  const venue = live.find(v => v.slug === "kilkenny")!;
+  const venue = live.find(v => v.slug === "chinchilla")!;
   const now = new Date("2027-01-08T20:00:00-03:00");
   for (const change of [{id:"otro"}, {name:"Otro local"}, {city:"San Bernardino"},
     {commercial_mode:"affiliated_active" as const}, {is_open_today:false}]) {
@@ -131,22 +131,29 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
 });
 
 test("Los descriptores del perfil identifican locales sin mezclar la sede ni el tipo", () => {
-  const rooftops = ["Ko’ape Rooftop", "La Ferneteria", "Mala Vecina", "Mokäi"];
+  const described = (pattern: RegExp, prefix = "/", city?: string) => Object.entries(details)
+    .filter(([path, row]) => path.startsWith(prefix) && (!city || row.city === city) && pattern.test(row.description))
+    .map(([path]) => names[path as keyof typeof names]);
+  const rooftops = described(/^Rooftop\b/i);
+  assert.ok(rooftops.includes("Ko’ape Rooftop") && rooftops.includes("Mala Vecina"));
   assert.deepEqual(results("bares rooftop en Asunción"), rooftops);
   assert.deepEqual(results("ROOFTOPS"), rooftops);
   assert.deepEqual(results("rooftops en Sanber"), []);
   assert.deepEqual(results("rooftops sin reservas"), ["Mala Vecina"]);
   assert.deepEqual(results("bar flotante"), ["Los López Bar de Río"]);
   assert.deepEqual(results("bares culturales en Asu"), ["Chinchilla"]);
-  assert.deepEqual(results("sport bar"), ["Capitão Bar Carmelitas"]);
+  assert.equal(venueDescriptor("Sport bar con terraza"), "Sport bar");
+  assert.deepEqual(results("sport bar"), described(/^Sport bar\b/i));
   assert.deepEqual(results("jardín cervecero en Sanber"), ["PuraPinta Jardín Cervecero"]);
   assert.deepEqual(results("cafÉ de especialidad"), ["Villa Aurora Café Resto Bar"]);
-  assert.deepEqual(results("bares de cocina paraguaya"), ["Bar Nacional"]);
+  assert.equal(venueDescriptor("Bar de cocina paraguaya con patio"), "Bar de cocina paraguaya");
+  assert.deepEqual(results("bares de cocina paraguaya"), described(/^Bar de cocina paraguaya\b/i, "/bar/"));
   assert.deepEqual(results("jardín gastronómico en Asunción"), []);
-  assert.deepEqual(results("pub irlandés"), ["Kilkenny Irish Pub", "McCarthy’s Irish Pub"]);
+  const pubs = /^Pub irland[eé]s\b/i;
+  assert.deepEqual(results("pub irlandés"), described(pubs));
   assert.deepEqual(results("pubs irlandeses en Asunción"), results("pub irlandés"));
-  assert.deepEqual(results("bares pubs en Asunción"), ["Kilkenny Irish Pub"]);
-  assert.deepEqual(results("bares pub irlandes"), ["Kilkenny Irish Pub"]);
+  assert.deepEqual(results("bares pubs en Asunción"), described(pubs, "/bar/", "Asunción"));
+  assert.deepEqual(results("bares pub irlandes"), described(pubs, "/bar/"));
   assert.deepEqual(results("discoteca pub irlandés"), ["McCarthy’s Irish Pub"]);
   assert.deepEqual(results("Wynwood"), ["Wynwood"]);
   assert.deepEqual(results("nueva sede"), []);
@@ -285,7 +292,7 @@ test("Las consultas por nombre admiten variantes de escritura, tipo, horarios y 
   assert.deepEqual(results("mc carthys boliche"), ["McCarthy’s Irish Pub"]);
   assert.deepEqual(results("Pura Pinta horarios"), ["PuraPinta Jardín Cervecero"]);
   assert.deepEqual(results("Koape bar"), ["Ko’ape Rooftop"]);
-  assert.deepEqual(results("Cómo llegar al Bar Nacional"), ["Bar Nacional"]);
+  assert.deepEqual(results("Cómo llegar al bar Chinchilla"), ["Chinchilla"]);
   assert.deepEqual(results("Chinchilla reservas"), ["Chinchilla"]);
   assert.deepEqual(results("Mala Vecina sin reservas"), ["Mala Vecina"]);
   assert.deepEqual(results("Villa Aurora consultas"), ["Villa Aurora Café Resto Bar"]);
@@ -396,7 +403,7 @@ test("Hoy, esta noche y ahora dependen de la intención aunque cambie el orden",
 
 test("Consultar un horario no exige que el local esté abierto en ese momento", () => {
   assert.deepEqual(results("¿A qué hora abre Wynwood?"), ["Wynwood"]);
-  assert.deepEqual(results("a qué hora cierra Kilkenny"), ["Kilkenny Irish Pub"]);
+  assert.deepEqual(results("a qué hora cierra Chinchilla"), ["Chinchilla"]);
   assert.deepEqual(results("horarios de McCarthy's"), ["McCarthy’s Irish Pub"]);
   assert.equal(catalogQuery("a qué hora abre Papaya Park hoy").hours, "today");
   assert.deepEqual(catalogQuery("a qué hora abre Papaya Park mañana"), catalogQuery("Papaya Park mañana"));
@@ -436,7 +443,8 @@ test("La edad exacta, la música y las reservas conservan las restricciones de c
   ]);
   assert.deepEqual(results("bares sin reserva en Asu"), ["Mala Vecina"]);
   assert.deepEqual(results("bares para after office"), ["Recoleto"]);
-  assert.deepEqual(results("bares en zona Carmelitas con música en vivo"), results("bares con música en vivo en Carmelitas"));
+  assert.deepEqual(results("bares en zona Ciudad Nueva con música en vivo"), ["Chinchilla"]);
+  assert.deepEqual(results("bares con música en vivo en Ciudad Nueva"), ["Chinchilla"]);
   assert.deepEqual(results("discotecas en el barrio Villa Morra"), ["Space"]);
   assert.deepEqual(results("bares en zona sin identificar"), []);
 });

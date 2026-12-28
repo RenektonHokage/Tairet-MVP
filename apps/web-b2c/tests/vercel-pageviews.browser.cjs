@@ -86,9 +86,9 @@ async function suite(browser, name, options, run) {
       let release;
       const scriptGate = new Promise(resolve => { release = resolve; });
       await suite(browser, "Delayed venue departure to " + target, { choice: stats, scriptGate }, async h => {
-        const profile = "/bar/kilkenny";
-        await h.context.route("**/public/locals/by-slug/kilkenny", r => r.fulfill({ json: {
-          ...require("./measurement-harness.cjs").venues[0], slug: "kilkenny", name: "Kilkenny Irish Pub",
+        const profile = "/bar/chinchilla";
+        await h.context.route("**/public/locals/by-slug/chinchilla", r => r.fulfill({ json: {
+          ...require("./measurement-harness.cjs").venues[0], slug: "chinchilla", name: "Chinchilla",
           id: require("../src/content/venueDetails.public.json")[profile].id,
         } }));
         try {

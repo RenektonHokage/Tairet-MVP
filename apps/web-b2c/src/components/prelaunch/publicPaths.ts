@@ -1,6 +1,12 @@
 import yearEndRoutes from "../yearEnd/guide/routes.json";
 import publishedVenues from "../../content/venues.public.json";
 import { partyCode, planPath } from "../yearEnd/guide/planLinks";
+
+// Old HashRouter bookmarks bypass the temporary redirects in vercel.json.
+export const withdrawnAsuncionBars = [
+  "bar-nacional", "capitao-bar-carmelitas", "kilkenny", "la-ferneteria", "mokai",
+] as const;
+
 // Public destinations linked by the October edition. Operational routes keep their HashRouter URLs.
 export const linkedPaths = [
   "/ciudades", "/san-bernardino", "/san-bernardino/categorias", "/mapa/asuncion", "/mapa/san-bernardino",

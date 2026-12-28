@@ -46,11 +46,11 @@ test("Todas las fichas de la guía describen su fecha, sede y flyer sin publicar
 });
 
 test("Una hora de actuación o una marca de finalización no reemplaza la apertura ni el cierre", () => {
-  const ferneteria = holidaySeo(party("la-ferneteria"), siteOrigin);
-  assert.equal(ferneteria.schema.startDate, "2027-01-01");
-  assert.equal(ferneteria.schema.endDate, undefined);
-  assert.doesNotMatch(ferneteria.summary[0], /\d\d:\d\d/);
-  assert.match(ferneteria.schema.description, /DJ Monte/);
+  const show = holidaySeo({ ...party("oleary"), artists: "DJ invitado · 01:00" }, siteOrigin);
+  assert.equal(show.schema.startDate, "2027-01-01");
+  assert.equal(show.schema.endDate, undefined);
+  assert.doesNotMatch(show.summary[0], /\d\d:\d\d/);
+  assert.match(show.schema.description, /DJ invitado/);
   const closed = holidaySeo(party("navikilk"), siteOrigin);
   assert.equal(closed.schema.endDate, undefined);
   assert.equal(closed.schema.audience, undefined);
@@ -147,6 +147,12 @@ test("Las sedes compartidas no mezclan locales, ciclos ni eventos sin local conf
   assert.equal(linkedVenues(party("q-house-merry-xmas")).venue?.path, "/club/qmas");
   assert.equal(linkedVenues(party("ce-la-vie")).venue?.path, "/club/ce-la-vie");
   assert.equal(linkedVenues(party("cover-new-year")).venue, undefined);
+  for (const [slug, path] of [["navikilk", "/bar/kilkenny"], ["after-navi-capitao", "/bar/capitao-bar-carmelitas"]]) {
+    const e = party(slug);
+    assert.equal(archivedParty(e), true);
+    assert.equal(linkedVenues(e).venue, undefined);
+    assert.equal(renderPage(template, publicSeo(eventUrl(e))).includes('href="' + path + '"'), false);
+  }
   assert.throws(() => holidayRoutes([{ ...last, venueId: "no-existe" }]), /identidad/);
   assert.throws(() => holidayRoutes([{ ...last, city: "San Bernardino" }]), /ciudad/);
   assert.throws(() => holidayRoutes([{ ...last, seriesVenueId: last.venueId }]), /ciclo/);
@@ -181,14 +187,15 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
   }
 });
 
-test("La descripción distingue nombre y sede y no atribuye una tarifa a La Fernetería", () => {
+test("La descripción distingue nombre y sede y no atribuye una tarifa sin confirmar", () => {
   const page = (slug: string) => holidayDocument(party(slug));
   assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*1 de enero de 2027.*00:30/);
   assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:30/);
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
   assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
-  assert.match(page("la-ferneteria").description, /Rooftop del Sol, Asunción.*Consultas y reservas por WhatsApp/);
+  const consultations = { ...party("navikilk"), date: "2027-01-01", start: "" };
+  assert.match(holidaySeo(consultations, siteOrigin).description, /Asunción.*Consultas y reservas por WhatsApp/);
   assert.doesNotMatch(page("space-new-year").description, /Space en Space/);
   assert.doesNotMatch(page("oleary").description, /Rooftop en O’Leary/);
   const shortName = { ...party("ox-grupo-flo"), title: "OX", place: "Box" };

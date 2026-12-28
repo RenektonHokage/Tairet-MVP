@@ -5,7 +5,7 @@ import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, p
 import { barReservationOptions, profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
 import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
-import { applySpecialHours, specialSchedule, specialToday } from "../src/lib/specialHours";
+import { applySpecialHours, shiftOpen, specialSchedule, specialToday } from "../src/lib/specialHours";
 import { normalizeDiscoveryText } from "../src/lib/search";
 import { cardHours } from "../src/lib/catalogDates";
 import { profileSeasonLines, venueOpeningHours } from "../src/lib/venueOpeningHours";
@@ -44,17 +44,18 @@ test("El buscador reconoce los nombres publicados con o sin apóstrofos de tecla
 });
 
 test("Los horarios especiales reemplazan solo la noche indicada de la sede informativa", () => {
-  const kil = asuncionBar("kilkenny");
-  const shifts = specialSchedule(kil, "2026-12-22");
+  const local = asuncionBar("chinchilla");
+  const shifts = specialSchedule(local, "2026-12-30");
   assert.deepEqual(shifts.map(s => [s.date, s.label]), [
-    ["2026-12-25", "Desde las 00:30 · NAVIKILK"], ["2026-12-25", "Cerrado por la noche"],
+    ["2026-12-30", "Fiesta de cierre"], ["2026-12-31", "Cerrado"], ["2027-01-01", "Cerrado"],
   ]);
-  assert.equal(profileOpenNow(kil, new Date("2026-12-25T00:29:00-03:00")), false);
-  assert.equal(profileOpenNow(kil, new Date("2026-12-25T00:31:00-03:00")), null);
-  assert.equal(profileOpenNow(kil, new Date("2026-12-25T20:00:00-03:00")), false);
-  assert.equal(profileOpenNow(kil, new Date("2026-12-26T20:00:00-03:00")), true);
-  assert.equal(specialSchedule({ ...kil, id:"otro" }, "2026-12-22").length, 0);
-  assert.equal(specialSchedule({ ...kil, commercial_mode:"affiliated_active" }, "2026-12-22").length, 0);
+  assert.equal(shiftOpen(new Date("2026-12-25T00:29:00-03:00"), "2026-12-25", "00:30"), false);
+  assert.equal(shiftOpen(new Date("2026-12-25T00:31:00-03:00"), "2026-12-25", "00:30"), null);
+  assert.equal(profileOpenNow(local, new Date("2026-12-30T20:00:00-03:00")), null);
+  assert.equal(profileOpenNow(local, new Date("2026-12-31T20:00:00-03:00")), false);
+  assert.equal(profileOpenNow(local, new Date("2027-01-02T20:00:00-03:00")), true);
+  assert.equal(specialSchedule({ ...local, id:"otro" }, "2026-12-22").length, 0);
+  assert.equal(specialSchedule({ ...local, commercial_mode:"affiliated_active" }, "2026-12-22").length, 0);
   const koape = { id:"b982bf19-b6d2-562b-b68c-8bbf45b43239", slug:"koape-rooftop", type:"bar" as const,
     commercial_mode:"informational" as const, name:"Ko’ape", city:"Asunción", cover_url:null, location:null, attributes:[], min_age:null };
   const status = (time:string) => applySpecialHours(koape, new Date("2026-12-28T"+time+":00-03:00")).is_open_now;
@@ -91,7 +92,7 @@ test("Amelia abre el sábado, separa Linke-Arte de las mesas por Instagram y res
 });
 
 test("Wynwood y los bares distinguen una apertura programada del estado actual", () => {
-  const club = { ...asuncionBar("kilkenny"), type: "club" as const, slug: "wynwood-asuncion", is_open_today: true, operational_date: "2026-12-26" };
+  const club = { ...asuncionBar("chinchilla"), type: "club" as const, slug: "wynwood-asuncion", is_open_today: true, operational_date: "2026-12-26" };
   club.opening_hours!.days.sat = { closed: false, ranges: [{ start: "23:00", end: "05:00" }] };
   for (const [time, expected] of [
     ["26T17:30", false], ["26T22:59", false], ["26T23:00", true],
@@ -108,7 +109,7 @@ test("Wynwood y los bares distinguen una apertura programada del estado actual",
 });
 
 test("Space abre a la medianoche siguiente a la noche anunciada", () => {
-  const club = { ...asuncionBar("kilkenny"), type: "club" as const, slug: "space" };
+  const club = { ...asuncionBar("chinchilla"), type: "club" as const, slug: "space" };
   club.opening_hours!.days.fri = { closed: false, ranges: [{ start: "00:00", end: "06:00", start_day_offset: 1 }] };
   club.opening_hours!.days.sat = { closed: true, ranges: [] };
   const at = (time: string) => profileOpenNow(club, new Date("2026-12-" + time + ":00-03:00"));
@@ -194,12 +195,12 @@ test("La cocina de Mala Vecina cierra antes que el bar y el aviso de reservas no
 });
 
 test("Todos los bares informativos con horarios usan el mismo estado y respetan cierres expresos", () => {
-  const local = asuncionBar("kilkenny");
+  const local = asuncionBar("chinchilla");
   const now = new Date("2026-12-18T22:00:00-03:00");
   assert.equal(profileOpenNow({ ...local, operational_date: "2026-12-18", is_open_today: false }, now), false);
   assert.equal(venueStatusLabel({ ...local, is_open_now: true }), "Abierto");
   assert.equal(venueStatusLabel({ ...local, is_open_now: false }), "Cerrado");
-  for (const bar of [{ ...local, slug: "bar-nacional" }, { ...local, slug: "otro", city: "San Bernardino" }]) {
+  for (const bar of [local, { ...local, slug: "otro", city: "San Bernardino" }]) {
     assert.equal(profileOpenNow(bar, now), true);
     assert.equal(venueStatusLabel({ ...bar, is_open_now: true }), "Abierto");
     assert.equal(venueStatusLabel({ ...bar, is_open_now: null }), null);
@@ -215,7 +216,7 @@ test("Todos los bares informativos con horarios usan el mismo estado y respetan 
 });
 
 test("El detalle editorial distingue turnos partidos, aperturas sin cierre y fechas privadas", () => {
-  const local = { ...asuncionBar("kilkenny"), opening_hours: null, hours: [
+  const local = { ...asuncionBar("chinchilla"), slug: "turnos-de-prueba", opening_hours: null, hours: [
     "Vie: 12:00–15:00 hs / 18:00–01:00 hs", "Sáb: Desde las 19:00", "Dom: Solo eventos privados",
     "08/01/2027: 17:00–20:00 hs",
   ] };

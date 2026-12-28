@@ -44,6 +44,16 @@
   ],
   "redirects": [
     {
+      "source": "/bar/:slug(bar-nacional|capitao-bar-carmelitas|kilkenny|la-ferneteria|mokai)",
+      "destination": "https://www.tairet.com.py/asuncion/bares",
+      "permanent": false
+    },
+    {
+      "source": "/fin-de-ano/fiesta/la-ferneteria",
+      "destination": "https://www.tairet.com.py/fin-de-ano/guia",
+      "permanent": false
+    },
+    {
       "source": "/:section(bar|club)/:slug",
       "has": [
         {
