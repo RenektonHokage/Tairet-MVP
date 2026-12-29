@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 29/12/2026 · SEO 12.3 de perfiles
+
+`VERIFIED_RUNTIME` · Publicación autorizada del B2C a las 15:16 de Paraguay. [e417c0f](https://github.com/RenektonHokage/Tairet-MVP/commit/e417c0fee33aac6e56f92d294c56f62952ebd906) en `dpl_8whLScLTFFHKHkW2Ysq45DRrrnT5` para www y el dominio raíz. La descripción de cada ficha refleja las secciones disponibles al cambiar la modalidad del local. Se mantienen títulos, enlaces, diseño y catálogo. Sin habilitaciones comerciales ni cambios en la maestra.
+
+- Se repitieron las comprobaciones locales de las 20 fichas en Chromium de escritorio, móvil emulado y WebKit. En producción se contrastaron el HTML de 20 perfiles y ocho categorías o ciudades con la candidata, las canónicas, los datos estructurados y las 49 URLs del sitemap.
+- En producción se probaron Chinchilla, Mala Vecina, HETŪ, Papaya Park y Space en escritorio y móvil emulado. Se verificaron siete recorridos por tamaño, sin errores de consola ni envíos de formularios. El panel, la API y el worker conservaron sus versiones.
+- Recuperación del B2C anterior en caso de incidencia autorizada mediante `5dcb0ec` (`dpl_C6B2xa6YxVxvKTJb3Bx4kFsxWQzr`). Esta publicación conserva la tanda informativa previa de las 12:10.
+
 ## 29/12/2026 · Seis actualizaciones de Año Nuevo
 
 `VERIFIED_RUNTIME` · A las 12:10 de Paraguay, Vercel publicó [5dcb0ec](https://github.com/RenektonHokage/Tairet-MVP/commit/5dcb0ec2ac09856bf2fd01e950fc332deb747226) sobre `ffcdd25`. Se verificó `dpl_C6B2xa6YxVxvKTJb3Bx4kFsxWQzr` en tairet.com.py y www. [Guía](https://www.tairet.com.py/fin-de-ano/guia) con 16 fiestas, sin selector de fecha. Se conservan identidades, favoritos y URLs.

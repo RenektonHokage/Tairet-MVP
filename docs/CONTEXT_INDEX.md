@@ -4,7 +4,7 @@ El catálogo informativo tiene corte del **29/12/2026**, hora de Asunción. Las 
 
 | Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `5dcb0ec` · 20 locales, 14 en Asunción y 6 en San Bernardino. Son 9 bares y 11 discotecas. La guía muestra 16 fiestas de Año Nuevo en una misma noche (31/12 y 01/01) y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `e417c0f` · 20 locales, 14 en Asunción y 6 en San Bernardino. Son 9 bares y 11 discotecas. La guía muestra 16 fiestas de Año Nuevo en una misma noche (31/12 y 01/01) y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
 | [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
 | [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
 | [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
@@ -16,6 +16,8 @@ El catálogo informativo tiene corte del **29/12/2026**, hora de Asunción. Las 
 **Cómo leer la evidencia.** `VERIFIED_REPOSITORY` identifica código, objetos o relaciones Git comprobados. `VERIFIED_RUNTIME` va acompañado del entorno, la fecha y la observación concreta. Cuando procede de un recibo archivado, la fecha es la del ensayo o despliegue. `REPORTED` identifica la constancia humana y `UNKNOWN` significa **NO VERIFICADO**. Un resultado de ensayo conserva su vertical, revisión y entorno. La [política documental](DOCUMENTATION_STATUS_POLICY.md) y [AGENTS.md](../AGENTS.md) rigen la actualización al siguiente hito material.
 
 ## Publicaciones de referencia
+
+`VERIFIED_RUNTIME` El 29/12/2026 a las 15:16 de Paraguay se publicó `e417c0f` en el B2C. SEO 12.3 alinea la descripción y los horarios con las secciones disponibles de cada perfil. Se conservaron los títulos y las URLs de los 20 locales. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
 
 `VERIFIED_RUNTIME` El 29/12/2026 a las 12:10 de Paraguay se publicó `5dcb0ec`. Se actualizaron seis fiestas. COVER abre el 31/12 a las 23:59. Vértigo pasó a Terraza D’Lirio y su flyer anterior queda pendiente de reemplazo. [Cierre y recuperación](bars/REGISTRO_TANDAS_B2C.md).
 
