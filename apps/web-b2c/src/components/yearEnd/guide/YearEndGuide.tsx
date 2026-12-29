@@ -23,7 +23,9 @@ import {
 } from "./program";
 import { GuideMap } from "./GuideMap";
 import PartyPlanDialog from "./PartyPlanDialog";
-import { FAVORITES_KEY, MAX_FAVORITES, readSharedPlan, validFavorites } from "./partyPlan";
+import { MAX_FAVORITES, readSharedPlan } from "./partyPlan";
+import { usePartyFavorites } from "./usePartyFavorites";
+import { readPlanReturn, savePlanReturn } from "./guideReturn";
 import groupPhoto from "./navidad-grupo.jpg";
 import orgPhoto from "./fuegos.jpg";
 import "../campaign.css";
@@ -32,14 +34,6 @@ import "./guide.css";
 import "./cover.css";
 
 const multipleNights = hasMultipleNights(listedParties);
-
-function readSaved() {
-  try {
-    return validFavorites(localStorage.getItem(FAVORITES_KEY));
-  } catch {
-    return [];
-  }
-}
 
 export default function YearEndGuide() {
   const [cover] = useState(prepareGuidePoster);
@@ -83,11 +77,17 @@ export default function YearEndGuide() {
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
       });
   }
-  const [savedIds, setSaved] = useState(readSaved);
-  const saved = savedIds.filter(id => listedParties.some(p => p.id === id));
-  const [excluded, setExcluded] = useState(() => saved.slice(MAX_FAVORITES));
-  const [dialog, setDialog] = useState<"saved" | "limit" | null>(null);
-  const [temporary, setTemporary] = useState(false);
+  const [resume] = useState(readPlanReturn);
+  const [dialog, setDialog] = useState<"saved" | "limit" | null>(resume?.open ? "saved" : null);
+  const { saved, temporary, toggleFavorite } = usePartyFavorites(() => setDialog("limit"));
+  const [excluded, setExcluded] = useState(() => resume?.excluded ?? saved.slice(MAX_FAVORITES));
+  useLayoutEffect(() => {
+    if (excluded.some(id => !saved.includes(id))) {
+      setExcluded(excluded.filter(id => saved.includes(id)));
+      return;
+    }
+    savePlanReturn(excluded, dialog !== null);
+  }, [key, dialog, excluded, saved]);
   const sharedPlan = params.get("plan");
   const mode = sharedPlan !== null ? "shared" : dialog;
   const collection = saved.flatMap(id => listedParties.filter(p => p.id === id));
@@ -106,25 +106,6 @@ export default function YearEndGuide() {
       setParams(next, { replace: true, preventScrollReset: true });
     }
   }
-  function toggleFavorite(id: string) {
-    const removing = saved.includes(id);
-    if (!removing && n >= MAX_FAVORITES) {
-      setDialog("limit");
-      return;
-    }
-    const next = removing ? savedIds.filter(x => x !== id) : [...savedIds, id];
-    setSaved(next);
-    if (removing) setExcluded(ids => ids.filter(x => x !== id));
-    try {
-      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-      setTemporary(false);
-    } catch {
-      setTemporary(true);
-      return;
-    }
-    const party = !removing && listedParties.find(p => p.id === id);
-    if (party) measureParty("party_save", party.slug);
-  }
 
   function reset() {
     change({ q: "", fecha: "" });
@@ -142,7 +123,7 @@ export default function YearEndGuide() {
           </div>
         </section>
         {sharedPlan !== null && (
-          <PartyPlanDialog entries={readSharedPlan(sharedPlan)} mode="shared" onClose={closeSaved}
+          <PartyPlanDialog entries={readSharedPlan(sharedPlan)} now={now} mode="shared" onClose={closeSaved}
             excluded={excluded} onSelection={setExcluded} temporary={false} onRemove={toggleFavorite} />
         )}
       </PublicLayout>
@@ -352,12 +333,14 @@ export default function YearEndGuide() {
               query={query}
               saved={saved}
               now={now}
+              temporary={temporary}
               onFavorite={toggleFavorite}
             />
             {mode && (
               <PartyPlanDialog
                 key={sharedPlan ?? "mine"}
                 entries={sharedPlan === null ? collection : readSharedPlan(sharedPlan)}
+                now={now}
                 mode={mode}
                 excluded={excluded}
                 onSelection={setExcluded}

@@ -381,7 +381,9 @@ function Entries({ e, now }: PartyProps & { now: string }) {
   const list = currentEntries(e, now);
   const [id, setId] = useState<string | null>(null),
     [n, setN] = useState(1);
-  const t = list.find((t) => t.id === id) || list[0];
+  // A deadline can pass while the WhatsApp confirmation is open.
+  // Never substitute a different ticket for one the visitor selected.
+  const t = id === null ? list[0] : list.find(row => row.id === id);
   if (e.mode === "libre") {
     const admission = freeAdmission(list);
     const form = list.find(row => row.price === 0 && row.url)?.url;
@@ -404,7 +406,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
     );
   }
   const announcement = upcomingSale(e, now);
-  if (e.mode === "whatsapp" && t && !announcement)
+  if (e.mode === "whatsapp" && list.length && !announcement)
     return (
       <>
         <fieldset className="r-options">
@@ -415,25 +417,31 @@ function Entries({ e, now }: PartyProps & { now: string }) {
               item={r}
               name="ticket"
               label={r.label}
-              detail={r.batch}
-              selected={t.id === r.id}
-              choose={() => setId(r.id)}
+              detail={r.batch + (r.until ? " · Hasta el " + r.until.split("-").reverse().slice(0, 2).join("/") : "")}
+              selected={t?.id === r.id}
+              choose={() => {
+                if (!t) setN(1);
+                setId(r.id);
+              }}
               price={r.price == null ? "A consultar" : money(r.price)}
               basis={r.price != null ? "Por entrada" : null}
             />
           ))}
         </fieldset>
-        <Quantity n={n} update={setN} subject="entradas" />
-        {t.price != null && <Total n={n} price={t.price} />}
-        <Contact
-          id="ticket-message"
-          url={t.url || e.entryUrl}
-          label="Continuar por WhatsApp"
-          title="Consulta de entradas"
-          message={buildPartyWhatsAppMessage(e, {
-            kind: "entrada", count: n, option: [t.label, t.batch].filter(Boolean).join(" · "),
-          })}
-        />
+        {t ? <>
+          {"benefit" in t && typeof t.benefit === "string" && <p className="fn-missing">{t.benefit}</p>}
+          <Quantity n={n} update={setN} subject="entradas" />
+          {t.price != null && <Total n={n} price={t.price} />}
+          <Contact
+            id="ticket-message"
+            url={t.url || e.entryUrl}
+            label="Continuar por WhatsApp"
+            title="Consulta de entradas"
+            message={buildPartyWhatsAppMessage(e, {
+              kind: "entrada", count: n, option: [t.label, t.batch].filter(Boolean).join(" · "),
+            })}
+          />
+        </> : <p className="fn-missing" role="status">La tarifa venció. Elegí otra entrada.</p>}
       </>
     );
   const prices = list.filter((r) => r.price != null);
@@ -445,7 +453,6 @@ function Entries({ e, now }: PartyProps & { now: string }) {
             <div key={r.id}>
               <dt>
                 {r.label}
-                {r.reference && <small>Referencia · Confirmá en la ticketera</small>}
                 {r.batch && (
                   <small>
                     {r.batch}
@@ -461,6 +468,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
           ))}
         </dl>
       )}
+      {prices.some(r => r.reference) && <p className="fn-missing">Precios de referencia. Confirmá el importe final en {e.provider}.</p>}
       {prices.some(r => r.batch === "Hot Tickets") && <p className="fn-missing">Tarifas sujetas a disponibilidad.</p>}
       {announcement && <p className="fn-missing">{announcement}</p>}
       {e.mode === "reservas" && e.ask && (

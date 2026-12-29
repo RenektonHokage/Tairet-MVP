@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { linkedVenues } from "../../../lib/holidayVenues";
 import { addDaysToIso } from "../../../lib/operationalDay";
-import { normalizeForSearch } from "../../../lib/search";
+import { normalizeDiscoveryText } from "../../../lib/search";
 import program from "./program.json";
-import { archivedParty, celebrationYear, dateOptions, season, when } from "./calendar";
+import { archivedParty, celebrationYear, dateOptions, nightDate, season, when } from "./calendar";
+import { partyCode } from "./planLinks";
 export { season, when };
 
-export type Holiday = (typeof program)[number];
+export type Holiday = (typeof program)[number] & { paymentNotice?: string };
 export type Table = Holiday["tables"][number];
 export const parties: Holiday[] = program;
 export const listedParties = parties.filter(event => !archivedParty(event));
@@ -27,12 +28,19 @@ const localTime = () => clock.format(new Date()).replace("T", " ").replace(",", 
 export function useLocalTime() {
   const [now, setNow] = useState(localTime);
   useEffect(() => {
-    const tick = () => setNow(localTime());
-    const timer = window.setInterval(tick, 10000);
+    let timer: number;
+    const tick = () => {
+      window.clearTimeout(timer);
+      setNow(localTime());
+      timer = window.setTimeout(tick, 60_000 - Date.now() % 60_000);
+    };
+    tick();
     document.addEventListener("visibilitychange", tick);
+    window.addEventListener("pageshow", tick);
     return () => {
-      clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("pageshow", tick);
     };
   }, []);
   return now;
@@ -41,16 +49,13 @@ export function useLocalTime() {
 // finalizedAsOf records when the sheet confirmed completion, never a guessed closing hour.
 export function finished(e: Holiday, now: string) {
   if (e.finalizedAsOf && now >= e.finalizedAsOf) return true;
-  if (!e.end) {
-    // A published overnight rate keeps the party available past midnight.
-    // Its cutoff ends the price, not reservations for the rest of that day.
-    const day = now.slice(0, 10);
-    return day > e.date && !e.entries.some(t => t.until >= day && t.untilTime > "00:00");
-  }
+  // A rate's deadline never sets the closing time of the party.
+  if (!e.end) return now.slice(0, 10) > nightDate(e.date);
   const closingDay = e.start && e.end < e.start ? addDaysToIso(e.date, 1) : e.date;
   return now >= closingDay + " " + e.end;
 }
 export function currentEntries(e: Holiday, now: string) {
+  if (finished(e, now)) return [];
   return e.entries.filter(
     (t) => !t.until || (t.untilTime ? now < t.until + " " + t.untilTime : now.slice(0, 10) <= t.until),
   );
@@ -93,8 +98,14 @@ export function priceLabel(e: Holiday, now: string) {
   if (announcement) return announcement;
   if (e.mode === "reservas" && !entries.length) return "Consultas y reservas";
   if (e.mode === "libre") return freeAdmission(entries).label;
-  const prices = entries.filter((row) => !row.reference && row.price > 0).map((row) => row.price);
-  if (prices.length) return (prices.some(p => p !== prices[0]) ? "Desde " : "") + money(Math.min(...prices));
+  const paid = entries.filter(row => !row.reference && row.price > 0);
+  if (paid.length) {
+    const minimum = Math.min(...paid.map(row => row.price));
+    const from = paid.some(row => row.price !== minimum) ? "Desde " : "";
+    // The flyer can advertise open bar even when the lowest price excludes it.
+    const withoutBar = paid.every(row => row.price !== minimum || row.batch === "Sin barra libre");
+    return from + money(minimum) + (withoutBar ? " sin barra libre" : "");
+  }
   if (e.mode === "ticketera") return "Ver en " + e.provider;
   if (e.entries.length) return "A consultar";
   return hasTables(e) ? "Mesas" : "Consultas";
@@ -120,7 +131,10 @@ export function mapParties(query: string, filter: MapFilter, date = "") {
 // "31/12/2026" is a civil date, while "Año Nuevo 2027" includes that night.
 const civilDate = /\b(\d{1,2})(?:\/(\d{1,2})| (?:de )?(dic(?:iembre)?|ene(?:ro)?))\b\.?(?:(?:\/| (?:del? )?)(\d{4}|\d{2})\b(?!:))?/;
 const edition = /\bfin de ano(?: (20\d{2}))?\b/;
-const partySearchText = (value: string) => normalizeForSearch(value.replace(/×/g, " x "));
+const partySearchText = (value: string) => normalizeDiscoveryText(value
+  .replace(/×/g, " x ")
+  .replace(/\b(\d{1,2})\s*[:.]\s*(\d{2})(?:\s*(?:hs?|horas?))?\b/gi, "$1:$2")
+  .replace(/[·•|.,;–—-]|\s+\/\s+/g, " "));
 
 export function filterParties(query: string, date: string, source: readonly Holiday[] = parties) {
   const text = partySearchText(query);
@@ -141,7 +155,8 @@ export function filterParties(query: string, date: string, source: readonly Holi
     if (!terms.length) return true;
     const { venue, series } = linkedVenues(e);
     const haystack = partySearchText([
-      e.title, e.city, e.place, venue?.name, series?.name, season(e), when(e), e.address, e.artists, e.desc,
+      e.title, e.searchAlias, e.city, e.place,
+      venue?.name, series?.name, season(e), when(e), e.address, e.artists, e.desc, e.genre,
     ].join(" "));
     return terms.every(term => {
       // An artist's set time, last admission or closing time is not the opening.
@@ -150,7 +165,7 @@ export function filterParties(query: string, date: string, source: readonly Holi
       if (/^20\d{2}$/.test(term)) return byMonth ? term === year : Number(term) === celebrationYear(e.date);
       if (term === "paraguay") return true;
       if (terms.length === 1 && /^\d{1,2}$/.test(term)) return Number(term) === Number(e.date.slice(8));
-      return haystack.includes(term);
+      return partyCode(e.slug) === term || haystack.includes(term);
     });
   });
 }

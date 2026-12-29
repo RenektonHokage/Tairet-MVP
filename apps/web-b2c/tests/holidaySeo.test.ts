@@ -59,9 +59,14 @@ test("Una hora de actuación o una marca de finalización no reemplaza la apertu
 
 test("Medianoche, madrugada y cambio de año conservan la fecha civil de Paraguay", () => {
   const ox = holidaySeo(party("ox-grupo-flo"), siteOrigin);
-  assert.equal(ox.schema.startDate, "2027-01-01T00:30:00-03:00");
+  assert.equal(ox.schema.startDate, "2027-01-01T00:00:00-03:00");
   assert.equal(ox.schema.endDate, "2027-01-01T06:00:00-03:00");
   assert.equal(ox.schema.audience?.requiredMinAge, 18);
+  const kova = holidaySeo(party("kova-kream"), siteOrigin);
+  assert.equal(kova.schema.startDate, "2026-12-31T23:30:00-03:00");
+  assert.equal(kova.schema.endDate, undefined);
+  assert.equal(kova.schema.name, "El Último Mordisco · KÖVA × KREAM");
+  assert.equal(kova.schema.url, siteOrigin + "/fin-de-ano/fiesta/kova-kream");
   const trip = holidaySeo(party("volantis-xmas-trip"), siteOrigin);
   assert.equal(trip.schema.endDate, "2026-12-26T06:30:00-03:00");
   const cover = party("cover-new-year");
@@ -196,7 +201,7 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa sin confi
   assert.equal(vertigo.holiday!.schema.location.name, "Terraza D’Lirio");
   assert.equal(vertigo.holiday!.schema.location.address.streetAddress, "Paseo Los Árboles, Av. San Martín y Sucre");
   assert.match(page("boticario").holiday!.schema.description, /Joaco Ojeda/);
-  assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:30/);
+  assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:00/);
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
   assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
@@ -218,7 +223,7 @@ test("Las fichas describen el canal de cada gestión sin exponer contactos, prec
   assert.match(info("cover-new-year"), /23:59.*según el perfil.*entradas y mesas por WhatsApp/);
   assert.match(info("liv-new-year"), /según el perfil.*entradas y mesas por Instagram/);
   assert.match(info("ce-la-vie"), /entradas y mesas por WhatsApp/);
-  assert.match(info("kova-kream"), /Paseo Sacramento.*01:00.*entradas y mesas por WhatsApp/);
+  assert.match(info("kova-kream"), /Paseo Sacramento.*23:30.*entradas y mesas por WhatsApp/);
   assert.match(info("mamba-carmelitas"), /^Mamba Carmelitas, Asunción.*00:00.*\+20 años.*entradas por WhatsApp/);
   for (const e of parties) {
     const doc = holidayDocument(e);

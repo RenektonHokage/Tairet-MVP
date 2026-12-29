@@ -9,7 +9,7 @@ export function archivedParty(event: { date: string }) {
 }
 
 export function hasUpcomingParties(events: readonly { date: string }[], today: string) {
-  return events.some(event => event.date >= today && !archivedParty(event));
+  return events.some(event => nightDate(event.date) >= today && !archivedParty(event));
 }
 
 export function when({ date }: { date: string }) {
@@ -28,11 +28,14 @@ type HolidayIdentity = { title: string; date: string; city: string; place: strin
 
 export const celebrationYear = (date: string) => Number(date.slice(0, 4)) + (date.endsWith("-12-31") ? 1 : 0);
 
-// Only the selector groups New Year's Eve with the following morning.
-// Cards, explicit searches and archives keep the published civil date.
+// The guide treats Dec 31 and Jan 1 as one night. This is not a closing
+// time: cards, explicit searches and schema keep the published civil date.
+export function nightDate(date: string) {
+  return date.endsWith("-12-31") ? celebrationYear(date) + "-01-01" : date;
+}
+
 export function hasMultipleNights(events: readonly { date: string }[]) {
-  const nights = new Set(events.map(({ date }) =>
-    date.endsWith("-12-31") ? celebrationYear(date) + "-01-01" : date));
+  const nights = new Set(events.map(({ date }) => nightDate(date)));
   return nights.size > 1;
 }
 

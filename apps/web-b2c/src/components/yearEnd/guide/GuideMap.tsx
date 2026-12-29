@@ -16,12 +16,14 @@ export function GuideMap({
   query,
   saved,
   now,
+  temporary,
   onFavorite,
 }: {
   date: string;
   query: string;
   saved: string[];
   now: string;
+  temporary: boolean;
   onFavorite: (id: string) => void;
 }) {
   // Start with the catalog's date. Changing tabs here must not resize the list above the map.
@@ -86,6 +88,7 @@ export function GuideMap({
         </div> : <span>{mapFilters[1]}</span>}
         <div className="hp-map-summary">
           {query.trim() && <span title={query.trim()}>{query.trim()}</span>}
+          {expanded && temporary && <small role="alert">Favoritos solo durante esta visita.</small>}
           <small role="status">
             {visible.length} {visible.length === 1 ? "fiesta" : "fiestas"}<span> en el mapa</span>
           </small>

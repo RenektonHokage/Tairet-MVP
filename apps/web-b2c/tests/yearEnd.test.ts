@@ -93,7 +93,7 @@ test("El plan usa solo fichas públicas y mantiene ciudad, fecha y hora cuando c
   const events = ["navikilk", "ox-grupo-flo"].map(slug => parties.find(e => e.slug === slug)!);
   const text = planMessage(events);
   assert.match(text, /25 dic · 00:30 · Asunción/);
-  assert.match(text, /1 ene · 00:30 · Luque/);
+  assert.match(text, /1 ene · 00:00 · Luque/);
   assert.ok(planMessage([events[0]]).endsWith(siteOrigin + "/plan?f=nk"));
   assert.deepEqual(readSharedPlan("nk.nk.unknown.ox"), events);
   assert.deepEqual(readSharedPlan("constructor.__proto__.malicious"), []);
@@ -252,6 +252,8 @@ test("Eventos muestra la guía solo si queda una fecha sin archivar desde hoy", 
   assert.equal(hasUpcomingParties([archived, open], archived.date), true);
   assert.equal(hasUpcomingParties([open], open.date), true);
   assert.equal(hasUpcomingParties([open], "2027-01-03"), false);
+  assert.equal(hasUpcomingParties([{ date: "2026-12-31" }], "2027-01-01"), true);
+  assert.equal(hasUpcomingParties([{ date: "2026-12-31" }], "2027-01-02"), false);
 });
 
 test("Guide and organizer pages have distinct public URLs and canonical metadata", () => {
@@ -291,11 +293,11 @@ test("Reviewed guide contains unique events, offers and verified pins", () => {
   const ids = new Set<string>();
   assert.equal(parties.length, 27);
   assert.equal(parties.filter((p) => !p.start).length, 6);
-  assert.equal(parties.reduce((total, p) => total + p.entries.length, 0), 35);
+  assert.equal(parties.reduce((total, p) => total + p.entries.length, 0), 38);
   assert.equal(parties.reduce((total, p) => total + p.tables.length, 0), 58);
   for (const p of parties) {
     // Corrections keep the original ID because existing favorites are keyed by it.
-    const originalDate = p.slug === "cover-new-year" ? "2026-12-31" : p.date;
+    const originalDate = p.slug === "kova-kream" ? "2027-01-01" : p.date;
     assert.equal(p.id, originalDate + "-" + p.slug);
     for (const row of [p, ...p.tables, ...p.entries]) {
       assert.ok(!ids.has(row.id));
@@ -425,6 +427,20 @@ test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de 
   for (const q of ["1 de enero", "2028", "01"]) assert.equal(filterParties(q, "", [misleading]).length, 0);
 });
 
+test("Guía y mapa interpretan las horas de apertura copiadas de las tarjetas y las variantes musicales", () => {
+  const halfPastMidnight = ["jacks-ologram-groovers", "boticario", "zazil"];
+  for (const query of ["1 ene · 00:30", "1 ene 00:30", "01/01 — 00:30 hs.", "0:30h", "00.30 HS", "00:30 horas"]) {
+    assert.deepEqual(filterParties(query, "", listedParties).map(e => e.slug), halfPastMidnight, query);
+    assert.deepEqual(mapParties(query, "Todas").map(e => e.slug), halfPastMidnight, query);
+  }
+  for (const query of ["reggaetón", "Reguetón", "REGGAETON", "regueton"]) {
+    assert.deepEqual(mapParties(query, "Año Nuevo").map(e => e.slug), ["cover-new-year", "boticario", "zazil"], query);
+  }
+  assert.deepEqual(mapParties("1 ene • 0:30 hs | reguetón", "Todas").map(e => e.slug), ["boticario", "zazil"]);
+  assert.deepEqual(mapParties("after Gardener", "Todas").map(e => e.slug), ["wynwood-starlight"]);
+  assert.deepEqual(mapParties("Wynwood 06:00 hs", "Todas"), []);
+});
+
 test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos vinculados en la ciudad", () => {
   assert.deepEqual(mapParties("Blindaje 10", "Todas").map(e => e.slug), ["boticario", "zazil"]);
   assert.deepEqual(mapParties("wynw", "Todas").map(e => e.slug), ["wynwood-starlight"]);
@@ -436,43 +452,93 @@ test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos v
   }
 });
 
-test("Las altas de Año Nuevo separan el pago en el local de las consultas y los planes previos", () => {
+test("KÖVA conserva su URL, favoritos y planes y distingue tarifas y modalidades de las demás fiestas", () => {
   const [mamba, kova, cover, ox, ce] = readSharedPlan("mb.kk.cv.ox.cl");
   assert.deepEqual([mamba.slug, mamba.start, mamba.age, mamba.mode], ["mamba-carmelitas", "00:00", "20", "consultas"]);
-  assert.deepEqual([kova.slug, kova.start, kova.age, kova.mode], ["kova-kream", "01:00", "18", "presencial"]);
+  assert.deepEqual([kova.slug, kova.date, kova.start, kova.age, kova.mode], ["kova-kream", "2026-12-31", "23:30", "18", "whatsapp"]);
+  assert.equal(kova.id, "2027-01-01-kova-kream");
+  assert.equal(kova.title, "El Último Mordisco · KÖVA × KREAM");
+  assert.equal(eventUrl(kova), "/fin-de-ano/fiesta/kova-kream");
+  assert.deepEqual(validFavorites(JSON.stringify([kova.id])), [kova.id]);
+  assert.match(planMessage([kova]), /31 dic · 23:30[\s\S]*\/plan\?f=kk$/);
+  assert.match(buildPartyWhatsAppMessage(kova, { kind: "reservation" }), /31\/12\/2026/);
   for (const e of [mamba, kova]) {
-    assert.equal(e.entryUrl, "");
-    assert.ok(e.entries.every(t => !t.url));
-    assert.deepEqual(e.entries.map(t => t.label), ["Mujeres", "Hombres"]);
     assert.equal(e.ask, e.tableUrl);
     assert.match(e.ask, /^https:\/\/wa\.me\/595\d{9}$/);
     assert.ok(hasTables(e));
   }
-  assert.deepEqual(mamba.entries.map(t => t.price), [30000, 50000]);
-  assert.deepEqual(kova.entries.map(t => t.price), [200000, 300000]);
-  assert.match(kova.paymentNotice ?? "", /efectivo en KÖVA o por transferencia/);
+  assert.equal(mamba.entryUrl, "");
+  assert.ok(mamba.entries.every(t => !t.url));
+  assert.deepEqual(mamba.entries.map(t => [t.label, t.price]), [["Mujeres", 30000], ["Hombres", 50000]]);
+  assert.deepEqual(kova.entries.map(t => [t.label, t.batch, t.price, t.until]), [
+    ["Mujeres", "Sin barra libre", 50000, ""], ["Hombres", "Sin barra libre", 100000, ""],
+    ["Mujeres", "Con barra libre", 150000, "2026-12-29"], ["Hombres", "Con barra libre", 250000, "2026-12-29"],
+  ]);
   assert.deepEqual(kova.tables.map(t => [t.name, t.price, t.tickets, t.credit]), [["Derecho a mesa", 300000, null, null]]);
+  assert.equal(kova.tables[0].benefits, "");
+  assert.match(kova.tableNotice ?? "", /Consultá si el derecho a mesa incluye/);
   assert.equal(mamba.tables.length, 0);
-  assert.deepEqual(mapParties("Kova x Kream", "Todas"), [kova]);
+  for (const query of ["Kova x Kream", "KÖVA×KREAM", "Let's Celebrate", "El ultimo mordisco", "kk", "31 dic · 23:30 hs"]) {
+    assert.deepEqual(mapParties(query, "Todas"), [kova], query);
+  }
   assert.deepEqual(mapParties("OX x Grupo Flo", "Todas"), [ox]);
-  assert.deepEqual([cover.start, ox.start], ["23:59", "00:30"]);
+  assert.deepEqual([cover.start, ox.start], ["23:59", "00:00"]);
   assert.deepEqual(ce.entries.map(t => [t.batch, t.price]), [["Lote 2", 180000], ["Lote 2", 240000]]);
   assert.match(ce.conditions, /lote 1 está agotado/i);
   assert.deepEqual(mapParties("Mar Monzon", "Todas").map(e => e.slug), ["jacks-ologram-groovers"]);
   assert.equal(mapParties("Youniverse", "Todas").length, 0);
 });
 
+test("Los vencimientos del 29/12 afectan únicamente las tarifas confirmadas y no cierran las fiestas", () => {
+  const [kova, ox, boticario, zazil] = readSharedPlan("kk.ox.bo.za");
+  assert.deepEqual(ox.entries.map(t => [t.batch, t.price, t.until]), [
+    ["Tier 2", 200000, "2026-12-29"], ["Tier 2", 300000, "2026-12-29"],
+  ]);
+  assert.equal(currentEntries(kova, "2026-12-29 23:59").length, 4);
+  assert.equal(priceLabel(kova, "2026-12-29 23:59"), "Desde Gs. 50.000 sin barra libre");
+  for (const e of [ox, boticario, zazil]) {
+    assert.equal(currentEntries(e, "2026-12-29 23:59").length, 2);
+    for (const now of ["2026-12-30 00:00", "2026-12-31 23:59", "2027-01-01 00:00"]) {
+      assert.deepEqual(currentEntries(e, now), []);
+      assert.equal(priceLabel(e, now), "Ver en Ticketea");
+    }
+  }
+  for (const now of ["2026-12-30 00:00", "2026-12-31 23:30", "2027-01-01 00:00", "2027-01-01 23:59"]) {
+    assert.deepEqual(currentEntries(kova, now).map(t => t.price), [50000, 100000]);
+    assert.equal(priceLabel(kova, now), "Desde Gs. 50.000 sin barra libre");
+  }
+});
+
+test("La noche de Año Nuevo cruza medianoche incluso sin precios y respeta los cierres confirmados", () => {
+  const [kova] = readSharedPlan("kk");
+  assert.equal(finished({ ...kova, entries: [] }, "2027-01-01 00:01"), false);
+  assert.equal(finished({ ...kova, end: "03:00" }, "2027-01-01 02:59"), false);
+  assert.equal(finished({ ...kova, end: "03:00" }, "2027-01-01 03:00"), true);
+  const closed = (now: string) => listedParties.filter(e => finished(e, now)).map(e => e.slug);
+  assert.deepEqual(closed("2027-01-01 00:01"), []);
+  assert.deepEqual(closed("2027-01-01 06:00"), ["ox-grupo-flo"]);
+  assert.deepEqual(closed("2027-01-01 11:00"), ["ox-grupo-flo", "wynwood-starlight", "jacks-ologram-groovers"]);
+  for (const e of listedParties) {
+    assert.equal(priceLabel(e, "2027-01-02 00:00"), "Finalizada");
+    assert.deepEqual(currentEntries(e, "2027-01-02 00:00"), []);
+  }
+});
+
 test("Local dates, unknown hours, sales and time limits remain independent", () => {
   assert.equal(filterParties("", "2026-12-25").length, 11);
-  assert.equal(filterParties("", "2026-12-31").length, 1);
-  assert.equal(filterParties("", "2027-01-01").length, 15);
+  assert.equal(filterParties("", "2026-12-31").length, 2);
+  assert.equal(filterParties("", "2027-01-01").length, 14);
   const bySlug = (slug: string) => parties.find((e) => e.slug === slug)!;
   assert.equal(bySlug("zazil").start, "00:30");
-  assert.equal(bySlug("ox-grupo-flo").start, "00:30");
-  assert.doesNotMatch(bySlug("ox-grupo-flo").conditions, /00:00|95/);
+  assert.equal(bySlug("ox-grupo-flo").start, "00:00");
+  assert.doesNotMatch(bySlug("ox-grupo-flo").conditions, /00:30|95/);
   const starlight = bySlug("wynwood-starlight");
   assert.equal(starlight.end, "10:00");
-  assert.match(starlight.desc, /after de 06:00 a 10:00/);
+  assert.match(starlight.artists, /Indoor · Matias Estigarribia y Cesar Gomez/);
+  assert.match(starlight.artists, /Outdoor y after Gardener · Darc, Joorn y Saldance/);
+  assert.deepEqual(starlight.entries.map(t => [t.price, t.reference, t.batch]), [
+    [150000, true, "Lote 2 · precio del local"], [200000, true, "Lote 2 · precio del local"],
+  ]);
   assert.equal(finished(starlight, "2027-01-01 09:59"), false);
   assert.equal(finished(starlight, "2027-01-01 10:00"), true);
   assert.equal(bySlug("dlirio-noche-blanca").tables.find(t => t.name === "Mesa de 4")?.tickets, 5);

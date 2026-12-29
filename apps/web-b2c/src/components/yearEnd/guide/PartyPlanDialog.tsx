@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { measureParty } from "../../prelaunch/analyticsRuntime";
 import { ArrowUpRight, Check, Copy, Heart, MessageCircle, Trash2, X } from "lucide-react";
-import { dateAndTime, eventUrl, type Holiday } from "./program";
+import { dateAndTime, eventUrl, finished, type Holiday } from "./program";
 import { archivedParty } from "./calendar";
 import { flyerPreviews, retryFlyer } from "./flyerPreviews";
 import { guideArchived } from "../../../lib/publicSeo";
@@ -11,6 +11,7 @@ import "./party-plan.css";
 
 type Props = {
   entries: Holiday[];
+  now: string;
   excluded: string[];
   onSelection: (ids: string[]) => void;
   mode: "saved" | "limit" | "shared";
@@ -19,12 +20,14 @@ type Props = {
   onClose: () => void;
 };
 
-export default function PartyPlanDialog({ entries, excluded, onSelection, mode, temporary, onRemove, onClose }: Props) {
+export default function PartyPlanDialog({ entries, now, excluded, onSelection, mode, temporary, onRemove, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [copy, setCopy] = useState<{ message: string; manual: boolean }>();
   const shared = mode === "shared";
-  const plan = entries.filter(p => !excluded.includes(p.id)).slice(0, MAX_FAVORITES);
+  const ended = (p: Holiday) => archivedParty(p) || finished(p, now);
+  const available = entries.filter(p => !ended(p));
+  const plan = available.filter(p => !excluded.includes(p.id)).slice(0, MAX_FAVORITES);
   const message = planMessage(plan);
   const href = whatsappPlan(plan);
   const limit = entries.length >= MAX_FAVORITES;
@@ -77,7 +80,8 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
           </button>
           {entries.length > 0 && (
             <p className="pp-intro" role="status">
-              {shared ? "Elegí una fiesta para ver los detalles."
+              {!available.length ? "Todas las fiestas de este plan finalizaron."
+                : shared ? "Elegí una fiesta para ver los detalles."
                 : entries.length > MAX_FAVORITES ? `Conservamos tus favoritas. Elegí hasta ${MAX_FAVORITES} para compartir.`
                 : mode === "limit" && limit ? `Ya guardaste ${MAX_FAVORITES} fiestas. Quitá una para sumar otra.`
                 : "Marcá las que querés compartir."}
@@ -97,7 +101,7 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                           type="checkbox"
                           aria-label={"Incluir " + p.title + " en el plan"}
                           checked={selected}
-                          disabled={!selected && plan.length === MAX_FAVORITES}
+                          disabled={ended(p) || (!selected && plan.length === MAX_FAVORITES)}
                           onChange={() => {
                             onSelection(selected ? [...excluded, p.id] : excluded.filter(id => id !== p.id));
                             setCopy(undefined);
@@ -111,7 +115,7 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                       <img onError={retryFlyer} sizes="44px" srcSet={flyerPreviews[p.art]} src={p.art} width="44" height="55" alt="" />
                       <span>
                         <strong>{p.title}</strong>
-                        <small>{dateAndTime(p)} · {p.city}{archivedParty(p) && " · Finalizada"}</small>
+                        <small>{dateAndTime(p)} · {p.city}{ended(p) && " · Finalizada"}</small>
                       </span>
                       {shared && <ArrowUpRight size={19} aria-hidden="true" />}
                     </Link>
@@ -141,7 +145,8 @@ export default function PartyPlanDialog({ entries, excluded, onSelection, mode, 
                       {copy?.message === message && !copy.manual ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar plan</>}
                     </button>
                   </div>
-                  <p role="status">{!message ? "Elegí al menos una fiesta." : copy?.message === message
+                  <p role="status">{!available.length ? "No quedan fiestas para compartir."
+                    : !message ? "Elegí al menos una fiesta." : copy?.message === message
                     ? copy.manual ? "Seleccioná el texto para copiarlo." : "Plan copiado."
                     : count + (plan.length === 1 ? " seleccionada" : " seleccionadas")}</p>
                   {copy?.manual && copy.message === message && (

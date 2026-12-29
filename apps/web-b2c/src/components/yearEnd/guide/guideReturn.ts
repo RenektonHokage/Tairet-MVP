@@ -1,6 +1,27 @@
 import type { SavedCamera } from "../../discovery/useMapCamera";
 import { mapFilters, mapParties, type MapFilter } from "./program";
 
+// The sharing selection belongs to this history entry, not to all tabs that
+// share the same saved parties. Keep the map and router snapshots intact.
+type PlanReturn = { excluded: string[]; open: boolean };
+
+export function readPlanReturn(): PlanReturn | undefined {
+  const plan = window.history.state?.tairetGuidePlan;
+  if (Array.isArray(plan?.excluded)) return plan;
+}
+
+export function savePlanReturn(excluded: string[], open: boolean) {
+  if (!open && !excluded.length && !readPlanReturn()) return;
+  try {
+    const state = { ...window.history.state };
+    if (open || excluded.length) state.tairetGuidePlan = { excluded, open };
+    else delete state.tairetGuidePlan;
+    window.history.replaceState(state, "");
+  } catch {
+    // Do not block navigation when the browser restricts history updates.
+  }
+}
+
 type GuideReturn = {
   filter: MapFilter;
   selectedId: string;

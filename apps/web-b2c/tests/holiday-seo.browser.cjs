@@ -168,6 +168,13 @@ async function guideFlow(page) {
   } else {
     await search.fill("31/12");
     await checkList(page, active.filter(p => p.date === "2026-12-31"));
+    await search.fill("31 dic · 23:30 hs");
+    await checkList(page, active.filter(p => p.slug === "kova-kream"));
+    assert.equal(await page.locator(".hp-map-date").innerText(), "31 dic · 23:30");
+    for (const query of ["reguetón", "reggaeton"]) {
+      await search.fill(query);
+      await checkList(page, active.filter(p => ["cover-new-year", "boticario", "zazil"].includes(p.slug)));
+    }
     await search.fill("1 de enero");
     await checkList(page, active.filter(p => p.date === "2027-01-01"));
     await search.fill("COVER 31/12 23:59");
@@ -183,7 +190,7 @@ async function guideFlow(page) {
   await checkList(page, []);
   await page.locator("#hw-empty button").click();
   await reset();
-  for (const selector of ['[data-event-id="cover-new-year"] .hw-card-link', '[data-event-id="ox-grupo-flo"] .hw-card-link', ".hp-map-actions a"]) {
+  for (const selector of ['[data-event-id="cover-new-year"] .hw-card-link', '[data-event-id="ox-grupo-flo"] .hw-card-link', '[data-event-id="kova-kream"] .hw-card-link', ".hp-map-actions a"]) {
     const link = page.locator(selector).first();
     const href = await link.getAttribute("href");
     const event = active.find(p => route(p) === href);
@@ -203,6 +210,52 @@ async function guideFlow(page) {
     await search.fill("");
     await reset();
     assert.doesNotMatch(page.url(), /[?&](fecha|q)=/);
+  }
+}
+
+async function rollover(browser, viewport) {
+  const { context, page, errors, unexpected, records } = await harness(browser, {
+    dist, assets: dist,
+    choice: { version: 3, savedAt: now.getTime(), external: false, analytics: false, advertising: false },
+  });
+  const at = async time => {
+    await page.clock.setFixedTime(new Date(time + ":00-03:00"));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  };
+  try {
+    await page.setViewportSize(viewport);
+    await at("2026-12-29T23:59");
+    await page.goto(QA + "/#/fin-de-ano/fiesta/kova-kream");
+    const access = page.locator("#access");
+    const choices = access.locator(".r-choice:visible");
+    await choices.nth(3).click();
+    assert.match(await access.innerText(), /Hasta el 29\/12/);
+    assert.match(await access.innerText(), /whisky/);
+    await access.getByRole("button", { name: "Aumentar entradas" }).click();
+    const contact = access.getByRole("button", { name: "Continuar por WhatsApp" });
+    await contact.click();
+    const modal = page.locator("#ticket-message[open]");
+    assert.match(await modal.locator("textarea").inputValue(), /Hombres · Con barra libre/);
+    await at("2026-12-30T00:00");
+    await modal.waitFor({ state: "detached" });
+    await access.getByText(/La tarifa venció/).waitFor();
+    assert.equal(await choices.count(), 2);
+    assert.equal(await access.locator('input[name="ticket"]:checked').count(), 0);
+    assert.doesNotMatch(await access.innerText(), /250\.000|150\.000|Con barra libre|whisky/);
+    await choices.first().click();
+    assert.equal(await access.locator("output:visible").innerText(), "1");
+    await contact.click();
+    assert.match(await modal.locator("textarea").inputValue(), /Mujeres · Sin barra libre/);
+    await page.keyboard.press("Escape");
+    await at("2027-01-01T00:01");
+    assert.equal(await choices.count(), 2);
+    await at("2027-01-02T00:00");
+    await access.getByText("Evento finalizado").waitFor();
+    assert.equal(await access.locator("a,button").count(), 0);
+    assert.deepEqual([...errors, ...unexpected, ...records], []);
+    console.log("PASS", viewport.width, "midnight, expired selection and WhatsApp");
+  } finally {
+    await context.close();
   }
 }
 
@@ -266,6 +319,7 @@ async function scenario(browser, viewport, event) {
   });
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      if (!closed) await rollover(browser, viewport);
       for (const slug of ["wynwood-starlight", "the-last-of-anormal"]) {
         await scenario(browser, viewport, parties.find(p => p.slug === slug));
       }

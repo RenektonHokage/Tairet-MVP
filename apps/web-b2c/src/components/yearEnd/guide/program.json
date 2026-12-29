@@ -781,7 +781,8 @@
         "primary": "https://wa.me/595985646711",
         "secondary": ""
       }
-    ]
+    ],
+    "genre": "Reguetón"
   },
   {
     "id": "2027-01-01-ox-grupo-flo",
@@ -789,7 +790,7 @@
     "priority": "Alta",
     "title": "OX × Grupo Flo",
     "date": "2027-01-01",
-    "start": "00:30",
+    "start": "00:00",
     "end": "06:00",
     "age": "18",
     "city": "Luque",
@@ -804,7 +805,7 @@
     "tableUrl": "https://wa.me/595987390981",
     "ask": "",
     "desc": "Recibí el 2027 en el Centro de Convenciones de la CONMEBOL, en Luque.",
-    "services": "Barra libre de whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas. Estacionamiento anunciado.",
+    "services": "DJs en vivo, salón climatizado y estacionamiento. Barra libre de whisky, gin, espumante, fernet, cerveza, agua y gaseosas.",
     "conditions": "Entradas por Ticketea y reservas de mesas por WhatsApp con Grupo Flo.",
     "artists": "",
     "geo": [
@@ -820,7 +821,7 @@
         "price": 200000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/new-year-2027"
       },
@@ -831,7 +832,7 @@
         "price": 300000,
         "maximum": null,
         "reference": false,
-        "until": "",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/new-year-2027"
       }
@@ -878,10 +879,10 @@
     "entryUrl": "https://ticketea.com.py/events/starlight-new-year-s-eve-2027",
     "tableUrl": "https://wa.me/595974973994",
     "ask": "",
-    "desc": "Starlight celebra Año Nuevo en Wynwood desde la medianoche. La entrada incluye el after de 06:00 a 10:00.",
+    "desc": "Starlight en Wynwood tiene dos ambientes y el after Gardener incluido de 06:00 a 10:00.",
     "services": "Barra libre de Chandon, gin, fernet y whisky con cola.",
     "conditions": "",
-    "artists": "Indoor con Matias Estigarribia y Cesar Gomez. Outdoor con Darc, Joorn y Saldance. After con Gardener.",
+    "artists": "Indoor · Matias Estigarribia y Cesar Gomez.\nOutdoor y after Gardener · Darc, Joorn y Saldance.",
     "geo": [
       -25.2865395,
       -57.5897168
@@ -889,11 +890,22 @@
     "geoRef": "Sede",
     "entries": [
       {
-        "id": "2027-01-01-wynwood-starlight-rango",
-        "label": "Individual",
-        "batch": "",
-        "price": 105000,
-        "maximum": 155000,
+        "id": "2027-01-01-wynwood-starlight-lote-2-mujeres",
+        "label": "Mujeres",
+        "batch": "Lote 2 · precio del local",
+        "price": 150000,
+        "maximum": null,
+        "reference": true,
+        "until": "",
+        "untilTime": "",
+        "url": "https://ticketea.com.py/events/starlight-new-year-s-eve-2027"
+      },
+      {
+        "id": "2027-01-01-wynwood-starlight-lote-2-hombres",
+        "label": "Hombres",
+        "batch": "Lote 2 · precio del local",
+        "price": 200000,
+        "maximum": null,
         "reference": true,
         "until": "",
         "untilTime": "",
@@ -1247,7 +1259,8 @@
         "primary": "https://wa.me/595987792546",
         "secondary": ""
       }
-    ]
+    ],
+    "genre": "Reggaetón clásico"
   },
   {
     "id": "2027-01-01-dlirio-noche-blanca",
@@ -1999,7 +2012,8 @@
         "primary": "https://wa.me/595985962714",
         "secondary": "https://www.instagram.com/zazilpy/"
       }
-    ]
+    ],
+    "genre": "Reggaetón"
   },
   {
     "id": "2027-01-01-mccarthys-first-night",
@@ -2233,9 +2247,9 @@
     "id": "2027-01-01-kova-kream",
     "slug": "kova-kream",
     "priority": "Estándar",
-    "title": "Let’s Celebrate · KÖVA × KREAM",
-    "date": "2027-01-01",
-    "start": "01:00",
+    "title": "El Último Mordisco · KÖVA × KREAM",
+    "date": "2026-12-31",
+    "start": "23:30",
     "end": "",
     "age": "18",
     "city": "Asunción",
@@ -2244,15 +2258,15 @@
     "art": "/fin-de-ano/2026/fiestas/kova-kream.jpg",
     "width": 1080,
     "height": 1350,
-    "mode": "presencial",
+    "mode": "whatsapp",
     "provider": "",
-    "entryUrl": "",
+    "entryUrl": "https://wa.me/595992800483",
     "tableUrl": "https://wa.me/595992800483",
     "ask": "https://wa.me/595992800483",
-    "desc": "KÖVA y KREAM reciben el 2027 juntos en Paseo Sacramento con DJ y barra libre.",
-    "services": "Barra libre de whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas.",
-    "conditions": "Reservas por WhatsApp.",
-    "paymentNotice": "Pago en efectivo en KÖVA o por transferencia.",
+    "desc": "KÖVA y KREAM reciben el 2027 en Paseo Sacramento.",
+    "services": "",
+    "conditions": "Anticipadas y reservas por WhatsApp. La barra libre corresponde solo a la entrada con ese beneficio.",
+    "tableNotice": "Consultá si el derecho a mesa incluye entradas o consumición.",
     "artists": "",
     "geo": [
       -25.2656455,
@@ -2261,26 +2275,50 @@
     "geoRef": "Sede",
     "entries": [
       {
-        "id": "2027-01-01-kova-kream-mujeres",
+        "id": "2027-01-01-kova-kream-mujeres-sin-barra",
         "label": "Mujeres",
-        "batch": "",
-        "price": 200000,
+        "batch": "Sin barra libre",
+        "price": 50000,
         "maximum": null,
         "reference": false,
         "until": "",
         "untilTime": "",
-        "url": ""
+        "url": "https://wa.me/595992800483"
       },
       {
-        "id": "2027-01-01-kova-kream-hombres",
+        "id": "2027-01-01-kova-kream-hombres-sin-barra",
         "label": "Hombres",
-        "batch": "",
-        "price": 300000,
+        "batch": "Sin barra libre",
+        "price": 100000,
         "maximum": null,
         "reference": false,
         "until": "",
         "untilTime": "",
-        "url": ""
+        "url": "https://wa.me/595992800483"
+      },
+      {
+        "id": "2027-01-01-kova-kream-mujeres-con-barra-29dic",
+        "label": "Mujeres",
+        "batch": "Con barra libre",
+        "price": 150000,
+        "maximum": null,
+        "reference": false,
+        "until": "2026-12-29",
+        "untilTime": "",
+        "url": "https://wa.me/595992800483",
+        "benefit": "Con barra libre se incluyen whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas."
+      },
+      {
+        "id": "2027-01-01-kova-kream-hombres-con-barra-29dic",
+        "label": "Hombres",
+        "batch": "Con barra libre",
+        "price": 250000,
+        "maximum": null,
+        "reference": false,
+        "until": "2026-12-29",
+        "untilTime": "",
+        "url": "https://wa.me/595992800483",
+        "benefit": "Con barra libre se incluyen whisky, espumante, gin tonic, fernet, cerveza, agua y gaseosas."
       }
     ],
     "tables": [
@@ -2302,7 +2340,8 @@
         "primary": "https://wa.me/595992800483",
         "secondary": ""
       }
-    ]
+    ],
+    "searchAlias": "Let’s Celebrate"
   },
   {
     "id": "2027-01-01-mamba-carmelitas",
