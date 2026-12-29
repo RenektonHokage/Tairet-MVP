@@ -9,6 +9,7 @@ import { cardSizes, flyerPreviews, retryFlyer } from "./flyerPreviews";
 import { CampaignArtwork, CampaignTagline } from "../CampaignArtwork";
 import { prepareGuidePoster } from "../artworkPoster";
 import { PartyForm } from "../PartyForm";
+import { hasMultipleNights } from "./calendar";
 import {
   listedParties,
   mapFilters,
@@ -30,6 +31,8 @@ import "../../halloweenPost/halloween-post.css";
 import "./guide.css";
 import "./cover.css";
 
+const multipleNights = hasMultipleNights(listedParties);
+
 function readSaved() {
   try {
     return validFavorites(localStorage.getItem(FAVORITES_KEY));
@@ -44,8 +47,8 @@ export default function YearEndGuide() {
   const { pathname, key } = useLocation();
   const field = useRef<HTMLInputElement>(null);
   const query = params.get("q") || "";
-  const date = dates.find((d) => d.id === params.get("fecha"))?.id || "";
-  const multipleDates = dates.length > 2; // The first option is “Todas”.
+  // A bookmarked date must not silently narrow the list when the selector is hidden.
+  const date = multipleNights ? dates.find((d) => d.id === params.get("fecha"))?.id || "" : "";
   // Like the venue catalog, keep typing independent of pending router transitions.
   useLayoutEffect(() => {
     const current = parsePath(window.location.hash.slice(1));
@@ -56,6 +59,7 @@ export default function YearEndGuide() {
     const current = parsePath(window.location.hash.slice(1));
     if (current.pathname !== pathname) return;
     const next = new URLSearchParams(current.search);
+    if (!multipleNights) next.delete("fecha");
     for (const [name, value] of Object.entries(patch)) {
       if (value) next.set(name, value);
       else next.delete(name);
@@ -190,7 +194,7 @@ export default function YearEndGuide() {
                   {filtered.length} {filtered.length === 1 ? "fiesta" : "fiestas"}
                 </span>
               </header>
-              <p className="hw-catalog-intro">Dónde salir en Asunción y Luque la madrugada del 1 de enero.</p>
+              <p className="hw-catalog-intro">Dónde salir en Asunción y Luque la noche de Año Nuevo.</p>
               <div className="hw-tools">
                 <label className="hw-search">
                   <svg aria-hidden="true" className="icon" viewBox="0 0 24 24">
@@ -205,11 +209,11 @@ export default function YearEndGuide() {
                     ref={field}
                     autoComplete="off"
                     defaultValue={query}
-                    onChange={(e) => change({ q: e.target.value })}
+                    onInput={(e) => change({ q: e.currentTarget.value })}
                   />
                 </label>
               </div>
-              {multipleDates && (
+              {multipleNights && (
                 <div aria-label="Fechas disponibles" role="group" className="hw-dates" id="hw-dates">
                   {dates.map((o) => (
                     <button
@@ -284,7 +288,7 @@ export default function YearEndGuide() {
                   <path d="m16 16 5 5"></path>
                 </svg>
                 <h3>No encontramos ese plan.</h3>
-                <p>{multipleDates ? "Probá otra fecha o buscá por ciudad." : "Probá con el nombre de la fiesta o la ciudad."}</p>
+                <p>{multipleNights ? "Probá otra fecha o buscá por ciudad." : "Probá con el nombre de la fiesta o la ciudad."}</p>
                 <button className="hw-btn" onClick={reset} type="button">
                   Ver todas las fiestas
                 </button>

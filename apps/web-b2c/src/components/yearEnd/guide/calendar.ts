@@ -28,6 +28,14 @@ type HolidayIdentity = { title: string; date: string; city: string; place: strin
 
 export const celebrationYear = (date: string) => Number(date.slice(0, 4)) + (date.endsWith("-12-31") ? 1 : 0);
 
+// Only the selector groups New Year's Eve with the following morning.
+// Cards, explicit searches and archives keep the published civil date.
+export function hasMultipleNights(events: readonly { date: string }[]) {
+  const nights = new Set(events.map(({ date }) =>
+    date.endsWith("-12-31") ? celebrationYear(date) + "-01-01" : date));
+  return nights.size > 1;
+}
+
 // Keep the original title in the heading and schema. In search results, give
 // the celebration and its year only once, including the night of December 31.
 export function holidayName(event: HolidayIdentity) {

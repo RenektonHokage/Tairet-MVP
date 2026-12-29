@@ -695,8 +695,8 @@
     "slug": "cover-new-year",
     "priority": "Estándar",
     "title": "New Year · COVER",
-    "date": "2027-01-01",
-    "start": "00:30",
+    "date": "2026-12-31",
+    "start": "23:59",
     "end": "",
     "age": "18",
     "ageFromProfile": true,
@@ -1020,7 +1020,7 @@
         "tickets": 10,
         "ticketType": "Backstage",
         "credit": 1500000,
-        "state": "A2 a A7 ocupadas al 22/12",
+        "state": "A2 a A7, A9 y A10 ocupadas al 28/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -1038,7 +1038,7 @@
         "tickets": 10,
         "ticketType": "General",
         "credit": 1000000,
-        "state": "B4 ocupada al 22/12",
+        "state": "B1 a B4 ocupadas al 28/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -1056,7 +1056,7 @@
         "tickets": 10,
         "ticketType": "General",
         "credit": 1000000,
-        "state": "C1, C2 y C5 ocupadas al 22/12",
+        "state": "C1, C2 y C5 ocupadas al 28/12",
         "rule": "",
         "min": null,
         "other": null,
@@ -1074,7 +1074,7 @@
         "tickets": 4,
         "ticketType": "General",
         "credit": 600000,
-        "state": "",
+        "state": "Consultá la disponibilidad",
         "rule": "",
         "min": null,
         "other": null,
@@ -1108,7 +1108,7 @@
     "desc": "Boticario recibe el año con una edición de reggaetón clásico en el Centro de Eventos del Mariscal.",
     "services": "Comidas y bebidas a la venta. El VIP incluye acceso diferenciado a la planta alta, baños y cantina propios.",
     "conditions": "Sin código de vestimenta. Hay luces estroboscópicas y acceso para sillas de ruedas. No se admiten bolsos, mochilas, cámaras profesionales ni comida o bebidas de afuera.",
-    "artists": "Blindaje 10 y Aspirante",
+    "artists": "Blindaje 10, Aspirante y Joaco Ojeda",
     "geo": [
       -25.2955743,
       -57.5816494
@@ -1122,7 +1122,7 @@
         "price": 60000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-26",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/boticario-new-year"
       },
@@ -1133,7 +1133,7 @@
         "price": 80000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-26",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/boticario-new-year"
       }
@@ -1267,11 +1267,11 @@
     "mode": "ticketera",
     "provider": "Entry",
     "entryUrl": "https://dlirio.entry.com.py/noche-blanca-2027",
-    "tableUrl": "https://wa.me/595981077587",
-    "ask": "",
+    "tableUrl": "",
+    "ask": "https://wa.me/595981077587",
     "desc": "Noche Blanca en la terraza de D’Lirio, con sonido Funktion-One.",
     "services": "Barra libre toda la noche con whisky, gin, fernet, vodka, cerveza, agua, tónica, gaseosas, tequila, Jäger y Licor 43.",
-    "conditions": "Las mesas se venden por paquete completo. El paquete «Mesa de 4» incluye cinco entradas unisex.",
+    "conditions": "Mesas agotadas. Entradas individuales por Entry.",
     "artists": "",
     "geo": [
       -25.2912701,
@@ -1282,8 +1282,8 @@
       {
         "id": "2027-01-01-dlirio-noche-blanca-mujeres",
         "label": "Mujeres",
-        "batch": "Tier 1",
-        "price": 190000,
+        "batch": "Tier 2",
+        "price": 350000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -1293,8 +1293,8 @@
       {
         "id": "2027-01-01-dlirio-noche-blanca-hombres",
         "label": "Hombres",
-        "batch": "Tier 1",
-        "price": 290000,
+        "batch": "Tier 2",
+        "price": 350000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -1312,14 +1312,14 @@
         "tickets": 5,
         "ticketType": "Unisex",
         "credit": null,
-        "state": "",
+        "state": "Agotado",
         "rule": "",
         "min": null,
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595981077587",
-        "secondary": "https://dlirio.entry.com.py/noche-blanca-2027"
+        "primary": "",
+        "secondary": ""
       },
       {
         "id": "2027-01-01-dlirio-noche-blanca-mesa-8",
@@ -1330,14 +1330,14 @@
         "tickets": 8,
         "ticketType": "Unisex",
         "credit": null,
-        "state": "",
+        "state": "Agotado",
         "rule": "",
         "min": null,
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595981077587",
-        "secondary": "https://dlirio.entry.com.py/noche-blanca-2027"
+        "primary": "",
+        "secondary": ""
       },
       {
         "id": "2027-01-01-dlirio-noche-blanca-living",
@@ -1348,14 +1348,14 @@
         "tickets": 10,
         "ticketType": "Unisex",
         "credit": null,
-        "state": "",
+        "state": "Agotado",
         "rule": "",
         "min": null,
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595981077587",
-        "secondary": "https://dlirio.entry.com.py/noche-blanca-2027"
+        "primary": "",
+        "secondary": ""
       },
       {
         "id": "2027-01-01-dlirio-noche-blanca-box",
@@ -1366,14 +1366,14 @@
         "tickets": 12,
         "ticketType": "Unisex",
         "credit": null,
-        "state": "",
+        "state": "Agotado",
         "rule": "",
         "min": null,
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595981077587",
-        "secondary": "https://dlirio.entry.com.py/noche-blanca-2027"
+        "primary": "",
+        "secondary": ""
       },
       {
         "id": "2027-01-01-dlirio-noche-blanca-camarote",
@@ -1384,14 +1384,14 @@
         "tickets": 15,
         "ticketType": "Unisex",
         "credit": null,
-        "state": "",
+        "state": "Agotado",
         "rule": "",
         "min": null,
         "other": null,
         "drinks": "",
         "benefits": "",
-        "primary": "https://wa.me/595981077587",
-        "secondary": "https://dlirio.entry.com.py/noche-blanca-2027"
+        "primary": "",
+        "secondary": ""
       }
     ]
   },
@@ -1405,31 +1405,31 @@
     "end": "",
     "age": "18",
     "city": "Asunción",
-    "place": "Casa Austria",
-    "address": "Austria 1783",
+    "place": "Terraza D’Lirio",
+    "address": "Paseo Los Árboles, Av. San Martín y Sucre",
     "art": "/fin-de-ano/2026/fiestas/vertigo-austria.jpg",
     "width": 1080,
     "height": 1350,
     "mode": "ticketera",
     "provider": "Entry",
     "entryUrl": "https://vertigo.entry.com.py/ano-nuevo-2027",
-    "tableUrl": "https://vertigo.entry.com.py/ano-nuevo-2027",
+    "tableUrl": "",
     "ask": "https://wa.me/595983077701",
-    "desc": "Vértigo celebra Año Nuevo en Casa Austria con DJ invitado y barra libre.",
+    "desc": "Vértigo recibe el año en Terraza D’Lirio con DJ invitado y barra libre.",
     "services": "Barra libre de vodka Smirnoff, fernet, gin tonic, cerveza, shots de Licor 43, Jäger y tequila, agua, gaseosas y tónica.",
-    "conditions": "Ingreso +18 con cédula. Vestimenta blanca. Entradas y mesa de pista por Entry.",
+    "conditions": "Ingreso +18 con cédula. Vestimenta blanca. Entrada general por Entry.",
     "artists": "DJ @guidootz__",
     "geo": [
-      -25.288202,
-      -57.5701557
+      -25.2912701,
+      -57.574337
     ],
-    "geoRef": "Dirección",
+    "geoRef": "Sede",
     "entries": [
       {
-        "id": "2027-01-01-vertigo-austria-general-tier-2",
+        "id": "2027-01-01-vertigo-austria-general-28dic",
         "label": "General",
-        "batch": "Tier 2",
-        "price": 150000,
+        "batch": "",
+        "price": 350000,
         "maximum": null,
         "reference": false,
         "until": "",
@@ -1437,26 +1437,7 @@
         "url": "https://vertigo.entry.com.py/ano-nuevo-2027"
       }
     ],
-    "tables": [
-      {
-        "id": "2027-01-01-vertigo-austria-tier-1",
-        "name": "Mesa pista",
-        "sector": "Pista",
-        "price": 1500000,
-        "passes": "Incluidas",
-        "tickets": 10,
-        "ticketType": "",
-        "credit": null,
-        "state": "",
-        "rule": "",
-        "min": null,
-        "other": null,
-        "drinks": "",
-        "benefits": "Catering inicial.",
-        "primary": "https://vertigo.entry.com.py/ano-nuevo-2027",
-        "secondary": ""
-      }
-    ]
+    "tables": []
   },
   {
     "id": "2027-01-01-space-new-year",
@@ -1911,7 +1892,7 @@
         "price": 40000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-26",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/zazil-new-year"
       },
@@ -1922,7 +1903,7 @@
         "price": 60000,
         "maximum": null,
         "reference": false,
-        "until": "2026-12-26",
+        "until": "2026-12-29",
         "untilTime": "",
         "url": "https://ticketea.com.py/events/zazil-new-year"
       }

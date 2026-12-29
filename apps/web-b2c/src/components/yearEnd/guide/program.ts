@@ -94,7 +94,7 @@ export function priceLabel(e: Holiday, now: string) {
   if (e.mode === "reservas" && !entries.length) return "Consultas y reservas";
   if (e.mode === "libre") return freeAdmission(entries).label;
   const prices = entries.filter((row) => !row.reference && row.price > 0).map((row) => row.price);
-  if (prices.length) return (prices.length > 1 ? "Desde " : "") + money(Math.min(...prices));
+  if (prices.length) return (prices.some(p => p !== prices[0]) ? "Desde " : "") + money(Math.min(...prices));
   if (e.mode === "ticketera") return "Ver en " + e.provider;
   if (e.entries.length) return "A consultar";
   return hasTables(e) ? "Mesas" : "Consultas";

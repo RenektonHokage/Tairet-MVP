@@ -59,6 +59,13 @@ async function checkProfile(page, event, held = false) {
   const selector = '.fn-profile[data-slug="' + event.slug + '"]';
   if (held) assert.equal(await page.locator(selector).count(), 0);
   else await page.locator(selector).waitFor();
+  if (!held && !archived(event) && event.slug === "cover-new-year") {
+    assert.equal(events[0].startDate, "2026-12-31T23:59:00-03:00");
+    const date = page.locator(selector + " .r-date time");
+    assert.equal(await date.getAttribute("datetime"), events[0].startDate);
+    assert.match(await date.innerText(), /31 (?:de diciembre de|dic) 2026/);
+    assert.match(await page.locator(selector + " .r-time").innerText(), /23:59/);
+  }
   const current = await head(page);
   for (const key of Object.keys(expected)) {
     assert.deepEqual(current[key], expected[key], event.slug + (held ? " while loading " : " after mount ") + key);
@@ -127,12 +134,14 @@ async function guideFlow(page) {
   };
   await reset();
   const days = [...new Set(active.map(p => p.date))];
-  if (days.length === 1) {
-    assert.equal(await page.locator("#hw-dates, [data-hw-date]").count(), 0);
-    assert.equal(days[0], "2027-01-01");
+  const newYearOnly = days.every(day => day === "2026-12-31" || day === "2027-01-01");
+  if (newYearOnly) {
+    assert.deepEqual(days.sort(), ["2026-12-31", "2027-01-01"]);
+    assert.equal(await page.locator("#hw-dates, [data-hw-date], .hp-map-tabs").count(), 0);
+    assert.match(expected.description[0], /31 de diciembre.*1 de enero de 2027/);
     const cover = page.locator('[data-event-id="cover-new-year"]');
-    assert.equal(await cover.locator("time").getAttribute("datetime"), days[0]);
-    assert.match(await cover.innerText(), /00:30/);
+    assert.equal(await cover.locator("time").getAttribute("datetime"), "2026-12-31");
+    assert.match(await cover.innerText(), /23:59/);
   } else {
     for (const day of days) {
       await page.locator('[data-hw-date="' + day + '"]').click();
@@ -145,7 +154,7 @@ async function guideFlow(page) {
   await search.pressSequentially("Wynwood");
   await checkList(page, active.filter(p => p.place === "Wynwood"));
   assert.equal(await search.inputValue(), "Wynwood");
-  if (days.length > 1) {
+  if (!newYearOnly) {
     // Clear the query and pick a date in the same turn, before React catches up.
     await search.evaluate((input, day) => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "");
@@ -157,8 +166,13 @@ async function guideFlow(page) {
     await checkList(page, active.filter(p => p.date === days[0]));
     await page.locator('[data-hw-date="all"]').click();
   } else {
-    await search.fill("COVER 01/01 00:30");
+    await search.fill("31/12");
+    await checkList(page, active.filter(p => p.date === "2026-12-31"));
+    await search.fill("1 de enero");
+    await checkList(page, active.filter(p => p.date === "2027-01-01"));
+    await search.fill("COVER 31/12 23:59");
     await checkList(page, active.filter(p => p.slug === "cover-new-year"));
+    assert.equal(await page.locator(".hp-map-date").innerText(), "31 dic · 23:59");
     await search.fill("");
   }
   await reset();
@@ -169,7 +183,7 @@ async function guideFlow(page) {
   await checkList(page, []);
   await page.locator("#hw-empty button").click();
   await reset();
-  for (const selector of ['[data-event-id="ox-grupo-flo"] .hw-card-link', ".hp-map-actions a"]) {
+  for (const selector of ['[data-event-id="cover-new-year"] .hw-card-link', '[data-event-id="ox-grupo-flo"] .hw-card-link', ".hp-map-actions a"]) {
     const link = page.locator(selector).first();
     const href = await link.getAttribute("href");
     const event = active.find(p => route(p) === href);
@@ -178,6 +192,17 @@ async function guideFlow(page) {
     await checkProfile(page, event);
     await page.locator(".fn-profile .dis-profile-back").click();
     await reset();
+  }
+  if (newYearOnly) {
+    // Old bookmarks must not leave a hidden filter on either side of midnight.
+    await page.goto(QA + "/#" + guide + "?fecha=2027-01-01", { waitUntil: "domcontentloaded" });
+    await reset();
+    await page.goto(QA + "/#" + guide + "?fecha=2026-12-31&q=Wynwood", { waitUntil: "domcontentloaded" });
+    await checkList(page, active.filter(p => p.place === "Wynwood"));
+    assert.equal(await search.inputValue(), "Wynwood");
+    await search.fill("");
+    await reset();
+    assert.doesNotMatch(page.url(), /[?&](fecha|q)=/);
   }
 }
 

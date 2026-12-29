@@ -476,6 +476,10 @@ function Entries({ e, now }: PartyProps & { now: string }) {
           <Link href={e.entryUrl} channel="party_tickets">
             Ir a {e.provider} <ArrowUpRight size={17} />
           </Link>
+          {e.ask && !e.tableUrl && !e.tables.some(t => t.state !== "Agotado") && (
+            <Contact id="request-message" url={e.ask} secondary
+              message={buildPartyWhatsAppMessage(e, { kind: "admission", hasPrices: prices.length > 0 })} />
+          )}
         </>
       )}
       {e.mode === "instagram" && (

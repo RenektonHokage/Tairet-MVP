@@ -31,7 +31,8 @@ export const localDateTime = (date: string, time: string) => time ? date + "T" +
 // Prices, links, stock and deadlines stay in the interactive profile.
 function accessSummary(e: Holiday) {
   const tickets = e.entries.length > 0;
-  const tables = e.tables.length > 0;
+  const tableOptions = e.tables.filter(t => t.state !== "Agotado");
+  const tables = tableOptions.length > 0;
   const topics = [tickets && "entradas", tables && "mesas"].filter(Boolean).join(" y ");
   const contact = (url: string) => url.startsWith("https://wa.me/") ? "WhatsApp"
     : url.startsWith("https://www.instagram.com/") ? "Instagram" : "";
@@ -41,7 +42,6 @@ function accessSummary(e: Holiday) {
   }
   const direct = e.mode === "consultas" || e.mode === "presencial" ? contact(e.ask)
     : e.mode === "whatsapp" && e.entries.every(t => contact(t.url || e.entryUrl) === "WhatsApp") ? "WhatsApp" : "";
-  const tableOptions = e.tables.filter(t => t.state !== "Agotado");
   const sameChannel = (channel: string) => tableOptions.length > 0 &&
     tableOptions.every(t => contact(t.primary || (channel === "Instagram" ? e.ask : "")) === channel);
   if (direct && (!tables || sameChannel(direct))) return "Consultá " + topics + " por " + direct + ".";

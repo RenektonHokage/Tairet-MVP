@@ -65,7 +65,7 @@ test("Medianoche, madrugada y cambio de año conservan la fecha civil de Paragua
   const trip = holidaySeo(party("volantis-xmas-trip"), siteOrigin);
   assert.equal(trip.schema.endDate, "2026-12-26T06:30:00-03:00");
   const cover = party("cover-new-year");
-  assert.equal(holidaySeo(cover, siteOrigin).schema.startDate, "2027-01-01T00:30:00-03:00");
+  assert.equal(holidaySeo(cover, siteOrigin).schema.startDate, "2026-12-31T23:59:00-03:00");
   assert.equal(holidaySeo(cover, siteOrigin).schema.endDate, undefined);
   const overnight = { ...cover, date: "2026-12-31", start: "23:59", end: "03:00" };
   assert.equal(holidaySeo(overnight, siteOrigin).schema.endDate, "2027-01-01T03:00:00-03:00");
@@ -182,14 +182,20 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
     if (e.start) assert.ok(page.description.includes(e.start));
     else assert.doesNotMatch(page.description, /\d\d:\d\d/);
     assert.equal(page.description.includes("entradas"), e.entries.length > 0);
-    assert.equal(page.description.includes("mesas"), e.tables.length > 0);
+    assert.equal(page.description.includes("mesas"), e.tables.some(t => t.state !== "Agotado"));
     assert.doesNotMatch(page.description, /₲|Gs\.|https?:|wa\.me|disponibles/i);
   }
 });
 
 test("La descripción distingue nombre y sede y no atribuye una tarifa sin confirmar", () => {
   const page = (slug: string) => holidayDocument(party(slug));
-  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*1 de enero de 2027.*00:30/);
+  assert.match(page("cover-new-year").description, /Cover Singing Bar, Asunción.*31 de diciembre de 2026.*23:59/);
+  const vertigo = page("vertigo-austria");
+  assert.match(vertigo.canonical, /\/fin-de-ano\/fiesta\/vertigo-austria$/);
+  assert.match(vertigo.description, /Terraza D’Lirio, Asunción/);
+  assert.equal(vertigo.holiday!.schema.location.name, "Terraza D’Lirio");
+  assert.equal(vertigo.holiday!.schema.location.address.streetAddress, "Paseo Los Árboles, Av. San Martín y Sucre");
+  assert.match(page("boticario").holiday!.schema.description, /Joaco Ojeda/);
   assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:30/);
   assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
   assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
@@ -205,10 +211,12 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa sin confi
 test("Las fichas describen el canal de cada gestión sin exponer contactos, precios ni ventas propias", () => {
   const info = (slug: string) => holidayDocument(party(slug)).description;
   assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
-  assert.match(info("vertigo-austria"), /entradas y mesas en Entry/);
-  assert.match(info("cover-new-year"), /00:30.*según el perfil.*entradas y mesas por WhatsApp/);
+  for (const slug of ["vertigo-austria", "dlirio-noche-blanca"]) {
+    assert.match(info(slug), /Consultá entradas en Entry\.$/);
+    assert.doesNotMatch(info(slug), /mesas|WhatsApp/i);
+  }
+  assert.match(info("cover-new-year"), /23:59.*según el perfil.*entradas y mesas por WhatsApp/);
   assert.match(info("liv-new-year"), /según el perfil.*entradas y mesas por Instagram/);
-  assert.match(info("dlirio-noche-blanca"), /entradas en Entry y mesas por WhatsApp/);
   assert.match(info("ce-la-vie"), /entradas y mesas por WhatsApp/);
   assert.match(info("kova-kream"), /Paseo Sacramento.*01:00.*entradas y mesas por WhatsApp/);
   assert.match(info("mamba-carmelitas"), /^Mamba Carmelitas, Asunción.*00:00.*\+20 años.*entradas por WhatsApp/);
