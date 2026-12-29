@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { publicNavigation, renderPage } from "../publicPageEntries";
 import { venueIndex } from "../scripts/venue-seo";
-import type { OpeningHoursV1 } from "../src/lib/locals";
+import { managedVenueFacts } from "../src/lib/profileTopics";
+import type { ClubAccessCatalog, ClubCatalog, OpeningHoursV1 } from "../src/lib/locals";
 import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
@@ -552,6 +553,37 @@ test("El cambio de canal conserva la URL e identidad y solo anuncia una solicitu
   assert.deepEqual(publicSeo(path), original);
 });
 
+test("La carta de un bar se conserva al adherirse, independientemente del canal de reserva", () => {
+  const path = "/bar/chinchilla";
+  const row = scheduleSource(path);
+  const gallery = [...row.gallery, { kind: "menu", path: "locales/chinchilla/carta.pdf" }];
+  const template = readFileSync("index.html", "utf8");
+  const opening_hours = JSON.parse(readFileSync("content/asuncion/chinchilla.json", "utf8")).opening_hours;
+  for (const [commercial_mode, notes, label, accepts] of [
+    ["informational", ["Sin reservas"], "Sin reservas", false],
+    ["informational", ["Consultas por WhatsApp"], "Consultas por WhatsApp", undefined],
+    ["affiliated", ["Consultas por WhatsApp"], undefined, undefined],
+    ["affiliated", [], undefined, undefined],
+    ["affiliated_active", [], "Solicitá tu reserva en TAIRET", true],
+  ] as const) {
+    const next = venueIndex([{ ...row, gallery, commercial_mode, opening_hours,
+      additional_info: [...notes], phone: "12345678" }], details)[path];
+    assert.deepEqual(next.topics, { menu: true });
+    assert.equal(next.barService?.label, label);
+    const page = publicSeo(path, row.name, row.id, next.barService ?? null, next.topics)!;
+    assert.equal(venueSchema(page)!.acceptsReservations, accepts);
+    assert.equal(page.canonical, siteOrigin + path);
+    const html = renderPage(template, { ...page, venue: next });
+    assert.ok(html.includes("<p>Carta</p>"));
+    if (label) assert.ok(html.includes("<p>" + label + "</p>"));
+    assert.doesNotMatch(html, /12345678|carta\.pdf|Reservas por WhatsApp|ReserveAction/);
+  }
+  for (const menu of [{ kind: "menu", path: "   " }, { ...gallery[1], url: "" }]) {
+    const next = { ...row, gallery: [...row.gallery, menu], commercial_mode: "affiliated" };
+    assert.equal(venueIndex([next], details)[path].topics, undefined);
+  }
+});
+
 test("El generador conserva identidad y excluye estados comerciales y datos de contacto", () => {
   const path = "/bar/chinchilla";
   const row = scheduleSource(path);
@@ -584,6 +616,58 @@ test("El generador conserva identidad y excluye estados comerciales y datos de c
   const page = publicSeo(path)!;
   const poisoned = { ...page, venue: { ...details[path], description: "</script><script>bad()</script>" } };
   assert.ok(!renderPage(readFileSync("index.html", "utf8"), poisoned).includes("<script>bad()"));
+});
+
+test("Una discoteca adherida solo anuncia secciones respaldadas por sus catálogos públicos", () => {
+  const path = "/club/wynwood-asuncion";
+  const row = { ...scheduleSource(path), commercial_mode: "affiliated_active",
+    additional_info: ["Entradas: Oferta previa", "Mesas: Mesa anterior"], ticket_price: 51001 };
+  const ticket = { id: "pase-local", name: "Pase de prueba", price: 0, is_free_pass: true, description: null };
+  const catalog: ClubCatalog = { local_id: row.id, tickets: [ticket], tables: [] };
+  const tables: ClubCatalog = { local_id: row.id, tickets: [],
+    tables: [{ id: "mesa-local", name: "Mesa de prueba", price: 68991, capacity: 4, includes: null }] };
+  const access: ClubAccessCatalog = { local_id: row.id, tickets: [{
+    access_ticket_type_id: "entrada-local", name: "Entrada de prueba", description: null,
+    price_gs: 72891, currency: "PYG", payment_kind: "paid", entries_per_unit: 1,
+  }] };
+  const project = (catalog?: ClubCatalog | null, accessCatalog?: ClubAccessCatalog | null,
+    commercial_mode = row.commercial_mode) => venueIndex([{ ...row, commercial_mode, catalog, accessCatalog }], details)[path];
+  assert.equal(project().topics, undefined);
+  assert.equal(project(tables, access, "affiliated").topics, undefined);
+  const legacy = { ...row, commercial_mode: null, catalog: tables, accessCatalog: access };
+  assert.equal(venueIndex([legacy], details)[path].topics, undefined);
+  assert.equal(venueIndex([{ ...legacy, commercial_mode: undefined }], details)[path].topics, undefined);
+  assert.equal(project({ ...catalog, tickets: [{ ...ticket, is_free_pass: false, price: 51001 }] }).topics, undefined);
+  assert.deepEqual(project(catalog, null).topics, { tickets: true });
+  assert.deepEqual(project({ ...tables, local_id: "otro-local" }, access).topics, { tickets: true });
+  assert.deepEqual(project(tables, { ...access, local_id: "otro-local" }).topics, { tables: true });
+  const active = project(tables, access);
+  assert.deepEqual(active.topics, { tickets: true, tables: true });
+  const page = publicSeo(path, row.name, row.id, undefined, active.topics)!;
+  assert.equal(page.title, publicSeo(path)!.title);
+  const html = renderPage(readFileSync("index.html", "utf8"), { ...page, venue: active });
+  assert.ok(html.includes("<p>Entradas · Mesas</p>"));
+  assert.doesNotMatch(JSON.stringify(active) + html, /51001|68991|72891|de prueba|Oferta previa|Mesa anterior|entrada-local|mesa-local|payment_kind|ReserveAction|"offers"/);
+  const empty = project({ ...tables, tables: [] }, { ...access, tickets: [] });
+  assert.equal(empty.topics, undefined);
+  const cleared = publicSeo(path, row.name, row.id, undefined, empty.topics ?? null)!;
+  assert.equal(cleared.canonical, page.canonical);
+  assert.doesNotMatch(cleared.title + cleared.description, /entradas|mesas/i);
+
+  // A former opening-night deadline must not limit a new public catalog.
+  const amelia = "/club/sanber-amelia";
+  const source = { ...scheduleSource(amelia), commercial_mode: "affiliated_active" };
+  const after = venueIndex([{ ...source, accessCatalog: { ...access, local_id: source.id } }], details)[amelia];
+  assert.deepEqual(after.topics, { tickets: true });
+  assert.deepEqual(after.dates, []);
+  const facts = managedVenueFacts({ type: "club", commercial_mode: "affiliated_active", opening_hours: null,
+    description: "Nueva programación en San Bernardino.", min_age: 21 });
+  const live = publicSeo(amelia, source.name, source.id, undefined, after.topics, facts)!;
+  assert.deepEqual(live.venue!.topics, after.topics);
+  assert.deepEqual(live.venue!.dates, []);
+  assert.match(live.description, /Nueva programación.*\+21/);
+  assert.doesNotMatch(live.title + live.description + JSON.stringify(venueSchema(live)), /apertura|fechas|Lauta|\+18|02\/01\/2027/i);
+  assert.equal(managedVenueFacts({ type: "club", commercial_mode: "informational", opening_hours: null }), undefined);
 });
 
 test("La adhesión conserva la URL de Papaya sin arrastrar fechas ni condiciones de la etapa informativa", () => {

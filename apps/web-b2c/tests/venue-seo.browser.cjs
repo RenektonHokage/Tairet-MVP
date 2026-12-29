@@ -43,6 +43,8 @@ async function scenario(browser, viewport, route, mode) {
     choice: { version: 3, savedAt: Date.now(), external: false, analytics: false, advertising: false },
   });
   const writes = [];
+  const access = { local_id: id, tickets: [] };
+  const clubCatalog = { local_id: id, tickets: [], tables: [] };
   try {
     await page.setViewportSize(viewport);
     // Exercise the same advertised shift before opening and after midnight.
@@ -56,7 +58,11 @@ async function scenario(browser, viewport, route, mode) {
     } else if (mode === "informational") {
       local.additional_info = ["Entradas: Entrada general", "Mesas: Mesa"];
     }
-    if (wynwood || type === "bar") {
+    if (mode !== "informational" && slug === "sanber-papaya-park") {
+      local.description = "Programación de prueba en San Bernardino.";
+    }
+    if (slug === "wynwood-asuncion" || type === "bar") {
+      local.min_age = details[route].minAge;
       await page.clock.setFixedTime(new Date(open ? "2026-12-27T01:00:00-03:00" : "2026-12-26T17:30:00-03:00"));
       const days = Object.fromEntries(["mon","tue","wed","thu","fri","sat","sun"].map(key => [
         key, key === "sat" ? { closed: false, ranges: [{ start: "23:00", end: "05:00" }] } : { closed: true, ranges: [] },
@@ -81,9 +87,8 @@ async function scenario(browser, viewport, route, mode) {
       const respond = (json) => intercept.fulfill({ json, headers: { "Access-Control-Allow-Origin": QA } });
       if (endpoint === "/public/locals") return respond([wynwood ? { ...local, is_open_now: open } : local]);
       if (endpoint === profile) return respond(local);
-      if (endpoint === profile + "/catalog" || endpoint === profile + "/access-catalog") {
-        return respond({ local_id: id, tickets: [], tables: [] });
-      }
+      if (endpoint === profile + "/catalog") return respond(clubCatalog);
+      if (endpoint === profile + "/access-catalog") return respond(access);
       if (endpoint === "/reviews") return respond({ items: [], total: 0, average: 0 });
       return intercept.fallback(); // The harness serves local assets and blocks external requests.
     });
@@ -115,8 +120,11 @@ async function scenario(browser, viewport, route, mode) {
       assert.equal(page.url(), QA + documentPath + "#" + route);
       const current = await readHead(page);
       if (type === "bar" && mode !== "informational") {
-        // The API has changed since this HTML was generated. Only the service may change.
+        // The managed profile now has a different service and only a Saturday shift.
         const expected = structuredClone(initial);
+        expected.schemas[0].data.openingHoursSpecification = [{
+          "@type": "OpeningHoursSpecification", dayOfWeek: ["Saturday"], opens: "23:00:00", closes: "05:00:00",
+        }];
         expected.descriptions[0] = expected.descriptions[0].replace(" Reservas por WhatsApp.",
           online ? " Solicitá tu reserva en TAIRET." : "");
         if (!online) delete expected.schemas[0].data.acceptsReservations;
@@ -127,9 +135,13 @@ async function scenario(browser, viewport, route, mode) {
         // A managed club with empty catalogs must not inherit editorial sales copy.
         const expected = structuredClone(initial);
         expected.title = slug === "wynwood-asuncion" ? "Wynwood – Discoteca en Asunción | TAIRET"
-          : "Papaya Park – Fechas y ubicación en San Bernardino | TAIRET";
+          : "Papaya Park – Discoteca en San Bernardino | TAIRET";
         expected.schemas[0].data.mainEntityOfPage.name = expected.title;
-        expected.descriptions[0] = expected.descriptions[0].replace(" Consultá entradas y mesas.", "");
+        if (slug === "sanber-papaya-park") {
+          expected.descriptions[0] = local.description + " Mirá cómo llegar.";
+          expected.schemas[0].data.description = local.description;
+          assert.doesNotMatch(JSON.stringify(current), /Seis sábados|02\/01\/2027|06\/02\/2027|\+18/);
+        }
         assert.deepEqual(current, expected);
       } else {
         assert.deepEqual(current, initial);
@@ -211,6 +223,31 @@ async function scenario(browser, viewport, route, mode) {
       await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
       await profileLink.waitFor();
       assert.deepEqual((await readHead(page)).canonical, [site + cityPath]);
+    } else if (slug === "wynwood-asuncion" && mode === "affiliated_active") {
+      // Only the public catalog changes. Do not enter checkout or open a contact link.
+      access.tickets.push({ access_ticket_type_id: "entrada-local", name: "Entrada de prueba",
+        price_gs: 72891, currency: "PYG", payment_kind: "paid", entries_per_unit: 1, description: null });
+      await page.reload();
+      await page.getByText("Entrada de prueba", { exact: true }).waitFor();
+      const tickets = await readHead(page);
+      assert.equal(tickets.title, "Wynwood – Discoteca en Asunción · Entradas | TAIRET");
+      assert.equal(tickets.schemas[0].data.mainEntityOfPage.name, tickets.title);
+      assert.doesNotMatch(JSON.stringify(tickets), /mesas|entrada-local|Entrada de prueba|72891/i);
+      clubCatalog.tables.push({ id: "mesa-local", name: "Mesa de prueba", price: 68991, capacity: 4, includes: null });
+      await page.reload();
+      await page.getByText("Mesa de prueba", { exact: true }).waitFor();
+      assert.deepEqual(await readHead(page), initial);
+      clubCatalog.local_id = access.local_id = "otro-local";
+      await page.reload();
+      await page.getByText(/La disponibilidad de entradas no se pudo cargar/).waitFor();
+      await page.getByText(/La disponibilidad de mesas no se pudo cargar/).waitFor();
+      assert.equal(await page.getByText(/Entrada de prueba|Mesa de prueba/).count(), 0);
+      await checkProfile("/");
+      clubCatalog.local_id = access.local_id = id;
+      access.tickets = [];
+      clubCatalog.tables = [];
+      await page.reload();
+      await checkProfile("/");
     }
     assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);

@@ -99,7 +99,7 @@ export default function ProfileLocation({
               </a>
             )}
             {canReserve && (
-              <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} fiweex={contacts.fiweex} context={"en " + local.name}
+              <ReservationLink localId={local.id} placement="profile_location" whatsapp={local.whatsapp} fiweex={informational ? contacts.fiweex : undefined} context={"en " + local.name}
                 message={buildWhatsAppReservationMessage({venueType: local.type, venueName: local.name})} />
             )}
           </div>

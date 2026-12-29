@@ -62,7 +62,7 @@ export function barReservationOptions(local: Pick<LocalInfo,
   else if (online) service = services.online;
   else if (whatsapp) service = services.whatsapp;
   else if (fiweex) service = services.fiweex;
-  else if (contacts.inquiries) service = services.inquiries;
+  else if (informational && contacts.inquiries) service = services.inquiries;
   return {
     online, fiweex, service, disabled,
     inquiries: informational && service === services.inquiries ? contacts.inquiries : undefined,

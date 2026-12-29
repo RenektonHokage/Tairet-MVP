@@ -33,6 +33,9 @@ export type VenueDetail = {
   topics?: { menu?: boolean; tickets?: boolean; tables?: boolean; until?: string };
   dates: { iso: string; hours: string; announcement?: string; artist?: string }[];
 };
+export type ManagedVenueFacts = Pick<VenueDetail,
+  "description" | "minAge" | "dates" | "editorialHours" | "regularHours" | "midnightNextDays"
+>;
 // Sections with published information, never a claim of stock or online sales.
 export function venueTopics(venue: VenueDetail, today?: string): NonNullable<VenueDetail["topics"]> {
   const topics = venue.topics;
@@ -198,6 +201,7 @@ function describeVenue(v: VenueDetail, club: boolean, title: string) {
 export function publicSeo(
   pathname: string, profileName?: string, profileId?: string,
   barService?: BarService | null, topics?: VenueDetail["topics"] | null,
+  liveFacts?: ManagedVenueFacts,
 ): PublicSeo | undefined {
   const entry = pathname.toLowerCase().replace(/\/+$/, "").replace(/\/index\.html$/, "") || "/";
   const path = entry === "/inicio" ? "/" : entry === "/zona/san-bernardino" ? "/san-bernardino" : entry === "/zona/asuncion" ? "/asuncion" : entry;
@@ -251,8 +255,9 @@ export function publicSeo(
       // Before the detail loads, use the published index. A live null clears a former channel.
       const venue = {
         ...indexed,
+        ...liveFacts,
         ...(kind === "bar" && barService !== undefined && { barService }),
-        ...(topics !== undefined && { topics: topics ? { ...topics, until: indexed.topics?.until } : undefined }),
+        ...(topics !== undefined && { topics: topics ?? undefined }),
       };
       const title = venueTitle(profileName, venue, kind === "discoteca");
       return {

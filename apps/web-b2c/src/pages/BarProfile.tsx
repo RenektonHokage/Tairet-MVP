@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import VenuePromotions from "@/components/shared/VenuePromotions";
 import BarReservation from "@/components/bar-profile/BarReservation";
 import { barReservationOptions } from "@/lib/profileContacts";
+import { barMenuTopic, managedVenueFacts } from "@/lib/profileTopics";
 import { usePublicProfile } from "@/hooks/usePublicProfile";
 import { getHero, getBarGalleryImages, getBarCategory, isMenuDocument } from "@/lib/gallery";
 
@@ -82,7 +83,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
   }
   const apiPromotions = local.promotions ?? [];
   return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId} barService={reservation.service}
-    venueTopics={local.gallery.some(item => item.kind === "menu" && item.url) ? { menu: true } : null}><div className="dis-profile min-h-screen bg-background">
+    venueFacts={managedVenueFacts(local)} venueTopics={barMenuTopic(local.gallery) ?? null}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">

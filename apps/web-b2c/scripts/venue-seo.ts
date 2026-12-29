@@ -4,8 +4,9 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import names from "../src/content/venues.public.json";
 import widths from "../src/lib/venuePreviewWidths.json";
-import { buildOpeningHoursWeekRows, datedHoursParts, profileHours, type LocalInfo } from "../src/lib/locals";
-import { clubTicketLinks, hasOpeningOffer, openingNight } from "../src/components/club-profile/clubTicketLinks";
+import { buildOpeningHoursWeekRows, datedHoursParts, profileHours, type ClubCatalog, type ClubAccessCatalog, type LocalInfo } from "../src/lib/locals";
+import { clubTicketLinks } from "../src/components/club-profile/clubTicketLinks";
+import { barMenuTopic, clubProfileTopics, summarizeWeek } from "../src/lib/profileTopics";
 import { clubProfileNotes } from "../src/lib/clubConditions";
 import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 import { publicVenueAttributes } from "../src/lib/search";
@@ -24,11 +25,12 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
   seasonalHours?: boolean; // Projection-only flag for a seasonal week without a confirmed end.
   is_published?: boolean;
   is_club_catalog_hidden?: boolean;
-  gallery: Array<{ kind: string; path: string }>;
+  gallery: Array<{ kind: string; path: string; url?: string }>;
+  catalog?: ClubCatalog | null;
+  accessCatalog?: ClubAccessCatalog | null;
 };
 const previews: Record<string, number[]> = widths;
 const target = "src/content/venueDetails.public.json";
-const weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 // The detail accepts free text. Only project hours, never contact details or
 // announcements, into the schedule used by the discovery filters.
@@ -62,30 +64,13 @@ function schedule(row: Profile, prior?: Detail) {
   }
   const { weeks, dates } = profileHours(local);
   assert(new Set(dates.map(d => d.iso)).size === dates.length, "Fecha repetida en " + row.slug);
-  // Keep a Friday business night searchable as Friday while describing
-  // the civil opening day (Saturday 00:00) to search engines.
-  const midnightNextDays = local.type === "club" && local.opening_hours
-    ? Object.entries(local.opening_hours.days).filter(([, day]) => !day.closed &&
-        day.ranges.some(range => range.start === "00:00" && range.start_day_offset === 1))
-      .map(([key]) => key) : [];
-  const regularHours: string[] = [];
-  // A partial week may have gaps. Never bridge a missing weekday or project
-  // a month-specific shift as a permanent schedule.
   const week = weeks[0];
-  if ((local.opening_hours || local.commercial_mode === "informational") &&
-      weeks.length === 1 && !week.month && !week.notes.length &&
-      (local.opening_hours || week.rows.every(r => publicShift(r.hours)))) {
-    const rows = week.rows;
-    for (let first = 0; first < rows.length;) {
-      let last = first;
-      while (rows[last + 1]?.hours === rows[first].hours &&
-        !midnightNextDays.includes(rows[last].dayKey) && !midnightNextDays.includes(rows[last + 1].dayKey) &&
-        weekdays.indexOf(rows[last + 1].dayKey) === weekdays.indexOf(rows[last].dayKey) + 1) last++;
-      const days = first === last ? rows[first].label : rows[first].label + " a " + rows[last].label;
-      regularHours.push(days + ": " + rows[first].hours);
-      first = last + 1;
-    }
-  }
+  const recurring = (local.opening_hours || local.commercial_mode === "informational") &&
+    weeks.length === 1 && !week.month && !week.notes.length &&
+    (local.opening_hours || week.rows.every(r => publicShift(r.hours)));
+  const { regularHours, midnightNextDays } = summarizeWeek(
+    recurring ? week.rows : [], local.type === "club" ? local.opening_hours : null,
+  );
   // Editorial weeks are absent from the summary API. Keep their original
   // grouping for service-day filters. Standalone club dates already have dates.
   const needsCalendar = weeks.some(w => w.rows.length > 0) || (local.type === "bar" && dates.length > 0);
@@ -120,25 +105,6 @@ function schedule(row: Profile, prior?: Detail) {
   };
 }
 
-// Only project section presence. Prices, contacts and ticket providers stay out
-// of search metadata. Regenerate from the full approved gallery and notes.
-function profileTopics(row: Profile, dates: Detail["dates"]): Detail["topics"] {
-  if (row.commercial_mode !== "informational") return;
-  if (row.type === "bar") {
-    return row.gallery.some(g => g.kind === "menu" && g.path.trim()) ? { menu: true } : undefined;
-  }
-  if (row.type !== "club") return;
-  const { tickets, tables } = clubProfileNotes(row.additional_info ?? []);
-  const showTickets = tickets.length > 0 || (row.ticket_price ?? 0) > 0;
-  if (!showTickets && !tables.length) return;
-  const opening = hasOpeningOffer({ id: row.id, slug: row.slug, type: row.type, commercial_mode: row.commercial_mode });
-  if (opening && !dates.some(date => date.iso === openingNight)) return;
-  return {
-    ...(showTickets && { tickets: true }), ...(tables.length && { tables: true }),
-    ...(opening && { until: openingNight }),
-  };
-}
-
 function publicFacts(row: Profile, prior?: Detail) {
   const samePlace = prior && row.address.trim() === prior.address && row.city.trim() === prior.city;
   const location = row.location === undefined ? (samePlace ? prior.area : null) : row.location?.trim();
@@ -170,7 +136,8 @@ function publicFacts(row: Profile, prior?: Detail) {
   assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
   assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
   const calendar = schedule(row, editorial);
-  const topics = profileTopics(row, calendar.dates);
+  const topics = row.type === "bar" ? barMenuTopic(row.gallery)
+    : clubProfileTopics(row, clubProfileNotes(row.additional_info ?? []), calendar.dates, row.catalog, row.accessCatalog);
   return {
     area: location && location !== row.city.trim() ? location : null,
     geo,

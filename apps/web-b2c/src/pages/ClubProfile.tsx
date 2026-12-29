@@ -5,6 +5,7 @@ import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
 import ClubEditorialOffers, { ClubOfferRows } from "@/components/club-profile/ClubEditorialOffers";
 import { clubProfileNotes } from "@/lib/clubConditions";
+import { clubProfileTopics, managedVenueFacts } from "@/lib/profileTopics";
 import { ProfileBack } from "@/components/discovery/ProfileActions";
 import ProfileLocation from "@/components/discovery/ProfileLocation";
 import ClubGallery from "@/components/club-profile/ClubGallery";
@@ -16,6 +17,7 @@ import {
   allowsCommercialTools,
   getClubAccessCatalog,
   getClubCatalog,
+  profileHours,
   type ClubAccessCatalog,
   type ClubCatalog,
   type LocalInfo,
@@ -56,8 +58,8 @@ const ClubProfile = () => {
   if (query.isPending || (query.fetchStatus !== "idle" && local?.commercial_mode !== "informational")) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
   const current = verifiedCommercial && products?.local === verifiedCommercial && products.fetchedAt === query.dataUpdatedAt ? products : null;
-  const catalog = current?.catalog ?? null;
-  const accessCatalog = current?.accessCatalog ?? null;
+  const catalog = current?.catalog?.local_id === local.id ? current.catalog : null;
+  const accessCatalog = current?.accessCatalog?.local_id === local.id ? current.accessCatalog : null;
   const loadingCatalog = !!verifiedCommercial && !current;
   const informational = local.commercial_mode === "informational";
   const commercial = allowsCommercialTools(local.commercial_mode);
@@ -108,7 +110,8 @@ const ClubProfile = () => {
     : ["Entrada general · Desde Gs. " + local.ticket_price.toLocaleString("es-PY")];
 
   return <PublicLayout page="perfil" title={venueDisplayName} venueName={venueDisplayName} venueId={localId}
-    venueTopics={informational ? { tickets: ticketNotes.length > 0, tables: notes.tables.length > 0 } : null}><div className="dis-profile min-h-screen bg-background">
+    venueFacts={managedVenueFacts(local)}
+    venueTopics={clubProfileTopics(local, notes, informational ? profileHours(local).dates : [], catalog, accessCatalog) ?? null}><div className="dis-profile min-h-screen bg-background">
 
       {/* Main Content */}
       <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
