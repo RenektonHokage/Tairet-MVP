@@ -4,6 +4,16 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 29/12/2026 · Seis actualizaciones de Año Nuevo
+
+`VERIFIED_RUNTIME` · A las 12:10 de Paraguay, Vercel publicó [5dcb0ec](https://github.com/RenektonHokage/Tairet-MVP/commit/5dcb0ec2ac09856bf2fd01e950fc332deb747226) sobre `ffcdd25`. Se verificó `dpl_C6B2xa6YxVxvKTJb3Bx4kFsxWQzr` en tairet.com.py y www. [Guía](https://www.tairet.com.py/fin-de-ano/guia) con 16 fiestas, sin selector de fecha. Se conservan identidades, favoritos y URLs.
+
+- [COVER](https://www.tairet.com.py/fin-de-ano/fiesta/cover-new-year) abre el 31/12 a las 23:59. Flyer y dos variantes actualizados. Tarifas individuales hasta las 02:00 del 01/01. Al borrar una búsqueda se limpia también el filtro antiguo de fecha.
+- [Vértigo](https://www.tairet.com.py/fin-de-ano/fiesta/vertigo-austria) y [Noche Blanca](https://www.tairet.com.py/fin-de-ano/fiesta/dlirio-noche-blanca) comparten Terraza D’Lirio y mantienen pines, edades, consultas y enlaces de Entry independientes. General de Vértigo y Tier 2 de Noche Blanca a ₲350.000. Paquete de Vértigo retirado y mesas de Noche Blanca agotadas. Por decisión del titular, el flyer de Vértigo aún muestra Austria 1783. Reemplazar original, variantes de tarjeta e imagen social al recibir la pieza corregida.
+- [JACK’S](https://www.tairet.com.py/fin-de-ano/fiesta/jacks-ologram-groovers) con ocupación al 28/12. Hot Tickets de [Zazil](https://www.tairet.com.py/fin-de-ano/fiesta/zazil) y [Boticario](https://www.tairet.com.py/fin-de-ano/fiesta/boticario) hasta el 29/12 inclusive. Boticario suma a Joaco Ojeda. Maestra sin cambios desde el corte de revisión. Sin altas ni cambios de estado.
+- Localmente pasaron compilación, tipos, ESLint del alcance, 172 pruebas, 27 escenarios de interacción, 4 de SEO de fiestas y 3 de portada y Eventos. En producción se cotejaron las 49 URL del sitemap con la compilación, HTML y metadatos de la guía, sus 16 fichas y dos archivos de Navidad, más las seis redirecciones del retiro anterior. Chrome a 1440 y 390 px y WebKit a 390 px en emulación. Guía, búsqueda, pines, seis fichas, enlaces y vencimientos con reloj simulado. Control con Wynwood. Sin teléfono físico, mensajes ni compras.
+- Se canceló la compilación automática del panel de esta tanda. Se comprobaron las versiones activas de panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5`. Sin cambios de base, planilla, Auth, checkout, retornos ni habilitación comercial. Para recuperar solo la web ante una incidencia, la versión anterior es `9f31899` (`dpl_6atrDE6tbfgj9NvN6WDhKmmkA8rW`). Volver a verificar sede, disponibilidad y promociones antes de recuperar contenido anterior.
+
 ## 28/12/2026 · Baja informativa de cinco bares y una fiesta
 
 `VERIFIED_RUNTIME` · A las 20:41 de Paraguay el dominio y www sirven [9f31899](https://github.com/RenektonHokage/Tairet-MVP/commit/9f31899fa56b2f928477c4c7be3d2d00106bd751) sobre `a3c160a`, Vercel `dpl_6atrDE6tbfgj9NvN6WDhKmmkA8rW`. Versión previa `ef7868e`. No revertir la versión completa para recuperar una ficha.
