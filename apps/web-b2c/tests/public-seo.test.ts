@@ -13,6 +13,13 @@ import { indexedVenueAddress, publicSchemas, publicSeo, schemaIds, siteOrigin, v
 import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
 
+// The first contextual links can be in the introduction, before the directory.
+const publicTemplate = readFileSync("index.html", "utf8");
+function pageLinks(path: string) {
+  const html = renderPage(publicTemplate, publicSeo(path));
+  return Array.from(html.matchAll(/<a href="([^"]+)"/g), m => m[1]);
+}
+
 test("Las bajas temporales coinciden en enlaces directos y guardados y no ocultan fichas vigentes", () => {
   const { redirects } = JSON.parse(readFileSync("vercel.json", "utf8"));
   const temporary = redirects.filter((r: { permanent: boolean }) => !r.permanent);
@@ -182,7 +189,10 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
     const page = publicSeo(path)!;
     assert.equal(page?.canonical, siteOrigin + path);
     assert.equal(page.archived, false);
-    for (const [, href] of publicNavigation(page).matchAll(/<a href="([^"]+)"/g)) {
+    // Pages outside the catalog can also link to forms, social profiles or campaigns.
+    const links = venueCategoryPage(path) ? pageLinks(path) :
+      Array.from(publicNavigation(page).matchAll(/<a href="([^"]+)"/g), match => match[1]);
+    for (const href of links) {
       assert.ok(published.has(href), href);
       reached.add(href);
     }
@@ -253,21 +263,20 @@ test("Los perfiles públicos tienen una única URL y metadatos propios antes de 
 });
 
 test("Cada categoría enlaza los locales de su ciudad y las fichas vuelven a su categoría", () => {
-  const links = (path: string) => Array.from(publicNavigation(publicSeo(path)!).matchAll(/href="([^"]+)"/g), m => m[1]);
   for (const [type, category] of [["bar", "bares"], ["club", "discotecas"]]) {
-    const country = links("/" + category);
+    const country = pageLinks("/" + category);
     for (const [city, label] of [["asuncion", "Asunción"], ["san-bernardino", "San Bernardino"]]) {
       const path = "/" + city + "/" + category;
       const selected = Object.entries(details).filter(([href, v]) => href.startsWith("/" + type + "/") && v.city === label);
       assert.ok(selected.length);
       assert.ok(country.includes(path));
-      assert.ok(links("/" + city).includes(path));
+      assert.ok(pageLinks("/" + city).includes(path));
       const byName = selected.sort(([a], [b]) => venues[a as keyof typeof venues].localeCompare(venues[b as keyof typeof venues], "es"));
-      assert.deepEqual(links(path).filter(href => /^\/(bar|club)\//.test(href)), byName.map(([href]) => href));
+      assert.deepEqual(pageLinks(path).filter(href => /^\/(bar|club)\//.test(href)), byName.map(([href]) => href));
       for (const [href] of selected) {
         assert.ok(country.includes(href));
         assert.equal(venueCategory(href), path);
-        assert.ok(links(href).includes(path));
+        assert.deepEqual(pageLinks(href).slice(0, 2), [path, "/" + city]);
       }
     }
   }
@@ -284,14 +293,21 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
     const html = renderPage(template, publicSeo(path));
     assert.ok(html.includes('<h1 id="catalog-title" itemprop="name">' + category.heading + "</h1>"));
     assert.ok(html.includes('itemref="catalog-title"'));
-    assert.ok(html.includes(category.intro));
+    const intro = html.match(/<\/h1><p>(.*?)<\/p>/)?.[1] ?? "";
+    assert.equal(intro.replace(/<[^>]+>/g, ""), category.intro);
+    const national = path.split("/").length === 2;
+    const targets = national ? ["/asuncion" + path, "/san-bernardino" + path] : [path.slice(0, path.lastIndexOf("/"))];
+    assert.deepEqual(Array.from(intro.matchAll(/<a href="([^"]+)"/g), match => match[1]), targets);
+    const links = pageLinks(path);
+    assert.equal(new Set(links).size, links.length);
+    assert.deepEqual(links.slice(0, targets.length), targets);
     assert.match(html, /itemtype="https:\/\/schema.org\/ItemList"/);
     assert.doesNotMatch(html, /MPH8\+97M|href="[^"]+[?]zones=/);
     for (const link of category.related) {
       assert.ok(link !== path && pages.includes(link));
-      assert.ok(html.includes('href="' + link + '">' + venueCategoryPage(link)!.heading + "</a>"));
+      assert.ok(links.includes(link));
+      assert.ok(html.includes(venueCategoryPage(link)!.heading));
     }
-    const national = path.split("/").length === 2;
     const rows = html.split('<li itemprop="itemListElement"').slice(1).map(row => row.split("</li>")[0]);
     const expected = Object.keys(details).filter(href =>
       national ? venueCategory(href)?.endsWith(path) : venueCategory(href) === path);
@@ -313,7 +329,7 @@ test("Ciudad, perfil y lista priorizan la categoría de su ciudad sin duplicar e
     const category = venueCategory(href)!;
     const city = category.slice(0, category.lastIndexOf("/"));
     for (const route of [href, city, category.slice(city.length)]) {
-      const links = Array.from(publicNavigation(publicSeo(route)!).matchAll(/href="([^"]+)"/g), m => m[1]);
+      const links = pageLinks(route);
       assert.ok(links.indexOf(category) >= 0 && links.indexOf(category) < 2);
       assert.equal(links.filter(link => link === category).length, 1);
     }

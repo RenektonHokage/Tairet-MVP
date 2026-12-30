@@ -1,4 +1,6 @@
 import { MapPin, Navigation, Phone } from "lucide-react";
+import { Link } from "react-router-dom";
+import { cityPaths } from "@/lib/venueCategories";
 import type { LocalInfo } from "@/lib/locals";
 import { trackWhatsappClick } from "@/lib/api";
 import { profileContacts } from "@/lib/profileContacts";
@@ -32,6 +34,8 @@ export default function ProfileLocation({
     : null;
   const canNavigate = Boolean(coords || local.address);
   const area = venueLocation(local);
+  const city = local.city;
+  const cityPath = city && Object.hasOwn(cityPaths, city) ? cityPaths[city] : undefined;
   const address = local.address?.trim();
   const group = local.type === "bar" && informational ? contacts.group : undefined;
   const phone = (local.phone || local.whatsapp)?.replace(/^\+?595(9\d{2})(\d{6})$/, "+595 $1 $2");
@@ -47,7 +51,12 @@ export default function ProfileLocation({
               <MapPin />
               <div>
                 <strong>Dirección</strong>
-                {area && <p>{area}</p>}
+                {area && <p>{city && cityPath ? (
+                  <>
+                    {local.location && local.location + " · "}
+                    <Link className="dis-city-link" to={cityPath} aria-label={"Explorar " + city}>{city}</Link>
+                  </>
+                ) : area}</p>}
                 {address && address !== local.location?.trim() && address !== area && <p>{address}</p>}
               </div>
             </div>}

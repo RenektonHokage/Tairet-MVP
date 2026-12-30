@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,7 +27,7 @@ import {
 import { normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { nextOpeningDay, requestedOpenings } from "@/lib/catalogDates";
 import { catalogCity, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
-import { categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
+import { categoryIntro, categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
 import { CatalogStatus, VenueCard, VenuePhoto } from "./VenueCard";
 import { useVenueEntrance } from "./useVenueEntrance";
 import { useEditorialOpenings, useVenueHours } from "./useVenueHours";
@@ -50,7 +50,7 @@ function CatalogHero({
   pending,
 }: {
   kind: Kind;
-  intro: string;
+  intro: ReactNode;
   venues: Venue[];
   firstCards: Venue[];
   feature?: Venue;
@@ -427,7 +427,11 @@ export default function VenueCatalog({
           <div className="dis-wide">
             <CatalogHero
               kind={kind}
-              intro={category?.intro ?? title}
+              intro={category ? categoryIntro(pathname).map(part => typeof part === "string" ? part : (
+                <Link className="dis-city-link" key={part.href} to={part.href} aria-label={part.label}>
+                  {part.text}
+                </Link>
+              )) : title}
               venues={featured}
               firstCards={selected.slice(0, 3)}
               feature={feature}

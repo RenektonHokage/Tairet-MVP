@@ -147,6 +147,9 @@ async function scenario(browser, viewport, route, mode) {
         assert.deepEqual(current, initial);
       }
       assert.equal(await profile.locator('.dis-location a[href*="/fin-de-ano/fiesta/"]').count(), 0);
+      const cityLink = profile.locator(".dis-location .dis-city-link");
+      assert.equal(await cityLink.innerText(), city);
+      assert.equal(await cityLink.getAttribute("href"), profiles[route].split("/").slice(0, 2).join("/"));
       if (type === "club") {
         assert.equal(await profile.getByText("Información adicional", { exact: true }).count(), 0);
         assert.doesNotMatch(await profile.innerText(), /smart casual|Presentá cédula o pasaporte/);
@@ -189,6 +192,8 @@ async function scenario(browser, viewport, route, mode) {
     assert.equal(await card.locator('[itemprop="url"]').getAttribute("content"), site + route);
     assert.equal(await card.locator('[itemprop="name"]').textContent(), local.name);
     const related = await page.locator(".dis-related a").evaluateAll(links => links.map(link => link.getAttribute("href")));
+    assert.equal(await page.locator(".dis-city-link:visible").getAttribute("href"),
+      profiles[route].slice(0, profiles[route].lastIndexOf("/")));
     assert.equal(related.length, 3);
     const raw = readFileSync(path.join(dist, profiles[route].slice(1), "index.html"), "utf8");
     for (const link of related) {

@@ -1274,7 +1274,10 @@ html:has(.prelaunch[data-postlaunch]) {
   margin: 2px 0;
   color: var(--muted);
 }
-.prelaunch .dis-location-box a {
+.prelaunch .dis-city-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.prelaunch .dis-location-box a:where(:not(.dis-city-link)) {
   display: flex;
   align-items: center;
   justify-content: center;

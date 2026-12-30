@@ -11,49 +11,64 @@ const categories: Record<string, Category> = {
   "/bares": {
     heading: "Bares en Paraguay",
     title: "Bares en Paraguay | Asunción y San Bernardino",
-    intro: "Compará bares de Asunción y Sanber por zona y horario.",
-    description: "Elegí dónde tomar algo en Paraguay. Compará bares de Asunción y San Bernardino por horario, carta y opciones de reserva.",
+    intro: "Compará cartas y horarios de bares en Asunción y Sanber.",
+    description: "¿Dónde tomar algo en Paraguay? Compará las propuestas de los bares de Asunción y San Bernardino. Consultá cartas, horarios y opciones de reserva.",
     related: ["/asuncion/bares", "/san-bernardino/bares", "/discotecas"],
   },
   "/discotecas": {
     heading: "Discotecas en Paraguay",
     title: "Discotecas en Paraguay | Asunción y San Bernardino",
-    intro: "Compará los boliches de Asunción y las fechas de Sanber.",
-    description: "Discotecas en Paraguay para salir a bailar. Compará horarios, música y edad de ingreso en Asunción y San Bernardino. Consultá fechas, entradas y mesas.",
+    intro: "Elegí un boliche en Asunción o buscá fechas en Sanber.",
+    description: "¿Dónde salir a bailar en Paraguay? Mirá qué noches abren los boliches de Asunción y qué fechas hay en San Bernardino. Consultá por entradas y mesas.",
     related: ["/asuncion/discotecas", "/san-bernardino/discotecas", "/bares"],
   },
   "/asuncion/bares": {
     heading: "Bares en Asunción",
     title: "Bares en Asunción por zona | Horarios y reservas",
-    intro: "Encontrá un bar abierto ahora o elegí por zona y horario.",
-    description: "¿Qué bares abren hoy en Asunción? Explorá Ciudad Nueva, la Costanera y Recoleta. Mirá cartas, horarios, ubicaciones y opciones de reserva.",
+    intro: "Descubrí Asunción entre rooftops, música en vivo y un bar flotante.",
+    description: "Conocé el bar flotante de la Costanera y el bar cultural de Ciudad Nueva. Mirá las cartas de los bares de Asunción y fijate cuáles aceptan reservas.",
     related: ["/asuncion/discotecas", "/san-bernardino/bares", "/bares"],
   },
   "/asuncion/discotecas": {
     heading: "Discotecas en Asunción",
     title: "Discotecas y boliches en Asunción | Horarios y entradas",
-    intro: "Mirá qué boliches abren hoy y qué música pasan en Asunción.",
-    description: "Buscá discotecas abiertas ahora o elegí un boliche para el fin de semana en Asunción. Consultá horarios, música, edad de ingreso, entradas y mesas.",
+    intro: "Compará boliches de Asunción por música y edad de ingreso.",
+    description: "¿Reggaetón, pop o electrónica? Mirá qué noches abre cada discoteca de Asunción. Consultá la edad mínima de ingreso y las opciones de entradas y mesas.",
     related: ["/asuncion/bares", "/san-bernardino/discotecas", "/discotecas"],
   },
   "/san-bernardino/bares": {
     heading: "Bares en San Bernardino",
     title: "Bares en San Bernardino | Cartas, horarios y reservas",
-    intro: "Buscá bares en Sanber por día y mirá los horarios de verano.",
-    description: "Encontrá bares en Sanber para merendar, cenar o tomar algo. Consultá horarios de temporada, cartas, opciones de reserva y cómo llegar.",
+    intro: "Mirá las cartas y los horarios de temporada en Sanber.",
+    description: "¿Dónde merendar o cenar en San Bernardino? Mirá la carta, revisá los horarios de verano y consultá qué bares aceptan reservas.",
     related: ["/san-bernardino/discotecas", "/asuncion/bares", "/bares"],
   },
   "/san-bernardino/discotecas": {
     heading: "Discotecas en San Bernardino",
     title: "Discotecas y boliches en San Bernardino | Fechas",
-    intro: "Buscá por fecha o artista en Sanber.",
-    description: "Consultá las fechas de Papaya Park y Amelia Sanber. Buscá por artista o día y mirá los horarios, la edad de ingreso, entradas y mesas.",
+    intro: "Mirá quién toca y cuándo en Sanber.",
+    description: "Buscá por fecha o artista en San Bernardino. Revisá los horarios de las discotecas y consultá la información disponible sobre entradas y mesas.",
     related: ["/san-bernardino/bares", "/asuncion/discotecas", "/discotecas"],
   },
 };
 
 export function venueCategoryPage(path: string): Category | undefined {
   return categories[path];
+}
+
+export const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
+
+// Use the same words and destinations in the initial document and in React.
+// A country page keeps the chosen category. A local page opens its city.
+export function categoryIntro(path: string) {
+  const national = path === "/bares" || path === "/discotecas";
+  return categories[path].intro.split(/\b(Asunción|Sanber|San Bernardino)\b/).map(text => {
+    const name = text === "Sanber" ? "San Bernardino" : text;
+    if (!Object.hasOwn(cityPaths, name)) return text;
+    const href = cityPaths[name] + (national ? path : "");
+    const label = national ? categories[href].heading : "Explorar " + name;
+    return { text, href, label: text === "Sanber" ? label + " (Sanber)" : label };
+  });
 }
 
 // Only use the venue's own, published description. A venue mentioned as a

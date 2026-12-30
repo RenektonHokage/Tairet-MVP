@@ -5,7 +5,7 @@ import venueDetails from "../content/venueDetails.public.json";
 import { aboutDescription, aboutHeading, aboutName, aboutPath, tairetProfiles } from "../content/tairet";
 import { venuePath } from "../components/prelaunch/publicPaths";
 import type { holidaySeo } from "./holidaySeo";
-import { venueCategoryPage } from "./venueCategories";
+import { cityPaths, venueCategoryPage } from "./venueCategories";
 import { profileWeekLines, venueOpeningHours } from "./venueOpeningHours";
 import type { BarService } from "./profileContacts";
 import { getAsuncionOperationalDayIso } from "./operationalDay";
@@ -43,7 +43,6 @@ export function venueTopics(venue: VenueDetail, today?: string): NonNullable<Ven
   return topics;
 }
 const details: Record<string, VenueDetail> = venueDetails;
-const cityPaths: Record<string, string> = { "Asunción": "/asuncion", "San Bernardino": "/san-bernardino" };
 
 // The list omits street addresses and reservation channels. Reuse the
 // published facts only while the listing still identifies the same venue.

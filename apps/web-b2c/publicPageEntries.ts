@@ -12,7 +12,7 @@ import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
-import { categoryLocation, venueCategoryPage, venueDescriptor } from "./src/lib/venueCategories";
+import { categoryIntro, categoryLocation, cityPaths, venueCategoryPage, venueDescriptor } from "./src/lib/venueCategories";
 import { profileSeasonLines, profileWeekLines } from "./src/lib/venueOpeningHours";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo, type VenueDetail } from "./src/lib/publicSeo";
@@ -54,6 +54,7 @@ export function publicNavigation(page: PublicSeo) {
   const localLinks = isCity ? [cityPath + "/bares", cityPath + "/discotecas"]
     : category ? [category] : catalog?.related ?? [];
   for (const url of localLinks) links.set(url, venueCategoryPage(url)!.heading);
+  if (page.venue && category) links.set(cityPaths[page.venue.city], page.venue.city);
   for (const [url, label] of discoveryLinks) if (!links.has(url)) links.set(url, label);
   if (path === "/") links.set(aboutPath, aboutName);
   if (path === aboutPath) {
@@ -71,6 +72,9 @@ export function publicNavigation(page: PublicSeo) {
     }
   }
   if (catalog) {
+    for (const part of categoryIntro(path)) {
+      if (typeof part !== "string") links.delete(part.href);
+    }
     const national = path === "/bares" || path === "/discotecas";
     const prefix = path.endsWith("/bares") ? "/bar/" : "/club/";
     for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
@@ -126,7 +130,13 @@ function initialContent(page: PublicSeo) {
   }
   if (page.holiday) return paragraphs([page.archived ? "Evento finalizado" : "", ...page.holiday.summary]);
   const v = page.venue;
-  if (!v) return paragraphs([venueCategoryPage(new URL(page.canonical).pathname)?.intro ?? page.description]);
+  if (!v) {
+    const path = new URL(page.canonical).pathname;
+    if (!venueCategoryPage(path)) return paragraphs([page.description]);
+    return "<p>" + categoryIntro(path).map(part => typeof part === "string" ? escapeHtml(part) :
+      `<a href="${escapeHtml(part.href)}" aria-label="${escapeHtml(part.label)}">${escapeHtml(part.text)}</a>`
+    ).join("") + "</p>";
+  }
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
   const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
   const seasonal = profileSeasonLines(v);
