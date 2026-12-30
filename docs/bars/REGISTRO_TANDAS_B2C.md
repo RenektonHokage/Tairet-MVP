@@ -4,6 +4,14 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 30/12/2026 · SEO 13.1 y 13.2 de categorías y enlaces locales
+
+`VERIFIED_RUNTIME` · El 30/12 a las 12:17 de Paraguay, [c0f857d](https://github.com/RenektonHokage/Tairet-MVP/commit/c0f857d1c7e702c548c82e18293d396f0c1b97ab) quedó activo en tairet.com.py y www mediante `dpl_3LKuUQmP2wny9sKzankDps2Z3kAV`. Publicación autorizada del B2C sobre el cierre documental `f2d88ca`.
+
+- Las introducciones y descripciones de [Bares](https://www.tairet.com.py/bares), [Discotecas](https://www.tairet.com.py/discotecas) y sus cuatro categorías locales distinguen Asunción y San Bernardino. Los enlaces de ciudad mantienen el tipo al salir de una categoría nacional. Desde una categoría local o la ubicación de un perfil abren la ciudad. Se conservaron el diseño, los títulos, las URLs, los 20 locales y las 16 fiestas. La etapa 13.3 queda pendiente.
+- En la versión aprobada se repitieron compilación, tipos, ESLint del alcance, 177 pruebas y 18 escenarios de perfiles. Comparación de 49 documentos y sus enlaces, 40 entradas en listas de categorías y vistas locales a 320, 390, 768 y 1440 px. En producción se cotejaron las 49 URLs del sitemap y el HTML, los metadatos y el marcado de 32 páginas. Se probaron las seis categorías, ciudades, búsqueda, fichas, recarga y vuelta con filtros en Chrome de escritorio y móvil emulado y WebKit móvil emulado. Sin errores de consola en los recorridos. No se usó teléfono físico ni se enviaron mensajes, compras o reservas.
+- Panel `c99f454`, API `8b9ad8b2` y worker `9cf684c5` sin cambios de versión. Se canceló la compilación automática del panel correspondiente a esta tanda. Sin cambios en Auth, Bancard, checkout, retornos, base de datos, planilla ni habilitación comercial. Para recuperación autorizada del B2C se conserva `27d985c` (`dpl_Em3WiEAbYoRPQecE2K7sjSf8JYeP`). La evolución en Google se mide tras el nuevo rastreo.
+
 ## 29/12/2026 · Año Nuevo 2027, tarifas y planes compartidos
 
 `VERIFIED_RUNTIME` · Publicación autorizada del B2C a las 15:33 de Paraguay. [27d985c](https://github.com/RenektonHokage/Tairet-MVP/commit/27d985c1a0f12340646fdad9907daa69299e56ff) en `dpl_Em3WiEAbYoRPQecE2K7sjSf8JYeP` para www y el dominio raíz. Se integraron los 21 cambios de la candidata `857c42f` sobre el cierre `d83b5b2`, conservando SEO 12.3. Se cotejaron 16 perfiles, 45 filas de entradas y 46 de mesas con la maestra del 29/12 a las 14:53. Sin cambios de selección ni de planilla.
