@@ -2,6 +2,7 @@ import type { Plugin } from "vite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { verifyFavicons } from "./scripts/verifyFavicons";
+import { withSitemapDates } from "./scripts/sitemapDates";
 import { octoberPaths, yearEndPaths } from "./src/components/prelaunch/publicPaths";
 import program from "./src/content/halloween-2026.public.json";
 import venues from "./src/content/venues.public.json";
@@ -300,7 +301,8 @@ export function publicPageEntries(): Plugin {
           : source;
         const links = profiles.filter(path => !publicSeo(path)?.archived)
           .map(path => "  <url><loc>" + siteOrigin + path + "</loc></url>").join("\n");
-        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap.replace("</urlset>", links + "\n</urlset>") });
+        const xml = sitemap.replace("</urlset>", links + "\n</urlset>");
+        this.emitFile({ type: "asset", fileName: "sitemap.xml", source: withSitemapDates(xml) });
         for (const path of paths) {
           const page = publicSeo(path, archive.get(path));
           if (!page) this.error("Faltan metadatos públicos para " + path);

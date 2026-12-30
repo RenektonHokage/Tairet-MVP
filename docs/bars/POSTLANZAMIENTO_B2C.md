@@ -71,6 +71,8 @@ Para ensayar el cierre integral, usar una copia local aislada con todas las jorn
 
 [La compilación](../../apps/web-b2c/publicPageEntries.ts) genera el HTML, los [metadatos](../../apps/web-b2c/src/lib/publicSeo.ts) y `dist/sitemap.xml` a partir del sitemap base y los índices. No duplicar fichas a mano en el XML base. Comprobar que cada ruta nueva figure una vez, cada retirada esté ausente y que el HTML inicial entregue título, descripción, canonical y datos sociales correctos. Preservar favicon y miniatura social.
 
+**Fecha de modificación del sitemap.** En cada tanda, revisar [las fechas por ruta](../../apps/web-b2c/scripts/sitemapDates.ts) con el [registro de publicaciones](REGISTRO_TANDAS_B2C.md). Usar el día civil de Paraguay (`AAAA-MM-DD`) del último cambio sustancial comprobado de contenido, enlaces o datos estructurados. Revisar también la guía y las categorías si cambió su listado. Si falta evidencia, omitir la fecha y dejar la ruta entre las excepciones de [la prueba del registro](../../apps/web-b2c/tests/public-seo.test.ts). Una compilación, un rastreo y el paso de la fecha de una fiesta no justifican actualizar fechas. Mantener las bajas y el archivo en sus índices correspondientes. Comprobar en `dist/sitemap.xml` que solo cambien las rutas previstas, con un máximo de un `lastmod` por URL.
+
 #### Perfiles en buscadores
 
 Una sede conserva su UUID, tipo, slug y URL al pasar de informativa a adherida. La verificación y las herramientas se gestionan en el circuito de locales. La ficha, la categoría y el sitemap no dependen del modo comercial. Mantener separadas la página permanente del local y las de cada fiesta. Una fecha que termine no debe retirar la ficha del local.

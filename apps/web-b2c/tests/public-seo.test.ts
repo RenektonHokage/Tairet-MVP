@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { publicNavigation, renderPage } from "../publicPageEntries";
+import { withSitemapDates } from "../scripts/sitemapDates";
 import { venueIndex } from "../scripts/venue-seo";
 import { managedVenueFacts } from "../src/lib/profileTopics";
 import type { ClubAccessCatalog, ClubCatalog, OpeningHoursV1 } from "../src/lib/locals";
@@ -173,6 +174,44 @@ test("PuraPinta conserva sus especialidades sin la etiqueta nocturna retirada en
     assert.doesNotMatch(html, /despu[eé]s de las 12/i);
     assert.match(html, /Cocteles · Vinos/);
   }
+});
+
+test("El sitemap conserva orden y selección, y no inventa fechas al recompilar o archivar", () => {
+  const entry = (path: string) => "<url><loc>" + siteOrigin + path + "</loc></url>";
+  const guide = "/fin-de-ano/guia";
+  const xml = entry("/") + entry(guide) + entry("/club/nuevo");
+  const dates = { "/": "2026-12-28", [guide]: "2026-12-29", "/bar/retirado": "2026-12-29" };
+  const dated = withSitemapDates(xml, dates, new Date("2026-12-30T12:00:00Z"));
+  assert.equal(dated, withSitemapDates(xml, dates, new Date("2027-01-02T12:00:00Z")));
+  assert.equal(dated, entry("/").replace("</url>", "<lastmod>2026-12-28</lastmod></url>") +
+    entry(guide).replace("</url>", "<lastmod>2026-12-29</lastmod></url>") + entry("/club/nuevo"));
+  assert.throws(() => withSitemapDates(dated, dates), /duplicar lastmod/);
+  assert.equal(withSitemapDates(entry("/club/nuevo"), dates), entry("/club/nuevo"));
+});
+
+test("lastmod exige fechas reales y usa medianoche civil de Paraguay como límite", () => {
+  const xml = "<url><loc>" + siteOrigin + "/</loc></url>";
+  const midnight = new Date("2026-12-30T03:00:00Z");
+  for (const date of ["2026-02-29", "2026-12-32", "30/12/2026", "2026-12-30T00:00:00Z", "2026-12-31"]) {
+    assert.throws(() => withSitemapDates(xml, { "/": date }, midnight), /lastmod inválido/);
+  }
+  const dates = { "/": "2026-12-30" };
+  assert.throws(() => withSitemapDates(xml, dates, new Date(+midnight - 1)), /lastmod inválido/);
+  assert.match(withSitemapDates(xml, dates, midnight), /<lastmod>2026-12-30<\/lastmod>/);
+});
+
+test("El registro de fechas cubre las rutas verificadas sin fechar la agenda dinámica", () => {
+  const base = readFileSync("public/sitemap.xml", "utf8");
+  const paths = [
+    ...Array.from(base.matchAll(/<loc>([^<]+)<\/loc>/g), match => new URL(match[1]).pathname),
+    ...Object.keys(venues), ...yearEndPaths,
+  ].filter(path => !publicSeo(path)?.archived);
+  const xml = paths.map(path => "<url><loc>" + siteOrigin + path + "</loc></url>").join("");
+  const result = withSitemapDates(xml);
+  assert.equal(result.replace(/<lastmod>[^<]+<\/lastmod>/g, ""), xml);
+  const undated = Array.from(result.matchAll(/<loc>([^<]+)<\/loc><\/url>/g), match => new URL(match[1]).pathname);
+  // Revisar las omisiones deliberadas al publicar una tanda. Nunca completar con la fecha del build.
+  assert.deepEqual(undated, ["/eventos"]);
 });
 
 test("El HTML inicial enlaza el catálogo público completo sin depender de JavaScript", () => {
