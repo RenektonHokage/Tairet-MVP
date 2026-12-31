@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 31/12/2026 · SEO 13.3 del sitemap
+
+`VERIFIED_RUNTIME` · El 31/12 a las 01:54 de Paraguay, [4a79b61](https://github.com/RenektonHokage/Tairet-MVP/commit/4a79b61acbb4558fa237ac5e1dec9b74cb2840ad) quedó activo en tairet.com.py y www mediante `dpl_GWFFpcrsCxVdwYxeLJEKmgCtLWPx`. Publicación autorizada del B2C sobre el cierre `c35eb35`.
+
+- El [sitemap público](https://www.tairet.com.py/sitemap.xml) conserva las 49 URLs en el mismo orden e incluye 48 fechas de cambios sustanciales. Se omitió la fecha de la agenda dinámica de Eventos por falta de evidencia. Las [fechas por ruta](../../apps/web-b2c/scripts/sitemapDates.ts) se revisan en cada tanda. Se preservaron 20 locales y 16 fiestas vigentes, sin cambios de diseño, títulos ni rutas.
+- En local pasaron la compilación, el control de tipos habitual y el específico del alcance, ESLint, 180 pruebas y los recorridos de sitio, fichas y guía. De 914 archivos compilados solo cambió el XML. WebKit emitió avisos de precarga en local. En producción se cotejaron las 49 páginas, sus canónicas y datos estructurados, el sitemap de ambos dominios y la referencia en robots.txt. Las seis categorías, búsqueda, ciudades, regreso a listados, guía y 16 fichas de Año Nuevo pasaron en Chrome de escritorio, Chrome móvil emulado y WebKit móvil emulado, sin errores ni avisos de consola. Sin dispositivo físico.
+- Search Console confirmó el reenvío del sitemap oficial el 31/12. La tabla indicaba «Correcto», 49 páginas descubiertas y última lectura del 30/12. Queda comprobar la nueva lectura y la indexación por URL de forma independiente.
+- Se canceló la compilación automática del panel para este cambio. Panel `c99f454`, API y worker conservaron los despliegues activos. Sin cambios en Auth, Bancard, checkout, retornos, base de datos, planilla ni habilitación comercial. Recuperación autorizable del B2C con `c0f857d` (`dpl_3LKuUQmP2wny9sKzankDps2Z3kAV`).
+
 ## 30/12/2026 · SEO 13.1 y 13.2 de categorías y enlaces locales
 
 `VERIFIED_RUNTIME` · El 30/12 a las 12:17 de Paraguay, [c0f857d](https://github.com/RenektonHokage/Tairet-MVP/commit/c0f857d1c7e702c548c82e18293d396f0c1b97ab) quedó activo en tairet.com.py y www mediante `dpl_3LKuUQmP2wny9sKzankDps2Z3kAV`. Publicación autorizada del B2C sobre el cierre documental `f2d88ca`.

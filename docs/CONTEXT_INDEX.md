@@ -4,7 +4,7 @@ El catálogo informativo tiene corte del **29/12/2026**, hora de Asunción. Las 
 
 | Área | Último cierre aceptado | Alcance operativo |
 | --- | --- | --- |
-| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `c0f857d` · 20 locales, 14 en Asunción y 6 en San Bernardino. Son 9 bares y 11 discotecas. La guía muestra 16 fiestas de Año Nuevo en una misma noche (31/12 y 01/01) y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
+| [TAIRET informativo y Fin de Año](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas) | `4a79b61` · 20 locales, 14 en Asunción y 6 en San Bernardino. Son 9 bares y 11 discotecas. La guía muestra 16 fiestas de Año Nuevo en una misma noche (31/12 y 01/01) y conserva 11 de Navidad en archivo. | Contactos y destinos externos. Convocatoria separada de la guía. Las cargas son informativas. Halloween y Navidad permanecen como archivo con `noindex`. |
 | [Bares](bares/CURRENT_STATE.md) | B-01 a B-03 publicados. El ensayo privado de QA cubrió una reserva y tres correos. | Primer piloto comercial con un bar real pendiente. El titular de TAIRET está diseñando el panel definitivo. |
 | [Discotecas](discotecas/CURRENT_STATE.md) | Perfiles informativos publicados. El ensayo de entradas pagadas de D’Lirio corresponde a Bancard Staging. | El titular de TAIRET está diseñando el panel definitivo de Discotecas. |
 | [Free Pass individual](discotecas/CURRENT_STATE.md#free-pass-individual--publicación-y-ensayo-del-03122026) | Migración 056 y versión `9059aa3` publicadas. Ensayo sintético en producción aprobado el 03/12. | Club de ensayo oculto y ticket inactivo al cierre. Los cupos y la habilitación de clubes reales requieren su propia decisión. |
@@ -17,7 +17,7 @@ El catálogo informativo tiene corte del **29/12/2026**, hora de Asunción. Las 
 
 ## Publicaciones de referencia
 
-`VERIFIED_RUNTIME` El 30/12/2026 a las 12:17 de Paraguay se publicó `c0f857d` en el B2C. SEO 13.1 y 13.2 diferencian los textos de las seis categorías y enlazan las ciudades desde los listados y las fichas. Los títulos, las URLs y los datos del catálogo se conservan. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
+`VERIFIED_RUNTIME` El 31/12/2026 a las 01:54 de Paraguay se publicó `4a79b61` en el B2C. SEO 13.3 conserva las 49 URLs del sitemap y añade fechas verificadas a 48. La agenda dinámica de Eventos sigue sin fecha. Google confirmó el reenvío y aún mostraba la lectura del 30/12 al cierre. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
 
 `VERIFIED_RUNTIME` El 29/12/2026 a las 15:33 de Paraguay se publicó `27d985c` en el B2C. El Último Mordisco abre el 31/12 a las 23:30, OX el 01/01 a las 00:00. Se actualizaron Wynwood, los vencimientos, favoritos, planes y búsqueda. Sigue pendiente el flyer de Vértigo. [Cierre](bars/REGISTRO_TANDAS_B2C.md).
 
