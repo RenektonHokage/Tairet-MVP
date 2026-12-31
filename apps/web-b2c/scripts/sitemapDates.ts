@@ -5,25 +5,25 @@ import { siteOrigin } from "../src/lib/publicSeo";
 // Sin fecha comprobada se conserva solo loc (p. ej. la agenda dinámica de /eventos).
 const lastModified: Readonly<Record<string, string>> = {
   // Convocatoria f6da390, portada y ciudades 90e95f9/d4e1866/9f31899,
-  // guía actualizada el 31/12 y categorías c0f857d (publicadas el 30, aunque el commit es del 29).
+  // Guía y zonas de bares (14.4) el 31/12. Las demás categorías mantienen el corte de c0f857d.
   "/": "2026-12-28",
   "/sobre/que-es-tairet": "2026-12-28",
   "/asuncion": "2026-12-28",
-  "/bares": "2026-12-30",
+  "/bares": "2026-12-31",
   "/discotecas": "2026-12-30",
   "/fin-de-ano": "2026-12-26",
-  "/asuncion/bares": "2026-12-30",
+  "/asuncion/bares": "2026-12-31",
   "/asuncion/discotecas": "2026-12-30",
   "/san-bernardino": "2026-12-28",
   "/san-bernardino/bares": "2026-12-30",
   "/san-bernardino/discotecas": "2026-12-30",
   "/fin-de-ano/guia": "2026-12-31",
 
-  // Fichas y marcado 8717b6b. Horario de Chinchilla ef7868e.
+  // Fichas y marcado 8717b6b. Horario de Chinchilla ef7868e y barrio de Mala Vecina 14.4.
   "/bar/chinchilla": "2026-12-28",
   "/bar/koape-rooftop": "2026-12-28",
   "/bar/los-lopez-bar-de-rio": "2026-12-28",
-  "/bar/mala-vecina": "2026-12-28",
+  "/bar/mala-vecina": "2026-12-31",
   "/bar/recoleto": "2026-12-28",
   "/bar/sanber-hetu": "2026-12-28",
   "/bar/sanber-kessel": "2026-12-28",
