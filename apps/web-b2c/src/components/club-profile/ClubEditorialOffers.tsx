@@ -1,13 +1,12 @@
 import { useId, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Users } from "lucide-react";
-import { availableTicketDates, clubTicketLinks, hasOpeningOffer, openingOffer } from "./clubTicketLinks";
+import type { ClubSeason } from "./clubTicketLinks";
 import { profileContacts } from "@/lib/profileContacts";
 import { clubConditions } from "@/lib/clubConditions";
-import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { ReservationLink } from "@/components/discovery/ProfileActions";
 import { measure } from "@/components/prelaunch/analyticsRuntime";
 import { Card } from "@/components/ui/card";
-import type { LocalInfo } from "@/lib/locals";
+import { datedHoursParts, type LocalInfo } from "@/lib/locals";
 import { buildWhatsAppReservationMessage } from "@/lib/whatsapp";
 
 
@@ -15,6 +14,7 @@ type OfferProps = {
   local: LocalInfo;
   title: "Entradas" | "Mesas";
   items: string[];
+  season?: ClubSeason;
 };
 
 function OfferPrice({ value }: { value: string }) {
@@ -55,11 +55,12 @@ function TicketCard({ name, price, paid, detail, children }: TicketProps & { chi
   );
 }
 
-function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
+function DatedTicket({ season, ...ticket }: TicketProps & { season: ClubSeason }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const { serviceDay, date } = useProfileDay(local);
-  const dates = availableTicketDates(local, serviceDay, date);
+  const { dates, provider } = season;
+  const door = provider === "Linke-Arte" && dates.length ? datedHoursParts(dates[0].hours).hours : "";
+  const sharedDoor = door && dates.every(d => d.hours.startsWith(door + " · "));
   return (
     <>
       <TicketCard {...ticket}>
@@ -73,13 +74,15 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
       </TicketCard>
       {dates.length > 0 && (
         <div id={panelId} className="dis-ticket-dates" hidden={!open}>
-          <div className="dis-ticket-provider">Venta externa · Passline</div>
+          <div className="dis-ticket-provider">
+            {sharedDoor ? "Apertura de puertas · " + door : "Venta externa · " + provider}
+          </div>
           {dates.map(({ iso, label, hours, url }) => (
             <a key={iso} href={url} target="_blank" rel="noopener noreferrer"
               onClick={() => measure({ name: "venue_ticket_click" })}
-              aria-label={`${label} · ${hours} · Venta externa en Passline, abre en otra pestaña`}>
+              aria-label={`${label} · ${hours} · Venta externa en ${provider}, abre en otra pestaña`}>
               <time dateTime={iso}>{label}</time>
-              <span>{hours}</span>
+              <span>{sharedDoor ? datedHoursParts(hours).announcement : hours}</span>
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           ))}
@@ -89,9 +92,7 @@ function DatedTicket({ local, ...ticket }: TicketProps & { local: LocalInfo }) {
   );
 }
 
-type RowsProps = OfferProps & { opening?: ReturnType<typeof openingOffer> };
-
-export function ClubOfferRows(props: RowsProps) {
+export function ClubOfferRows(props: OfferProps) {
   const { local, title } = props;
   const conditions = clubConditions(local.additional_info ?? [], title, local.min_age);
   const rows = <OfferRows {...props} />;
@@ -112,10 +113,18 @@ export function ClubOfferRows(props: RowsProps) {
   return title === "Entradas" ? <>{rows}{notes}</> : <>{notes}{rows}</>;
 }
 
-function OfferRows({ local, title, items, opening }: RowsProps) {
+function OfferRows({ local, title, items, season }: OfferProps) {
   const ticket = title === "Entradas";
   if (ticket) {
     if (!items.length) return null;
+    // The opening's Hot Tickets rate is not a season-wide price.
+    if (season?.provider === "Linke-Arte") {
+      if (season.opening && !season.opening.onSale) {
+        return <TicketCard name="Entrada general" paid price={null} detail="Linke-Arte desde el 23/12" />;
+      }
+      return <DatedTicket key={local.id} season={season} name="Entrada general" paid
+        detail="Venta externa" price={<OfferPrice value={season.provider} />} />;
+    }
     const rates = items.map(item => {
       const [name, price = ""] = item.split(" · ");
       const normalized = price.trim().replace(/^Desde\s+/i, "").trim();
@@ -134,22 +143,11 @@ function OfferRows({ local, title, items, opening }: RowsProps) {
         ? <OfferPrice value={"Desde Gs. " + lowest.toLocaleString("es-PY")} />
         : rates.length === 1 && rates[0].price,
     };
-    if (opening) return (
-      <TicketCard {...offer} detail={opening.onSale ? "Venta externa" : "Linke-Arte desde el 23/12"}>
-        {opening.onSale && (
-          <a className="dis-dates-toggle" href={opening.url} target="_blank" rel="noopener noreferrer"
-            onClick={() => measure({ name: "venue_ticket_click" })}
-            aria-label="Ver entradas de Amelia en Linke-Arte, abre en otra pestaña">
-            Linke-Arte <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-        )}
-      </TicketCard>
-    );
-    return clubTicketLinks(local)
-      ? <DatedTicket key={local.id} local={local} {...offer} />
+    return season
+      ? <DatedTicket key={local.id} season={season} {...offer} />
       : <TicketCard {...offer} />;
   }
-  const instagram = opening && profileContacts(local.additional_info, local.phone).instagram;
+  const instagram = season?.opening && profileContacts(local.additional_info, local.phone).instagram;
   return (
     <>
       {items.map((item, index) => {
@@ -226,28 +224,23 @@ function OfferRows({ local, title, items, opening }: RowsProps) {
 
 type SectionProps = OfferProps & { unavailable: boolean };
 
-export default function ClubEditorialOffers(props: SectionProps) {
-  return hasOpeningOffer(props.local) ? <OpeningSection {...props} /> : <OffersSection {...props} />;
-}
-
-function OpeningSection(props: SectionProps) {
-  const { serviceDay, date } = useProfileDay(props.local);
-  const opening = openingOffer(props.local, serviceDay, date);
-  return !opening || opening.ended ? null : <OffersSection {...props} opening={opening} />;
-}
-
-function OffersSection({
+export default function ClubEditorialOffers({
   local,
   title,
   items,
   unavailable,
-  opening,
-}: SectionProps & { opening?: ReturnType<typeof openingOffer> }) {
+  season,
+}: SectionProps) {
   if (!unavailable && !items.length && local.commercial_mode === "informational") return null;
+  if (season && title === "Mesas" && !season.tables) return null;
+  if (season && title === "Entradas" && !season.dates.length &&
+    !(season.opening && !season.opening.ended && !season.opening.onSale)) return null;
   return (
     <section className="space-y-4" aria-label={title}>
       <h3 className="text-lg font-semibold text-foreground">{title}</h3>
       <div className="grid gap-4">
+        {title === "Mesas" && season?.opening &&
+          <p className="text-sm text-muted-foreground">Opciones para la apertura del 2 de enero.</p>}
         {unavailable ? (
           <p role="status">
             La disponibilidad de {title.toLowerCase()} no se pudo cargar.
@@ -260,7 +253,7 @@ function OffersSection({
             </Card>
           )
         )}
-        <ClubOfferRows local={local} title={title} items={items} opening={opening} />
+        <ClubOfferRows local={local} title={title} items={items} season={season} />
       </div>
     </section>
   );

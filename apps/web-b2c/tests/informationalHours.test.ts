@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { venueStatusLabel, datedHoursParts, editorialHoursToday, profileHours, profileOpenNow, catalogHours, type LocalInfo } from "../src/lib/locals";
 import { barReservationOptions, profileContacts } from "../src/lib/profileContacts";
 import { buildWhatsAppReservationMessage, buildPublicWhatsAppUrl } from "../src/lib/whatsapp";
-import { availableTicketDates, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
+import { availableTicketDates, clubSeason, clubTicketLinks, openingOffer } from "../src/components/club-profile/clubTicketLinks";
+import { getAsuncionOperationalDayIso } from "../src/lib/operationalDay";
 import { applySpecialHours, shiftOpen, specialSchedule, specialToday } from "../src/lib/specialHours";
 import { normalizeDiscoveryText } from "../src/lib/search";
 import { cardHours } from "../src/lib/catalogDates";
@@ -89,6 +90,41 @@ test("Amelia abre el sábado, separa Linke-Arte de las mesas por Instagram y res
   assert.equal(a.whatsapp,null);
   assert.equal(profileContacts(a.additional_info,a.phone).instagram,"https://www.instagram.com/amelia_sanber/");
   assert.equal(a.additional_info.filter((s:string)=>s.startsWith("Mesas:") && s.includes("No incluye entradas")).length,3);
+});
+
+test("Amelia enlaza cada noche de enero y retira solo las mesas y afiches de la apertura al vencer", () => {
+  const a: LocalInfo = JSON.parse(readFileSync("content/san-bernardino/sanber-amelia.json", "utf8"));
+  const at = (time: string, patch: Partial<LocalInfo> = {}) => {
+    const now = new Date(time + ":00-03:00");
+    return clubSeason({ ...a, ...patch }, getAsuncionOperationalDayIso(now), getAsuncionOperationalDayIso(now, 0))!;
+  };
+  assert.equal(at("2026-12-22T20:00").dates.length, 0);
+  const opening = at("2027-01-03T05:59");
+  assert.equal(opening.provider, "Linke-Arte");
+  assert.ok(opening.tables);
+  assert.equal(opening.gallery.length, a.gallery.length);
+  assert.deepEqual(opening.dates.map(d => [d.iso, d.url]), [
+    ["02", "2027-amelialauta-en-vivo"], ["09", "live-kchiporros-en-amelia"],
+    ["16", "2027-fmk-en-amelia"], ["23", "cele-arrabal-en-amelia"], ["30", "evento-japiaguar-cande-gariso-2027"],
+  ].map(([day, slug]) => ["2027-01-" + day, "https://linke-arte.com/py/es-mx/" + slug]));
+  assert.match(opening.dates[0].hours, /21:30.*Joaco Ojeda.*Lauta.*03:00 del 03\/01/);
+  const actual = at("2027-01-03T06:00");
+  assert.equal(actual.dates.length, 4);
+  assert.match(actual.dates[0].hours, /21:30.*Kchiporros.*23:55/);
+  assert.equal(actual.tables, false);
+  assert.ok(actual.hours.every(line => !line.includes("Lauta")));
+  assert.deepEqual(actual.gallery.map(i => i.id), ["logo-portada", "portada-logo"]);
+  const closed = at("2027-01-02T23:00", { is_open_today: false });
+  assert.deepEqual(closed.dates, actual.dates);
+  assert.equal(closed.tables, false);
+  const changed = at("2027-01-16T18:00", { is_open_today: true, today_hours: "22:30 hs" });
+  assert.match(changed.dates[0].hours, /22:30 hs · FMK · Show a las 23:55/);
+  assert.equal(at("2027-01-31T06:00").dates.length, 0);
+  assert.equal(at("2027-02-06T23:00").dates.length, 0);
+  assert.equal(at("2027-01-01T20:00", { hours: [] }).dates.length, 0);
+  for (const variant of [{ slug: "otro" }, { id: "otro" }, { type: "bar" }, { commercial_mode: "affiliated_active" }] as const) {
+    assert.equal(at("2027-01-02T20:00", variant), undefined);
+  }
 });
 
 test("Wynwood y los bares distinguen una apertura programada del estado actual", () => {
@@ -362,7 +398,7 @@ test("El índice de PuraPinta conserva los turnos con su vigencia y coincide con
       .flatMap(w => w.rows.filter(r => r.hours !== "Cerrado"));
     assert.deepEqual(openings(lines), openings(source.hours), day);
   }
-  assert.deepEqual(venueOpeningHours(pura), []);
+  assert.equal(venueOpeningHours(pura).length, lines.length);
   assert.deepEqual(profileSeasonLines(details["/bar/sanber-hetu"]), []);
   assert.deepEqual(profileSeasonLines(details["/bar/sanber-villa-aurora"]), []);
 });
@@ -374,6 +410,11 @@ test("Los horarios de temporada excluyen notas, fechas sueltas y duplicados", ()
     "Vie: 12:00–15:00 hs", "Enero 2027 · Dom: Solo eventos privados", "Enero 2027 · Sáb: 23:00 hs · DJ",
     "Febrero 2027 · Dom: 29:00–03:00 hs", "Enero 2027 · Consultas: 12:00–15:00 hs"];
   assert.deepEqual(profileSeasonLines({ ...details["/bar/sanber-purapinta"], editorialHours }), [split, start]);
+  const spans = venueOpeningHours({ ...details["/bar/sanber-purapinta"], editorialHours });
+  assert.deepEqual(spans.map(s => [s.validFrom, s.validThrough, s.opens, s.closes]), [
+    ["2027-01-01", "2027-01-31", "12:00:00", "15:00:00"],
+    ["2027-01-01", "2027-01-31", "18:00:00", "01:00:00"],
+  ]);
 });
 
 test("Los turnos de verano se restringen a su mes y a la noche de Paraguay", () => {
@@ -410,7 +451,7 @@ test("La hora de apertura queda separada del artista y las entradas conservan el
   assert.equal(editorialHoursToday(club, time), "23:00 hs");
   assert.equal(availableTicketDates(club, iso)[0].hours, label);
   assert.equal(editorialHoursToday(amelia, time), "21:30 hs");
-  assert.match(amelia.description, /Lauta.*03:00/);
+  assert.match(datedHoursParts(profileHours(amelia).dates[0].hours).announcement, /Lauta.*03:00/);
   assert.deepEqual(datedHoursParts("22:00–05:00 hs"), { hours: "22:00–05:00 hs", announcement: "" });
   assert.deepEqual(datedHoursParts("21:00 hs · DJ · en vivo"), { hours: "21:00 hs", announcement: "DJ · en vivo" });
 });
@@ -446,6 +487,11 @@ test("Papaya separa la entrada y la consulta de mesas de los enlaces de cada sá
   assert.equal(availableTicketDates({ ...profile, is_open_today: false, operational_date: "2027-01-09" },
     "2027-01-09")[0].iso, "2027-01-16");
   assert.deepEqual(availableTicketDates(profile, "2027-02-07"), []);
+  const last = clubSeason(profile, "2027-02-06", "2027-02-07");
+  assert.equal(last?.provider, "Passline");
+  assert.equal(last?.dates.length, 1);
+  assert.ok(last?.tables);
+  assert.equal(clubSeason(profile, "2027-02-07", "2027-02-07")?.tables, false);
   assert.deepEqual([...links.values()], [
     "diego-maciel-en-papaya", "nati-barsotti-en-papaya", "papaya-night",
     "dormun-en-papaya", "darell-en-papaya", "lazaro-boldrini-papaya-war-gta",

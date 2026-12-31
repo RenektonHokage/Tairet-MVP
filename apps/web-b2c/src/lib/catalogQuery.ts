@@ -3,7 +3,7 @@ import { getDayKeyFromOperationalIso, type LocalListItem } from "./locals";
 import { getAsuncionOperationalDayIso, months } from "./operationalDay";
 import { indexedVenue, venueTopics } from "./publicSeo";
 import { normalizeDiscoveryText } from "./search";
-import { venueDescriptor } from "./venueCategories";
+import { sanberBarPlans, venueDescriptor } from "./venueCategories";
 
 type SearchVenue = Pick<LocalListItem,
   "id" | "slug" | "name" | "type" | "city" | "location" | "attributes" | "min_age" | "is_open_now" | "is_open_today" | "operational_date" | "commercial_mode"
@@ -17,7 +17,8 @@ export function catalogCity(city?: string | null) {
 
 // Sunday is 0. The catalog resolves the requested night in Paraguay, not the
 // device's time zone. A named day must never also filter by today's status.
-export type CatalogWhen = 0 | 1 | 2 | 3 | 4 | 5 | 6 | "weekend" | "tomorrow" | { date: string };
+export type CatalogWhen = 0 | 1 | 2 | 3 | 4 | 5 | 6 | "weekend" | "tomorrow"
+  | { date: string; text?: string } | { month: string; weekday?: number };
 const calendarDays = new Map<string, CatalogWhen>([
   ["domingo", 0], ["domingos", 0], ["lunes", 1], ["martes", 2], ["miercoles", 3],
   ["jueves", 4], ["viernes", 5], ["sabado", 6], ["sabados", 6],
@@ -33,6 +34,9 @@ const searchText = (text: string) => normalizeDiscoveryText(text)
   .replace(/\bculturales\b/g, "cultural")
   .replace(/\bflotantes\b/g, "flotante")
   .replace(/\bcerveceros\b/g, "cervecero")
+  .replace(/\bcervezas\b/g, "cerveza")
+  .replace(/\bartesanales\b/g, "artesanal")
+  .replace(/\bcafes\b/g, "cafe")
   .replace(/\bjardines\b/g, "jardin")
   .replace(/\bpubs\b/g, "pub")
   .replace(/\bpub irlandeses\b/g, "pub irlandes")
@@ -45,6 +49,12 @@ function queryText(raw: string) {
     .replace(/^(?:a ?donde|donde) (?:puedo |podemos |se puede |hay )?/, "")
     .replace(/^(?:lugares para )?(?:salir a |ir a )?bailar\b/, "boliches")
     .replace(/^(?:lugares para )?(?:salir a |ir a )?tomar algo\b/, "bares")
+    .replace(/\b(?:lugares para |salir a |ir a )+(?=merendar\b|cenar\b)/, "")
+    .replace(/\bmerendar\b/g, "merienda")
+    .replace(/\bcenar\b/g, "cena")
+    .replace(/\bver (?:el )?atardecer\b/g, "atardecer")
+    .replace(/\b(?:pet[ -]?friendly|(?:que )?(?:admiten?|aceptan?) mascotas?|mascota)\b/g, "mascotas")
+    .replace(/\bmesas? de pool\b/g, "pool")
     .replace(/^(?:(?:lugares para )?(?:salir|salimos|ir)|que hacer|que hay(?: para hacer)?)\b/, "")
     // Looking up a schedule is useful while the venue is closed too.
     .replace(/\ba que hora (?:abren?|cierran?)\b/, "")
@@ -67,6 +77,8 @@ function queryText(raw: string) {
 const datePattern = new RegExp(
   "(?:^|\\s)(\\d{1,2})(?:/(\\d{1,2})(?:/(\\d{4}))?| (?:de )?(" + months.join("|") + ")(?: (?:de )?(\\d{4}))?)(?=\\s|$)",
 );
+const monthPattern = new RegExp("(?:^|\\s)(" + months.join("|") + ")(?: (?:de )?(\\d{4}))?(?=\\s|$)");
+const agendaPattern = /\b(?:(?:proximas? )?fechas?|programacion|agenda)\b/;
 
 function calendarDate(match: RegExpMatchArray, today: string) {
   const [, day, number, year, month, namedYear] = match;
@@ -79,9 +91,15 @@ function calendarDate(match: RegExpMatchArray, today: string) {
 export function catalogQuery(raw: string, now?: Date) {
   const text = queryText(raw);
   const exact = text.match(datePattern);
-  const today = exact || now ? getAsuncionOperationalDayIso(now) : "";
+  const monthMatch = exact ? null : text.match(monthPattern);
+  const today = exact || monthMatch || now ? getAsuncionOperationalDayIso(now) : "";
   const date = exact && calendarDate(exact, today);
-  const words = (exact ? text.replace(exact[0], "").trim() : text).split(/\s+/);
+  const number = monthMatch && String(months.indexOf(monthMatch[1]) + 1).padStart(2, "0");
+  const month = monthMatch && number && (monthMatch[2] ?? Number(today.slice(0, 4)) +
+    (number < today.slice(5, 7) ? 1 : 0)) + "-" + number;
+  const agenda = !!month || agendaPattern.test(text);
+  const calendar = exact ?? monthMatch;
+  const words = (calendar ? text.replace(calendar[0], "") : text).replace(agendaPattern, "").trim().split(/\s+/);
   const day = words.findIndex(word => calendarDays.has(word));
   const named = day < 0 ? undefined : calendarDays.get(words[day]);
   if (named !== undefined) {
@@ -89,7 +107,8 @@ export function catalogQuery(raw: string, now?: Date) {
     if (/^(este|estos|proximo)$/.test(words[day - 1])) words.splice(day - 1, 1);
   }
   const open = text.match(opening)?.[1];
-  const when = date ? { date } : named;
+  const when: CatalogWhen | undefined = date ? { date, text }
+    : month && (named === undefined || typeof named === "number") ? { month, weekday: named } : named;
   const hours = named !== undefined && !date ? undefined
     : words.includes("ahora") ? "now"
     : words.includes("hoy") ? "today"
@@ -113,8 +132,8 @@ export function catalogQuery(raw: string, now?: Date) {
   const tokens = rest.split(/\s+/).filter(Boolean);
   const terms = tokens.filter(word => !/^(en|con|de|del|el|la|las|los|para|y|zona|barrio)$/.test(word));
   return {
-    type, hours, today, acceptsReservations, ...(when !== undefined && { when }), ...(invalidDate && { invalidDate: true }),
-    terms: terms.length || reservation || hours || when !== undefined ? terms : tokens,
+    type, hours, today, acceptsReservations, agenda, month, ...(when !== undefined && { when }), ...(invalidDate && { invalidDate: true }),
+    terms: terms.length || agenda || reservation || hours || when !== undefined ? terms : tokens,
   } as const;
 }
 
@@ -128,7 +147,7 @@ export function catalogDestination(raw: string, query = catalogQuery(raw)) {
   const sanber = terms.includes("sanber") || terms.join(" ").includes("san bernardino");
   const city = asu === sanber ? "" : asu ? "/asuncion" : "/san-bernardino";
   const path = city + (type === "bar" ? "/bares" : "/discotecas");
-  const general = !query.hours && query.when === undefined && query.acceptsReservations === undefined &&
+  const general = !query.hours && !query.agenda && query.when === undefined && query.acceptsReservations === undefined &&
     /^(?:bares|bar|discotecas?|boliches?)(?: (?:asuncion|sanber|san bernardino|paraguay))?$/.test(terms.join(" "));
   return general ? path : city ? path + q : "/explorar" + q;
 }
@@ -144,7 +163,7 @@ export function matchesCatalogQuery(
   if (query.type && query.type !== venue.type) return false;
   if (query.hours === "now" && venue.is_open_now !== true) return false;
   if (query.hours === "today" && !(venue.is_open_today ?? editorialToday)) return false;
-  if (!query.terms.length && query.acceptsReservations === undefined) return true;
+  if (!query.terms.length && !query.agenda && query.acceptsReservations === undefined) return true;
 
   const profile = indexedVenue(
     "/" + venue.type + "/" + encodeURIComponent(venue.slug), venue.id, venue.name, venue.city?.trim() ?? "",
@@ -155,28 +174,32 @@ export function matchesCatalogQuery(
   // reservation filter must still return only bars that take reservations.
   const named = query.terms.some(word => word.length >= 3 &&
     !/^(bar|pub|club|asuncion|san|bernardino|sanber|paraguay)$/.test(word) && compact.includes(word));
-  // Opening-only sections disappear on a confirmed closure of that night.
-  // A closure on any other day does not withdraw a future announcement.
-  const until = profile?.topics?.until;
-  const closed = until && venue.operational_date === until && venue.is_open_today === false;
+  let needsTickets = false;
+  let needsTables = false;
   // A menu can filter bars by itself. Tickets and tables still need a name.
-  const hasTopic = (topic: "menu" | "tickets" | "tables") =>
-    (topic === "menu" ? venue.type === "bar" : named) && profile && !closed && venue.commercial_mode === "informational" &&
-    venueTopics(profile, query.today || undefined)[topic];
+  const hasTopic = (topic: "menu" | "tickets" | "tables") => {
+    if (topic === "tickets") needsTickets = true;
+    if (topic === "tables") needsTables = true;
+    return (topic === "menu" ? venue.type === "bar" : named) && profile && venue.commercial_mode === "informational" &&
+      venueTopics(profile, query.today || undefined)[topic];
+  };
   if (query.acceptsReservations !== undefined) {
     // Inquiries alone are not evidence for either "con" or "sin reservas".
     if (venue.type === "club") {
       if (!query.acceptsReservations || !hasTopic("tables")) return false;
     } else if (profile?.barService?.acceptsReservations !== query.acceptsReservations) return false;
   }
-  if (!query.terms.length) return true;
+  if (!query.terms.length && !query.agenda) return true;
 
   const city = catalogCity(venue.city);
   const category = venue.type === "club" ? "discotecas boliches" : "bares";
   const descriptor = venueDescriptor(profile?.description);
+  const sanberBar = city === "san bernardino" && venue.type === "bar" &&
+    venue.commercial_mode === "informational" && profile;
+  const plans = sanberBar ? sanberBarPlans(sanberBar.description) : [];
   const text = searchText([
     name, venue.location, venue.district, reference, city, city === "san bernardino" && "sanber",
-    category, descriptor, ...venue.attributes,
+    category, descriptor, ...plans, ...venue.attributes,
   ].filter(Boolean).join(" "));
   const remaining: string[] = [];
   for (const word of query.terms) {
@@ -192,6 +215,9 @@ export function matchesCatalogQuery(
       if (!hasTopic(topic)) return false;
     } else if (/^coctel(?:es|erias?)?$/.test(word)) {
       if (!venue.attributes.some(tag => normalizeDiscoveryText(tag) === "cocteles")) return false;
+    } else if (word === "mascotas" || word === "pool") {
+      const fact = word === "mascotas" ? "Admite mascotas." : "Tiene mesa de pool.";
+      if (!sanberBar || !sanberBar.amenities?.includes(fact)) return false;
     } else if (/^patios?$/.test(word)) {
       // Only a patio described as part of the bar, never a street or a host.
       if (venue.type !== "bar" || venue.commercial_mode !== "informational" ||
@@ -203,18 +229,24 @@ export function matchesCatalogQuery(
         !profile.editorialHours?.length && !profile.dates.length) return false;
     } else if (!text.includes(word) && !(word.length >= 3 && compact.includes(word))) remaining.push(word);
   }
-  if (!remaining.length) return true;
+  if (!remaining.length && !query.agenda && !((needsTickets || needsTables) && profile?.dates.length)) return true;
 
   // A guest is searchable only on the corresponding published night. Never
   // combine artists from different dates or search arbitrary profile copy.
   if (venue.type !== "club" || venue.commercial_mode !== "informational" || !profile?.dates.length ||
     remaining.some(word => word.length < 3)) return false;
-  return profile.dates.some(({ iso, artist, announcement, hours }) => {
-    const label = searchText(artist || announcement || "");
+  const today = query.today || getAsuncionOperationalDayIso();
+  const days = query.when !== undefined ? requestedDays(query.when, today, profile) : null;
+  return profile.dates.some(({ iso, artist, announcement, hours, showArtist, showDate }) => {
+    if (days && !days.includes(iso)) return false;
+    if (query.month && !iso.startsWith(query.month)) return false;
+    const byShow = typeof query.when === "object" && "date" in query.when && query.when.date === showDate;
+    const performers = [artist || announcement?.split(" · ")[0], showArtist].filter(Boolean);
+    const label = searchText(byShow ? showArtist ?? "" : performers.join(" "));
     if (!remaining.every(word => label.includes(word))) return false;
-    const today = query.today || getAsuncionOperationalDayIso();
-    if (query.when !== undefined && !requestedDays(query.when, today).includes(iso)) return false;
-    if (iso < today || (query.hours && iso !== today) || (iso === today && venue.is_open_today === false)) return false;
+    if (iso < today || (query.hours && iso !== today) ||
+      (iso === (venue.operational_date || today) && venue.is_open_today === false)) return false;
+    if ((needsTickets && !venueTopics(profile, iso).tickets) || (needsTables && !venueTopics(profile, iso).tables)) return false;
     // A match by artist must not show the status of another service night.
     if (iso !== today || query.when !== undefined) artistShifts?.set(venue.id, hours);
     return true;

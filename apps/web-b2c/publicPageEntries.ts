@@ -13,7 +13,7 @@ import holidayProgram from "./src/components/yearEnd/guide/program.json";
 import { holidayRoutes as projectRoutes } from "./scripts/holiday-routes";
 import { holidayDocument } from "./src/lib/holidaySeo";
 import { linkedVenues } from "./src/lib/holidayVenues";
-import { categoryIntro, categoryLocation, cityPaths, venueCategoryPage, venueDescriptor } from "./src/lib/venueCategories";
+import { categoryIntro, categoryLocation, cityPaths, sanberBarPlans, venueCategoryPage, venueDescriptor } from "./src/lib/venueCategories";
 import { profileSeasonLines, profileWeekLines } from "./src/lib/venueOpeningHours";
 import { planPath } from "./src/components/yearEnd/guide/planLinks";
 import { discoveryLinks, guideArchived, publicSchemas, publicSeo, siteOrigin, socialImage, venueCategory, venueHighlights, type PublicSeo, type VenueDetail } from "./src/lib/publicSeo";
@@ -31,10 +31,13 @@ function calendarDate(iso: string) {
 
 // A static document cannot know which shift is active when it is read.
 // The public index already separates regular hours, dated nights and ticket copy.
-function catalogSchedule(venue: VenueDetail) {
+function catalogSchedule(venue: VenueDetail, path: string) {
   const hours = profileWeekLines(venue).filter(line => !line.endsWith(": Cerrado"));
   const seasonal = profileSeasonLines(venue);
-  const dates = venue.dates.map(d => calendarDate(d.iso) + " · " + escapeHtml(d.hours));
+  const dates = venue.dates.map(d => {
+    const act = path === "/san-bernardino/discotecas" && (d.announcement || d.artist);
+    return calendarDate(d.iso) + " · " + escapeHtml(d.hours) + (act ? " · " + escapeHtml(act) : "");
+  });
   const label = venue.seasonalHours ? "Horario de temporada" : "Horario habitual";
   return (hours.length ? " · " + label + " · " + escapeHtml(hours.join(" · ")) : "") +
     (seasonal.length ? " · Horarios de temporada · " + escapeHtml(seasonal.join(" · ")) : "") +
@@ -65,6 +68,10 @@ export function publicNavigation(page: PublicSeo) {
   }
   if (guideArchived) links.delete("/fin-de-ano/guia");
   const highlights = new Map<string, { text: string; schedule?: string }>();
+  if (path === "/san-bernardino") {
+    highlights.set(path + "/bares", { text: "Cartas, horarios y reservas" });
+    highlights.set(path + "/discotecas", { text: "Fechas y artistas de verano" });
+  }
   if (isCity && path === cityPath) {
     for (const category of localLinks) {
       for (const [href, name] of Object.entries(venues).sort((a, b) => a[1].localeCompare(b[1], "es"))) {
@@ -84,10 +91,12 @@ export function publicNavigation(page: PublicSeo) {
         const venue = publicSeo(href)?.venue;
         if (venue) {
           const place = categoryLocation(venue.city, venue.area || venue.discoveryArea);
+          const plans = path === "/san-bernardino/bares"
+            ? [...sanberBarPlans(venue.description), ...(venue.amenities ?? [])] : [];
           highlights.set(href, {
             text: [place, national && place !== venue.city && venue.city,
-              venueDescriptor(venue.description), venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
-            schedule: catalogSchedule(venue),
+              venueDescriptor(venue.description), ...plans, venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),
+            schedule: catalogSchedule(venue, path),
           });
         }
       }
@@ -149,6 +158,7 @@ function initialContent(page: PublicSeo) {
   const summary = sections.length ? paragraphs([sections.join(" · ")]) : "";
   const week = v.regularHours.length ? "<h2>" + heading + "</h2>" + paragraphs(profileWeekLines(v)) : "";
   const season = seasonal.length ? "<h2>Horarios de temporada</h2>" + paragraphs(seasonal) : "";
+  const extras = v.amenities?.length ? "<h2>Información adicional</h2>" + paragraphs(v.amenities) : "";
   const announcements: string[] = [];
   const dates = v.dates.map(date => {
     const { iso, hours } = date;
@@ -158,7 +168,7 @@ function initialContent(page: PublicSeo) {
     }
     return `<p>${label} · ${escapeHtml(hours)}</p>`;
   });
-  return facts + summary + week + season + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
+  return facts + summary + week + season + extras + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
     + (announcements.length ? "<h2>Entradas por fecha</h2>" + announcements.join("") : "");
 }
 

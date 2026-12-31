@@ -5,6 +5,7 @@ import {
   profileHours, publishedCalendar, type LocalListItem,
 } from "./locals";
 import { specialSchedule } from "./specialHours";
+import { normalizeDiscoveryText } from "./search";
 import type { VenueDetail } from "./publicSeo";
 
 // Parse the published week once, not once per venue, keystroke and day.
@@ -42,8 +43,19 @@ export function cardHours(value?: string | null) {
 
 // "Este finde" includes the remaining service nights from Friday through Sunday.
 // At 01:00 on Saturday, Friday's night still belongs to Friday.
-export function requestedDays(when: CatalogWhen, today: string) {
-  if (typeof when === "object") return [when.date];
+export function requestedDays(when: CatalogWhen, today: string, venue?: VenueDetail) {
+  if (typeof when === "object") {
+    // A month means the confirmed programme, not projected weekly openings.
+    if ("month" in when) return (venue?.dates ?? []).filter(d =>
+      d.iso >= today && d.iso.startsWith(when.month) &&
+      (when.weekday === undefined || new Date(d.iso).getUTCDay() === when.weekday)
+    ).map(d => d.iso);
+    // A post-midnight performance can be found by its civil date and artist.
+    // The venue alone must not be advertised as opening again the next night.
+    const show = venue?.dates.find(d => d.showDate === when.date && d.showArtist &&
+      (" " + when.text + " ").includes(" " + normalizeDiscoveryText(d.showArtist) + " "));
+    return [show?.iso ?? when.date];
+  }
   if (when === "tomorrow") return [addDaysToIso(today, 1)];
   const weekday = new Date(today).getUTCDay();
   if (when !== "weekend") return [addDaysToIso(today, (when - weekday + 7) % 7)];
@@ -56,16 +68,18 @@ export function requestedDays(when: CatalogWhen, today: string) {
 export function requestedOpenings(venues: LocalListItem[], when?: CatalogWhen, now = new Date()) {
   if (when === undefined) return;
   const today = getAsuncionOperationalDayIso(now);
-  return matchingDays(venues, requestedDays(when, today), today);
+  return matchingDays(venues, when, today);
 }
 
-function matchingDays(venues: LocalListItem[], days: string[], today: string) {
+function matchingDays(venues: LocalListItem[], when: CatalogWhen, today: string) {
   const matches = new Map<string, string>();
+  const shared = typeof when !== "object" ? requestedDays(when, today) : undefined;
   for (const venue of venues) {
     const index = publishedCalendar(venue);
     if (!index) continue;
     const specials = specialSchedule(venue, today);
-    for (const day of days) {
+    for (const day of shared ?? requestedDays(when, today, index)) {
+      if (day < today) continue;
       const current = day === today && (!venue.operational_date || venue.operational_date === day);
       if (current && venue.is_open_today === false) continue;
       const special = specials.find(s => s.day === day);
@@ -92,7 +106,7 @@ export function nextOpeningDay(
   for (let i = 1; i <= 7; i++) {
     const day = addDaysToIso(today, i);
     // An artist on a later night does not make an earlier opening a match.
-    const matches = matchingDays(venues, [day], today);
+    const matches = matchingDays(venues, { date: day }, today);
     if (matches.size && (!eligible || venues.some(v => matches.has(v.id) && eligible(v, day)))) {
       const key = getDayKeyFromOperationalIso(day)!;
       return OPENING_DAY_LABELS[key] + " " + day.slice(8) + "/" + day.slice(5, 7);

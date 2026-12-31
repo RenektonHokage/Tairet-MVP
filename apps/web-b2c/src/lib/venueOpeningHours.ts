@@ -1,4 +1,4 @@
-import { monthLine } from "./operationalDay";
+import { monthLine, months } from "./operationalDay";
 import type { VenueDetail } from "./publicSeo";
 
 const labels = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -34,27 +34,49 @@ export function profileSeasonLines(venue: VenueDetail) {
   });
 }
 
-// Read only the confirmed weekly ranges displayed on the profile. A single
-// night, a seasonal calendar or an opening without an end is not a weekly pair.
-export function venueOpeningHours(venue: VenueDetail) {
-  const shifts: { "@type": "OpeningHoursSpecification"; dayOfWeek: string[]; opens: string; closes: string }[] = [];
-  if (venue.seasonalHours) return shifts;
-  for (const line of venue.regularHours) {
-    const group = /^(\S+)(?: a (\S+))?: (.+)$/.exec(line);
-    if (!group) continue;
-    const [, first, last = first, times] = group;
+// A group such as "Mar a Jue y Dom" can contain disjoint weekdays. Reject
+// incomplete expressions rather than guessing which days the bar opens.
+function dayGroup(label: string) {
+  const indices = new Set<number>();
+  for (const group of label.split(" y ")) {
+    const [first, last = first, extra] = group.split(" a ");
     const start = labels.indexOf(first), end = labels.indexOf(last);
-    if (start < 0 || end < start) continue;
+    if (extra !== undefined || start < 0 || end < start) return [];
+    for (let n = start; n <= end; n++) indices.add(n);
+  }
+  return [...indices];
+}
+
+// A named month has an explicit end. An unbounded summer schedule, a
+// one-off concert or an opening without a close must not become year-round.
+export function venueOpeningHours(venue: VenueDetail) {
+  const shifts: { "@type": "OpeningHoursSpecification"; dayOfWeek: string[]; opens: string; closes: string;
+    validFrom?: string; validThrough?: string }[] = [];
+  if (venue.seasonalHours) return shifts;
+  const weekly = venue.regularHours.length > 0;
+  for (const line of weekly ? venue.regularHours : profileSeasonLines(venue)) {
+    const period = weekly ? null : monthLine.exec(line);
+    const group = /^([^:]+): (.+)$/.exec(period?.[3] ?? line);
+    if (!group) continue;
+    const [, days, times] = group;
+    const indices = dayGroup(days);
+    if (!indices.length) continue;
+    const month = period ? months.indexOf(period[1].toLowerCase()) : -1;
+    const validity = period && month >= 0 ? {
+      validFrom: new Date(Date.UTC(+period[2], month, 1)).toISOString().slice(0, 10),
+      validThrough: new Date(Date.UTC(+period[2], month + 1, 0)).toISOString().slice(0, 10),
+    } : undefined;
+    if (!weekly && !validity) continue;
     for (const shift of times.split(" / ")) {
       const match = range.exec(shift);
       if (!match || match[1] === match[2]) continue;
       const [, opens, closes] = match;
       // Keep overnight ranges together on the civil opening day. Only a
       // confirmed next-day midnight moves the entire shift to the next day.
-      const dayOfWeek = weekdays.slice(start, end + 1).map((day, index) =>
-        opens === "00:00" && venue.midnightNextDays?.includes(day.slice(0, 3).toLowerCase())
-          ? weekdays[(start + index + 1) % 7] : day);
-      shifts.push({ "@type": "OpeningHoursSpecification", dayOfWeek, opens: opens + ":00", closes: closes + ":00" });
+      const dayOfWeek = indices.map(i =>
+        opens === "00:00" && venue.midnightNextDays?.includes(weekdays[i].slice(0, 3).toLowerCase())
+          ? weekdays[(i + 1) % 7] : weekdays[i]);
+      shifts.push({ "@type": "OpeningHoursSpecification", dayOfWeek, opens: opens + ":00", closes: closes + ":00", ...validity });
     }
   }
   return shifts;

@@ -40,14 +40,14 @@ const categories: Record<string, Category> = {
     heading: "Bares en San Bernardino",
     title: "Bares en San Bernardino | Cartas, horarios y reservas",
     intro: "Mirá las cartas y los horarios de temporada en Sanber.",
-    description: "¿Dónde merendar o cenar en San Bernardino? Mirá la carta, revisá los horarios de verano y consultá qué bares aceptan reservas.",
+    description: "¿Dónde tomar algo en Sanber? Encontrá bares con terraza, opciones frente al lago y lugares para merendar o cenar. Consultá cartas, horarios y reservas.",
     related: ["/san-bernardino/discotecas", "/asuncion/bares", "/bares"],
   },
   "/san-bernardino/discotecas": {
     heading: "Discotecas en San Bernardino",
     title: "Discotecas y boliches en San Bernardino | Fechas",
     intro: "Mirá quién toca y cuándo en Sanber.",
-    description: "Buscá por fecha o artista en San Bernardino. Revisá los horarios de las discotecas y consultá la información disponible sobre entradas y mesas.",
+    description: "Descubrí los boliches de Sanber. Mirá qué artistas tocan en Papaya Park y Amelia en cada fecha. Consultá ubicación, entradas y mesas.",
     related: ["/san-bernardino/bares", "/asuncion/discotecas", "/discotecas"],
   },
 };
@@ -75,6 +75,16 @@ export function categoryIntro(path: string) {
 // host, a street in the address or the music of a guest is not a category.
 export function venueDescriptor(description?: string) {
   return description?.match(/^(rooftops?|bar (?:flotante|cultural|de cocina paraguaya)|sport bar|pub irland[eé]s|picoter[ií]a|jard[ií]n (?:cervecero|gastron[oó]mico)|caf[eé] de especialidad)\b/i)?.[0];
+}
+
+// Match confirmed plans in the bar's description, not a name, address or opening time.
+export function sanberBarPlans(description: string) {
+  const plans: string[] = [];
+  if (/\bcon m[uú]sica al atardecer\b/i.test(description)) plans.push("Atardecer");
+  if (/^Bar frente al lago\b/i.test(description)) plans.push("Vista al lago");
+  if (/\bcon meriendas?\b/i.test(description)) plans.push("Meriendas");
+  if (/\bcon (?:meriendas?(?:, | y ))?cenas?\b/i.test(description)) plans.push("Cenas");
+  return plans;
 }
 
 // A street or venue is a reference, not necessarily a neighborhood.

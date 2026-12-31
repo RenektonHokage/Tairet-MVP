@@ -4,7 +4,7 @@
   "name": "Amelia Sanber",
   "type": "club",
   "commercial_mode": "informational",
-  "visibility": "hidden",
+  "visibility": "published",
   "city": "San Bernardino",
   "location": null,
   "address": "MPH8+97M",
@@ -12,7 +12,7 @@
   "longitude": -57.2843212,
   "min_age": 18,
   "attributes": [],
-  "description": "Amelia estrena su nueva sede en San Bernardino. El sábado 2 de enero abre a las 21:30 y Lauta toca en vivo a las 03:00 del domingo 3.",
+  "description": "Shows en vivo los sábados de enero en San Bernardino. Cierre de temporada anunciado para el 6 de febrero de 2027.",
   "additional_info": [
     "Entradas: Hot Tickets · Gs. 100.000",
     "Mesas: El Botiquín · Gs. 500.000 · Consumición: 500.000 Gs · Accesos: No incluye entradas",
@@ -22,7 +22,11 @@
     "Reservas de mesas por mensaje directo a @amelia_sanber. El 100 % del importe queda en consumición. Entradas aparte."
   ],
   "hours": [
-    "02/01/2027: 21:30 hs · Apertura con Lauta"
+    "02/01/2027: 21:30 hs · Joaco Ojeda · Show de Lauta a las 03:00 del 03/01",
+    "09/01/2027: 21:30 hs · Kchiporros · Show a las 23:55",
+    "16/01/2027: 21:30 hs · FMK · Show a las 23:55",
+    "23/01/2027: 21:30 hs · Cele Arrabal · Show a las 23:55",
+    "30/01/2027: 21:30 hs · Japiaguar y Cande Gariso · Show a las 23:55"
   ],
   "opening_hours": null,
   "phone": null,

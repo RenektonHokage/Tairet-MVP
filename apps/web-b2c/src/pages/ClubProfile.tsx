@@ -4,6 +4,8 @@ import { Navigate, useParams } from "react-router-dom";
 import { PublicLayout } from "@/components/prelaunch/PublicLayout";
 import ProfileIdentity from "@/components/discovery/ProfileIdentity";
 import ClubEditorialOffers, { ClubOfferRows } from "@/components/club-profile/ClubEditorialOffers";
+import { clubSeason, clubTicketLinks, type ClubSeason } from "@/components/club-profile/clubTicketLinks";
+import { useProfileDay } from "@/components/discovery/ProfileHours";
 import { clubProfileNotes } from "@/lib/clubConditions";
 import { clubProfileTopics, managedVenueFacts } from "@/lib/profileTopics";
 import { ProfileBack } from "@/components/discovery/ProfileActions";
@@ -57,10 +59,24 @@ const ClubProfile = () => {
   if (query.isError) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={() => void query.refetch()}>Reintentar</Button></div></PublicLayout>;
   if (query.isPending || (query.fetchStatus !== "idle" && local?.commercial_mode !== "informational")) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
+  if (clubTicketLinks(local)) return <SeasonalClub key={local.id} local={local} />;
   const current = verifiedCommercial && products?.local === verifiedCommercial && products.fetchedAt === query.dataUpdatedAt ? products : null;
+  return <ClubContent local={local} current={current} loadingCatalog={!!verifiedCommercial && !current} />;
+};
+
+function SeasonalClub({ local }: { local: LocalInfo }) {
+  const { serviceDay, date } = useProfileDay(local);
+  return <ClubContent local={local} season={clubSeason(local, serviceDay, date)} />;
+}
+
+function ClubContent({ local, season, current, loadingCatalog }: {
+  local: LocalInfo;
+  season?: ClubSeason;
+  current?: ClubProfileData | null;
+  loadingCatalog?: boolean;
+}) {
   const catalog = current?.catalog?.local_id === local.id ? current.catalog : null;
   const accessCatalog = current?.accessCatalog?.local_id === local.id ? current.accessCatalog : null;
-  const loadingCatalog = !!verifiedCommercial && !current;
   const informational = local.commercial_mode === "informational";
   const commercial = allowsCommercialTools(local.commercial_mode);
   const localId = local.id;
@@ -118,14 +134,14 @@ const ClubProfile = () => {
         <ProfileBack local={local}/>
         <ProfileIdentity local={local} />
         
-        <ClubGallery key={local.id} name={venueDisplayName} gallery={local.gallery ?? []} />
+        <ClubGallery key={local.id + (season?.dates[0]?.iso ?? "")} name={venueDisplayName} gallery={season?.gallery ?? local.gallery ?? []} />
 
         {commercial && loadingCatalog ? (
           <div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>
         ) : (
           <section className="space-y-6" aria-label="Entradas y mesas">
             {catalog && freePassTickets.length === 0 && <p className="text-sm text-muted-foreground">El Free Pass está desactivado.</p>}
-            {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
+            {(!showOffers || !purchaseTickets.length) && <ClubEditorialOffers local={local} season={season} title="Entradas" items={ticketNotes} unavailable={incompleteTickets} />}
             {showOffers && hasProducts && (
               <LazySection pending={<div className="dis-product-loading" role="status" aria-label="Cargando opciones del local"><i/><i/></div>}
                 unavailable={<p role="status">No pudimos cargar las opciones de entradas y mesas.</p>}><PurchaseSelector tickets={purchaseTickets} tables={purchaseTables} mode="both"
@@ -136,7 +152,7 @@ const ClubProfile = () => {
                 tableInformation={<ClubOfferRows local={local} title="Mesas" items={notes.tables} />}
                 title="" subtitle="" onCheckout={() => {}} contactInfo={contactInfo} localId={localId} venueName={venueDisplayName} /></LazySection>
             )}
-            {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers local={local} title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
+            {(!showOffers || !purchaseTables.length) && <ClubEditorialOffers local={local} season={season} title="Mesas" items={notes.tables} unavailable={unavailableTables} />}
           </section>
         )}
 
@@ -149,12 +165,14 @@ const ClubProfile = () => {
         )}
 
         {/* Ubicación y contacto configurados */}
-        <ProfileLocation local={local} additional={notes.additional}/>
+        <ProfileLocation local={season ? {
+          ...local, hours: season.hours, whatsapp: season.tables ? local.whatsapp : null,
+        } : local} additional={notes.additional}/>
 
         {/* Reviews */}
         {!informational && <LazySection key={localId} pending={<div className="dis-product-loading" role="status" aria-label="Cargando reseñas"><i/><i/></div>}
           unavailable={<p role="status">No pudimos cargar las reseñas.</p>}><ReviewsSection venueId={localId} venueType="club" highlights={[]} /></LazySection>}
       </div>
     </div></PublicLayout>;
-};
+}
 export default ClubProfile;

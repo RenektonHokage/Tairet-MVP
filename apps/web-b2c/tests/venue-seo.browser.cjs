@@ -13,6 +13,7 @@ const profiles = {
   "/club/wynwood-asuncion": "/asuncion/discotecas",
   "/bar/los-lopez-bar-de-rio": "/asuncion/bares",
   "/club/sanber-papaya-park": "/san-bernardino/discotecas",
+  "/club/sanber-amelia": "/san-bernardino/discotecas",
   "/bar/chinchilla": "/asuncion/bares",
   "/bar/koape-rooftop": "/asuncion/bares",
   "/club/ce-la-vie": "/asuncion/discotecas",
@@ -70,8 +71,13 @@ async function scenario(browser, viewport, route, mode) {
       if (mode === "informational") local.whatsapp = "12345678";
     } else if (mode === "informational") {
       local.additional_info = ["Entradas: Entrada general", "Mesas: Mesa"];
+      // Dated tickets only exist for a confirmed night, just like in the public API.
+      if (details[route].dates.length) {
+        local.hours = details[route].dates.map(d =>
+          d.iso.split("-").reverse().join("/") + ": " + d.hours + (d.announcement ? " · " + d.announcement : ""));
+      }
     }
-    if (mode !== "informational" && slug === "sanber-papaya-park") {
+    if (mode !== "informational" && details[route].dates.length) {
       local.description = "Programación de prueba en San Bernardino.";
     }
     if (slug === "wynwood-asuncion" || slug === "ce-la-vie" || type === "bar") {
@@ -156,12 +162,12 @@ async function scenario(browser, viewport, route, mode) {
         // A managed club with empty catalogs must not inherit editorial sales copy.
         const expected = structuredClone(initial);
         expected.title = slug === "wynwood-asuncion" ? "Wynwood – Discoteca en Asunción | TAIRET"
-          : "Papaya Park – Discoteca en San Bernardino | TAIRET";
+          : local.name + " – Discoteca en San Bernardino | TAIRET";
         expected.schemas[0].data.mainEntityOfPage.name = expected.title;
-        if (slug === "sanber-papaya-park") {
+        if (details[route].dates.length) {
           expected.descriptions[0] = local.description + " Mirá cómo llegar.";
           expected.schemas[0].data.description = local.description;
-          assert.doesNotMatch(JSON.stringify(current), /Seis sábados|02\/01\/2027|06\/02\/2027|\+18/);
+          assert.doesNotMatch(JSON.stringify(current), /Seis sábados|Lauta|Kchiporros|02\/01\/2027|06\/02\/2027|\+18/);
         }
         assert.deepEqual(current, expected);
       } else {

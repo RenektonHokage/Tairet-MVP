@@ -11,6 +11,7 @@ import { clubProfileNotes } from "../src/lib/clubConditions";
 import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 import { publicVenueAttributes } from "../src/lib/search";
 import { barReservationOptions } from "../src/lib/profileContacts";
+import { addDaysToIso } from "../src/lib/operationalDay";
 
 // An offline projection of approved public details. Never serialize the API response.
 type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
@@ -99,7 +100,13 @@ function schedule(row: Profile, prior?: Detail) {
     const name = /^Apertura con ([\p{L}\p{M}][\p{L}\p{M} .'-]{0,59})$/u.exec(parts.announcement)?.[1];
     const artist = !announcement && name && local.type === "club" &&
       local.commercial_mode === "informational" && row.description.includes(name) ? name : undefined;
-    return [{ iso, hours: parts.hours, ...(announcement && { announcement }), ...(artist && { artist }) }];
+    // A performance after midnight can also be found by civil date. Do not
+    // infer the show date from the door time or assign it to every performer.
+    const next = addDaysToIso(iso, 1);
+    const show = announcement && / · Show de ([\p{L}\p{M} .'-]+) a las 0[0-5]:[0-5]\d del (\d{2}\/\d{2})$/u.exec(announcement);
+    const overnight = show && show[2] === next.slice(5).split("-").reverse().join("/");
+    return [{ iso, hours: parts.hours, ...(announcement && { announcement }), ...(artist && { artist }),
+      ...(overnight && { showDate: next, showArtist: show[1] }) }];
   });
   return {
     regularHours,
@@ -140,6 +147,9 @@ function publicFacts(row: Profile, prior?: Detail) {
   assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
   assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
   const calendar = schedule(row, editorial);
+  // Only these public amenities from the visible information section are indexed.
+  const amenities = row.type === "bar" && mode === "informational" && row.city === "San Bernardino"
+    ? row.additional_info?.filter(item => item === "Admite mascotas." || item === "Tiene mesa de pool.") : undefined;
   const topics = row.type === "bar" ? barMenuTopic(row.gallery)
     : clubProfileTopics(row, clubProfileNotes(row.additional_info ?? []), calendar.dates, row.catalog, row.accessCatalog);
   const samePin = samePlace && geo && geo[0] === prior.geo?.[0] && geo[1] === prior.geo?.[1];
@@ -155,6 +165,7 @@ function publicFacts(row: Profile, prior?: Detail) {
     attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,
     ...(barService && { barService }),
+    ...(amenities?.length && { amenities }),
     ...calendar,
     ...(topics && { topics }),
   };

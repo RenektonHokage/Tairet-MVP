@@ -34,8 +34,9 @@ export type VenueDetail = {
   midnightNextDays?: string[];
   seasonalHours?: boolean;
   barService?: BarService | null;
-  topics?: { menu?: boolean; tickets?: boolean; tables?: boolean; until?: string };
-  dates: { iso: string; hours: string; announcement?: string; artist?: string }[];
+  amenities?: string[];
+  topics?: { menu?: boolean; tickets?: boolean; tables?: boolean; until?: string; tablesUntil?: string };
+  dates: { iso: string; hours: string; announcement?: string; artist?: string; showDate?: string; showArtist?: string }[];
 };
 export type ManagedVenueFacts = Pick<VenueDetail,
   "description" | "minAge" | "dates" | "editorialHours" | "regularHours" | "midnightNextDays"
@@ -43,7 +44,12 @@ export type ManagedVenueFacts = Pick<VenueDetail,
 // Sections with published information, never a claim of stock or online sales.
 export function venueTopics(venue: VenueDetail, today?: string): NonNullable<VenueDetail["topics"]> {
   const topics = venue.topics;
-  if (!topics || (topics.until && (today ?? getAsuncionOperationalDayIso()) > topics.until)) return {};
+  if (!topics) return {};
+  if (topics.until || topics.tablesUntil) {
+    const day = today ?? getAsuncionOperationalDayIso();
+    if (topics.until && day > topics.until) return {};
+    if (topics.tablesUntil && day > topics.tablesUntil) return { tickets: topics.tickets };
+  }
   return topics;
 }
 const details: Record<string, VenueDetail> = venueDetails;
@@ -72,7 +78,7 @@ const homeDescription = "Elegí dónde salir en Asunción y San Bernardino. Enco
 const sections: Record<string, [string, string]> = {
   "/": [homeHeading, homeDescription],
   "/ciudades": ["¿Dónde salimos?", "Elegí Asunción o San Bernardino para explorar bares y discotecas."],
-  "/san-bernardino": ["Bares y discotecas en San Bernardino", "¿Dónde salir en Sanber? Explorá el mapa de San Bernardino, ubicá los bares y consultá las fechas de las discotecas de verano."],
+  "/san-bernardino": ["Bares y discotecas en San Bernardino", "Descubrí dónde salir en Sanber. Explorá bares, terrazas y discotecas de San Bernardino, consultá horarios, reservas y fechas de verano."],
   "/san-bernardino/categorias": ["Categorías de San Bernardino", "Elegí bares o discotecas de San Bernardino."],
   "/mapa/san-bernardino": ["Mapa de San Bernardino", "Ubicá los bares y discotecas de San Bernardino."],
   "/mapa/asuncion": ["Mapa de Asunción", "Ubicá los bares y discotecas de Asunción."],
@@ -133,7 +139,8 @@ function venueTitle(name: string, v: VenueDetail, club: boolean) {
     return title.length > 60 ? titled("Horarios") : title;
   }
   if (v.dates.length) {
-    if (topics?.until) return titled("Fecha de apertura");
+    // The approved heading belongs to the profile, not to a particular ticket tier.
+    if (v.id === "7dda8372-8623-4866-b03d-ebbe9b08bb14" && v.city === "San Bernardino") return titled("Fecha de apertura");
     return titled(topics?.tickets ? "Fechas y entradas" : "Fechas y ubicación");
   }
   const type = name === "aNormal" || name === "Qmas" ? "Boliche" : "Discoteca";
@@ -212,7 +219,15 @@ function describeVenue(path: string, name: string, v: VenueDetail, title: string
   const sections = clubSections(v);
   const parts: string[] = [];
   if (club) {
-    if (v.dates.length > 1) {
+    if (v.topics?.tablesUntil) {
+      // The closing announcement can extend beyond the last ticketed night.
+      // Keep the confirmed door time separate from the show after midnight.
+      const opening = v.dates.find(d => d.iso === v.topics?.tablesUntil);
+      if (opening?.showArtist && opening.showDate) {
+        const show = opening.announcement?.split(" · ").at(-1);
+        if (show && text.length + show.length < descriptionBudget - 1) parts.push(show + ".");
+      }
+    } else if (v.dates.length > 1) {
       const dates = v.dates.map(d => d.iso).sort();
       const label = (iso: string) => iso.split("-").reverse().join("/");
       parts.push("Del " + label(dates[0]) + " al " + label(dates[dates.length - 1]) + ".");

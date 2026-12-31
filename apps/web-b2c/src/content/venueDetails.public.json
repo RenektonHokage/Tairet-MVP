@@ -177,6 +177,9 @@
       "label": "Reservas por Fiweex",
       "acceptsReservations": true
     },
+    "amenities": [
+      "Admite mascotas."
+    ],
     "regularHours": [
       "Lun a Mié: Cerrado",
       "Jue a Sáb: Desde las 18:00",
@@ -243,6 +246,9 @@
       "label": "Reservas por WhatsApp",
       "acceptsReservations": true
     },
+    "amenities": [
+      "Tiene mesa de pool."
+    ],
     "regularHours": [],
     "editorialHours": [
       "Diciembre 2026 · Lun a Jue y Dom: Cerrado",
@@ -277,6 +283,9 @@
     "barService": {
       "label": "Consultas por WhatsApp"
     },
+    "amenities": [
+      "Admite mascotas."
+    ],
     "regularHours": [
       "Lun a Mié: Cerrado",
       "Jue a Dom: 16:00–01:00 hs"
@@ -479,7 +488,7 @@
     "id": "7dda8372-8623-4866-b03d-ebbe9b08bb14",
     "city": "San Bernardino",
     "address": "MPH8+97M",
-    "description": "Amelia estrena su nueva sede en San Bernardino. El sábado 2 de enero abre a las 21:30 y Lauta toca en vivo a las 03:00 del domingo 3.",
+    "description": "Shows en vivo los sábados de enero en San Bernardino. Cierre de temporada anunciado para el 6 de febrero de 2027.",
     "image": "/venue-previews/93936c656c1d-1280.webp",
     "area": null,
     "geo": [
@@ -493,13 +502,36 @@
       {
         "iso": "2027-01-02",
         "hours": "21:30 hs",
-        "artist": "Lauta"
+        "announcement": "Joaco Ojeda · Show de Lauta a las 03:00 del 03/01",
+        "showDate": "2027-01-03",
+        "showArtist": "Lauta"
+      },
+      {
+        "iso": "2027-01-09",
+        "hours": "21:30 hs",
+        "announcement": "Kchiporros · Show a las 23:55"
+      },
+      {
+        "iso": "2027-01-16",
+        "hours": "21:30 hs",
+        "announcement": "FMK · Show a las 23:55"
+      },
+      {
+        "iso": "2027-01-23",
+        "hours": "21:30 hs",
+        "announcement": "Cele Arrabal · Show a las 23:55"
+      },
+      {
+        "iso": "2027-01-30",
+        "hours": "21:30 hs",
+        "announcement": "Japiaguar y Cande Gariso · Show a las 23:55"
       }
     ],
     "topics": {
       "tickets": true,
       "tables": true,
-      "until": "2027-01-02"
+      "until": "2027-01-30",
+      "tablesUntil": "2027-01-02"
     }
   },
   "/club/sanber-papaya-park": {
@@ -552,7 +584,8 @@
     ],
     "topics": {
       "tickets": true,
-      "tables": true
+      "tables": true,
+      "until": "2027-02-06"
     }
   },
   "/club/space": {

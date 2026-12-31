@@ -72,9 +72,7 @@ test("El fin de semana de Sanber usa las fechas anunciadas una sola vez y corta 
   assert.deepEqual(dayResults(q, "2026-12-28T21:00"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T05:59"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T06:00"), {});
-  assert.deepEqual(dayResults("boliches sábado en Sanber", "2027-01-06T19:00"), {
-    "sanber-papaya-park": "23:00 hs",
-  });
+  assert.deepEqual(dayResults("boliches sábado en Sanber", "2027-01-06T19:00"), first);
   assert.deepEqual(dayResults(q, "2027-02-10T19:00"), {});
   assert.deepEqual(Object.keys(dayResults("boliches hoy en Sanber", "2027-01-02T23:30")), Object.keys(first));
   assert.deepEqual(dayResults("boliches ahora en Sanber", "2027-01-02T23:30"), {});
@@ -174,7 +172,7 @@ test("Las fechas en lenguaje natural y numéricas muestran el turno de la noche 
   }
   assert.deepEqual(dayResults("Papaya 2 enero", december), { "sanber-papaya-park": "23:00 hs" });
   assert.deepEqual(dayResults("Amelia 2 de enero", december), { "sanber-amelia": "21:30 hs" });
-  for (const date of ["9 de enero", "02/01/2026", "31/02", "viernes 02/01", "mañana 02/01", "hoy 02/01"]) {
+  for (const date of ["10 de enero", "02/01/2026", "31/02", "viernes 02/01", "mañana 02/01", "hoy 02/01"]) {
     assert.deepEqual(dayResults("Amelia " + date, december), {}, date);
   }
   const query = "discotecas en Sanber 02/01";
@@ -196,7 +194,7 @@ test("La agenda encuentra invitados solo en su propia discoteca, noche y ciudad"
   assert.deepEqual(dayResults("PuraPinta 03/02/2027", december), { "sanber-purapinta": "18:00–00:00 hs" });
   assert.deepEqual(Object.keys(dayResults("Amelia 02/01 con Lauta", december)), amelia);
   for (const text of ["Darell 02/01", "Darell este finde", "Darell Diego Maciel", "Lauta Papaya",
-    "bares Darell", "Darell en Asunción", "Darell +21", "Lauta el 3/1"]) {
+    "bares Darell", "Darell en Asunción", "Darell +21", "Lauta el 4/1"]) {
     assert.deepEqual(dayResults(text, december), {}, text);
   }
   const night = "2027-01-03T05:59";
@@ -205,6 +203,44 @@ test("La agenda encuentra invitados solo en su propia discoteca, noche y ciudad"
   assert.deepEqual(dayResults("Darell hoy", night), {});
   assert.deepEqual(dayResults("Lauta", "2027-01-03T06:00"), {});
   assert.deepEqual(dayResults("Papaya con Darell", "2027-01-31T06:00"), {});
+});
+
+test("La fecha civil de un show de madrugada identifica su propia apertura solo con el artista", () => {
+  const at = "2026-12-31T18:00";
+  const amelia = { "sanber-amelia": "21:30 hs" };
+  for (const text of ["Lauta 2 de enero", "Lauta el 3/1", "Lauta domingo 3 enero 2027", "Joaco Ojeda 02/01"]) {
+    assert.deepEqual(dayResults(text, at), amelia, text);
+  }
+  for (const text of ["Amelia 03/01", "Joaco Ojeda 03/01", "Joaco y Lauta 03/01", "FMK 03/01", "Lauta 09/01", "show 09/01"]) {
+    assert.deepEqual(dayResults(text, at), {}, text);
+  }
+  assert.deepEqual(dayResults("Lauta 3 de enero", "2027-01-03T05:59"), amelia);
+  assert.deepEqual(dayResults("Lauta 3 de enero", "2027-01-03T06:00"), {});
+});
+
+test("La agenda por mes conserva el año, la fecha del artista y la última noche vigente", () => {
+  const at = "2026-12-31T18:00";
+  const both = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
+  const query = "boliches Sanber enero";
+  assert.equal(catalogDestination(query), "/san-bernardino/discotecas?q=" + encodeURIComponent(query));
+  for (const text of [query, "fechas en San Ber", "discotecas de Sanber sábados de enero de 2027"]) {
+    assert.deepEqual(dayResults(text, at), both, text);
+  }
+  for (const text of ["Papaya fechas", "Papaya Park enero 2027", "Papaya agenda febrero", "Darell enero"]) {
+    assert.deepEqual(dayResults(text, at), { "sanber-papaya-park": "23:00 hs" }, text);
+  }
+  for (const text of ["Kchiporros 9 de enero", "FMK enero", "Cele Arrabal 23/01", "Japiaguar y Cande Gariso 30/01"]) {
+    assert.deepEqual(dayResults(text, at), { "sanber-amelia": "21:30 hs" }, text);
+  }
+  for (const text of ["enero 2026", "Papaya marzo", "Amelia febrero 2027", "Darell febrero", "FMK 9 de enero",
+    "Papaya y FMK", "fechas en Asu", "boliches Sanber viernes de enero", "Kchiporros FMK"]) {
+    assert.deepEqual(dayResults(text, at), {}, text);
+  }
+  assert.deepEqual(dayResults("Papaya enero", "2027-01-31T06:00"), {});
+  assert.deepEqual(dayResults("Papaya entradas", "2027-02-07T05:59"), { "sanber-papaya-park": "23:00 hs" });
+  for (const text of ["Papaya entradas", "Papaya fechas", "Papaya febrero", "Papaya mesas"]) {
+    assert.deepEqual(dayResults(text, "2027-02-07T06:00"), {}, text);
+  }
 });
 
 test("Los artistas confirmados no se transfieren al cambiar de sede, identidad o modalidad", () => {
@@ -258,6 +294,31 @@ test("Carta, coctelería y patio filtran bares sin exigir el nombre del local", 
   for (const text of ["patio en Sanber", "bares con patio y terraza", "bares con patio sin reservas",
     "discotecas con carta", "discotecas de Asunción con entradas", "discotecas con mesas", "Wynwood con menú"]) {
     assert.deepEqual(slugs(text), [], text);
+  }
+});
+
+test("Los planes de Sanber usan servicios concretos de la ficha y mantienen reservas y turnos", () => {
+  const slugs = (text: string) => Object.keys(dayResults(text, "2027-01-06T19:00"));
+  for (const text of ["¿Dónde merendar en Sanber?", "dónde cenar en San Ber", "cafés en San Bernardino",
+    "bares para ir a cenar en Sanber", "merienda con mascotas"]) {
+    assert.deepEqual(slugs(text), ["sanber-villa-aurora"], text);
+  }
+  for (const text of ["atardecer Sanber", "bar con vista al lago", "bares frente al lago San Bernardino",
+    "sunset con terraza", "bares pet friendly con reservas en Sanber", "ver el atardecer el jueves"]) {
+    assert.deepEqual(slugs(text), ["sanber-hetu"], text);
+  }
+  assert.deepEqual(slugs("bares que aceptan mascotas en Sanber"), ["sanber-hetu", "sanber-villa-aurora"]);
+  assert.deepEqual(slugs("bares con cerveza artesanal en Sanber"), ["sanber-kessel"]);
+  assert.deepEqual(slugs("bar con mesa de pool en Sanber"), ["sanber-purapinta"]);
+  for (const text of ["merendar con reserva en Sanber", "atardecer el domingo", "pool en Asunción",
+    "bar frente al lago con pool", "discotecas pet friendly", "Villa Aurora reservas"]) {
+    assert.deepEqual(slugs(text), [], text);
+  }
+  const hetu = live.find(v => v.slug === "sanber-hetu")!;
+  for (const change of [{ id: "otro" }, { commercial_mode: "affiliated_active" as const }]) {
+    for (const term of ["pet friendly", "atardecer"]) {
+      assert.equal(matchesCatalogQuery({ ...hetu, ...change }, catalogQuery(term), ""), false);
+    }
   }
 });
 
@@ -387,7 +448,7 @@ test("Los servicios de la ficha se buscan por nombre y respetan filtros y vigenc
   assert.deepEqual(slugs("Papaya entradas 30 enero Darell"), ["sanber-papaya-park"]);
   assert.deepEqual(slugs("Amelia Sanber mesas 02/01"), ["sanber-amelia"]);
   const amelia = live.find(v => v.slug === "sanber-amelia")!;
-  for (const text of ["Amelia entradas", "Amelia mesas", "Amelia reservas"]) {
+  for (const text of ["Amelia entradas 02/01", "Amelia mesas", "Amelia reservas"]) {
     const query = catalogQuery(text, new Date("2027-01-02T21:30:00-03:00"));
     const closed = { ...amelia, is_open_today: false, operational_date: "2027-01-02" };
     assert.equal(matchesCatalogQuery(closed, query, ""), false);
@@ -396,8 +457,11 @@ test("Los servicios de la ficha se buscan por nombre y respetan filtros y vigenc
   assert.deepEqual(slugs("Chinchilla carta"), ["chinchilla"]);
   assert.deepEqual(slugs("menú de Ko’ape"), ["koape-rooftop"]);
   assert.deepEqual(slugs("Pura Pinta carta Sanber"), ["sanber-purapinta"]);
-  assert.deepEqual(Object.keys(dayResults("Amelia entradas", "2027-01-03T06:00")), []);
-  for (const text of ["Papaya entradas 02/01 Darell", "Amelia entradas 9 enero", "Wynwood entradas +18",
+  assert.deepEqual(Object.keys(dayResults("Amelia entradas", "2027-01-03T06:00")), ["sanber-amelia"]);
+  assert.deepEqual(Object.keys(dayResults("Amelia entradas", "2027-01-31T06:00")), []);
+  assert.deepEqual(Object.keys(dayResults("Amelia mesas", "2027-01-03T06:00")), []);
+  assert.deepEqual(slugs("Amelia entradas 9 enero"), ["sanber-amelia"]);
+  for (const text of ["Papaya entradas 02/01 Darell", "Amelia mesas 9 enero", "Amelia reservas Kchiporros", "Wynwood entradas +18",
     "Papaya Park entradas Asunción", "McCarthy’s carta", "Wynwood carta", "Chinchilla entradas",
     "Wynwood entradas abierto ahora", "Avenida España mesas", "Sanber entradas", "Plaza Moiety entradas"]) {
     assert.deepEqual(slugs(text), [], text);

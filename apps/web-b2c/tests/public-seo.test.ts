@@ -454,22 +454,37 @@ test("PuraPinta y Villa Aurora distinguen temporada de semana permanente en el H
   }
   const villa = renderPage(template, publicSeo("/bar/sanber-villa-aurora"));
   assert.match(villa, /Horario de temporada/);
-  for (const url of [path, "/bar/sanber-villa-aurora"]) {
-    assert.equal(venueSchema(publicSeo(url))?.openingHoursSpecification, undefined);
-  }
+  assert.equal(venueSchema(publicSeo("/bar/sanber-villa-aurora"))?.openingHoursSpecification, undefined);
+  const shifts = venueSchema(publicSeo(path))?.openingHoursSpecification ?? [];
+  const weekends = ["Friday", "Saturday"];
+  const weekdays = ["Tuesday", "Wednesday", "Thursday", "Sunday"];
+  assert.deepEqual(shifts.map(s => [s.validFrom, s.validThrough, s.dayOfWeek, s.opens, s.closes]), [
+    ["2026-12-01", "2026-12-31", weekends, "18:00:00", "01:00:00"],
+    ["2027-01-01", "2027-01-31", weekdays, "18:00:00", "00:00:00"],
+    ["2027-01-01", "2027-01-31", weekends, "18:00:00", "01:00:00"],
+    ["2027-02-01", "2027-02-28", weekdays, "18:00:00", "00:00:00"],
+    ["2027-02-01", "2027-02-28", weekends, "18:00:00", "01:00:00"],
+  ]);
 });
 
-test("Solo el artista de la apertura confirmada de Amelia queda asociado a su noche", () => {
+test("Amelia distingue la apertura de la madrugada y conserva las cinco noches sin inventar horario del cierre", () => {
   const path = "/club/sanber-amelia";
-  const row = scheduleSource(path);
-  const hours = ["02/01/2027: 21:30 hs · Apertura con Lauta"];
-  assert.deepEqual(venueIndex([{ ...row, hours }], details)[path].dates, details[path].dates);
-  assert.equal(details[path].dates[0].artist, "Lauta");
-  for (const change of [{ description: "Otra apertura" }, { commercial_mode: "affiliated" },
-    { hours: ["02/01/2027: 21:30 hs · Apertura con Artista"] }]) {
-    assert.equal(venueIndex([{ ...row, hours, ...change }], details)[path].dates[0]?.artist, undefined);
-  }
-  assert.doesNotMatch(renderPage(readFileSync("index.html", "utf8"), publicSeo(path)), /<h2>Entradas por fecha/);
+  const row = JSON.parse(readFileSync("content/san-bernardino/sanber-amelia.json", "utf8"));
+  const entry = venueIndex([row], details)[path];
+  assert.deepEqual(entry, details[path]);
+  assert.equal(publicSeo(path)!.title, "Amelia Sanber – Fecha de apertura en San Bernardino | TAIRET");
+  assert.deepEqual(entry.dates.map(d => d.iso), [2, 9, 16, 23, 30].map(d => "2027-01-" + String(d).padStart(2, "0")));
+  assert.equal(entry.dates[0].showArtist, "Lauta");
+  assert.equal(entry.dates[0].showDate, "2027-01-03");
+  assert.ok(entry.dates.slice(1).every(d => !d.showDate && d.announcement?.endsWith("23:55")));
+  assert.ok(entry.dates.every(d => d.hours === "21:30 hs"));
+  const [hours, program] = renderPage(publicTemplate, publicSeo(path)).split("<h2>Entradas por fecha</h2>");
+  assert.doesNotMatch(hours.split("<h2>Horarios</h2>")[1], /Lauta|Kchiporros|FMK|03:00|23:55/);
+  for (const d of entry.dates) assert.ok(program.includes(d.announcement!));
+  assert.doesNotMatch(program, /06\/02\/2027/);
+  assert.deepEqual(venueIndex([{ ...row, commercial_mode: "affiliated" }], details)[path].dates, []);
+  const rescheduled = venueIndex([{ ...row, hours: ["02/01/2027: 21:30 hs · Otra programación"] }], details)[path];
+  assert.equal(rescheduled.dates[0].showArtist, undefined);
 });
 
 test("Papaya muestra la ciudad en ambas categorías y conserva la ruta en su ficha", () => {
@@ -498,8 +513,13 @@ test("Las tarjetas usan la zona registrada o la ciudad y las fichas conservan la
   assert.match(renderPage(readFileSync("index.html", "utf8"), publicSeo("/club/space")), /madrugada del sábado/);
 });
 
-test("La categoría expone el horario publicado sin afirmar disponibilidad actual ni mostrar artistas", () => {
+test("La categoría de Sanber vincula artistas con su fecha y planes con cada bar, sin afirmar disponibilidad", () => {
   const navigation = (path: string) => publicNavigation(publicSeo(path)!);
+  const bars = navigation("/san-bernardino/bares");
+  assert.match(bars, /Atardecer · Vista al lago/);
+  assert.match(bars, /Meriendas · Cenas/);
+  assert.match(bars, /Admite mascotas/);
+  assert.match(bars, /Tiene mesa de pool/);
   for (const [path, venue] of Object.entries(details)) {
     const category = venueCategory(path)!;
     for (const listing of [category, category.slice(category.lastIndexOf("/"))]) {
@@ -511,7 +531,9 @@ test("La categoría expone el horario publicado sin afirmar disponibilidad actua
       }
       for (const date of venue.dates) {
         assert.ok(row.includes('datetime="' + date.iso + '"') && row.includes(date.hours));
-        if ("announcement" in date && date.announcement) assert.ok(!row.includes(date.announcement));
+        if ("announcement" in date && date.announcement) {
+          assert.equal(row.includes(date.announcement), listing === "/san-bernardino/discotecas");
+        }
       }
       if ("barService" in venue && venue.barService) assert.ok(row.includes(venue.barService.label));
       if (path === "/bar/sanber-purapinta") assert.doesNotMatch(row, /Horario habitual/);
@@ -587,7 +609,7 @@ test("El horario estructurado usa el día civil de inicio y respeta los dos turn
 
 test("La agenda, los horarios de temporada, las reservas privadas y las horas sin cierre no son aperturas semanales", () => {
   for (const path of [
-    "/bar/sanber-hetu", "/bar/sanber-purapinta", "/bar/sanber-villa-aurora",
+    "/bar/sanber-hetu", "/bar/sanber-villa-aurora",
     "/club/sanber-amelia", "/club/sanber-papaya-park", "/club/mccarthys-irish-pub",
   ]) {
     assert.ok(!("openingHoursSpecification" in venueSchema(publicSeo(path))!), path);

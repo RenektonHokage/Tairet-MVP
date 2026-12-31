@@ -1,7 +1,7 @@
 import { buildOpeningHoursWeekRows, type ClubAccessCatalog, type ClubCatalog, type LocalInfo } from "./locals";
 import type { VenueDetail } from "./publicSeo";
 import type { clubProfileNotes } from "./clubConditions";
-import { hasOpeningOffer, openingNight } from "../components/club-profile/clubTicketLinks";
+import { clubTicketLinks, hasOpeningOffer, openingNight } from "../components/club-profile/clubTicketLinks";
 
 const weekdays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -60,11 +60,15 @@ export function clubProfileTopics(
   if (local.commercial_mode === "informational") {
     const tickets = notes.tickets.length > 0 || (local.ticket_price ?? 0) > 0;
     if (!tickets && !notes.tables.length) return;
-    const opening = hasOpeningOffer({ ...local, type: "club", commercial_mode: local.commercial_mode });
-    if (opening && !dates.some(date => date.iso === openingNight)) return;
+    const club = { ...local, type: "club", commercial_mode: local.commercial_mode } as const;
+    const opening = hasOpeningOffer(club);
+    const links = clubTicketLinks(club);
+    const until = links && dates.map(d => d.iso).filter(iso => links.has(iso)).sort().at(-1);
+    if (links && !until) return;
+    const tables = notes.tables.length > 0 && (!opening || dates.some(d => d.iso === openingNight));
     return {
-      ...(tickets && { tickets: true }), ...(notes.tables.length && { tables: true }),
-      ...(opening && { until: openingNight }),
+      ...(tickets && { tickets: true }), ...(tables && { tables: true }),
+      ...(until && { until }), ...(opening && tables && { tablesUntil: openingNight }),
     };
   }
   if (local.commercial_mode !== "affiliated_active" || !local.id) return;

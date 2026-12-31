@@ -494,7 +494,7 @@ async function actions() {
       }, true));
       await h.visit(QA + "/club/" + slug + "?igsh=QA_AD_ID");
       await until(() => views(h).length === 1, "club profile");
-      if (slug === "sanber-papaya-park") await h.page.getByRole("button", { name: "Ver fechas" }).click();
+      await h.page.getByRole("button", { name: "Ver fechas" }).click();
       const links = h.page.getByRole("link", { name: /Passline|Linke-Arte/ });
       assert.equal(await links.count(), 1);
       const clicks = () => h.hits("ga4").filter(hit => hit.en === "venue_ticket_click");
