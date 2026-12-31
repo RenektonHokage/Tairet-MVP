@@ -1,0 +1,97 @@
+# SEO de TAIRET · Guía del B2C
+
+Usá esta guía para retomar el trabajo de búsqueda orgánica. Antes de editar, leé el [índice de contexto](../CONTEXT_INDEX.md), el [manual de la web](../bars/MANUAL_WEB_B2C.md) y el [último cierre](../bars/REGISTRO_TANDAS_B2C.md). Identificá la versión que sirve el dominio, el objetivo del cambio y una página comparable que deba permanecer igual.
+
+## Estado de referencia
+
+**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** La última publicación registrada del B2C es `9529e5b`. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
+
+**Candidata local · 14.3.1 a 14.3.3.** Incluye descripciones según los servicios de la ficha, variantes para Chinchilla, Cé La Vie y Ko’ape Rooftop y medición de clics por intención fuera del sitio. Se conservan títulos, diseño, URL y modalidades comerciales. Publicar, solicitar rastreos o cambiar campañas requiere autorización que cubra cada acción.
+
+## Qué se hizo
+
+La tabla resume los [cierres registrados](../bars/REGISTRO_TANDAS_B2C.md) de diciembre de 2026. Cada SHA identifica la versión publicada del B2C. El historial de febrero se conserva en el [plan inicial](SEO_ROLLOUT_PLAN.md) y el [procedimiento de dominio](SEO_FASE3_RUNBOOK.md).
+
+| Etapa | Fecha y versión | Alcance |
+| --- | --- | --- |
+| Base | 25/12 · `d6e8c4d` | Perfiles con HTML inicial, canónica, imagen y datos estructurados. |
+| 1 | 26/12 · `f22f0e8` | Separación de horarios y agenda de discotecas. Archivo de Navidad con enlaces y planes conservados. |
+| 2 | 26/12 · `b793989` | Directorios por nombre y coherencia del estado de apertura. |
+| 3 | 26/12 · `227aa78` | Categorías por ciudad y tipo, buscador y distinción entre reservas y consultas. |
+| 4 | 26/12 · `647218e` | Guía, fichas de fiestas, datos de evento, sedes y navegación. |
+| 5 | 26/12 · `f6da390` | Identidad del sitio, encabezados y rutas de navegación en datos estructurados. |
+| 6 | 27/12 · `8acd92e` | Carga selectiva de imágenes y módulos, mapa diferido y miniaturas de la guía. |
+| Categorías | 27/12 · `756a73c` | Listados, horarios, agenda de Sanber y ubicación de Papaya Park. |
+| 7 | 27/12 · `9d1397a` | Atribución en GA4, clics a ticketeras externas y control del dominio de Meta. |
+| 8 y 9 | Seguimiento y preparación | Revisión de medición e indexación y preparación de altas de locales. Sin versión propia atribuida en el registro. |
+| 10 | 28/12 · `e5e8e72` | Búsqueda por día, horarios de las fichas y canónica de los listados filtrados. |
+| 11.3 y 11.4 | 28/12 · `90e95f9` | Enlaces, atributos confirmados y búsquedas por artista y fecha en Sanber. |
+| 11.5 | 28/12 · `8717b6b` | Búsquedas por nombre y secciones confirmadas de cada perfil. |
+| 11.6.1 y 11.6.2 | 28/12 · `d4e1866` | Identidad institucional en Qué es TAIRET y atribución de fuentes externas. |
+| 12.3 | 29/12 · `e417c0f` | Descripciones adaptadas a las secciones disponibles al cambiar la modalidad del local. |
+| 13.1 y 13.2 | 30/12 · `c0f857d` | Textos de categorías nacionales y locales y enlaces entre ciudades, categorías y perfiles. |
+| 13.3 | 31/12 · `4a79b61` | Fecha del último cambio sustancial por URL en el sitemap. |
+| 14.1 y 14.2 | Investigación | Inspección de URL, solicitudes prioritarias y análisis por búsqueda, destino y dispositivo. |
+| 14.3.1 y 14.3.2 | Local sobre `11a57ed` | Plantilla de descripción y tres variantes. No se cambian los títulos ni el diseño. |
+| 14.3.3 | Local | Comparación de consultas por intención a partir de CSV de Search Console. |
+
+Las tareas de inspección, análisis y retirada de resultados en las etapas 11 y 12 se siguen por URL y fecha de observación. Una solicitud a Google puede quedar en cola aunque el sitio ya esté publicado.
+
+## Qué mantener en cada tanda
+
+- **Identidad.** El dominio canónico es `https://www.tairet.com.py`. Conservá UUID, tipo, slug y ruta cuando un local se adhiera. Las páginas de país comparan ciudades. Los listados locales responden a su ciudad. Los filtros conservan la canónica de la categoría.
+- **Perfiles.** Seguí el [procedimiento de actualización de perfiles](../bars/POSTLANZAMIENTO_B2C.md#perfiles-en-buscadores). Verificá en la ficha cada servicio que se menciona. Una consulta por WhatsApp, una reserva externa y una reserva dentro de TAIRET son modalidades distintas. Conservá «Sin reservas» cuando corresponda. Evitá teléfonos, precios variables, cupos y promociones en los metadatos.
+- **Fiestas.** Separá sede permanente, noche especial, [guía pública](https://www.tairet.com.py/fin-de-ano/guia) y [convocatoria](https://www.tairet.com.py/fin-de-ano). Respetá las [reglas de la tanda](../bars/POSTLANZAMIENTO_B2C.md#tandas-informativas), los horarios de Paraguay, el cruce de medianoche y los vínculos confirmados. Al archivar una jornada, conservá URL y código de plan, verificá `noindex` y retirá las acciones de venta y el marcado de evento activo.
+- **HTML y React.** Compará el [documento inicial](../../apps/web-b2c/publicPageEntries.ts), los [metadatos](../../apps/web-b2c/src/lib/publicSeo.ts), la [cabecera al navegar](../../apps/web-b2c/src/lib/publicPageHead.ts) y los [datos de las fiestas](../../apps/web-b2c/src/lib/holidaySeo.ts). Revisá título, H1, descripción, canónica única, imagen social y JSON-LD al entrar directamente, recargar y volver desde otra página.
+- **Sitemap.** Contrastá `dist/sitemap.xml` con la versión pública. Cada ruta indexable debe aparecer una sola vez. Revisá [las fechas por ruta](../../apps/web-b2c/scripts/sitemapDates.ts) de las fichas y listados que cambiaron de forma sustancial. Usá el día civil de la publicación comprobada en Paraguay. Si falta evidencia, omití la fecha, como en la agenda dinámica de Eventos. Una compilación o un rastreo no justifican cambiarla.
+
+## Cómo medir y decidir
+
+1. **Definí la pregunta.** Separá el nombre de un local, la marca TAIRET, las categorías genéricas y la demanda estacional. Registrá la consulta, URL, país, dispositivo, período y versión de referencia. Un resultado de fiesta puede aparecer al buscar una discoteca.
+2. **Revisá la lectura de Google.** Anotá por separado el envío del sitemap, la última lectura, la solicitud de rastreo, la indexación y la canónica elegida. Compará el título del HTML rastreado con el vigente y, cuando puedas observarlo, con el que aparece en la búsqueda. Google puede elegir otro título o fragmento. Antes de reintentar, revisá la vigencia y evitá repetir solicitudes aceptadas.
+3. **Compará segmentos equivalentes.** El CTR es `100 × suma de clics / suma de impresiones`. Sin impresiones, dejá el CTR sin dato. No sumes las filas de varias URL para estimar usuarios o el total de la propiedad. Mantené aparte las búsquedas con «near me» para medir cuánto pesan. Su origen sigue sin determinar.
+4. **Contrastá la intención posterior.** En [GA4 y medición del B2C](../bars/MEDICION_B2C.md), separá sesiones de Google orgánico de pauta, Instagram y referidos. Un clic de contacto indica intención. Para confirmar una reserva hace falta evidencia aparte. Respetá el consentimiento y bloqueá los envíos reales durante las pruebas.
+5. **Evaluá una variable por vez.** La propuesta inicial es observar 14 días completos comparables antes y después del rastreo actualizado y ampliar a 28 si hay poca muestra. Separá feriados, cambios de posición y períodos de temporada. Si cambia la mezcla de búsquedas, dejá el efecto del texto como inconcluso.
+
+## Descripciones por servicio
+
+Los formatos de prueba se eligen por ruta en `profileLeads` de [publicSeo.ts](../../apps/web-b2c/src/lib/publicSeo.ts). La ruta elige la redacción. El [índice de fichas](../../apps/web-b2c/scripts/venue-seo.ts), el canal de reservas y las [secciones públicas](../../apps/web-b2c/src/lib/profileTopics.ts) determinan qué se puede decir. El texto para buscadores se comparte con Open Graph y Twitter. La descripción visible y el JSON-LD del establecimiento conservan el texto del local.
+
+| Caso | Cuándo se menciona |
+| --- | --- |
+| Chinchilla y Ko’ape Rooftop | La carta debe figurar en la galería, con horarios y un canal real de reserva por WhatsApp. Se usan las referencias geográficas confirmadas de cada ficha. |
+| Cé La Vie | Mencionar entradas y mesas solo si existe la sección correspondiente. La noche y la edad dependen del horario y del requisito de ingreso informados. |
+| Cambio de canal o adhesión | Volver al resumen basado en datos vigentes. Una reserva directa requiere que la ficha permita solicitarla. Un teléfono de consultas no alcanza. |
+| Entradas, Free Pass y mesas | Comprobar modalidad, identidad y catálogos públicos. Una sección con información no acredita cupo, precio vigente ni permiso de venta. No prometer que se puede comprar o solicitar un pase por el mero hecho de que exista una ficha. |
+
+Si el texto del bar es largo, preservar la mención de su carta y el canal confirmado sin recortar frases. El presupuesto de 160 caracteres es editorial. Google puede [elegir otro fragmento](https://developers.google.com/search/docs/appearance/snippet?hl=es) según la consulta. Para retirar una variante, quitar su entrada en `profileLeads` y volver a comprobar las tres etiquetas, la navegación y las páginas de control.
+
+## Medición local por intención
+
+1. En Search Console, elegí la propiedad de TAIRET, búsqueda Web, país y período. Si analizás móvil y escritorio, exportalos por separado. Filtrá **Página exacta** por la URL canónica. Activá clics, impresiones y posición. Exportá la tabla de **Consultas** en CSV UTF-8, un período por archivo. Conservá los datos privados fuera de Git.
+2. Desde la raíz, ejecutá el [clasificador](../../apps/web-b2c/scripts/seo_ctr.py) con Python 3.9 o posterior. Sustituí los archivos de ejemplo por tus rutas locales. Omití `--previous` si solo hay un corte.
+
+```sh
+python -B apps/web-b2c/scripts/seo_ctr.py actual.csv --page /discotecas --previous anterior.csv
+python -B -m unittest discover -s apps/web-b2c/tests -p test_seo_ctr.py
+```
+
+3. El mismo comando sirve para perfiles como `/bar/chinchilla`. Si combinás filas de exportaciones con los mismos filtros, añadí una columna `Página` con la URL de cada fila y omití `--page`. Cada pareja de consulta y página debe ser única. La herramienta acepta cabeceras en español o inglés y coma o punto y coma. No uses filas de totales, la tabla de páginas, varios períodos en una misma tabla ni un resumen ya agrupado.
+4. El JSON incluye `actual` y, cuando corresponde, `anterior`. Por ruta, `total` contiene las filas aportadas y `segmentos` las separa por prioridad. Primero «near me», después «tairet» exacto, términos genéricos seleccionados, nombres del catálogo y alias reconocidos, intención de apertura y otras consultas. Una marca con «hoy» cuenta solo como marca. Las coincidencias por palabra pueden ser ambiguas. Revisá los alias al cambiar el catálogo y conservá la misma versión del clasificador para ambos cortes.
+5. Se pondera la posición por impresiones sobre los valores exportados, que Google puede entregar redondeados. Si falta posición en una fila con impresiones, el resultado queda sin dato. El CTR se recalcula. Un segmento sin impresiones no equivale a un CTR del 0 %. Compará siempre filas equivalentes. La [tabla de rendimiento](https://support.google.com/webmasters/answer/7576553?hl=es) puede ser parcial.
+
+Para guardar un informe en PowerShell, elegí una carpeta privada fuera del repositorio. Sustituí los nombres por los CSV exportados y conservá cada corte con su período y dispositivo.
+
+```powershell
+python -B apps/web-b2c/scripts/seo_ctr.py "$HOME/actual.csv" --page /bar/chinchilla --previous "$HOME/anterior.csv" | Set-Content -Encoding utf8 "$HOME/ctr-chinchilla.json"
+```
+
+## Control y continuidad
+
+Antes de publicar, repetí los [controles del manual](../bars/MANUAL_WEB_B2C.md#5-antes-de-publicar) en la versión revisada, con datos simulados y recorridos afectados y de control. Distinguí celular físico, emulación y escritorio. Con autorización, seguí el [cierre de publicación](../bars/MANUAL_WEB_B2C.md#6-publicar-y-cerrar), preservá el panel, API, worker, Auth, checkout y retornos, y registrá la versión observada en ambos dominios.
+
+Para 14.3, contrastá [las pruebas de perfiles](../../apps/web-b2c/tests/venue-seo.browser.cjs) y [las pruebas de SEO](../../apps/web-b2c/tests/public-seo.test.ts) con la versión de referencia. Solo se esperan descripciones distintas en las tres fichas. Verificá una retirada de servicios y usá como controles Papaya, Wynwood y Los López. Antes de una eventual publicación revisá la fecha de cada ruta conforme al criterio de cambio sustancial. No actualices el sitemap solo por correr estas pruebas.
+
+**Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre la base `11a57ed` se contrastaron 93 documentos HTML y el sitemap. En las tres fichas solo cambiaron los resúmenes de búsqueda y de redes. Se verificaron entrada directa, navegación, recarga, vuelta, retirada de servicios, variantes de adhesión y comparación visual en escritorio y dispositivos emulados. Las pruebas con datos locales no demuestran un cambio de CTR en Google.
+
+Para la próxima revisión, mantené los resultados de Search Console y las exportaciones privadas fuera de Git. Anotá fecha, URL, cambio puntual, lectura anterior y posterior, controles, límites y decisión de conservar o revertir. Quedan como propuestas la evaluación de 14.3, la cobertura de bares de Asunción (14.4), la temporada de Sanber (14.5) y la transición de fin de año (14.6). La transición requiere confirmar el último cierre de la jornada.

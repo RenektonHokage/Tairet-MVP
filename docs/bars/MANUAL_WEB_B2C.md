@@ -53,6 +53,8 @@ En altas y bajas comprobar duplicados, índices, título, descripción, canónic
 
 ### Seguimiento y adhesiones · etapa 12
 
+Para cambios de metadatos, revisá el [historial y procedimiento de SEO](../seo/SEO_B2C.md). Para comparar el CTR de categorías o perfiles, usá la [medición por intención](../seo/SEO_B2C.md#medición-local-por-intención) fuera del sitio.
+
 - Registrar por URL el último rastreo, la canónica y el título del HTML que leyó Google. Separar la prueba de URL publicada de la indexación y del envío a la cola prioritaria. Si se agota la cuota, retomar las pendientes después de comprobar si ya se rastrearon. Una ficha que ya entró en la cola no requiere un nuevo envío por seguir sin indexar.
 - Para una adhesión seguir la [proyección del perfil](POSTLANZAMIENTO_B2C.md#perfiles-en-buscadores). Conservar las identidades y verificar que el catálogo público corresponda al mismo local. Probar una carta válida y su retirada, las reservas y las consultas por separado y un club sin productos, con entradas y con mesas. Usar datos simulados y bloquear escrituras en las pruebas.
 - En una tanda de compatibilidad, contrastar los títulos de las fichas vigentes y el sitemap con la versión publicada. Mantener separados los experimentos de títulos, el seguimiento de clics y la habilitación comercial.

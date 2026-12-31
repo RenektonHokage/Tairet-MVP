@@ -1,5 +1,7 @@
 # TAIRET · Contexto técnico canónico
 
+Para búsqueda orgánica, consultá la [guía de SEO del B2C](seo/SEO_B2C.md). Separa las publicaciones verificadas, las pruebas locales y el seguimiento en Search Console.
+
 El catálogo informativo tiene corte del **31/12/2026**, hora de Asunción. Las demás áreas conservan su corte del **04/12/2026** salvo fecha indicada. Para la web pública, comenzar por el [manual de cambios y publicación](bars/MANUAL_WEB_B2C.md) y el [último cierre verificado](bars/REGISTRO_TANDAS_B2C.md). Para cargas, consultar además el [procedimiento de tandas](bars/POSTLANZAMIENTO_B2C.md#tandas-informativas).
 
 | Área | Último cierre aceptado | Alcance operativo |

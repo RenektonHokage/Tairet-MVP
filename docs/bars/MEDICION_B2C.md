@@ -1,5 +1,7 @@
 # Medición del B2C informativo y Fin de Año 2026
 
+Para clics e impresiones de búsqueda orgánica, seguí la [medición local por intención](../seo/SEO_B2C.md#medición-local-por-intención). Separá el clic en Google de la sesión y de las acciones dentro de la web.
+
 ## Publicación del 27/12/2026
 
 `VERIFIED_RUNTIME` · Desde las 19:40 de Paraguay, B2C `9d1397a`. En el Administrador de eventos, la lista de autorizados del píxel de TAIRET contiene únicamente `tairet.com.py` y sus subdominios. El sitio conserva la restricción de carga a `https://www.tairet.com.py` en producción y el consentimiento independiente. Una nueva instalación en otro dominio requiere revisar ambos controles. La decisión de tráfico en Meta no cambia al revertir el B2C.
