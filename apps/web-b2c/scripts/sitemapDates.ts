@@ -5,18 +5,18 @@ import { siteOrigin } from "../src/lib/publicSeo";
 // Sin fecha comprobada se conserva solo loc (p. ej. la agenda dinámica de /eventos).
 const lastModified: Readonly<Record<string, string>> = {
   // Convocatoria f6da390, portada y ciudades 90e95f9/d4e1866/9f31899,
-  // Guía y zonas de bares (14.4) el 31/12. Las demás categorías mantienen el corte de c0f857d.
+  // Guía, zonas de bares (14.4) y temporada de Sanber (14.5) el 31/12.
   "/": "2026-12-28",
   "/sobre/que-es-tairet": "2026-12-28",
   "/asuncion": "2026-12-28",
   "/bares": "2026-12-31",
-  "/discotecas": "2026-12-30",
+  "/discotecas": "2026-12-31",
   "/fin-de-ano": "2026-12-26",
   "/asuncion/bares": "2026-12-31",
   "/asuncion/discotecas": "2026-12-30",
-  "/san-bernardino": "2026-12-28",
-  "/san-bernardino/bares": "2026-12-30",
-  "/san-bernardino/discotecas": "2026-12-30",
+  "/san-bernardino": "2026-12-31",
+  "/san-bernardino/bares": "2026-12-31",
+  "/san-bernardino/discotecas": "2026-12-31",
   "/fin-de-ano/guia": "2026-12-31",
 
   // Fichas y marcado 8717b6b. Horario de Chinchilla ef7868e y barrio de Mala Vecina 14.4.
@@ -25,10 +25,10 @@ const lastModified: Readonly<Record<string, string>> = {
   "/bar/los-lopez-bar-de-rio": "2026-12-28",
   "/bar/mala-vecina": "2026-12-31",
   "/bar/recoleto": "2026-12-28",
-  "/bar/sanber-hetu": "2026-12-28",
+  "/bar/sanber-hetu": "2026-12-31",
   "/bar/sanber-kessel": "2026-12-28",
-  "/bar/sanber-purapinta": "2026-12-28",
-  "/bar/sanber-villa-aurora": "2026-12-28",
+  "/bar/sanber-purapinta": "2026-12-31",
+  "/bar/sanber-villa-aurora": "2026-12-31",
   "/club/anormal": "2026-12-28",
   "/club/ce-la-vie": "2026-12-28",
   "/club/constitucion": "2026-12-28",
@@ -36,8 +36,8 @@ const lastModified: Readonly<Record<string, string>> = {
   "/club/mccarthys-irish-pub": "2026-12-28",
   "/club/odo-downtown": "2026-12-28",
   "/club/qmas": "2026-12-28",
-  "/club/sanber-amelia": "2026-12-28",
-  "/club/sanber-papaya-park": "2026-12-28",
+  "/club/sanber-amelia": "2026-12-31",
+  "/club/sanber-papaya-park": "2026-12-31",
   "/club/space": "2026-12-28",
   "/club/wynwood-asuncion": "2026-12-28",
 
