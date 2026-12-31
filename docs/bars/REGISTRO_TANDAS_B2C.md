@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 31/12/2026 · SEO 14.3.1 a 14.3.3, descripciones de perfiles y medición de clics
+
+`VERIFIED_RUNTIME` · Desde las 16:34 de Paraguay, tairet.com.py y www sirven [83b2a78](https://github.com/RenektonHokage/Tairet-MVP/commit/83b2a78e2de58a635ab7eb2a237ebd3ba77fdc85) mediante `dpl_2kBpRzMequBjvVPcTWgPEx1fupZi`. Publicación autorizada del B2C sobre `11a57ed`.
+
+- En [Chinchilla](https://www.tairet.com.py/bar/chinchilla), [Ko’ape Rooftop](https://www.tairet.com.py/bar/koape-rooftop) y [Cé La Vie](https://www.tairet.com.py/club/ce-la-vie) cambiaron el resumen de búsqueda y los de Open Graph y Twitter. Las variantes dependen de los servicios de la ficha. La [medición por intención](../seo/SEO_B2C.md#medición-local-por-intención) procesa exportaciones de Search Console fuera del navegador. Sin etiquetas de seguimiento nuevas. Queda pendiente observar el próximo rastreo y comparar clics e impresiones.
+- En local pasaron compilación, control de tipos general y del alcance, lint, 184 pruebas del B2C, seis del clasificador, 24 escenarios de perfiles y revisión independiente. Se compararon 93 documentos HTML, estilos, fuentes y sitemap. Sin cambios de diseño, títulos, canónicas, contenido visible, datos estructurados ni fechas del sitemap.
+- En producción se contrastaron las 49 páginas del sitemap antes y después. El dominio sin www redirige las tres fichas al destino correcto. Se probaron acceso directo, categoría, ficha, recarga y vuelta en los tres locales y en Wynwood, Papaya Park y Los López. Chrome de escritorio y móvil emulado pasó sin errores. En WebKit móvil emulado, la navegación rápida produjo cancelaciones de recursos, errores de carga y un tiempo de espera agotado en una repetición. Al esperar el mapa antes de cambiar de vista se completaron 18 pasos y 18 cargas del mapa sin avisos ni errores. No se modificó el mapa. Sin dispositivo físico.
+- Se canceló la compilación automática del panel asociada a esta tanda. Panel `c99f454`, API y worker conservaron sus despliegues. Sin cambios en catálogo, base de datos, campañas, Auth, checkout, Bancard, retornos ni habilitación comercial. Recuperación con autorización mediante `9529e5b` (`dpl_AhxQEEX6HSbAMX1cc3oNbnUy1A8H`), previa comprobación de la vigencia del catálogo.
+
 ## 31/12/2026 · Última actualización informativa de Año Nuevo
 
 `VERIFIED_RUNTIME` · El 31/12 a las 13:33 de Paraguay, [9529e5b](https://github.com/RenektonHokage/Tairet-MVP/commit/9529e5b9b8051d5475baeb0af44a98e1465f56b4) quedó activo en tairet.com.py y www mediante `dpl_AhxQEEX6HSbAMX1cc3oNbnUy1A8H`. Publicación autorizada del B2C sobre `c55a669`. La [guía](https://www.tairet.com.py/fin-de-ano/guia) conserva 16 fiestas de Año Nuevo y 11 de Navidad en archivo. Sin altas, bajas ni cambios de identidad, URL, códigos de planes, medios o ubicación.

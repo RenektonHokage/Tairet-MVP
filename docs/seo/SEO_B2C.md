@@ -4,9 +4,9 @@ Usá esta guía para retomar el trabajo de búsqueda orgánica. Antes de editar,
 
 ## Estado de referencia
 
-**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** La última publicación registrada del B2C es `9529e5b`. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
+**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** El B2C sirve `83b2a78` desde las 16:34. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
 
-**Candidata local · 14.3.1 a 14.3.3.** Incluye descripciones según los servicios de la ficha, variantes para Chinchilla, Cé La Vie y Ko’ape Rooftop y medición de clics por intención fuera del sitio. Se conservan títulos, diseño, URL y modalidades comerciales. Publicar, solicitar rastreos o cambiar campañas requiere autorización que cubra cada acción.
+**Etapas 14.3.1 a 14.3.3.** Se publicaron las descripciones de [Chinchilla](https://www.tairet.com.py/bar/chinchilla), [Cé La Vie](https://www.tairet.com.py/club/ce-la-vie) y [Ko’ape Rooftop](https://www.tairet.com.py/bar/koape-rooftop) según los servicios de cada ficha. La medición por intención está en el repositorio y se ejecuta fuera del sitio. Se conservan títulos, diseño, URL y modalidades comerciales. El próximo rastreo de Google y el efecto sobre los clics siguen pendientes de verificación.
 
 ## Qué se hizo
 
@@ -32,8 +32,8 @@ La tabla resume los [cierres registrados](../bars/REGISTRO_TANDAS_B2C.md) de dic
 | 13.1 y 13.2 | 30/12 · `c0f857d` | Textos de categorías nacionales y locales y enlaces entre ciudades, categorías y perfiles. |
 | 13.3 | 31/12 · `4a79b61` | Fecha del último cambio sustancial por URL en el sitemap. |
 | 14.1 y 14.2 | Investigación | Inspección de URL, solicitudes prioritarias y análisis por búsqueda, destino y dispositivo. |
-| 14.3.1 y 14.3.2 | Local sobre `11a57ed` | Plantilla de descripción y tres variantes. No se cambian los títulos ni el diseño. |
-| 14.3.3 | Local | Comparación de consultas por intención a partir de CSV de Search Console. |
+| 14.3.1 y 14.3.2 | 31/12 · `83b2a78` | Plantilla de descripción y tres variantes. No se cambian los títulos ni el diseño. |
+| 14.3.3 | 31/12 · `83b2a78` | Comparación de consultas por intención a partir de CSV de Search Console. |
 
 Las tareas de inspección, análisis y retirada de resultados en las etapas 11 y 12 se siguen por URL y fecha de observación. Una solicitud a Google puede quedar en cola aunque el sitio ya esté publicado.
 
@@ -90,7 +90,7 @@ python -B apps/web-b2c/scripts/seo_ctr.py "$HOME/actual.csv" --page /bar/chinchi
 
 Antes de publicar, repetí los [controles del manual](../bars/MANUAL_WEB_B2C.md#5-antes-de-publicar) en la versión revisada, con datos simulados y recorridos afectados y de control. Distinguí celular físico, emulación y escritorio. Con autorización, seguí el [cierre de publicación](../bars/MANUAL_WEB_B2C.md#6-publicar-y-cerrar), preservá el panel, API, worker, Auth, checkout y retornos, y registrá la versión observada en ambos dominios.
 
-Para 14.3, contrastá [las pruebas de perfiles](../../apps/web-b2c/tests/venue-seo.browser.cjs) y [las pruebas de SEO](../../apps/web-b2c/tests/public-seo.test.ts) con la versión de referencia. Solo se esperan descripciones distintas en las tres fichas. Verificá una retirada de servicios y usá como controles Papaya, Wynwood y Los López. Antes de una eventual publicación revisá la fecha de cada ruta conforme al criterio de cambio sustancial. No actualices el sitemap solo por correr estas pruebas.
+Para 14.3, contrastá [las pruebas de perfiles](../../apps/web-b2c/tests/venue-seo.browser.cjs) y [las pruebas de SEO](../../apps/web-b2c/tests/public-seo.test.ts) con la versión de referencia. Solo se esperan descripciones distintas en las tres fichas. Verificá una retirada de servicios y usá como controles Papaya, Wynwood y Los López. Se conservaron las fechas del sitemap porque el contenido visible y los datos estructurados siguen iguales.
 
 **Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre la base `11a57ed` se contrastaron 93 documentos HTML y el sitemap. En las tres fichas solo cambiaron los resúmenes de búsqueda y de redes. Se verificaron entrada directa, navegación, recarga, vuelta, retirada de servicios, variantes de adhesión y comparación visual en escritorio y dispositivos emulados. Las pruebas con datos locales no demuestran un cambio de CTR en Google.
 
