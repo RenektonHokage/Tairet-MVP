@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 31/12/2026 · SEO 14.4.1 a 14.4.3 y ubicaciones de los bares de Asunción
+
+`VERIFIED_RUNTIME` · El 31/12 a las 18:29 de Paraguay, [3155269](https://github.com/RenektonHokage/Tairet-MVP/commit/31552699246f285a33bc3099c0d2d3c154b79dea) quedó activo en tairet.com.py y www mediante `dpl_9rawGkmpmWySzEHE4UvFAxLKRQ75`. Se publicó la candidata `37f15ae` sobre `838573e` con la fecha del cambio en las tres páginas afectadas. Siguen publicados cinco bares de Asunción. Las altas de 14.4.4 quedan fuera de esta tanda.
+
+- [Bares en Asunción](https://www.tairet.com.py/asuncion/bares) y [Bares en Paraguay](https://www.tairet.com.py/bares) muestran Félix Bogado para Ko’ape y Zona Shopping del Sol para Mala Vecina. [La ficha de Mala Vecina](https://www.tairet.com.py/bar/mala-vecina) distingue Ycuá Satí y Austria 1688. Mantiene «Sin reservas» y las coordenadas originales. El buscador combina carta, patio, coctelería, horarios y reservas. La [medición por zona e intención](../seo/SEO_B2C.md) procesa exportaciones fuera de la web.
+- Pasaron la revisión independiente, compilación, tipos, lint, 188 pruebas del B2C y 11 del clasificador. Se compararon 93 documentos con la base. Se conservaron títulos, canónicas, H1, descripciones, datos estructurados y las 49 rutas del sitemap. Se actualizó `lastmod` del 31/12 únicamente para los dos listados y la ficha. Se ajustó el espacio del selector para zonas largas.
+- Se comprobaron en producción las 49 páginas, el sitemap en ambos dominios y las tres redirecciones a www. Pasaron 35 comprobaciones por entorno en local y en el sitio público, en Chrome de escritorio a 1440 px, Chrome móvil y tablet emulados a 390 y 768 px y WebKit móvil emulado a 390 px. Se revisaron ambas búsquedas, filtros antiguos y nuevos, recarga, regreso, perfil, «Cómo llegar», mapa y controles de San Bernardino y discotecas. Sin avisos ni errores de consola en estos recorridos. Sin equipo móvil físico ni acciones comerciales.
+- Se canceló la compilación del panel de este envío. Panel `c99f454`, API y worker conservaron sus despliegues. No se modificaron planillas, base de datos, campañas, Auth, Bancard, checkout, retornos ni permisos comerciales. Se podrá recuperar el B2C con autorización mediante `83b2a78` (`dpl_2kBpRzMequBjvVPcTWgPEx1fupZi`), tras revisar el estado vigente. Falta observar el próximo rastreo y el efecto en clics.
+
 ## 31/12/2026 · SEO 14.3.1 a 14.3.3, descripciones de perfiles y medición de clics
 
 `VERIFIED_RUNTIME` · Desde las 16:34 de Paraguay, tairet.com.py y www sirven [83b2a78](https://github.com/RenektonHokage/Tairet-MVP/commit/83b2a78e2de58a635ab7eb2a237ebd3ba77fdc85) mediante `dpl_2kBpRzMequBjvVPcTWgPEx1fupZi`. Publicación autorizada del B2C sobre `11a57ed`.

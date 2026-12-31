@@ -4,7 +4,7 @@ Usá esta guía para retomar el trabajo de búsqueda orgánica. Antes de editar,
 
 ## Estado de referencia
 
-**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** El B2C sirve `83b2a78` desde las 16:34. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
+**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** El B2C sirve `3155269` desde las 18:29. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
 
 **Etapas 14.3.1 a 14.3.3.** Se publicaron las descripciones de [Chinchilla](https://www.tairet.com.py/bar/chinchilla), [Cé La Vie](https://www.tairet.com.py/club/ce-la-vie) y [Ko’ape Rooftop](https://www.tairet.com.py/bar/koape-rooftop) según los servicios de cada ficha. La medición por intención está en el repositorio y se ejecuta fuera del sitio. Se conservan títulos, diseño, URL y modalidades comerciales. El próximo rastreo de Google y el efecto sobre los clics siguen pendientes de verificación.
 
@@ -34,7 +34,7 @@ La tabla resume los [cierres registrados](../bars/REGISTRO_TANDAS_B2C.md) de dic
 | 14.1 y 14.2 | Investigación | Inspección de URL, solicitudes prioritarias y análisis por búsqueda, destino y dispositivo. |
 | 14.3.1 y 14.3.2 | 31/12 · `83b2a78` | Plantilla de descripción y tres variantes. No se cambian los títulos ni el diseño. |
 | 14.3.3 | 31/12 · `83b2a78` | Comparación de consultas por intención a partir de CSV de Search Console. |
-| 14.4.1 a 14.4.3 | Candidata local sobre `838573e` | Zonas de bares de Asunción, búsqueda de servicios y medición por zona e intención. |
+| 14.4.1 a 14.4.3 | 31/12 · `3155269` | Zonas de bares de Asunción, búsqueda de servicios y medición por zona e intención. |
 
 Las tareas de inspección, análisis y retirada de resultados en las etapas 11 y 12 se siguen por URL y fecha de observación. Una solicitud a Google puede quedar en cola aunque el sitio ya esté publicado.
 
@@ -107,7 +107,7 @@ Cada período mantiene la serie de 14.3 y agrega `bares_asuncion` en las rutas e
 
 Leé `zonas`, `intenciones` y `por_zona` por separado. Cada fila elegible cuenta una sola vez por eje, según la primera intención de `BAR_INTENTS`. Por ejemplo, «carta y reservas» cuenta como carta. No sumes los tres ejes. Un grupo ausente indica que no hay filas clasificadas en la muestra. No permite inferir que nadie buscó ese término.
 
-**Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre `838573e`, las 93 páginas conservaron títulos, canónicas, descripciones, H1 y JSON-LD. Se mantuvieron los estilos, las fuentes y las 49 URL del sitemap. Cambió el contenido inicial de `/bares` y `/asuncion/bares`. Se probaron filtros, recarga, regreso y búsqueda por servicio en Chromium de 390, 768 y 1440 px y WebKit de 390 px con datos de prueba. Se verificaron los dos pines en el mapa y se simuló un traslado y una adhesión. Las 62 filas históricas de nueve rutas conservaron la salida de 14.3. Esta muestra no permite atribuir cambios de posición a la candidata. Revisar las fechas de ambas categorías al autorizar la publicación.
+**14.4 · `VERIFIED_RUNTIME` · 31/12/2026.** La publicación `3155269` conserva títulos, canónicas, descripciones, H1 y JSON-LD en la comparación de 93 documentos con `838573e`. Cambiaron el contenido inicial y la fecha de tres páginas, `/bares`, `/asuncion/bares` y `/bar/mala-vecina`. Se adaptó el selector a zonas largas. Las 49 URL del sitemap, las búsquedas, los filtros, el mapa y la vuelta desde la ficha se verificaron en el [cierre](../bars/REGISTRO_TANDAS_B2C.md). Las 62 filas históricas de nueve rutas conservaron la serie anterior. Para medir el efecto de 14.4 se requieren períodos comparables tras el rastreo.
 
 ## Control y continuidad
 
@@ -117,4 +117,4 @@ Para 14.3, contrastá [las pruebas de perfiles](../../apps/web-b2c/tests/venue-s
 
 **Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre la base `11a57ed` se contrastaron 93 documentos HTML y el sitemap. En las tres fichas solo cambiaron los resúmenes de búsqueda y de redes. Se verificaron entrada directa, navegación, recarga, vuelta, retirada de servicios, variantes de adhesión y comparación visual en escritorio y dispositivos emulados. Las pruebas con datos locales no demuestran un cambio de CTR en Google.
 
-Para la próxima revisión, mantené los resultados de Search Console y las exportaciones privadas fuera de Git. Anotá fecha, URL, cambio puntual, lectura anterior y posterior, controles, límites y decisión de conservar o revertir. Quedan pendientes la evaluación de 14.3, la publicación de 14.4.1 a 14.4.3, las altas verificadas de Asunción, la temporada de Sanber (14.5) y la transición de fin de año (14.6). La transición requiere confirmar el último cierre de la jornada.
+Para la próxima revisión, mantené los resultados de Search Console y las exportaciones privadas fuera de Git. Anotá fecha, URL, cambio puntual, lectura anterior y posterior, controles, límites y decisión de conservar o revertir. Quedan pendientes la evaluación de 14.3 y 14.4, las altas verificadas de Asunción (14.4.4), la temporada de Sanber (14.5) y la transición de fin de año (14.6). La transición requiere confirmar el último cierre de la jornada.
