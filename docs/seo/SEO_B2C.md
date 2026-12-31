@@ -34,6 +34,7 @@ La tabla resume los [cierres registrados](../bars/REGISTRO_TANDAS_B2C.md) de dic
 | 14.1 y 14.2 | Investigación | Inspección de URL, solicitudes prioritarias y análisis por búsqueda, destino y dispositivo. |
 | 14.3.1 y 14.3.2 | 31/12 · `83b2a78` | Plantilla de descripción y tres variantes. No se cambian los títulos ni el diseño. |
 | 14.3.3 | 31/12 · `83b2a78` | Comparación de consultas por intención a partir de CSV de Search Console. |
+| 14.4.1 a 14.4.3 | Candidata local sobre `838573e` | Zonas de bares de Asunción, búsqueda de servicios y medición por zona e intención. |
 
 Las tareas de inspección, análisis y retirada de resultados en las etapas 11 y 12 se siguen por URL y fecha de observación. Una solicitud a Google puede quedar en cola aunque el sitio ya esté publicado.
 
@@ -86,6 +87,26 @@ Para guardar un informe en PowerShell, elegí una carpeta privada fuera del repo
 python -B apps/web-b2c/scripts/seo_ctr.py "$HOME/actual.csv" --page /bar/chinchilla --previous "$HOME/anterior.csv" | Set-Content -Encoding utf8 "$HOME/ctr-chinchilla.json"
 ```
 
+## Bares de Asunción · 14.4.1 a 14.4.3
+
+**Cobertura.** La [categoría local](https://www.tairet.com.py/asuncion/bares) y la nacional usan la misma zona para cada sede. La zona del catálogo en vivo tiene prioridad. El editor actual tiene una lista de zonas limitada. Si no admite una referencia verificada, el [índice de fichas](../../apps/web-b2c/scripts/venue-seo.ts) acepta `discoveryArea` solo en la proyección del B2C. No incluir ese campo en el JSON del cargador de base de datos. Mantener el nombre, ID, URL, dirección y pin del local.
+
+- Ko’ape Rooftop usa **Félix Bogado**, la zona indicada en la dirección del [Edificio Zenith](https://www.abc.com.py/edicion-impresa/suplementos/comercial/inauguracion-edificio-zenith/2020/11/28/se-inauguro-el-primer-edificio-work-living-del-paraguay/). Mala Vecina usa **Ycuá Satí**, de acuerdo con el pin, la [cartografía de Asunción del INE](https://geonode.ine.gov.py/catalogue/csw_to_extra_format/04b32266-3850-4b06-9873-f43d4910eda9/asuncion-barrios-y-localidades.html) y la [sede de Austria 1688](https://map.grandparaguay.com/es/asuncion/lugares/gastronomia/mala-vecina/). La cercanía a un shopping no implica que el bar esté dentro de él.
+- Solo aplicar a un bar informativo con identidad y pin coincidentes. Al actualizarlo, regenerar el índice. Una nueva zona del local, cambio de sede o adhesión descarta la referencia editorial anterior. Pasar `discoveryArea: null` para retirarla. Contrastar las dos listas, el filtro, la búsqueda por calle, el mapa y la dirección del perfil. No crear URLs indexables por filtro.
+- Comprobar «bares en Asunción con carta», «coctelería», «bares con patio», «terrazas con reserva» y «sin reservas» con y sin horario. La carta requiere una galería informativa con menú, los cócteles un atributo y el patio una mención afirmativa en la descripción. Conservar las condiciones de entradas y mesas de discotecas.
+
+**Medición.** Usar las mismas exportaciones y filtros del procedimiento anterior. El parámetro es opcional.
+
+```sh
+python -B apps/web-b2c/scripts/seo_ctr.py actual.csv --page /asuncion/bares --previous anterior.csv --asuncion-bars
+```
+
+Cada período mantiene la serie de 14.3 y agrega `bares_asuncion` en las rutas elegibles. En `/bares` se exige una mención de Asunción, Asu o una zona reconocida. La zona proviene de la consulta, nunca del domicilio de la ficha. `sin_zona` y `varias_zonas` evitan adjudicar una búsqueda a un barrio arbitrario. Se excluyen del desglose consultas de TAIRET, proximidad y otros destinos identificados. Revisá manualmente los nombres ambiguos.
+
+Leé `zonas`, `intenciones` y `por_zona` por separado. Cada fila elegible cuenta una sola vez por eje, según la primera intención de `BAR_INTENTS`. Por ejemplo, «carta y reservas» cuenta como carta. No sumes los tres ejes. Un grupo ausente indica que no hay filas clasificadas en la muestra. No permite inferir que nadie buscó ese término.
+
+**Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre `838573e`, las 93 páginas conservaron títulos, canónicas, descripciones, H1 y JSON-LD. Se mantuvieron los estilos, las fuentes y las 49 URL del sitemap. Cambió el contenido inicial de `/bares` y `/asuncion/bares`. Se probaron filtros, recarga, regreso y búsqueda por servicio en Chromium de 390, 768 y 1440 px y WebKit de 390 px con datos de prueba. Se verificaron los dos pines en el mapa y se simuló un traslado y una adhesión. Las 62 filas históricas de nueve rutas conservaron la salida de 14.3. Esta muestra no permite atribuir cambios de posición a la candidata. Revisar las fechas de ambas categorías al autorizar la publicación.
+
 ## Control y continuidad
 
 Antes de publicar, repetí los [controles del manual](../bars/MANUAL_WEB_B2C.md#5-antes-de-publicar) en la versión revisada, con datos simulados y recorridos afectados y de control. Distinguí celular físico, emulación y escritorio. Con autorización, seguí el [cierre de publicación](../bars/MANUAL_WEB_B2C.md#6-publicar-y-cerrar), preservá el panel, API, worker, Auth, checkout y retornos, y registrá la versión observada en ambos dominios.
@@ -94,4 +115,4 @@ Para 14.3, contrastá [las pruebas de perfiles](../../apps/web-b2c/tests/venue-s
 
 **Verificación local · `VERIFIED_REPOSITORY` · 31/12/2026.** Sobre la base `11a57ed` se contrastaron 93 documentos HTML y el sitemap. En las tres fichas solo cambiaron los resúmenes de búsqueda y de redes. Se verificaron entrada directa, navegación, recarga, vuelta, retirada de servicios, variantes de adhesión y comparación visual en escritorio y dispositivos emulados. Las pruebas con datos locales no demuestran un cambio de CTR en Google.
 
-Para la próxima revisión, mantené los resultados de Search Console y las exportaciones privadas fuera de Git. Anotá fecha, URL, cambio puntual, lectura anterior y posterior, controles, límites y decisión de conservar o revertir. Quedan como propuestas la evaluación de 14.3, la cobertura de bares de Asunción (14.4), la temporada de Sanber (14.5) y la transición de fin de año (14.6). La transición requiere confirmar el último cierre de la jornada.
+Para la próxima revisión, mantené los resultados de Search Console y las exportaciones privadas fuera de Git. Anotá fecha, URL, cambio puntual, lectura anterior y posterior, controles, límites y decisión de conservar o revertir. Quedan pendientes la evaluación de 14.3, la publicación de 14.4.1 a 14.4.3, las altas verificadas de Asunción, la temporada de Sanber (14.5) y la transición de fin de año (14.6). La transición requiere confirmar el último cierre de la jornada.
