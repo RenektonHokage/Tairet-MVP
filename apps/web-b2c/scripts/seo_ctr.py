@@ -83,10 +83,78 @@ def metrics(rows):
                 posicion_media=round(position, 2) if known else None)
 
 
-def report(file, page=None):
+ZONES = ("ciudad nueva", "costanera", "recoleta", "felix bogado", "ycua sati",
+         "shopping del sol", "centro", "villa morra", "carmelitas", "las mercedes", "san cristobal")
+# Prioridad exclusiva para el desglose opcional. La serie original conserva classify().
+BAR_INTENTS = {
+    "carta": r"cartas?|menus?",
+    "reservas": r"reservas?|reservar|reservacion(?:es)?",
+    "musica": r"musica|bandas? en vivo",
+    "cocteleria": r"coctelerias?|coctel(?:es)?|cocktails?|tragos?",
+    "terraza_rooftop": r"terrazas?|rooftops?|azoteas?",
+    "patio": r"patios?",
+    "flotante": r"flotantes?",
+    "after_office": r"after ?office",
+    "apertura": HOURS.pattern + r"|ahora|finde|fin(?:es)? de semana|cierran?|apertura",
+}
+
+
+def asuncion_bars_index():
+    details = json.loads((APP / "src/content/venueDetails.public.json").read_text(encoding="utf-8-sig"))
+    bars = {p for p in VENUES if p.startswith("/bar/") and details[p]["city"] == "Asunción"}
+    short = {"/bar/los-lopez-bar-de-rio": ["los lopez"], "/bar/sanber-kessel": ["kessel"],
+             "/club/sanber-amelia": ["amelia"], "/club/sanber-papaya-park": ["papaya"]}
+    names = {p: [normalize(name), *ALIASES.get(p, []), *short.get(p, [])]
+             for p, name in VENUES.items()}
+    return bars, names
+
+
+def bar_query(path, query, bars, names):
+    key = re.sub(r"\bykua sati\b", "ycua sati", normalize(query))
+    key = re.sub(r"\bko ape rooftop\b", "koape rooftop", key)
+    if re.search(r"\b(?:near me|cerca de mi|tairet|san ?ber(?:nardino)?|discotecas?|discos?|"
+                 r"luque|lambare|fernando de la mora|san lorenzo|ciudad del este|encarnacion|buenos aires|"
+                 r"boliches?|club(?:es|s)?|fiestas?|entradas?|free pass)\b", key):
+        return None
+    matches = {p for p, terms in names.items() if any(f" {t} " in f" {key} " for t in terms)}
+    if matches - bars:
+        return None
+    if not matches and not re.search(r"\b(?:bar(?:es)?|pubs?|tomar algo|rooftops?|coctelerias?|"
+                                     r"cervecerias?|terrazas?|after ?office)\b", key):
+        return None
+    zones = [z.replace(" ", "_") for z in ZONES if f" {z} " in f" {key} "]
+    if path == "/bares" and not zones and not re.search(r"\b(?:asu|asuncion)\b", key):
+        return None
+    zone = "varias_zonas" if len(zones) > 1 else zones[0] if zones else "sin_zona"
+    # «Ko’ape Rooftop» por sí solo identifica el local, no una búsqueda de terraza.
+    for p in matches:
+        key = f" {key} ".replace(f" {names[p][0]} ", " ").strip()
+    intent = next((i for i, words in BAR_INTENTS.items() if re.search(rf"\b(?:{words})\b", key)), "otra")
+    return zone, intent
+
+
+def bar_metrics(entries):
+    zones, intents, cross = {}, {}, {}
+    for (zone, intent), row in entries:
+        zones.setdefault(zone, []).append(row)
+        intents.setdefault(intent, []).append(row)
+        cross.setdefault(zone, {}).setdefault(intent, []).append(row)
+
+    def summarize(groups):
+        return {k: metrics(rows) for k, rows in groups.items()}
+
+    return {"total": metrics([row for _, row in entries]),
+            "zonas": summarize(zones), "intenciones": summarize(intents),
+            "por_zona": {z: summarize(groups) for z, groups in cross.items()}}
+
+
+def report(file, page=None, *, asuncion_bars=False):
     """Un período y un mismo conjunto de filtros. Nunca publicar las consultas individuales."""
     scope = page_key(page) if page else None
-    pages, seen = {}, set()
+    pages, seen, breakdown = {}, set(), {}
+    if asuncion_bars:
+        bars, names_by_path = asuncion_bars_index()
+        breakdown = {p: [] for p in bars | {"/bares", "/asuncion/bares"}}
     with file.open(encoding="utf-8-sig", newline="") as stream:
         header = stream.readline()
         stream.seek(0)
@@ -130,12 +198,20 @@ def report(file, page=None):
                 if not math.isfinite(position) or position < 1:
                     raise ValueError(f"Posición no válida en fila {line}")
             groups = pages.setdefault(path, {s: [] for s in SEGMENTS})
-            groups[classify(query)].append((clicks, impressions, position))
+            values = (clicks, impressions, position)
+            groups[classify(query)].append(values)
+            if path in breakdown:
+                pair = bar_query(path, query, bars, names_by_path)
+                if pair:
+                    breakdown[path].append((pair, values))
     if not pages:
         raise ValueError("CSV sin filas de consultas")
-    return {path: {"total": metrics([row for rows in groups.values() for row in rows]),
-                   "segmentos": {s: metrics(rows) for s, rows in groups.items()}}
-            for path, groups in pages.items()}
+    result = {path: {"total": metrics([row for rows in groups.values() for row in rows]),
+                     "segmentos": {s: metrics(rows) for s, rows in groups.items()}}
+              for path, groups in pages.items()}
+    for path in result.keys() & breakdown.keys():
+        result[path]["bares_asuncion"] = bar_metrics(breakdown[path])
+    return result
 
 
 def main():
@@ -143,12 +219,14 @@ def main():
     parser.add_argument("csv", type=Path, help="Exportación UTF-8 del período actual")
     parser.add_argument("--page", help="Ruta exacta filtrada, por ejemplo /discotecas")
     parser.add_argument("--previous", type=Path, help="Otro CSV con los mismos filtros para comparar")
+    parser.add_argument("--asuncion-bars", action="store_true",
+                        help="Añadir el desglose de bares de Asunción por zona e intención")
     args = parser.parse_args()
     data = {"alcance": "Parcial. Solo filas visibles por URL. No sumar con el total de propiedad."}
     try:
-        data["actual"] = report(args.csv, args.page)
+        data["actual"] = report(args.csv, args.page, asuncion_bars=args.asuncion_bars)
         if args.previous:
-            data["anterior"] = report(args.previous, args.page)
+            data["anterior"] = report(args.previous, args.page, asuncion_bars=args.asuncion_bars)
     except (OSError, UnicodeError, csv.Error):
         parser.error("No se pudo leer el CSV en UTF-8")
     except ValueError as error:
