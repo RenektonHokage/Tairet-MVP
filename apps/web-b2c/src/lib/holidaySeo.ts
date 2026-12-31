@@ -50,6 +50,7 @@ function accessSummary(e: Holiday) {
       return "Consultá " + topics + " en " + e.provider + ".";
     }
     const tableInfo = !tables ? "" : sameChannel("WhatsApp") ? " y mesas por WhatsApp" : " y opciones de mesas";
+    if (e.doorAfterAdvance) return "Consultá entradas en puerta tras la preventa" + tableInfo + ".";
     return "Consultá entradas en " + e.provider + tableInfo + ".";
   }
   return "Consultá " + topics + ".";

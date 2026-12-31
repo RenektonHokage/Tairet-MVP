@@ -36,11 +36,13 @@ import { EventLocationMap } from "../../event-profile/EventLocationMap";
 import {
   parties,
   currentEntries,
+  tablePickupNotice,
   upcomingSale,
   hasTables,
   freeAdmission,
   finished,
   useLocalTime,
+  when,
   season as party,
   money,
   guidePath,
@@ -384,6 +386,9 @@ function Entries({ e, now }: PartyProps & { now: string }) {
   // A deadline can pass while the WhatsApp confirmation is open.
   // Never substitute a different ticket for one the visitor selected.
   const t = id === null ? list[0] : list.find(row => row.id === id);
+  if (e.doorAfterAdvance && !list.length) {
+    return <Notice icon={Ticket} title="Venta en puerta" detail="Consultá el precio al ingresar." />;
+  }
   if (e.mode === "libre") {
     const admission = freeAdmission(list);
     const form = list.find(row => row.price === 0 && row.url)?.url;
@@ -456,7 +461,7 @@ function Entries({ e, now }: PartyProps & { now: string }) {
                 {r.batch && (
                   <small>
                     {r.batch}
-                    {r.until && (r.untilTime ? " del " : " · Hasta el ") + r.until.split("-").reverse().slice(0, 2).join("/")}
+                    {r.until && !e.doorAfterAdvance && (r.untilTime ? " del " : " · Hasta el ") + r.until.split("-").reverse().slice(0, 2).join("/")}
                   </small>
                 )}
               </dt>
@@ -471,6 +476,9 @@ function Entries({ e, now }: PartyProps & { now: string }) {
       {prices.some(r => r.reference) && <p className="fn-missing">Precios de referencia. Confirmá el importe final en {e.provider}.</p>}
       {prices.some(r => r.batch === "Hot Tickets") && <p className="fn-missing">Tarifas sujetas a disponibilidad.</p>}
       {announcement && <p className="fn-missing">{announcement}</p>}
+      {e.doorAfterAdvance && t?.until && t.untilTime && (
+        <p className="fn-missing">Hasta las {t.untilTime} del {when({ date: t.until })}. Después, solo en puerta.</p>
+      )}
       {e.mode === "reservas" && e.ask && (
         <Contact
           id="reserve-message"
@@ -580,7 +588,7 @@ function Contents({ t }: { t: Table }) {
     </>
   );
 }
-function Tables({ e }: PartyProps) {
+function Tables({ e, now }: PartyProps & { now: string }) {
   const [id, setId] = useState<string | null>(null),
     [n, setN] = useState(1);
   const t = e.tables.find((r) => r.id === id) || e.tables.find((r) => r.state !== "Agotado");
@@ -596,6 +604,7 @@ function Tables({ e }: PartyProps) {
       />
     );
   const conditional = t.rule === "Según entradas";
+  const pickup = tablePickupNotice(e, now);
   const externalPackage = e.mode === "ticketera" && !!t.primary && t.primary === e.entryUrl;
   const option = [t.name, t.sector && !norm(t.name).includes(norm(t.sector)) ? t.sector : null]
     .filter(Boolean)
@@ -608,6 +617,7 @@ function Tables({ e }: PartyProps) {
   return (
     <>
       {e.tableNotice && <p className="fn-missing">{e.tableNotice}</p>}
+      {pickup && <p className="fn-missing">{pickup}</p>}
       {e.paymentNotice && <p className="fn-missing">{e.paymentNotice}</p>}
       <fieldset className="r-options">
         <legend className="sr-only">Elegí una mesa</legend>
@@ -708,7 +718,7 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
             <Entries e={e} now={now} />
           </Panel>
           <Panel className="ep-tabpanel" value="tables" forceMount hidden={tab !== "tables"}>
-            <Tables e={e} />
+            <Tables e={e} now={now} />
           </Panel>
         </Tabs>
       ) : (
@@ -716,7 +726,7 @@ function Access({ e, now, ended }: PartyProps & { now: string; ended: boolean })
           <header className="ep-access-heading">
             <h2>{e.mode === "reservas" ? "Consultas y reservas" : mt ? "Mesas" : et ? "Entradas" : "Consultas"}</h2>
           </header>
-          {mt ? <Tables e={e} /> : <Entries e={e} now={now} />}
+          {mt ? <Tables e={e} now={now} /> : <Entries e={e} now={now} />}
         </>
       )}
     </section>

@@ -46,7 +46,7 @@ test("Todas las fichas de la guía describen su fecha, sede y flyer sin publicar
 });
 
 test("Una hora de actuación o una marca de finalización no reemplaza la apertura ni el cierre", () => {
-  const show = holidaySeo({ ...party("oleary"), artists: "DJ invitado · 01:00" }, siteOrigin);
+  const show = holidaySeo({ ...party("saoko-the-first-night"), artists: "DJ invitado · 01:00" }, siteOrigin);
   assert.equal(show.schema.startDate, "2027-01-01");
   assert.equal(show.schema.endDate, undefined);
   assert.doesNotMatch(show.summary[0], /\d\d:\d\d/);
@@ -209,6 +209,7 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa sin confi
   assert.match(holidaySeo(consultations, siteOrigin).description, /Asunción.*Consultas y reservas por WhatsApp/);
   assert.doesNotMatch(page("space-new-year").description, /Space en Space/);
   assert.doesNotMatch(page("oleary").description, /Rooftop en O’Leary/);
+  assert.equal(page("oleary").holiday!.schema.startDate, "2027-01-01T01:00:00-03:00");
   const shortName = { ...party("ox-grupo-flo"), title: "OX", place: "Box" };
   assert.match(holidaySeo(shortName, siteOrigin).description, /^OX en Box, Luque/);
 });
@@ -216,6 +217,14 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa sin confi
 test("Las fichas describen el canal de cada gestión sin exponer contactos, precios ni ventas propias", () => {
   const info = (slug: string) => holidayDocument(party(slug)).description;
   assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
+  for (const slug of ["wynwood-starlight", "mccarthys-first-night"]) {
+    assert.doesNotMatch(info(slug), /mesas/i);
+    assert.match(info(slug), /entradas/);
+  }
+  for (const slug of ["boticario", "zazil"]) {
+    assert.match(info(slug), /entradas en puerta tras la preventa/);
+    assert.doesNotMatch(info(slug), /Ticketea|21:00|16:00/);
+  }
   for (const slug of ["vertigo-austria", "dlirio-noche-blanca"]) {
     assert.match(info(slug), /Consultá entradas en Entry\.$/);
     assert.doesNotMatch(info(slug), /mesas|WhatsApp/i);

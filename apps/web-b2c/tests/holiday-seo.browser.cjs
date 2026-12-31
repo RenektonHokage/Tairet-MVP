@@ -224,36 +224,62 @@ async function rollover(browser, viewport) {
   };
   try {
     await page.setViewportSize(viewport);
-    await at("2026-12-29T23:59");
-    await page.goto(QA + "/#/fin-de-ano/fiesta/kova-kream");
     const access = page.locator("#access");
+    for (const slug of ["boticario", "zazil"]) {
+      await at("2026-12-31T15:59");
+      await page.goto(QA + "/#/fin-de-ano/fiesta/" + slug);
+      await page.locator('.fn-profile[data-slug="' + slug + '"]').waitFor();
+      await access.getByRole("tab", { name: "Mesas" }).click();
+      const voucher = access.getByText(/Retiro de vouchers/);
+      await voucher.waitFor();
+      assert.match(await voucher.innerText(), /16:00.*La Cabra Sport Bar/);
+      if (slug === "boticario") {
+        assert.equal(await access.locator('input[name="table"]:disabled').count(), 2);
+      }
+      await at("2026-12-31T16:00");
+      await voucher.waitFor({ state: "detached" });
+      await access.getByRole("tab", { name: "Entradas" }).click();
+      await at("2026-12-31T20:59");
+      assert.match(await access.innerText(), /Hasta las 21:00/);
+      assert.equal(await access.locator(".r-price-list dd:visible").count(), 2);
+      assert.equal(await access.locator('a[href*="ticketea"]:visible').count(), 1);
+      await at("2026-12-31T21:00");
+      await access.getByRole("heading", { name: "Venta en puerta" }).waitFor();
+      assert.doesNotMatch(await access.innerText(), /Ticketea|Gs\.|anticipadas/i);
+      assert.equal(await access.locator('a[href*="ticketea"]').count(), 0);
+      await page.goto(QA + "/#" + guide);
+      const filter = page.locator("#hw-query");
+      await filter.fill(slug);
+      const card = page.locator('[data-event-id="' + slug + '"] .hw-price');
+      const map = page.locator(".hp-map-price");
+      await page.locator("#hw-grid .hw-event:only-child").waitFor();
+      for (const slot of [card, map]) assert.equal(await slot.innerText(), "Venta en puerta");
+    }
+    await at("2026-12-31T23:59");
+    await page.goto(QA + "/#/fin-de-ano/fiesta/kova-kream");
     const choices = access.locator(".r-choice:visible");
     await choices.nth(3).click();
-    assert.match(await access.innerText(), /Hasta el 29\/12/);
+    assert.doesNotMatch(await access.innerText(), /Hasta el 29\/12/);
     assert.match(await access.innerText(), /whisky/);
     await access.getByRole("button", { name: "Aumentar entradas" }).click();
     const contact = access.getByRole("button", { name: "Continuar por WhatsApp" });
     await contact.click();
     const modal = page.locator("#ticket-message[open]");
     assert.match(await modal.locator("textarea").inputValue(), /Hombres · Con barra libre/);
-    await at("2026-12-30T00:00");
-    await modal.waitFor({ state: "detached" });
-    await access.getByText(/La tarifa venció/).waitFor();
-    assert.equal(await choices.count(), 2);
-    assert.equal(await access.locator('input[name="ticket"]:checked').count(), 0);
-    assert.doesNotMatch(await access.innerText(), /250\.000|150\.000|Con barra libre|whisky/);
+    await at("2027-01-01T00:01");
+    assert.match(await modal.locator("textarea").inputValue(), /2 entradas.*Hombres · Con barra libre/);
+    await page.keyboard.press("Escape");
     await choices.first().click();
-    assert.equal(await access.locator("output:visible").innerText(), "1");
+    assert.doesNotMatch(await access.innerText(), /whisky/);
     await contact.click();
     assert.match(await modal.locator("textarea").inputValue(), /Mujeres · Sin barra libre/);
-    await page.keyboard.press("Escape");
-    await at("2027-01-01T00:01");
-    assert.equal(await choices.count(), 2);
+    assert.equal(await choices.count(), 4);
     await at("2027-01-02T00:00");
+    await modal.waitFor({ state: "detached" });
     await access.getByText("Evento finalizado").waitFor();
     assert.equal(await access.locator("a,button").count(), 0);
     assert.deepEqual([...errors, ...unexpected, ...records], []);
-    console.log("PASS", viewport.width, "midnight, expired selection and WhatsApp");
+    console.log("PASS", viewport.width, "voucher cutoff, box office, map, midnight and WhatsApp");
   } finally {
     await context.close();
   }

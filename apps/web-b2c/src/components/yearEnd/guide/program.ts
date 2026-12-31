@@ -60,6 +60,11 @@ export function currentEntries(e: Holiday, now: string) {
     (t) => !t.until || (t.untilTime ? now < t.until + " " + t.untilTime : now.slice(0, 10) <= t.until),
   );
 }
+export function tablePickupNotice(e: Holiday, now: string) {
+  const pickup = e.tablePickup;
+  if (!pickup || now >= pickup.date + " " + pickup.end) return null;
+  return `Retiro de vouchers de mesas el ${when(pickup)}, de ${pickup.start} a ${pickup.end}, en ${pickup.place}. ${pickup.requirement}`;
+}
 export function freeAdmission(entries: ReturnType<typeof currentEntries>) {
   const free = entries.find(t => t.price === 0);
   const paid = entries.find(t => !t.reference && t.price > 0);
@@ -106,6 +111,7 @@ export function priceLabel(e: Holiday, now: string) {
     const withoutBar = paid.every(row => row.price !== minimum || row.batch === "Sin barra libre");
     return from + money(minimum) + (withoutBar ? " sin barra libre" : "");
   }
+  if (e.doorAfterAdvance && !entries.length) return "Venta en puerta";
   if (e.mode === "ticketera") return "Ver en " + e.provider;
   if (e.entries.length) return "A consultar";
   return hasTables(e) ? "Mesas" : "Consultas";

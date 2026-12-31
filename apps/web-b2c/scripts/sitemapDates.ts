@@ -5,7 +5,7 @@ import { siteOrigin } from "../src/lib/publicSeo";
 // Sin fecha comprobada se conserva solo loc (p. ej. la agenda dinámica de /eventos).
 const lastModified: Readonly<Record<string, string>> = {
   // Convocatoria f6da390, portada y ciudades 90e95f9/d4e1866/9f31899,
-  // guía 27d985c y categorías c0f857d (publicadas el 30, aunque el commit es del 29).
+  // guía actualizada el 31/12 y categorías c0f857d (publicadas el 30, aunque el commit es del 29).
   "/": "2026-12-28",
   "/sobre/que-es-tairet": "2026-12-28",
   "/asuncion": "2026-12-28",
@@ -17,7 +17,7 @@ const lastModified: Readonly<Record<string, string>> = {
   "/san-bernardino": "2026-12-28",
   "/san-bernardino/bares": "2026-12-30",
   "/san-bernardino/discotecas": "2026-12-30",
-  "/fin-de-ano/guia": "2026-12-29",
+  "/fin-de-ano/guia": "2026-12-31",
 
   // Fichas y marcado 8717b6b. Horario de Chinchilla ef7868e.
   "/bar/chinchilla": "2026-12-28",
@@ -41,22 +41,22 @@ const lastModified: Readonly<Record<string, string>> = {
   "/club/space": "2026-12-28",
   "/club/wynwood-asuncion": "2026-12-28",
 
-  // Fiestas f6da390, 056c241, 5dcb0ec y 27d985c. La fecha de inicio no es la de edición.
+  // Fiestas f6da390, 056c241, 5dcb0ec, 27d985c y la tanda del 31/12.
   "/fin-de-ano/fiesta/cover-new-year": "2026-12-29",
-  "/fin-de-ano/fiesta/ox-grupo-flo": "2026-12-29",
-  "/fin-de-ano/fiesta/wynwood-starlight": "2026-12-29",
+  "/fin-de-ano/fiesta/ox-grupo-flo": "2026-12-31",
+  "/fin-de-ano/fiesta/wynwood-starlight": "2026-12-31",
   "/fin-de-ano/fiesta/jacks-ologram-groovers": "2026-12-29",
-  "/fin-de-ano/fiesta/boticario": "2026-12-29",
-  "/fin-de-ano/fiesta/dlirio-noche-blanca": "2026-12-29",
-  "/fin-de-ano/fiesta/vertigo-austria": "2026-12-29",
+  "/fin-de-ano/fiesta/boticario": "2026-12-31",
+  "/fin-de-ano/fiesta/dlirio-noche-blanca": "2026-12-31",
+  "/fin-de-ano/fiesta/vertigo-austria": "2026-12-31",
   "/fin-de-ano/fiesta/space-new-year": "2026-12-26",
   "/fin-de-ano/fiesta/liv-new-year": "2026-12-26",
-  "/fin-de-ano/fiesta/oleary": "2026-12-26",
-  "/fin-de-ano/fiesta/ce-la-vie": "2026-12-27",
-  "/fin-de-ano/fiesta/zazil": "2026-12-29",
-  "/fin-de-ano/fiesta/mccarthys-first-night": "2026-12-26",
-  "/fin-de-ano/fiesta/saoko-the-first-night": "2026-12-26",
-  "/fin-de-ano/fiesta/kova-kream": "2026-12-29",
+  "/fin-de-ano/fiesta/oleary": "2026-12-31",
+  "/fin-de-ano/fiesta/ce-la-vie": "2026-12-31",
+  "/fin-de-ano/fiesta/zazil": "2026-12-31",
+  "/fin-de-ano/fiesta/mccarthys-first-night": "2026-12-31",
+  "/fin-de-ano/fiesta/saoko-the-first-night": "2026-12-31",
+  "/fin-de-ano/fiesta/kova-kream": "2026-12-31",
   "/fin-de-ano/fiesta/mamba-carmelitas": "2026-12-27",
 };
 
