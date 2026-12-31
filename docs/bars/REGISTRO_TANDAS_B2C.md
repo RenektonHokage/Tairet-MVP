@@ -4,6 +4,15 @@
 
 Añadir el nuevo cierre encima del anterior. Usar la versión que efectivamente sirvió el dominio. Para una actualización de datos, identificar el lote y el B2C que siguió vigente. Conservar la evidencia histórica. El commit que registra el cierre puede ser posterior al de la web.
 
+## 31/12/2026 · San Bernardino · SEO 14.5.1 a 14.5.3
+
+`VERIFIED_RUNTIME` · El 31/12 a las 20:53 de Paraguay quedó activo [693ee0c](https://github.com/RenektonHokage/Tairet-MVP/commit/693ee0c664c4b4b8f1450a930c3120e9d2447d51) en ambos dominios, despliegue `dpl_EnPKmA2g686Si2iGEiwUKGbpcXrW`. La revisión `62cf0bb` incorpora descripciones y búsquedas de Sanber, agenda por noche, caducidad de enlaces y afiches y horarios mensuales de PuraPinta. Solo cambiaron nueve fechas de modificación en el sitemap.
+
+- Se actualizó únicamente la descripción y el horario de [Amelia Sanber](https://www.tairet.com.py/club/sanber-amelia) tras un ensayo revertido. El detalle público conservó identidad, ubicación, contacto, galería, visibilidad y modalidad informativa. Cinco fechas de enero en Linke-Arte, mesas de apertura limitadas al 02/01 y cierre anunciado para el 06/02 sin hora ni venta. [Papaya Park](https://www.tairet.com.py/club/sanber-papaya-park) mantiene seis fechas en Passline.
+- Pasaron las 192 pruebas locales, tipos del proyecto, compilación y lint de los archivos modificados. En producción se comprobaron las 49 URL del sitemap y 31 controles en cada entorno, Chromium a 390, 768 y 1440 px y WebKit a 390 px. Se verificaron carga directa, vuelta, búsquedas, horarios, destinos de entradas, ubicación y reservas sin enviar solicitudes. Sin equipos físicos ni comprobaciones de cupo. El nuevo rastreo y el efecto en clics quedan pendientes.
+- Se canceló únicamente la compilación del panel de este envío. Panel `c99f454`, API y worker conservaron sus despliegues. Sin cambios de Auth, certificación, checkout, planillas ni campañas. Las altas de 14.5.4 están fuera de este cierre.
+- Recuperación con autorización mediante B2C `3155269` y despliegue `dpl_9rawGkmpmWySzEHE4UvFAxLKRQ75`. Para recuperar también la ficha, verificar que no haya novedades posteriores y restaurar solo descripción y horarios de Amelia a partir de la versión previa. Volver a comprobar el detalle y los índices.
+
 ## 31/12/2026 · SEO 14.4.1 a 14.4.3 y ubicaciones de los bares de Asunción
 
 `VERIFIED_RUNTIME` · El 31/12 a las 18:29 de Paraguay, [3155269](https://github.com/RenektonHokage/Tairet-MVP/commit/31552699246f285a33bc3099c0d2d3c154b79dea) quedó activo en tairet.com.py y www mediante `dpl_9rawGkmpmWySzEHE4UvFAxLKRQ75`. Se publicó la candidata `37f15ae` sobre `838573e` con la fecha del cambio en las tres páginas afectadas. Siguen publicados cinco bares de Asunción. Las altas de 14.4.4 quedan fuera de esta tanda.
