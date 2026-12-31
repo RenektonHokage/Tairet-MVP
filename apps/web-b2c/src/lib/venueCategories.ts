@@ -25,7 +25,7 @@ const categories: Record<string, Category> = {
   "/asuncion/bares": {
     heading: "Bares en Asunción",
     title: "Bares en Asunción por zona | Horarios y reservas",
-    intro: "Descubrí Asunción entre rooftops, música en vivo y un bar flotante.",
+    intro: "Compará bares en Asunción por zona, horarios, carta y reservas.",
     description: "Conocé el bar flotante de la Costanera y el bar cultural de Ciudad Nueva. Mirá las cartas de los bares de Asunción y fijate cuáles aceptan reservas.",
     related: ["/asuncion/discotecas", "/san-bernardino/bares", "/bares"],
   },

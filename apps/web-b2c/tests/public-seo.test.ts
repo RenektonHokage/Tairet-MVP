@@ -380,13 +380,36 @@ test("Las seis categorías tienen contenido propio, enlaces directos y listas de
     assert.equal(rows.length, expected.length);
     for (const [i, row] of rows.entries()) {
       const href = row.match(/href="([^"]+)"/)![1] as keyof typeof details;
-      const v = details[href];
+      const v = publicSeo(href)!.venue!;
+      const area = v.area ?? v.discoveryArea;
       assert.ok(expected.includes(href) && row.includes(venues[href]));
       assert.ok(row.includes('itemprop="position" content="' + (i + 1) + '"'));
-      assert.ok(row.includes(categoryLocation(v.city, v.area)));
-      assert.ok(row.includes(v.city === "San Bernardino" ? v.city : v.area || v.city));
+      assert.ok(row.includes(categoryLocation(v.city, area)));
+      assert.ok(row.includes(v.city === "San Bernardino" ? v.city : area || v.city));
       assert.doesNotMatch(row, /Frente al lago|Plaza Moiety|Austria 1688|Av\. España|Edificio Zenith|Zona de Av\./i);
     }
+  }
+});
+
+test("Las zonas editoriales corresponden a la sede y no sustituyen la ubicación de un adherido", () => {
+  const category = publicSeo("/asuncion/bares")!;
+  assert.equal(category.title, "Bares en Asunción por zona | Horarios y reservas | TAIRET");
+  assert.match(renderPage(publicTemplate, category), /Compará bares en .*Asunción.* por zona, horarios, carta y reservas\./);
+  for (const [path, area] of [["/bar/koape-rooftop", "Félix Bogado"], ["/bar/mala-vecina", "Ycuá Satí"]] as const) {
+    const row = scheduleSource(path);
+    const [latitude, longitude] = details[path].geo;
+    const project = (fields: Partial<Parameters<typeof venueIndex>[0][number]>) =>
+      venueIndex([{ ...row, location: null, latitude, longitude, ...fields }], details)[path];
+    for (const route of ["/bares", "/asuncion/bares"]) {
+      assert.ok(publicNavigation(publicSeo(route)!).includes(venues[path] + "</span></a> · " + area));
+    }
+    assert.equal(project({}).discoveryArea, area);
+    assert.equal(project({ discoveryArea: null }).discoveryArea, undefined);
+    assert.equal(project({ address: "Otra dirección" }).discoveryArea, undefined);
+    assert.equal(project({ longitude: longitude + 0.001 }).discoveryArea, undefined);
+    assert.equal(project({ commercial_mode: "affiliated" }).discoveryArea, undefined);
+    assert.equal(project({ location: "Centro" }).discoveryArea, undefined);
+    assert.equal(project({ location: "Centro" }).area, "Centro");
   }
 });
 

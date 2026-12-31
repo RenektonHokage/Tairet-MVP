@@ -14,7 +14,8 @@ const venues = Object.entries(details).map(([path, data]) => {
   const venue: Venue = {
     id: data.id, slug: path.split("/")[2], name: names[path as keyof typeof names],
     type: path.startsWith("/bar/") ? "bar" : "club",
-    city: data.city, location: data.area, attributes: data.attributes, min_age: data.minAge,
+    city: data.city, location: data.area ?? ("discoveryArea" in data ? data.discoveryArea : null),
+    attributes: data.attributes, min_age: data.minAge,
   };
   return { venue, reference: placeReference(data.city, data.area, data.address) };
 });
@@ -121,6 +122,9 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
   assert.ok(results("bares en Guillermo Naumann").includes("PuraPinta Jardín Cervecero"));
   assert.deepEqual(results("bares en barrio Colón"), ["Villa Aurora Café Resto Bar"]);
   assert.deepEqual(results("bares en Félix Bogado"), ["Ko’ape Rooftop"]);
+  for (const zone of ["Ykuá Satí", "Ycua Sati", "Austria 1688"]) {
+    assert.deepEqual(results("bares en " + zone), ["Mala Vecina"], zone);
+  }
   assert.deepEqual(results("boliches en Avenida España"), results("boliches en Av. España"));
   assert.ok(results("boliches en Avenida España").includes("Wynwood"));
   assert.equal(placeReference("San Bernardino", null, "MPH8+97M"), "");
@@ -230,6 +234,56 @@ test("Terraza y terrazas devuelven los mismos bares, con o sin ciudad", () => {
   assert.deepEqual(results("bares con terraza"), expected);
   assert.deepEqual(results("bares con terrazas en Sanber"), results("bares en Sanber con terraza"));
   assert.deepEqual(results("terrazas en Asunción"), results("terraza en Asunción"));
+});
+
+test("Carta, coctelería y patio filtran bares sin exigir el nombre del local", () => {
+  const at = "2027-01-06T19:30";
+  const slugs = (text: string) => Object.keys(dayResults(text, at));
+  const asu = ["chinchilla", "koape-rooftop", "los-lopez-bar-de-rio", "mala-vecina", "recoleto"];
+  const raw = "bares en Asunción con carta";
+  assert.equal(catalogDestination(raw), "/asuncion/bares?q=" + encodeURIComponent(raw));
+  for (const text of [raw, "bar con menú en Asu", "cartas de bares en Asunción", "menús en Asunción",
+    "bares de coctelería en Asunción", "coctelerias en Asu", "bar con cóctel en Asu", "bares con cocteles en Asunción"]) {
+    assert.deepEqual(slugs(text), asu, text);
+  }
+  const menus = Object.entries(details).filter(([path, v]) => path.startsWith("/bar/") && venueTopics(v, at.slice(0, 10)).menu);
+  assert.deepEqual(slugs("carta"), menus.map(([path]) => path.split("/")[2]));
+  assert.deepEqual(slugs("bares con patio"), ["chinchilla"]);
+  assert.deepEqual(slugs("bares con patios y música en vivo en Asu"), ["chinchilla"]);
+  assert.deepEqual(slugs("bares con carta y terrazas en Asu con reservas"), ["koape-rooftop", "los-lopez-bar-de-rio"]);
+  assert.deepEqual(slugs("bar con coctelería y terraza sin reserva en Asunción"), ["mala-vecina"]);
+  for (const text of ["patio en Sanber", "bares con patio y terraza", "bares con patio sin reservas",
+    "discotecas con carta", "discotecas de Asunción con entradas", "discotecas con mesas", "Wynwood con menú"]) {
+    assert.deepEqual(slugs(text), [], text);
+  }
+});
+
+test("Los filtros usan la ficha de la misma sede y los atributos vigentes del listado", () => {
+  const bar = live.find(v => v.slug === "chinchilla")!;
+  for (const text of ["carta", "patio"]) {
+    const query = catalogQuery(text);
+    assert.equal(matchesCatalogQuery(bar, query, ""), true, text);
+    for (const change of [{ id: "otro" }, { slug: "otra-sede" }, { name: "Otro" }, { city: "San Bernardino" },
+      { type: "club" as const }, { commercial_mode: "affiliated_active" as const }, { commercial_mode: undefined }]) {
+      assert.equal(matchesCatalogQuery({ ...bar, ...change }, query, "Patio"), false, text);
+    }
+  }
+  for (const text of ["coctelería", "cócteles"]) {
+    assert.equal(matchesCatalogQuery({ ...bar, attributes: [] }, catalogQuery(text), text), false);
+  }
+});
+
+test("Carta y patio mantienen la distinción entre abrir hoy, estar abierto ahora y un día elegido", () => {
+  const bar = live.find(v => v.slug === "chinchilla")!;
+  const text = "bares en Asu con carta y patio para reservar";
+  const today = catalogQuery(text + " abiertos hoy");
+  const now = catalogQuery(text + " abiertos ahora");
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_today: false }, today, ""), false);
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_today: true, is_open_now: false }, today, ""), true);
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_today: true, is_open_now: null }, now, ""), false);
+  assert.equal(matchesCatalogQuery({ ...bar, is_open_now: true }, now, ""), true);
+  assert.deepEqual(dayResults(text + " el jueves", "2027-01-06T19:30"), { chinchilla: "19:00–02:00 hs" });
+  assert.deepEqual(dayResults(text + " el lunes", "2027-01-06T19:30"), {});
 });
 
 test("Reservas usa los canales publicados, sin incluir simples consultas", () => {

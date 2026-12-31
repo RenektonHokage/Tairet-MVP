@@ -22,6 +22,8 @@ export type VenueDetail = {
   description: string;
   image: string;
   area: string | null;
+  // Confirmed catalog label when the profile editor lacks this zone.
+  discoveryArea?: string;
   geo: number[] | null;
   attributes: string[];
   minAge: number | null;

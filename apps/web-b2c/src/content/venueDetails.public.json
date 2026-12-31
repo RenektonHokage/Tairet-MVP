@@ -36,6 +36,7 @@
     "description": "Rooftop, coctelería y restaurante en la azotea del Edificio Zenith, con vista al atardecer sobre Asunción.",
     "image": "/venue-previews/1df8a28cb123-840.webp",
     "area": null,
+    "discoveryArea": "Félix Bogado",
     "geo": [
       -25.29621,
       -57.631559
@@ -98,6 +99,7 @@
     "description": "Rooftop y cocktail bar en el segundo piso de 1688 Resto, en Asunción.",
     "image": "/venue-previews/f6a708e47347-1280.webp",
     "area": null,
+    "discoveryArea": "Ycuá Satí",
     "geo": [
       -25.2882595199684,
       -57.5713345029947

@@ -28,6 +28,7 @@ const reservationPhrase = /\b(?:(con|sin|para) )?reserv(?:as?|ar)(?: (?:una )?me
 
 const searchText = (text: string) => normalizeDiscoveryText(text)
   .replace(/\bsan-bernardino\b/g, "san bernardino")
+  .replace(/\bykua\b/g, "ycua")
   .replace(/\bterrazas\b/g, "terraza")
   .replace(/\brooftops\b/g, "rooftop")
   .replace(/\bculturales\b/g, "cultural")
@@ -159,8 +160,9 @@ export function matchesCatalogQuery(
   // A closure on any other day does not withdraw a future announcement.
   const until = profile?.topics?.until;
   const closed = until && venue.operational_date === until && venue.is_open_today === false;
+  // A menu can filter bars by itself. Tickets and tables still need a name.
   const hasTopic = (topic: "menu" | "tickets" | "tables") =>
-    named && profile && !closed && venue.commercial_mode === "informational" &&
+    (topic === "menu" ? venue.type === "bar" : named) && profile && !closed && venue.commercial_mode === "informational" &&
     venueTopics(profile, query.today || undefined)[topic];
   if (query.acceptsReservations !== undefined) {
     // Inquiries alone are not evidence for either "con" or "sin reservas".
@@ -186,9 +188,15 @@ export function matchesCatalogQuery(
     } else if (/^(bar|bares|discotecas?|boliches?)$/.test(word)) {
       // An artist surname (e.g. Barrios) does not make a club a bar.
       if (!category.includes(word)) return false;
-    } else if (/^(entradas?|mesas?|carta|menu)$/.test(word)) {
+    } else if (/^(entradas?|mesas?|cartas?|menus?)$/.test(word)) {
       const topic = word.startsWith("entrada") ? "tickets" : word.startsWith("mesa") ? "tables" : "menu";
       if (!hasTopic(topic)) return false;
+    } else if (/^coctel(?:es|erias?)?$/.test(word)) {
+      if (!venue.attributes.some(tag => normalizeDiscoveryText(tag) === "cocteles")) return false;
+    } else if (/^patios?$/.test(word)) {
+      // Only a patio described as part of the bar, never a street or a host.
+      if (venue.type !== "bar" || venue.commercial_mode !== "informational" ||
+        !/\b(?:con|y) (?:un )?patio\b/i.test(profile?.description ?? "")) return false;
     } else if (/^(ubicacion|direccion|horarios?|consultas?)$/.test(word)) {
       if (!named || !profile) return false;
       if (word.startsWith("consulta") && !profile.barService?.label.startsWith("Consultas")) return false;

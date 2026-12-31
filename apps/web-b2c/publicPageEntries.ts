@@ -83,7 +83,7 @@ export function publicNavigation(page: PublicSeo) {
         links.set(href, name);
         const venue = publicSeo(href)?.venue;
         if (venue) {
-          const place = categoryLocation(venue.city, venue.area);
+          const place = categoryLocation(venue.city, venue.area || venue.discoveryArea);
           highlights.set(href, {
             text: [place, national && place !== venue.city && venue.city,
               venueDescriptor(venue.description), venueHighlights(venue), venue.barService?.label].filter(Boolean).join(" · "),

@@ -226,7 +226,8 @@ export default function VenueCatalog({
         )) &&
       (!state.zones.length ||
         state.zones.some(
-          (z) => normalizeForSearch(z) === normalizeForSearch(references.get(v.id) ?? ""),
+          (z) => normalizeForSearch(z) === normalizeForSearch(v.location ?? "") ||
+            normalizeForSearch(z) === normalizeForSearch(references.get(v.id) ?? ""),
         )) &&
       (!state.promos || !!v.promotions?.length);
   const selected = venues.filter(v =>

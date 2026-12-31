@@ -23,6 +23,7 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
   commercial_mode?: string | null;
   visibility?: string;
   seasonalHours?: boolean; // Projection-only flag for a seasonal week without a confirmed end.
+  discoveryArea?: string | null; // Verified editorial zone, independent of the profile editor.
   is_published?: boolean;
   is_club_catalog_hidden?: boolean;
   gallery: Array<{ kind: string; path: string; url?: string }>;
@@ -138,8 +139,12 @@ function publicFacts(row: Profile, prior?: Detail) {
   const calendar = schedule(row, editorial);
   const topics = row.type === "bar" ? barMenuTopic(row.gallery)
     : clubProfileTopics(row, clubProfileNotes(row.additional_info ?? []), calendar.dates, row.catalog, row.accessCatalog);
+  const samePin = samePlace && geo && geo[0] === prior.geo?.[0] && geo[1] === prior.geo?.[1];
+  const discoveryArea = row.type === "bar" && row.commercial_mode === "informational" && !location && geo
+    ? (row.discoveryArea === undefined && samePin ? prior.discoveryArea : row.discoveryArea?.trim()) : null;
   return {
     area: location && location !== row.city.trim() ? location : null,
+    ...(discoveryArea && { discoveryArea }),
     geo,
     attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,

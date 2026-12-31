@@ -299,6 +299,52 @@ async function scenario(browser, viewport, route, mode) {
   }
 }
 
+async function catalogAreas(browser, viewport) {
+  const { context, page, errors, unexpected } = await harness(browser, {
+    dist, assets: dist,
+    choice: { version: 3, savedAt: Date.now(), external: false, analytics: false, advertising: false },
+  });
+  const route = "/asuncion/bares";
+  const url = QA + "/#" + route;
+  const list = ["/bar/koape-rooftop", "/bar/mala-vecina"].map(path => {
+    const { id, city, geo, attributes, image } = details[path];
+    return { id, city, name: names[path], type: "bar", slug: path.split("/")[2], attributes,
+      commercial_mode: "informational", is_published: true, cover_url: image, location: null,
+      latitude: geo[0], longitude: geo[1], is_open_today: false, is_open_now: false };
+  });
+  try {
+    await page.setViewportSize(viewport);
+    await context.route("**/public/locals?*", request =>
+      request.fulfill({ json: list, headers: { "Access-Control-Allow-Origin": QA } }));
+    await page.goto(url);
+    const places = page.locator(".dis-results .dis-place");
+    const query = page.getByLabel("Buscar en el catálogo");
+    await places.nth(1).waitFor();
+    assert.deepEqual(await places.allTextContents(), ["Félix Bogado", "Ycuá Satí"]);
+    for (const value of ["bares con carta en Ykua Sati", "Austria 1688", "terraza sin reservas"]) {
+      await query.fill(value);
+      await page.waitForFunction(q => new URLSearchParams(location.hash.split("?")[1]).get("q") === q, value);
+      await places.nth(1).waitFor({ state: "detached" });
+      assert.equal(await page.locator(".dis-results .dis-card").getAttribute("href"), "/bar/mala-vecina");
+      assert.deepEqual((await readHead(page)).canonical, [site + route]);
+    }
+    // A move must discard the street even if the new live area has the same name.
+    list[0].commercial_mode = "affiliated";
+    list[1].longitude += 0.01;
+    list[1].location = "Ycuá Satí";
+    await page.goto(QA + route);
+    await places.nth(1).waitFor();
+    assert.deepEqual(await places.allTextContents(), ["Asunción", "Ycuá Satí"]);
+    await query.fill("Austria 1688");
+    await page.getByText("No encontramos locales con esos filtros.").waitFor();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(unexpected, []);
+    console.log("PASS", viewport.width, route, "zones, filters, move and membership");
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({
     executablePath, headless: true,
@@ -306,6 +352,7 @@ async function scenario(browser, viewport, route, mode) {
   });
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await catalogAreas(browser, viewport);
       for (const route of Object.keys(profiles)) {
         const modes = descriptionTrials[route] ? ["informational"] : ["informational", "affiliated", "affiliated_active"];
         for (const mode of modes) {

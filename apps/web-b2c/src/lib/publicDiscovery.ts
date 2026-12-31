@@ -11,7 +11,7 @@ import {
   type LocalListItem,
 } from "./locals";
 import { catalogCity } from "./catalogQuery";
-import { indexedVenueAddress } from "./publicSeo";
+import { indexedVenue } from "./publicSeo";
 import { placeReference } from "./venueCategories";
 import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime";
 
@@ -75,11 +75,28 @@ export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | 
   return v.type === "club" && !inSanBernardino(v) ? DEFAULT_CLUB_SCHEDULE : null;
 }
 
-// Prefer the current area. The published address is independent of membership.
+// A previously reviewed area and its street belong to one site, even if the
+// venue keeps the same ID when it moves.
+function discoveryDetail(venue: Venue) {
+  const detail = indexedVenue(venueUrl(venue), venue.id, venue.name, venue.city?.trim() ?? "");
+  if (detail?.discoveryArea && (!detail.geo ||
+      detail.geo[0] !== venue.latitude || detail.geo[1] !== venue.longitude)) return;
+  return detail;
+}
+
+function withDiscoveryArea(venue: Venue): Venue {
+  if (venue.location?.trim() || venue.type !== "bar" || venue.commercial_mode !== "informational") return venue;
+  const area = discoveryDetail(venue)?.discoveryArea;
+  return area ? { ...venue, location: area } : venue;
+}
+
+// Keep the original street reference searchable alongside a catalog zone.
 export function venueReference(venue: Venue) {
   const city = venue.city?.trim() ?? "";
-  const address = venue.location?.trim() ? undefined : indexedVenueAddress(venueUrl(venue), venue.id, venue.name, city);
-  return placeReference(city, venue.location, address);
+  const detail = discoveryDetail(venue);
+  const area = venue.commercial_mode === "informational" && detail?.discoveryArea === venue.location
+    ? null : venue.location;
+  return placeReference(city, area, detail?.address);
 }
 
 export async function readPublishedVenues(
@@ -100,7 +117,7 @@ export async function readPublishedVenues(
         (row.type === "club" ||
           (row.type === "bar" && row.is_published === true))
       )
-        venues.set(row.id, row);
+        venues.set(row.id, withDiscoveryArea(row));
     }
     if (page.length < 100) {
       const published = [...venues.values()];
