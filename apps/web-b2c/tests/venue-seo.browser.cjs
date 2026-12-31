@@ -13,21 +13,34 @@ const profiles = {
   "/club/wynwood-asuncion": "/asuncion/discotecas",
   "/bar/los-lopez-bar-de-rio": "/asuncion/bares",
   "/club/sanber-papaya-park": "/san-bernardino/discotecas",
+  "/bar/chinchilla": "/asuncion/bares",
+  "/bar/koape-rooftop": "/asuncion/bares",
+  "/club/ce-la-vie": "/asuncion/discotecas",
+};
+const descriptionTrials = {
+  "/bar/chinchilla": ["Chinchilla – Horarios y reservas en Asunción | TAIRET", /carta.*Chinchilla.*WhatsApp.*horarios.*Ciudad Nueva/i],
+  "/bar/koape-rooftop": ["Ko’ape Rooftop – Horarios y reservas en Asunción | TAIRET", /carta.*Ko’ape.*horarios.*WhatsApp.*Zenith/i],
+  "/club/ce-la-vie": ["Cé La Vie – Discoteca en Asunción · Entradas y mesas | TAIRET", /entradas y mesas.*Cé La Vie.*Plaza Moiety.*sábado.*edad/i],
 };
 
 // Parse the response separately so React cannot repair a broken initial document.
-function readHead(page, html) {
-  return page.evaluate((source) => {
+async function readHead(page, html) {
+  const { og, twitter, ...head } = await page.evaluate((source) => {
     const doc = source === undefined ? document : new DOMParser().parseFromString(source, "text/html");
     const all = (selector) => Array.from(doc.querySelectorAll(selector));
     return {
       title: doc.title,
       descriptions: all('meta[name="description"]').map(el => el.content),
+      og: all('meta[property="og:description"]').map(el => el.content),
+      twitter: all('meta[name="twitter:description"]').map(el => el.content),
       canonical: all('link[rel="canonical"]').map(el => el.href),
       images: all('meta[property="og:image"]').map(el => el.content),
       schemas: all('script[type="application/ld+json"]').map(el => ({ id: el.id, data: JSON.parse(el.textContent) })),
     };
   }, html);
+  assert.deepEqual(og, head.descriptions);
+  assert.deepEqual(twitter, head.descriptions);
+  return head;
 }
 
 async function scenario(browser, viewport, route, mode) {
@@ -61,7 +74,7 @@ async function scenario(browser, viewport, route, mode) {
     if (mode !== "informational" && slug === "sanber-papaya-park") {
       local.description = "Programación de prueba en San Bernardino.";
     }
-    if (slug === "wynwood-asuncion" || type === "bar") {
+    if (slug === "wynwood-asuncion" || slug === "ce-la-vie" || type === "bar") {
       local.min_age = details[route].minAge;
       await page.clock.setFixedTime(new Date(open ? "2026-12-27T01:00:00-03:00" : "2026-12-26T17:30:00-03:00"));
       const days = Object.fromEntries(["mon","tue","wed","thu","fri","sat","sun"].map(key => [
@@ -94,10 +107,16 @@ async function scenario(browser, viewport, route, mode) {
     });
 
     const response = await page.goto(QA + route);
-    const initial = await readHead(page, await response.text());
+    const html = await response.text();
+    const initial = await readHead(page, html);
+    const trial = descriptionTrials[route];
     assert.ok(initial.title.includes(local.name) && initial.title.includes(city), initial.title);
     assert.equal(initial.descriptions.length, 1);
-    assert.ok(initial.descriptions[0].includes(description));
+    if (trial) {
+      assert.equal(initial.title, trial[0]);
+      assert.match(initial.descriptions[0], trial[1]);
+      assert.ok(html.includes("<p>" + description + "</p>"));
+    } else assert.ok(initial.descriptions[0].includes(description));
     assert.deepEqual(initial.canonical, [site + route]);
     assert.deepEqual(initial.images, [site + image]);
     assert.deepEqual(initial.schemas.map(schema => schema.id), ["tairet-venue-schema", "tairet-breadcrumb-schema"]);
@@ -107,10 +126,11 @@ async function scenario(browser, viewport, route, mode) {
     assert.equal(schema["@id"], site + route + "#local");
     assert.equal(schema["@type"], type === "club" ? "NightClub" : "BarOrPub");
     assert.equal(schema.name, local.name);
+    assert.equal(schema.description, description);
     assert.equal(schema.address.addressLocality, city);
     assert.equal(schema.image, site + image);
     if (type === "bar") {
-      assert.match(initial.descriptions[0], /Reservas por WhatsApp\.$/);
+      if (!trial) assert.match(initial.descriptions[0], /Reservas por WhatsApp\.$/);
       assert.equal(schema.acceptsReservations, true);
     }
 
@@ -119,6 +139,7 @@ async function scenario(browser, viewport, route, mode) {
       await profile.getByRole("heading", { level: 1, name: local.name, exact: true }).waitFor();
       assert.equal(page.url(), QA + documentPath + "#" + route);
       const current = await readHead(page);
+      if (trial) assert.ok((await profile.innerText()).includes(description));
       if (type === "bar" && mode !== "informational") {
         // The managed profile now has a different service and only a Saturday shift.
         const expected = structuredClone(initial);
@@ -207,6 +228,7 @@ async function scenario(browser, viewport, route, mode) {
     await page.locator('.search-options a[href="' + route + '"]').waitFor();
     await search.press("Escape");
     const catalog = await readHead(page);
+    assert.deepEqual(catalog.descriptions, (await readHead(page, raw)).descriptions);
     assert.deepEqual(catalog.canonical, [site + profiles[route]]);
     assert.deepEqual(catalog.schemas.map(s => s.data["@type"]), ["BreadcrumbList"]);
     assert.equal(catalog.schemas[0].data.itemListElement.at(-1).item, site + profiles[route]);
@@ -228,6 +250,20 @@ async function scenario(browser, viewport, route, mode) {
       await page.getByRole("link", { name: "Volver a explorar", exact: true }).click();
       await profileLink.waitFor();
       assert.deepEqual((await readHead(page)).canonical, [site + cityPath]);
+      if (trial) {
+        // Remove public services in the fixture without changing the document on disk.
+        local.gallery = [];
+        local.whatsapp = null;
+        local.additional_info = [];
+        await page.goto(QA + route);
+        await page.locator(".dis-profile").getByRole("heading", { level: 1, name: local.name }).waitFor();
+        const cleared = await readHead(page);
+        assert.deepEqual(cleared.canonical, initial.canonical);
+        assert.equal(cleared.descriptions.length, 1);
+        assert.doesNotMatch(cleared.title + " " + cleared.descriptions[0], /carta|reservas?|WhatsApp|entradas|mesas/i);
+        assert.equal(cleared.schemas[0].data.description, description);
+        assert.equal(cleared.schemas[0].data.acceptsReservations, undefined);
+      }
     } else if (slug === "wynwood-asuncion" && mode === "affiliated_active") {
       // Only the public catalog changes. Do not enter checkout or open a contact link.
       access.tickets.push({ access_ticket_type_id: "entrada-local", name: "Entrada de prueba",
@@ -271,7 +307,8 @@ async function scenario(browser, viewport, route, mode) {
   try {
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       for (const route of Object.keys(profiles)) {
-        for (const mode of ["informational", "affiliated", "affiliated_active"]) {
+        const modes = descriptionTrials[route] ? ["informational"] : ["informational", "affiliated", "affiliated_active"];
+        for (const mode of modes) {
           await scenario(browser, viewport, route, mode);
         }
       }

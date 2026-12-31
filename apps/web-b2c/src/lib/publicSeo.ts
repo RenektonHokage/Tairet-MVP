@@ -165,11 +165,44 @@ function regularNight(shift: string, description: string) {
   if (midnight) return "En la " + midnight[2] + ", de 00:00 a " + midnight[1] + ".";
 }
 
-// Keep the confirmed description intact. A single weekly shift can be
-// summarized without flattening different days, seasonal or split hours.
-function describeVenue(v: VenueDetail, club: boolean, title: string) {
+// Enable only reviewed descriptions. A route selects the format, never the
+// services or availability. Keep the full copy in the page and business schema.
+const descriptionBudget = 160;
+const profileLeads: Partial<Record<string, "menu" | "rooftop" | "night">> = {
+  "/bar/chinchilla": "menu",
+  "/bar/koape-rooftop": "rooftop",
+  "/club/ce-la-vie": "night",
+};
+
+function serviceLead(path: string, name: string, v: VenueDetail, shifts: string[]) {
+  const style = profileLeads[path];
+  if (!style || v.dates.length || v.topics?.until || v.seasonalHours || v.editorialHours?.length || !shifts.length) return;
+  if (style === "night") {
+    const sections = clubSections(v);
+    const place = v.address.split(",")[0].trim();
+    if (!sections || !place || !v.description.includes(place)) return;
+    const single = shifts.length === 1 && /^(\S+): \d\d:\d\d–\d\d:\d\d hs$/.exec(shifts[0]);
+    const day = single && dayNames[single[1]] ? "el horario de los " + dayNames[single[1]] : "los horarios";
+    const age = v.minAge == null ? "" : ", la edad mínima";
+    return `Consultá ${sections} para ${name} en ${place}, ${v.city}. Mirá ${day}${age} y cómo llegar.`;
+  }
+  if (!v.topics?.menu || !v.barService?.acceptsReservations || v.barService.label !== "Reservas por WhatsApp") return;
+  if (style === "menu" && v.area) {
+    return `Consultá la carta de ${name} y reservá por WhatsApp con el bar. Mirá los horarios y cómo llegar a ${v.area}, ${v.city}.`;
+  }
+  if (style === "rooftop") {
+    const [building, , zone] = v.address.split(", ");
+    if (!zone?.startsWith("zona ") || !v.description.includes("azotea del " + building)) return;
+    return `Mirá la carta de ${name} y consultá horarios y reservas por WhatsApp. Fijate cómo llegar a la terraza del ${building}, ${zone}.`;
+  }
+}
+
+function describeVenue(path: string, name: string, v: VenueDetail, title: string, managed: boolean) {
+  const club = path.startsWith("/club/");
   const text = v.description.trim();
   const shifts = profileWeekLines(v).filter(line => !line.endsWith(": Cerrado"));
+  const lead = !managed && serviceLead(path, name, v, shifts);
+  if (lead && lead.length <= descriptionBudget) return lead;
   const hours = shifts.length || v.editorialHours?.length;
   const service = !club && v.barService ? " " + v.barService.label + "." : "";
   const sections = clubSections(v);
@@ -188,11 +221,17 @@ function describeVenue(v: VenueDetail, club: boolean, title: string) {
     if (!parts.length) parts.push(hours ? "Consultá horarios y ubicación." : "Mirá cómo llegar.");
   } else {
     const fields = [v.topics?.menu && !/\bcarta\b/i.test(text) && "la carta", hours && "los horarios"].filter(Boolean);
-    parts.push(fields.length ? "Mirá " + fields.join(", ") + " y cómo llegar." : "Mirá cómo llegar.");
+    const action = fields.length ? "Mirá " + fields.join(", ") + " y cómo llegar." : "Mirá cómo llegar.";
+    // Do not drop a confirmed menu or booking policy when the intro is long.
+    if (v.topics?.menu && fields.includes("la carta") && text.length + 1 + action.length + service.length > descriptionBudget) {
+      const summary = "Consultá " + fields.join(" y ") + " de " + name + ".";
+      return summary + service;
+    }
+    parts.push(action);
   }
   let snippet = text;
   for (const part of parts) {
-    if ((snippet + " " + part + service).length <= 160) snippet += " " + part;
+    if ((snippet + " " + part + service).length <= descriptionBudget) snippet += " " + part;
   }
   return snippet + service;
 }
@@ -261,7 +300,7 @@ export function publicSeo(
       const title = venueTitle(profileName, venue, kind === "discoteca");
       return {
         heading: profileName, title,
-        description: describeVenue(venue, kind === "discoteca", title),
+        description: describeVenue(path, profileName, venue, title, !!liveFacts),
         canonical, archived: false, venue,
       };
     }

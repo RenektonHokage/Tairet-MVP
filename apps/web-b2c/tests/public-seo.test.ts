@@ -280,6 +280,21 @@ test("Guía y convocatoria tienen distintas intenciones y el listado inicial res
   }
 });
 
+const servicePreviews: Record<string, { title: string; description: string }> = {
+  "/bar/chinchilla": {
+    title: "Chinchilla – Horarios y reservas en Asunción | TAIRET",
+    description: "Consultá la carta de Chinchilla y reservá por WhatsApp con el bar. Mirá los horarios y cómo llegar a Ciudad Nueva, Asunción.",
+  },
+  "/club/ce-la-vie": {
+    title: "Cé La Vie – Discoteca en Asunción · Entradas y mesas | TAIRET",
+    description: "Consultá entradas y mesas para Cé La Vie en Plaza Moiety, Asunción. Mirá el horario de los sábados, la edad mínima y cómo llegar.",
+  },
+  "/bar/koape-rooftop": {
+    title: "Ko’ape Rooftop – Horarios y reservas en Asunción | TAIRET",
+    description: "Mirá la carta de Ko’ape Rooftop y consultá horarios y reservas por WhatsApp. Fijate cómo llegar a la terraza del Edificio Zenith, zona Félix Bogado.",
+  },
+};
+
 test("Los perfiles públicos tienen una única URL y metadatos propios antes de cargar React", () => {
   for (const [path, name] of Object.entries(venues)) {
     const entry = publicSeo(path);
@@ -289,7 +304,19 @@ test("Los perfiles públicos tienen una única URL y metadatos propios antes de 
     assert.ok(entry && entry.title.includes(name));
     const v = details[path as keyof typeof details];
     assert.ok(entry.title.includes(v.city));
-    assert.ok(entry.description.includes(v.description));
+    const preview = servicePreviews[path];
+    if (preview) {
+      assert.equal(entry.title, preview.title);
+      assert.equal(entry.description, preview.description);
+      assert.equal(entry.heading, name);
+      assert.equal(venueSchema(entry)!.description, v.description);
+      assert.ok(entry.description.length <= 160);
+      const document = renderPage(publicTemplate, entry);
+      assert.ok(document.includes("<p>" + v.description + "</p>"));
+      for (const tag of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+        assert.equal(document.split(tag + ' content="' + preview.description + '"').length, 2);
+      }
+    } else assert.ok(entry.description.includes(v.description));
     assert.equal(publicSeo(path, name, "otro-id")?.venue, undefined);
     assert.equal(indexedVenueAddress(path, v.id, name, v.city), v.address);
     assert.equal(indexedVenueAddress(path, "otro-id", name, v.city), undefined);
@@ -791,6 +818,51 @@ test("Las fichas identifican la página canónica y distinguen servicios sin inv
   assert.match(publicSeo("/bar/chinchilla")!.title, /Horarios y reservas en Asunción/);
   assert.doesNotMatch(publicSeo("/bar/sanber-villa-aurora")!.title, /reservas/i);
   assert.doesNotMatch(publicSeo("/bar/mala-vecina")!.title, /reservas/i);
+});
+
+test("La carta y el canal de cada bar se actualizan de forma independiente", () => {
+  for (const path of ["/bar/chinchilla", "/bar/koape-rooftop"] as const) {
+    const { id } = details[path];
+    const name = venues[path];
+    for (const service of [
+      { label: "Consultas por WhatsApp" }, { label: "Sin reservas", acceptsReservations: false },
+      { label: "Reservas por Fiweex", acceptsReservations: true },
+      { label: "Solicitá tu reserva en TAIRET", acceptsReservations: true }, null,
+    ]) {
+      const page = publicSeo(path, name, id, service, { menu: true })!;
+      assert.match(page.description, /carta/);
+      assert.ok(page.description.length <= 160);
+      assert.doesNotMatch(page.description, /reservá por WhatsApp|reservas por WhatsApp/i);
+      if (service) assert.ok(page.description.includes(service.label));
+      else assert.doesNotMatch(page.description, /reserva|WhatsApp/i);
+    }
+    const noMenu = publicSeo(path, name, id, details[path].barService, null)!;
+    assert.doesNotMatch(noMenu.description, /carta/i);
+    assert.match(noMenu.description, /Reservas por WhatsApp/);
+    const managed = publicSeo(path, name, id, null, null, {
+      regularHours: [], dates: [], minAge: null, description: "Texto actualizado del local.",
+    })!;
+    assert.match(managed.description, /Texto actualizado/);
+    assert.doesNotMatch(managed.description, /WhatsApp|reserva|carta|horario|Zenith|Ciudad Nueva/i);
+  }
+});
+
+test("Cé La Vie solo describe secciones confirmadas sin anunciar ventas, cupos ni fechas vencidas", () => {
+  const path = "/club/ce-la-vie";
+  const page = (topics: Parameters<typeof publicSeo>[4]) =>
+    publicSeo(path, venues[path], details[path].id, undefined, topics)!;
+  assert.match(page({ tickets: true }).description, /Consultá entradas para Cé La Vie/);
+  assert.doesNotMatch(page({ tickets: true }).description, /mesas/);
+  assert.match(page({ tables: true }).description, /Consultá mesas para Cé La Vie/);
+  assert.doesNotMatch(page({ tables: true }).description, /entradas/);
+  for (const topics of [null, {}, { tickets: true, tables: true, until: "2025-12-31" }]) {
+    assert.doesNotMatch(page(topics).description, /entradas|mesas|comprá|free pass|cupo/i);
+  }
+  const managed = publicSeo(path, venues[path], details[path].id, undefined, null, {
+    regularHours: ["Vie: 22:00–04:00 hs"], dates: [], minAge: null, description: "Nueva programación.",
+  })!;
+  assert.match(managed.description, /Nueva programación.*viernes/);
+  assert.doesNotMatch(managed.description, /Plaza Moiety|sábado|edad mínima|entradas|mesas/);
 });
 
 test("Al retirar una sección no se arrastran su título ni sus condiciones", () => {
