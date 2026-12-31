@@ -395,7 +395,7 @@ test("Las zonas editoriales corresponden a la sede y no sustituyen la ubicación
   const category = publicSeo("/asuncion/bares")!;
   assert.equal(category.title, "Bares en Asunción por zona | Horarios y reservas | TAIRET");
   assert.match(renderPage(publicTemplate, category), /Compará bares en .*Asunción.* por zona, horarios, carta y reservas\./);
-  for (const [path, area] of [["/bar/koape-rooftop", "Félix Bogado"], ["/bar/mala-vecina", "Ycuá Satí"]] as const) {
+  for (const [path, area] of [["/bar/koape-rooftop", "Félix Bogado"], ["/bar/mala-vecina", "Zona Shopping del Sol"]] as const) {
     const row = scheduleSource(path);
     const [latitude, longitude] = details[path].geo;
     const project = (fields: Partial<Parameters<typeof venueIndex>[0][number]>) =>
@@ -404,6 +404,12 @@ test("Las zonas editoriales corresponden a la sede y no sustituyen la ubicación
       assert.ok(publicNavigation(publicSeo(route)!).includes(venues[path] + "</span></a> · " + area));
     }
     assert.equal(project({}).discoveryArea, area);
+    assert.equal(project({}).district, path === "/bar/mala-vecina" ? "Ycuá Satí" : undefined);
+    assert.equal(project({ district: null }).district, undefined);
+    assert.equal(project({ location: "Centro" }).district, undefined);
+    assert.equal(project({ longitude: longitude + 0.01 }).district, undefined);
+    assert.equal(project({ commercial_mode: "affiliated" }).district, undefined);
+    assert.throws(() => project({ discoveryArea: "Zona no aprobada" }), /zona de catálogo/);
     assert.equal(project({ discoveryArea: null }).discoveryArea, undefined);
     assert.equal(project({ address: "Otra dirección" }).discoveryArea, undefined);
     assert.equal(project({ longitude: longitude + 0.001 }).discoveryArea, undefined);
@@ -411,6 +417,11 @@ test("Las zonas editoriales corresponden a la sede y no sustituyen la ubicación
     assert.equal(project({ location: "Centro" }).discoveryArea, undefined);
     assert.equal(project({ location: "Centro" }).area, "Centro");
   }
+  const profile = renderPage(publicTemplate, publicSeo("/bar/mala-vecina"));
+  assert.match(profile, /Ycuá Satí · Asunción/);
+  assert.match(profile, /Austria 1688, segundo piso de 1688 Resto/);
+  assert.doesNotMatch(profile, /Shopping del Sol/);
+  assert.doesNotMatch(publicNavigation(category), /Ycuá Satí/);
 });
 
 test("Ciudad, perfil y lista priorizan la categoría de su ciudad sin duplicar enlaces", () => {

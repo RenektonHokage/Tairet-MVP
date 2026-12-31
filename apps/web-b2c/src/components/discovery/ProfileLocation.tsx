@@ -7,7 +7,7 @@ import { profileContacts } from "@/lib/profileContacts";
 import { buildPublicWhatsAppUrl, buildWhatsAppReservationMessage } from "@/lib/whatsapp";
 import ProfileHours from "./ProfileHours";
 import { buildGoogleMapsDirectionsUrl } from "@/lib/geocode";
-import { hasCoordinates, venueLocation } from "@/lib/publicDiscovery";
+import { hasCoordinates, profileArea, venueLocation } from "@/lib/publicDiscovery";
 import VenueMap from "./VenueMap";
 import { ReservationLink } from "./ProfileActions";
 import { measure, measureWhatsApp } from "../prelaunch/analyticsRuntime";
@@ -33,8 +33,9 @@ export default function ProfileLocation({
     ? ([local.longitude!, local.latitude!] as [number, number])
     : null;
   const canNavigate = Boolean(coords || local.address);
-  const area = venueLocation(local);
   const city = local.city;
+  const district = profileArea(local);
+  const area = venueLocation({ location: district ?? null, city });
   const cityPath = city && Object.hasOwn(cityPaths, city) ? cityPaths[city] : undefined;
   const address = local.address?.trim();
   const group = local.type === "bar" && informational ? contacts.group : undefined;
@@ -53,11 +54,11 @@ export default function ProfileLocation({
                 <strong>Dirección</strong>
                 {area && <p>{city && cityPath ? (
                   <>
-                    {local.location && local.location + " · "}
+                    {district && district + " · "}
                     <Link className="dis-city-link" to={cityPath} aria-label={"Explorar " + city}>{city}</Link>
                   </>
                 ) : area}</p>}
-                {address && address !== local.location?.trim() && address !== area && <p>{address}</p>}
+                {address && address !== district?.trim() && address !== area && <p>{address}</p>}
               </div>
             </div>}
             <ProfileHours local={local} />

@@ -572,6 +572,10 @@ html:has(.prelaunch[data-postlaunch]) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   flex: 3;
 }
+.prelaunch .dis-desktop-filters[data-long-zone] {
+  /* Leave room for the complete selected zone and the native dropdown arrow. */
+  grid-template-columns: minmax(128px, 1fr) minmax(184px, 1fr) minmax(100px, 1fr) minmax(133px, 1fr) minmax(94px, 1fr);
+}
 .prelaunch .dis-select,
 .prelaunch .dis-desktop-filters button,
 .prelaunch .dis-filter-sheet > button {
@@ -911,6 +915,9 @@ html:has(.prelaunch[data-postlaunch]) {
 }
 .prelaunch .dis-filter-body label:has(:checked) {
   border-color: var(--text);
+}
+.prelaunch .dis-filter-body label:has(input[name="zones"]) {
+  text-wrap: balance;
 }
 .prelaunch .dis-filter-body input {
   accent-color: var(--text);

@@ -320,13 +320,21 @@ async function catalogAreas(browser, viewport) {
     const places = page.locator(".dis-results .dis-place");
     const query = page.getByLabel("Buscar en el catálogo");
     await places.nth(1).waitFor();
-    assert.deepEqual(await places.allTextContents(), ["Félix Bogado", "Ycuá Satí"]);
-    for (const value of ["bares con carta en Ykua Sati", "Austria 1688", "terraza sin reservas"]) {
+    assert.deepEqual(await places.allTextContents(), ["Félix Bogado", "Zona Shopping del Sol"]);
+    for (const value of ["bares con carta en Ykua Sati", "Shopping del Sol", "Austria 1688", "terraza sin reservas"]) {
       await query.fill(value);
       await page.waitForFunction(q => new URLSearchParams(location.hash.split("?")[1]).get("q") === q, value);
       await places.nth(1).waitFor({ state: "detached" });
       assert.equal(await page.locator(".dis-results .dis-card").getAttribute("href"), "/bar/mala-vecina");
       assert.deepEqual((await readHead(page)).canonical, [site + route]);
+    }
+    for (const zone of ["Ycuá Satí", "Ykua Sati", "Shopping del Sol"]) {
+      await page.goto(url + "?" + new URLSearchParams({ zones: zone }));
+      await page.waitForFunction(() => document.querySelector(".dis-search input")?.value === "");
+      await places.first().waitFor();
+      assert.deepEqual(await places.allTextContents(), ["Zona Shopping del Sol"]);
+      assert.equal(await page.locator('select[aria-label="Zona"]').inputValue(), "Zona Shopping del Sol");
+      assert.equal(await page.locator('input[name="zones"]:checked').locator("..").textContent(), "Zona Shopping del Sol");
     }
     // A move must discard the street even if the new live area has the same name.
     list[0].commercial_mode = "affiliated";
@@ -335,8 +343,11 @@ async function catalogAreas(browser, viewport) {
     await page.goto(QA + route);
     await places.nth(1).waitFor();
     assert.deepEqual(await places.allTextContents(), ["Asunción", "Ycuá Satí"]);
-    await query.fill("Austria 1688");
-    await page.getByText("No encontramos locales con esos filtros.").waitFor();
+    for (const value of ["Austria 1688", "Shopping del Sol"]) {
+      await query.fill(value);
+      await page.waitForFunction(q => new URLSearchParams(location.hash.split("?")[1]).get("q") === q, value);
+      await page.getByText("No encontramos locales con esos filtros.").waitFor();
+    }
     assert.deepEqual(errors, []);
     assert.deepEqual(unexpected, []);
     console.log("PASS", viewport.width, route, "zones, filters, move and membership");

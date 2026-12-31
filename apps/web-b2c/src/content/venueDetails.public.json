@@ -99,7 +99,8 @@
     "description": "Rooftop y cocktail bar en el segundo piso de 1688 Resto, en Asunción.",
     "image": "/venue-previews/f6a708e47347-1280.webp",
     "area": null,
-    "discoveryArea": "Ycuá Satí",
+    "discoveryArea": "Zona Shopping del Sol",
+    "district": "Ycuá Satí",
     "geo": [
       -25.2882595199684,
       -57.5713345029947

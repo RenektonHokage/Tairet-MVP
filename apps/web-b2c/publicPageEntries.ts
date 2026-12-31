@@ -139,7 +139,8 @@ function initialContent(page: PublicSeo) {
     ).join("") + "</p>";
   }
   const address = v.address.endsWith(v.city) ? v.address : v.address + ", " + v.city;
-  const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "", "Dirección · " + address, v.area || ""]);
+  const facts = paragraphs([v.description, venueHighlights(v), v.barService?.label ?? "",
+    v.district ? v.district + " · " + v.city : "", "Dirección · " + address, v.area || ""]);
   const seasonal = profileSeasonLines(v);
   const heading = v.seasonalHours ? "Horario de temporada" : "Horario habitual";
   const sections = v.topics?.until ? [] : [

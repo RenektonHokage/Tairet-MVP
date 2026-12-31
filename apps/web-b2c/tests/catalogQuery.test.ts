@@ -15,6 +15,7 @@ const venues = Object.entries(details).map(([path, data]) => {
     id: data.id, slug: path.split("/")[2], name: names[path as keyof typeof names],
     type: path.startsWith("/bar/") ? "bar" : "club",
     city: data.city, location: data.area ?? ("discoveryArea" in data ? data.discoveryArea : null),
+    district: "district" in data ? data.district : undefined,
     attributes: data.attributes, min_age: data.minAge,
   };
   return { venue, reference: placeReference(data.city, data.area, data.address) };
@@ -122,9 +123,11 @@ test("Zona, referencia, música, especialidad y edad se combinan sin inventar da
   assert.ok(results("bares en Guillermo Naumann").includes("PuraPinta Jardín Cervecero"));
   assert.deepEqual(results("bares en barrio Colón"), ["Villa Aurora Café Resto Bar"]);
   assert.deepEqual(results("bares en Félix Bogado"), ["Ko’ape Rooftop"]);
-  for (const zone of ["Ykuá Satí", "Ycua Sati", "Austria 1688"]) {
+  for (const zone of ["Ykuá Satí", "Ycua Sati", "Austria 1688", "Shopping del Sol", "Zona Shopping del Sol"]) {
     assert.deepEqual(results("bares en " + zone), ["Mala Vecina"], zone);
   }
+  assert.deepEqual(results("Mala Vecina en Shopping del Sol sin reservas"), ["Mala Vecina"]);
+  assert.deepEqual(results("bares en Ycuá Satí con reserva"), []);
   assert.deepEqual(results("boliches en Avenida España"), results("boliches en Av. España"));
   assert.ok(results("boliches en Avenida España").includes("Wynwood"));
   assert.equal(placeReference("San Bernardino", null, "MPH8+97M"), "");

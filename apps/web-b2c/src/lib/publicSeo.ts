@@ -24,6 +24,8 @@ export type VenueDetail = {
   area: string | null;
   // Confirmed catalog label when the profile editor lacks this zone.
   discoveryArea?: string;
+  // A verified neighborhood may differ from the label used to go out.
+  district?: string;
   geo: number[] | null;
   attributes: string[];
   minAge: number | null;

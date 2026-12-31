@@ -7,7 +7,7 @@ import { venueDescriptor } from "./venueCategories";
 
 type SearchVenue = Pick<LocalListItem,
   "id" | "slug" | "name" | "type" | "city" | "location" | "attributes" | "min_age" | "is_open_now" | "is_open_today" | "operational_date" | "commercial_mode"
->;
+> & { district?: string };
 
 export function catalogCity(city?: string | null) {
   const key = normalizeDiscoveryText(city ?? "").replace(/[-\s]+/g, " ");
@@ -28,7 +28,6 @@ const reservationPhrase = /\b(?:(con|sin|para) )?reserv(?:as?|ar)(?: (?:una )?me
 
 const searchText = (text: string) => normalizeDiscoveryText(text)
   .replace(/\bsan-bernardino\b/g, "san bernardino")
-  .replace(/\bykua\b/g, "ycua")
   .replace(/\bterrazas\b/g, "terraza")
   .replace(/\brooftops\b/g, "rooftop")
   .replace(/\bculturales\b/g, "cultural")
@@ -176,7 +175,7 @@ export function matchesCatalogQuery(
   const category = venue.type === "club" ? "discotecas boliches" : "bares";
   const descriptor = venueDescriptor(profile?.description);
   const text = searchText([
-    name, venue.location, reference, city, city === "san bernardino" && "sanber",
+    name, venue.location, venue.district, reference, city, city === "san bernardino" && "sanber",
     category, descriptor, ...venue.attributes,
   ].filter(Boolean).join(" "));
   const remaining: string[] = [];

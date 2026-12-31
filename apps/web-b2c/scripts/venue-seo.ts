@@ -24,6 +24,7 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
   visibility?: string;
   seasonalHours?: boolean; // Projection-only flag for a seasonal week without a confirmed end.
   discoveryArea?: string | null; // Verified editorial zone, independent of the profile editor.
+  district?: string | null;
   is_published?: boolean;
   is_club_catalog_hidden?: boolean;
   gallery: Array<{ kind: string; path: string; url?: string }>;
@@ -32,6 +33,8 @@ type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial
 };
 const previews: Record<string, number[]> = widths;
 const target = "src/content/venueDetails.public.json";
+// Editorial exceptions only. Regular profile zones come from the venue.
+const discoveryAreas = new Set(["Félix Bogado", "Zona Shopping del Sol"]);
 
 // The detail accepts free text. Only project hours, never contact details or
 // announcements, into the schedule used by the discovery filters.
@@ -142,9 +145,12 @@ function publicFacts(row: Profile, prior?: Detail) {
   const samePin = samePlace && geo && geo[0] === prior.geo?.[0] && geo[1] === prior.geo?.[1];
   const discoveryArea = row.type === "bar" && row.commercial_mode === "informational" && !location && geo
     ? (row.discoveryArea === undefined && samePin ? prior.discoveryArea : row.discoveryArea?.trim()) : null;
+  const district = discoveryArea
+    ? (row.district === undefined && samePin ? prior.district : row.district?.trim()) : null;
   return {
     area: location && location !== row.city.trim() ? location : null,
     ...(discoveryArea && { discoveryArea }),
+    ...(district && { district }),
     geo,
     attributes: [...new Set(publicVenueAttributes(attributes).map(tag => tag.trim()))],
     minAge,
@@ -187,6 +193,11 @@ export function venueIndex(rows: Profile[], previous: Record<string, Detail>) {
       result[path] = prior;
     }
     const detail = result[path];
+    if (detail.discoveryArea) {
+      assert(detail.city === "Asunción" && path.startsWith("/bar/") && detail.geo && !detail.area &&
+        discoveryAreas.has(detail.discoveryArea), "Revisar zona de catálogo de " + path);
+    }
+    if (detail.district) assert(detail.discoveryArea, "Revisar barrio de " + path);
     assert(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(detail.id) && !ids.has(detail.id),
       "Identidad inválida o duplicada en " + path);
     ids.add(detail.id);

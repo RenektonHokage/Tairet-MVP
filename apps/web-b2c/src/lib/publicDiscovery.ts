@@ -15,7 +15,7 @@ import { indexedVenue } from "./publicSeo";
 import { placeReference } from "./venueCategories";
 import { rememberPublishedVenues } from "@/components/prelaunch/analyticsRuntime";
 
-export type Venue = LocalListItem;
+export type Venue = LocalListItem & { district?: string };
 export type Kind = Venue["type"];
 export const categoryName = { bar: "Bares", club: "Discotecas" } as const;
 const featuredSlug: Partial<Record<Kind, string>> = { club: "ce-la-vie" };
@@ -77,7 +77,7 @@ export function hoursLabel(v: Pick<Venue, "slug" | "type" | "commercial_mode" | 
 
 // A previously reviewed area and its street belong to one site, even if the
 // venue keeps the same ID when it moves.
-function discoveryDetail(venue: Venue) {
+function discoveryDetail(venue: Pick<Venue, "type" | "slug" | "id" | "name" | "city" | "latitude" | "longitude">) {
   const detail = indexedVenue(venueUrl(venue), venue.id, venue.name, venue.city?.trim() ?? "");
   if (detail?.discoveryArea && (!detail.geo ||
       detail.geo[0] !== venue.latitude || detail.geo[1] !== venue.longitude)) return;
@@ -86,8 +86,14 @@ function discoveryDetail(venue: Venue) {
 
 function withDiscoveryArea(venue: Venue): Venue {
   if (venue.location?.trim() || venue.type !== "bar" || venue.commercial_mode !== "informational") return venue;
-  const area = discoveryDetail(venue)?.discoveryArea;
-  return area ? { ...venue, location: area } : venue;
+  const detail = discoveryDetail(venue);
+  return detail?.discoveryArea ? { ...venue, location: detail.discoveryArea, district: detail.district } : venue;
+}
+
+export function profileArea(local: LocalInfo) {
+  if (local.location?.trim() || local.type !== "bar" || local.commercial_mode !== "informational") return local.location;
+  const detail = discoveryDetail(local);
+  return detail && detail.address === local.address?.trim() ? detail.district : null;
 }
 
 // Keep the original street reference searchable alongside a catalog zone.

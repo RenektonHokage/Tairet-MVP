@@ -172,7 +172,7 @@ export function normalizeForSearch(value: string): string {
 }
 
 export function normalizeDiscoveryText(value: string): string {
-  return normalizeForSearch(value).replace(/\bregueton\b/g, "reggaeton");
+  return normalizeForSearch(value).replace(/\bregueton\b/g, "reggaeton").replace(/\bykua\b/g, "ycua");
 }
 
 function includesNormalized(haystack: string, needle: string): boolean {

@@ -24,7 +24,7 @@ import {
   type Kind,
   type Venue,
 } from "@/lib/publicDiscovery";
-import { normalizeForSearch, parseSearchParams } from "@/lib/search";
+import { normalizeDiscoveryText, normalizeForSearch, parseSearchParams } from "@/lib/search";
 import { nextOpeningDay, requestedOpenings } from "@/lib/catalogDates";
 import { catalogCity, catalogQuery, matchesCatalogQuery } from "@/lib/catalogQuery";
 import { categoryIntro, categoryLocation, venueCategoryPage } from "@/lib/venueCategories";
@@ -166,6 +166,8 @@ function latestCatalogParams(pathname: string) {
   return current.pathname === pathname ? new URLSearchParams(current.search) : null;
 }
 
+const zoneKey = (zone: string) => normalizeDiscoveryText(zone).replace(/^zona\s+/, "");
+
 export default function VenueCatalog({
   kind,
   cityOnly = false,
@@ -208,6 +210,13 @@ export default function VenueCatalog({
   const references = new Map(venues.map(v => [v.id, venueReference(v)]));
   const zones = [...new Set(venues.flatMap(v => v.location?.trim() ? [v.location.trim()] : []))]
     .sort((a, b) => a.localeCompare(b, "es"));
+  // Keep earlier links by district usable without listing the same zone twice.
+  const selectedZones = state.zones.map(value => {
+    const key = zoneKey(value);
+    return zones.find(zone => zoneKey(zone) === key)
+      ?? venues.find(v => v.district && zoneKey(v.district) === key)?.location
+      ?? value;
+  });
   const dated = search.when !== undefined;
   const openValue = dated ? "" : search.hours ??
     (params.get("openNow") === "1" ? "now" : state.openToday ? "today" : "");
@@ -224,8 +233,8 @@ export default function VenueCatalog({
             (a) => normalizeForSearch(a) === normalizeForSearch(t),
           ),
         )) &&
-      (!state.zones.length ||
-        state.zones.some(
+      (!selectedZones.length ||
+        selectedZones.some(
           (z) => normalizeForSearch(z) === normalizeForSearch(v.location ?? "") ||
             normalizeForSearch(z) === normalizeForSearch(references.get(v.id) ?? ""),
         )) &&
@@ -314,7 +323,7 @@ export default function VenueCatalog({
         <select
           aria-label="Zona"
           disabled={!zones.length}
-          value={state.zones[0] ?? ""}
+          value={selectedZones[0] ?? ""}
           onChange={(e) => patch({ zones: e.target.value })}
         >
           <option value="">Zona</option>
@@ -394,7 +403,7 @@ export default function VenueCatalog({
     values: string[],
     all: string,
   ) {
-    const chosen = field === "zones" ? state.zones : state.tags;
+    const chosen = field === "zones" ? selectedZones : state.tags;
     return (
       <fieldset>
         <legend>{label}</legend>
@@ -472,7 +481,7 @@ export default function VenueCatalog({
                 onChange={(e) => patch({ q: e.target.value })}
               />
             </label>
-            <div className="dis-desktop-filters">
+            <div className="dis-desktop-filters" data-long-zone={(selectedZones[0]?.length ?? 0) > 16 || undefined}>
               {filters}
               {sort}
             </div>
