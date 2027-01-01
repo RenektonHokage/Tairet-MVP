@@ -1,4 +1,8 @@
-# Bares · Estado al 04/12/2026
+# Bares · Catálogo al 01/01/2027
+
+`VERIFIED_RUNTIME` El catálogo público tiene diez bares informativos, cinco en Asunción y cinco en San Bernardino. [La Carossa](https://www.tairet.com.py/bar/sanber-la-carossa) se incorporó en [14.5.4](../bars/REGISTRO_TANDAS_B2C.md). Las consultas se dirigen al local. Esta tanda no habilitó gestión comercial.
+
+## Antecedente del 04/12/2026
 
 `VERIFIED_RUNTIME` Hay **diez bares informativos publicados**. A los seis del primer lote se sumaron Capitão Bar Carmelitas, Bar Nacional, Recoleto y Los López Bar de Río en `a4dd0ea`. Conservan sus fichas, medios y contacto directo para reservas. [Catálogo publicado](../bars/POSTLANZAMIENTO_B2C.md)
 

@@ -4,7 +4,7 @@ Usá esta guía para retomar el trabajo de búsqueda orgánica. Antes de editar,
 
 ## Estado de referencia
 
-**Publicado · `VERIFIED_RUNTIME` según los cierres del 31/12/2026, hora de Paraguay.** El B2C sirve `3155269` desde las 18:29. Conserva 20 locales, seis categorías, 16 fiestas vigentes de Año Nuevo y 11 de Navidad en archivo. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 49 URL y 48 fechas verificadas. Estos números corresponden a ese corte y cambian con cada tanda.
+**Publicado · `VERIFIED_RUNTIME` al 01/01/2027, 13:15 de Paraguay.** El B2C sirve `fa245f1`. Hay 22 locales informativos y seis categorías. El [sitemap oficial](https://www.tairet.com.py/sitemap.xml) contiene 34 URL. La guía, 16 fiestas de Año Nuevo y 11 de Navidad se conservan en archivo y quedan fuera del sitemap. Estos números corresponden a ese corte y cambian con cada tanda.
 
 **Etapas 14.3.1 a 14.3.3.** Se publicaron las descripciones de [Chinchilla](https://www.tairet.com.py/bar/chinchilla), [Cé La Vie](https://www.tairet.com.py/club/ce-la-vie) y [Ko’ape Rooftop](https://www.tairet.com.py/bar/koape-rooftop) según los servicios de cada ficha. La medición por intención está en el repositorio y se ejecuta fuera del sitio. Se conservan títulos, diseño, URL y modalidades comerciales. El próximo rastreo de Google y el efecto sobre los clics siguen pendientes de verificación.
 
@@ -121,6 +121,14 @@ Leé `zonas`, `intenciones` y `por_zona` por separado. Cada fila elegible cuenta
 **VERIFIED_REPOSITORY · Validación local sobre `1105754`.** Se compararon 93 documentos y las 49 URLs del sitemap. Se verificaron 192 pruebas unitarias, 32 escenarios SEO de navegador y los recorridos de las fichas y categorías en Chromium a 390, 768 y 1440 px y WebKit a 390 px. Las consultas se probaron con datos locales y las fechas con reloj simulado. Sin verificación física ni evidencia de resultados nuevos en Google. El lint global reproduce los seis errores y diez advertencias de la base. El análisis de los archivos modificados pasó.
 
 **VERIFIED_RUNTIME · 31/12/2026.** Pasaron los controles de 49 páginas y 124 comprobaciones de navegación y contenido en el sitio público. [Cierre de la tanda](../bars/REGISTRO_TANDAS_B2C.md). En futuras actualizaciones, conservar identidad, visibilidad, coordenadas y medios. Regenerar el índice desde el detalle completo, revisar los destinos y actualizar las fechas del sitemap solo donde corresponda al cambio efectivo.
+
+## San Bernardino · 14.5.4 y cierre de Fin de Año
+
+**01/01/2027 · `fa245f1`.** [La Carossa](https://www.tairet.com.py/bar/sanber-la-carossa) y [TAO × Bruja](https://www.tairet.com.py/club/sanber-tao) completan cinco bares y tres discotecas de Sanber. [Registro y recuperación](../bars/REGISTRO_TANDAS_B2C.md).
+
+- Para una [programación sin horario](../../apps/web-b2c/src/lib/clubPosterDates.ts), comprobar la identidad informativa de la sede y el afiche vigente. Cargar las fechas y los artistas anunciados, dejar la hora vacía y regenerar el índice. Probar «FARO 16/01» y «FARO 09/01». Una noche anunciada permite encontrar el local por fecha. No acredita que esté abierto, que tenga entradas a la venta o que exista un evento independiente. Al terminar el ciclo, revisar la descripción, la programación y los medios antes de regenerar las páginas.
+- En el bar, conservar el turno excepcional del 01/01 y el inicio del horario de verano del 02/01 en el HTML de la ficha y las categorías. No proyectar la semana estacional como horario anual. Si cambia el régimen, revisar tanto el horario de la sede como la excepción.
+- Al cerrar la última noche confirmada en [calendar.ts](../../apps/web-b2c/src/components/yearEnd/guide/calendar.ts), probar el modo `--closed` de los controles SEO. Verificar portada, guía, planes compartidos y fichas por URL directa. Las páginas archivadas conservan canónica y códigos, llevan `noindex` y salen del sitemap. El cambio del índice de Google depende de un rastreo posterior.
 
 ## Control y continuidad
 

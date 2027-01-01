@@ -19,6 +19,8 @@ El catálogo informativo tiene corte del **31/12/2026**, hora de Asunción. Las 
 
 ## Publicaciones de referencia
 
+`VERIFIED_RUNTIME` El 01/01/2027 a las 13:15 de Paraguay se comprobó `fa245f1` en ambos dominios. San Bernardino suma La Carossa y TAO × Bruja, con ocho locales informativos. La guía y las 27 fiestas de fin de año están archivadas. [Cierre 14.5.4](bars/REGISTRO_TANDAS_B2C.md) · [Guía SEO](seo/SEO_B2C.md).
+
 `VERIFIED_RUNTIME` El 31/12/2026 a las 20:53 de Paraguay quedó publicado `693ee0c`. SEO 14.5.1 a 14.5.3 comprende la ciudad y categorías de Sanber, la agenda de Amelia y Papaya, las búsquedas de bares y los horarios de temporada. [Cierre de la tanda](bars/REGISTRO_TANDAS_B2C.md) · [Guía SEO](seo/SEO_B2C.md).
 
 `VERIFIED_RUNTIME` El 31/12/2026 a las 18:29 de Paraguay se publicó `3155269` en el B2C. SEO 14.4.1 a 14.4.3 distingue las zonas de salida de la dirección exacta, amplía las búsquedas de bares y permite medir intención por zona. [Guía de SEO](seo/SEO_B2C.md) · [Cierre](bars/REGISTRO_TANDAS_B2C.md).

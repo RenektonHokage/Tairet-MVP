@@ -1,4 +1,8 @@
-# Discotecas · Estado al 04/12/2026
+# Discotecas · Catálogo al 01/01/2027
+
+`VERIFIED_RUNTIME` El catálogo público tiene doce discotecas informativas, nueve en Asunción y tres en San Bernardino. [TAO × Bruja](https://www.tairet.com.py/club/sanber-tao) se incorporó en [14.5.4](../bars/REGISTRO_TANDAS_B2C.md) con seis fechas y contacto de mesas. Esta tanda no habilitó ventas, emisión de pases ni cobros.
+
+## Antecedente del 04/12/2026
 
 `VERIFIED_RUNTIME` Hay **nueve discotecas informativas publicadas**. A las seis de `b5dc54d` se incorporaron McCarthy’s Irish Pub, Space y Qmas en `a4dd0ea`. Estas fichas muestran información de acceso y contacto. `REPORTED` El titular de TAIRET está diseñando el panel definitivo de Discotecas. [Catálogo publicado](../bars/POSTLANZAMIENTO_B2C.md)
 
