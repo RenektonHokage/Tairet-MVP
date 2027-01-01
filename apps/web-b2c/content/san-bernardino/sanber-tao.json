@@ -1,0 +1,53 @@
+{
+  "id": "8dfb7ba1-ebd6-4f10-bd57-0e9095a3efb3",
+  "slug": "sanber-tao",
+  "name": "TAO × Bruja",
+  "type": "club",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "city": "San Bernardino",
+  "location": null,
+  "address": "PP46+4VF, San Bernardino",
+  "latitude": -25.294309,
+  "longitude": -57.2869695,
+  "min_age": 18,
+  "attributes": [],
+  "description": "Seis sábados de verano en San Bernardino. Mirá el calendario en la galería. Reservas de mesas por WhatsApp o con Tao Friends.",
+  "additional_info": [
+    "Mesas: Mesa"
+  ],
+  "hours": [],
+  "opening_hours": null,
+  "phone": null,
+  "whatsapp": "+595987875423",
+  "gallery": [
+    {
+      "id": "logo-portada",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-tao/logo-15a8743600a8.png",
+      "kind": "cover",
+      "path": "locales/sanber-tao/logo-15a8743600a8.png",
+      "order": 0
+    },
+    {
+      "id": "portada-logo",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-tao/portada-c2326b4a8043.png",
+      "kind": "hero",
+      "path": "locales/sanber-tao/portada-c2326b4a8043.png",
+      "order": 1
+    },
+    {
+      "id": "2027-01-02-programacion",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-tao/programacion-verano-2027-39c2ccc7436d.jpg",
+      "kind": "carousel",
+      "path": "locales/sanber-tao/programacion-verano-2027-39c2ccc7436d.jpg",
+      "order": 2
+    },
+    {
+      "id": "2027-01-02-apertura",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-tao/2027-01-02-apertura-76f0928bfe24.png",
+      "kind": "carousel",
+      "path": "locales/sanber-tao/2027-01-02-apertura-76f0928bfe24.png",
+      "order": 3
+    }
+  ]
+}

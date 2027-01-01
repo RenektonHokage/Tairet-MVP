@@ -82,6 +82,7 @@ export function sanberBarPlans(description: string) {
   const plans: string[] = [];
   if (/\bcon m[uú]sica al atardecer\b/i.test(description)) plans.push("Atardecer");
   if (/^Bar frente al lago\b/i.test(description)) plans.push("Vista al lago");
+  if (/^Restaurante peruano con barra de pisco\b/i.test(description)) plans.push("Restaurante peruano", "Barra de pisco");
   if (/\bcon meriendas?\b/i.test(description)) plans.push("Meriendas");
   if (/\bcon (?:meriendas?(?:, | y ))?cenas?\b/i.test(description)) plans.push("Cenas");
   return plans;

@@ -10,7 +10,7 @@ import venues from "../src/content/venues.public.json";
 import details from "../src/content/venueDetails.public.json";
 import parties from "../src/components/yearEnd/guide/program.json";
 import { octoberPaths, resolvePublicEntry, withdrawnAsuncionBars, yearEndPaths } from "../src/components/prelaunch/publicPaths";
-import { indexedVenueAddress, publicSchemas, publicSeo, schemaIds, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
+import { guideArchived, indexedVenueAddress, publicSchemas, publicSeo, schemaIds, siteOrigin, venueCategory, venueSchema } from "../src/lib/publicSeo";
 import { categoryLocation, placeReference, venueCategoryPage } from "../src/lib/venueCategories";
 import { parseSearchParams, publicVenueAttributes, serializeSearchState } from "../src/lib/search";
 
@@ -220,7 +220,7 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
     ...Array.from(source.matchAll(/<loc>([^<]+)<\/loc>/g), m => new URL(m[1]).pathname),
     ...Object.keys(venues),
     ...yearEndPaths.filter(path => !publicSeo(path)?.archived),
-  ];
+  ].filter(path => !publicSeo(path)?.archived);
   const published = new Set(paths);
   assert.equal(published.size, paths.length);
   const reached = new Set(["/"]);
@@ -237,8 +237,8 @@ test("El HTML inicial enlaza el catálogo público completo sin depender de Java
     }
   }
   assert.deepEqual(reached, published);
-  assert.match(publicSeo("/fin-de-ano/guia")!.title, /Guía de fiestas de Año Nuevo 2027/);
-  assert.equal(yearEndPaths.filter(path => publicSeo(path)?.archived).length, 11);
+  assert.match(publicSeo("/fin-de-ano/guia")!.title, guideArchived ? /Edición finalizada/ : /Guía de fiestas/);
+  assert.equal(yearEndPaths.filter(path => publicSeo(path)?.archived).length, 27);
 });
 
 test("Cada ciudad enlaza sus fichas una sola vez, incluso fuera de las destacadas", () => {
@@ -261,9 +261,16 @@ test("Cada ciudad enlaza sus fichas una sola vez, incluso fuera de las destacada
 test("Guía y convocatoria tienen distintas intenciones y el listado inicial respeta las fechas de Paraguay", () => {
   const guide = publicSeo("/fin-de-ano/guia")!;
   const call = publicSeo("/fin-de-ano")!;
-  assert.match(guide.title, /Año Nuevo 2027 en Asunción y Luque/);
+  assert.match(guide.title, /Edición finalizada/);
   assert.match(call.title, /Sumá tu fiesta/);
-  assert.ok(publicNavigation(call).includes('href="/fin-de-ano/guia"'));
+  assert.ok(!publicNavigation(call).includes('href="/fin-de-ano/guia"'));
+  for (const path of ["/fin-de-ano/guia", ...yearEndPaths]) {
+    const page = publicSeo(path)!;
+    assert.equal(page.archived, true);
+    assert.equal(page.canonical, siteOrigin + path);
+    assert.deepEqual(publicSchemas(page), []);
+    assert.match(renderPage(publicTemplate, page), /name="robots" content="noindex/);
+  }
   const rows = publicNavigation(guide).split("</li>");
   for (const party of parties) {
     const href = "/fin-de-ano/fiesta/" + party.slug;
@@ -438,6 +445,15 @@ test("Ciudad, perfil y lista priorizan la categoría de su ciudad sin duplicar e
   assert.match(publicNavigation(publicSeo("/asuncion/bares")!), /Costanera · Bar flotante/);
   assert.match(publicSeo("/asuncion/discotecas")!.title, /Discotecas y boliches en Asunción/);
   assert.match(publicSeo("/club/sanber-papaya-park")!.description, /02\/01\/2027 al 06\/02\/2027/);
+});
+
+test("La Carossa mantiene la excepción del 01/01 y el inicio del horario corrido en ficha y categorías", () => {
+  const template = readFileSync("index.html", "utf8");
+  for (const route of ["/bar/sanber-la-carossa", "/bares", "/san-bernardino/bares"]) {
+    const html = renderPage(template, publicSeo(route));
+    assert.ok(html.includes("01/01/2027 · 19:00–00:00 hs"), route);
+    assert.ok(html.includes("Desde el 02/01/2027 · Lun a Dom: 12:00–00:00 hs"), route);
+  }
 });
 
 test("PuraPinta y Villa Aurora distinguen temporada de semana permanente en el HTML inicial", () => {
@@ -1041,13 +1057,13 @@ test("Sanber distingue la agenda de los clubes, los turnos dobles y los cierres 
   assert.ok(!html.includes("Wynwood"));
 });
 
-test("public documents have canonical URLs and only the finished campaign is excluded", () => {
+test("Los documentos mantienen sus canónicas y excluyen de búsqueda las campañas finalizadas", () => {
   for (const path of ["/", ...octoberPaths, "/halloween/fiesta/wave-milena-adamis"]) {
     const page = publicSeo(path);
     assert.ok(page, path);
     const canonicalPath = path === "/inicio" ? "/" : path === "/zona/asuncion" ? "/asuncion" : path === "/zona/san-bernardino" ? "/san-bernardino" : path;
     assert.equal(page.canonical, siteOrigin + canonicalPath);
-    assert.equal(page.archived, path.startsWith("/halloween"));
+    assert.equal(page.archived, path.startsWith("/halloween") || path === "/fin-de-ano/guia");
     assert.deepEqual(publicSeo(path + (path === "/" ? "" : "/") + "index.html"), page);
   }
   assert.equal(publicSeo("/")?.title, "TAIRET | Bares, discotecas y eventos en Paraguay");

@@ -5,18 +5,18 @@ import { siteOrigin } from "../src/lib/publicSeo";
 // Sin fecha comprobada se conserva solo loc (p. ej. la agenda dinámica de /eventos).
 const lastModified: Readonly<Record<string, string>> = {
   // Convocatoria f6da390, portada y ciudades 90e95f9/d4e1866/9f31899,
-  // Guía, zonas de bares (14.4) y temporada de Sanber (14.5) el 31/12.
-  "/": "2026-12-28",
+  // Fin de edición y altas informativas de Sanber (14.5.4) el 01/01.
+  "/": "2027-01-01",
   "/sobre/que-es-tairet": "2026-12-28",
   "/asuncion": "2026-12-28",
-  "/bares": "2026-12-31",
-  "/discotecas": "2026-12-31",
-  "/fin-de-ano": "2026-12-26",
+  "/bares": "2027-01-01",
+  "/discotecas": "2027-01-01",
+  "/fin-de-ano": "2027-01-01",
   "/asuncion/bares": "2026-12-31",
   "/asuncion/discotecas": "2026-12-30",
-  "/san-bernardino": "2026-12-31",
-  "/san-bernardino/bares": "2026-12-31",
-  "/san-bernardino/discotecas": "2026-12-31",
+  "/san-bernardino": "2027-01-01",
+  "/san-bernardino/bares": "2027-01-01",
+  "/san-bernardino/discotecas": "2027-01-01",
   "/fin-de-ano/guia": "2026-12-31",
 
   // Fichas y marcado 8717b6b. Horario de Chinchilla ef7868e y barrio de Mala Vecina 14.4.
@@ -27,6 +27,7 @@ const lastModified: Readonly<Record<string, string>> = {
   "/bar/recoleto": "2026-12-28",
   "/bar/sanber-hetu": "2026-12-31",
   "/bar/sanber-kessel": "2026-12-28",
+  "/bar/sanber-la-carossa": "2027-01-01",
   "/bar/sanber-purapinta": "2026-12-31",
   "/bar/sanber-villa-aurora": "2026-12-31",
   "/club/anormal": "2026-12-28",
@@ -38,6 +39,7 @@ const lastModified: Readonly<Record<string, string>> = {
   "/club/qmas": "2026-12-28",
   "/club/sanber-amelia": "2026-12-31",
   "/club/sanber-papaya-park": "2026-12-31",
+  "/club/sanber-tao": "2027-01-01",
   "/club/space": "2026-12-28",
   "/club/wynwood-asuncion": "2026-12-28",
 

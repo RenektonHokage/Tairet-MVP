@@ -123,8 +123,10 @@ export default function YearEndGuide() {
           </div>
         </section>
         {sharedPlan !== null && (
-          <PartyPlanDialog entries={readSharedPlan(sharedPlan)} now={now} mode="shared" onClose={closeSaved}
-            excluded={excluded} onSelection={setExcluded} temporary={false} onRemove={toggleFavorite} />
+          <div className="year-guide" style={{ display: "contents" }}>
+            <PartyPlanDialog entries={readSharedPlan(sharedPlan)} now={now} mode="shared" onClose={closeSaved}
+              excluded={excluded} onSelection={setExcluded} temporary={false} onRemove={toggleFavorite} />
+          </div>
         )}
       </PublicLayout>
     );

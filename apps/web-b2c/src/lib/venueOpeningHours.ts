@@ -1,5 +1,6 @@
 import { monthLine, months } from "./operationalDay";
 import type { VenueDetail } from "./publicSeo";
+import { summerStart } from "./specialHours";
 
 const labels = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -14,6 +15,8 @@ export function midnightNote(dayKey: string) {
 }
 
 export function profileWeekLines(venue: VenueDetail) {
+  const start = venue.seasonalHours && summerStart(venue.id);
+  if (start) return [start.special, ...venue.regularHours.map(line => "Desde el " + start.from + " · " + line)];
   if (!venue.midnightNextDays?.length) return venue.regularHours;
   return venue.regularHours.map(line => {
     const day = labels.indexOf(line.split(":")[0]);

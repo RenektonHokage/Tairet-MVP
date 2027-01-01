@@ -3,7 +3,7 @@ const month = new Intl.DateTimeFormat("es-PY", { month: "short", timeZone: "UTC"
 
 // Add only civil start dates whose last overnight closing was confirmed.
 // A ticket deadline or the visitor's clock cannot archive a whole night.
-const archivedDates = new Set(["2026-12-25"]);
+const archivedDates = new Set(["2026-12-25", "2026-12-31", "2027-01-01"]);
 export function archivedParty(event: { date: string }) {
   return archivedDates.has(event.date);
 }

@@ -1,0 +1,174 @@
+{
+  "id": "9876e847-ed9d-4681-ae06-ca97afa89df0",
+  "slug": "sanber-la-carossa",
+  "name": "La Carossa San Bernardino",
+  "type": "bar",
+  "commercial_mode": "informational",
+  "visibility": "published",
+  "city": "San Bernardino",
+  "location": null,
+  "address": "Yegros 840",
+  "latitude": -25.3068303,
+  "longitude": -57.2945374,
+  "description": "Restaurante peruano con barra de pisco, tiraditos y salón privado.",
+  "min_age": null,
+  "attributes": [
+    "Cocteles",
+    "Vinos"
+  ],
+  "additional_info": [
+    "Cubierto de restaurante de ₲15.000 por persona.",
+    "Instagram: https://www.instagram.com/lacarossapy/"
+  ],
+  "hours": [],
+  "opening_hours": {
+    "version": 1,
+    "timezone": "America/Asuncion",
+    "days": {
+      "mon": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "tue": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "wed": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "thu": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "fri": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "sat": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      },
+      "sun": {
+        "closed": false,
+        "ranges": [
+          {
+            "start": "12:00",
+            "end": "00:00"
+          }
+        ]
+      }
+    }
+  },
+  "phone": null,
+  "whatsapp": "+595984672929",
+  "gallery": [
+    {
+      "id": "logo-portada",
+      "kind": "cover",
+      "path": "locales/sanber-la-carossa/logo-portada-48b6975b5a28.png",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/logo-portada-48b6975b5a28.png",
+      "order": 0
+    },
+    {
+      "id": "patio",
+      "kind": "interior",
+      "path": "locales/sanber-la-carossa/patio-e2c85bce9af8.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/patio-e2c85bce9af8.webp",
+      "order": 1
+    },
+    {
+      "id": "plato",
+      "kind": "hero",
+      "path": "locales/sanber-la-carossa/plato-41bc38bac5c9.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/plato-41bc38bac5c9.webp",
+      "order": 2
+    },
+    {
+      "id": "pato",
+      "kind": "food",
+      "path": "locales/sanber-la-carossa/pato-61f4c393d384.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/pato-61f4c393d384.webp",
+      "order": 3
+    },
+    {
+      "id": "barra",
+      "kind": "drinks",
+      "path": "locales/sanber-la-carossa/barra-3654ccebd1f6.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/barra-3654ccebd1f6.webp",
+      "order": 4
+    },
+    {
+      "id": "carta-digital",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-digital-8b7f79199f49.pdf",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-digital-8b7f79199f49.pdf",
+      "order": 5
+    },
+    {
+      "id": "carta-02",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-02-2ff007a6c555.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-02-2ff007a6c555.webp",
+      "order": 6
+    },
+    {
+      "id": "carta-03",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-03-bd535529a2b2.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-03-bd535529a2b2.webp",
+      "order": 7
+    },
+    {
+      "id": "carta-05",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-05-19eaaffb74f1.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-05-19eaaffb74f1.webp",
+      "order": 8
+    },
+    {
+      "id": "carta-09",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-09-2cdc623cd86f.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-09-2cdc623cd86f.webp",
+      "order": 9
+    },
+    {
+      "id": "carta-11",
+      "kind": "menu",
+      "path": "locales/sanber-la-carossa/carta-11-c883772a0452.webp",
+      "url": "https://omteyctmrgahavgfaodw.supabase.co/storage/v1/object/public/local-gallery/locales/sanber-la-carossa/carta-11-c883772a0452.webp",
+      "order": 10
+    }
+  ]
+}

@@ -92,6 +92,34 @@ test("Amelia abre el sábado, separa Linke-Arte de las mesas por Instagram y res
   assert.equal(a.additional_info.filter((s:string)=>s.startsWith("Mesas:") && s.includes("No incluye entradas")).length,3);
 });
 
+test("La Carossa distingue el 1 de enero del turno continuo de temporada", () => {
+  const bar: LocalInfo = JSON.parse(readFileSync("content/san-bernardino/sanber-la-carossa.json", "utf8"));
+  const today = (time: string) => specialToday(bar, new Date("2027-01-" + time + ":00-03:00"));
+  assert.equal(today("01T18:59")?.open, false);
+  assert.equal(today("01T19:00")?.open, true);
+  assert.equal(today("02T00:00")?.open, false);
+  assert.equal(today("02T12:00"), undefined);
+  assert.deepEqual(venueOpeningHours(details["/bar/sanber-la-carossa"]), []);
+});
+
+test("TAO solo anuncia fechas con su afiche y nunca ofrece una entrada ni inventa horarios", () => {
+  const tao: LocalInfo = JSON.parse(readFileSync("content/san-bernardino/sanber-tao.json", "utf8"));
+  const rows = details["/club/sanber-tao"].dates;
+  assert.equal(rows.length, 6);
+  assert.ok(rows.every(d => d.artist && !d.hours));
+  const season = (day: string) => clubSeason(tao, day, day)!;
+  assert.equal(clubTicketLinks(tao), undefined);
+  assert.deepEqual(season("2027-01-02").dates, []);
+  assert.equal(season("2027-01-02").gallery.length, 4);
+  assert.equal(season("2027-01-03").gallery.length, 3);
+  assert.equal(season("2027-02-06").tables, true);
+  assert.equal(season("2027-02-07").tables, false);
+  assert.equal(season("2027-02-07").gallery.length, 2);
+  for (const change of [{ id: "otro" }, { gallery: [] }, { commercial_mode: "affiliated_active" as const }]) {
+    assert.equal(clubSeason({ ...tao, ...change }, "2027-01-02", "2027-01-02"), undefined);
+  }
+});
+
 test("Amelia enlaza cada noche de enero y retira solo las mesas y afiches de la apertura al vencer", () => {
   const a: LocalInfo = JSON.parse(readFileSync("content/san-bernardino/sanber-amelia.json", "utf8"));
   const at = (time: string, patch: Partial<LocalInfo> = {}) => {

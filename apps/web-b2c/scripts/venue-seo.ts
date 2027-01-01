@@ -12,6 +12,7 @@ import type { VenueDetail as Detail } from "../src/lib/publicSeo";
 import { publicVenueAttributes } from "../src/lib/search";
 import { barReservationOptions } from "../src/lib/profileContacts";
 import { addDaysToIso } from "../src/lib/operationalDay";
+import { clubPosterDates } from "../src/lib/clubPosterDates";
 
 // An offline projection of approved public details. Never serialize the API response.
 type Profile = Pick<Detail, "id" | "city" | "address" | "description"> & Partial<Pick<LocalInfo,
@@ -147,6 +148,8 @@ function publicFacts(row: Profile, prior?: Detail) {
   assert(Array.isArray(attributes) && attributes.every(tag => typeof tag === "string" && tag.trim()), "Revisar atributos de " + row.slug);
   assert(minAge === null || (Number.isInteger(minAge) && minAge > 0), "Revisar edad de " + row.slug);
   const calendar = schedule(row, editorial);
+  const poster = clubPosterDates(row);
+  if (poster && !calendar.dates.length && !calendar.regularHours.length) calendar.dates = poster;
   // Only these public amenities from the visible information section are indexed.
   const amenities = row.type === "bar" && mode === "informational" && row.city === "San Bernardino"
     ? row.additional_info?.filter(item => item === "Admite mascotas." || item === "Tiene mesa de pool.") : undefined;

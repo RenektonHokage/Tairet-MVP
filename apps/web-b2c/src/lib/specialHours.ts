@@ -13,6 +13,14 @@ type Shift = {
 
 // Dates identify the night in Paraguay. A show after midnight may belong to the previous service day.
 const holidays: Record<string, { id: string; shifts: Shift[]; unconfirmedDay?: string }> = {
+  "sanber-la-carossa": {
+    id: "9876e847-ed9d-4681-ae06-ca97afa89df0",
+    // The uninterrupted summer schedule starts on 2 January.
+    shifts: [
+      { day: "2026-12-31", start: "12:00", end: "16:00" },
+      { day: "2027-01-01", start: "19:00", end: "00:00" },
+    ],
+  },
   "sanber-villa-aurora": {
     id: "ac0080ec-683e-42b6-a3e7-5f768549705f",
     shifts: [
@@ -51,6 +59,16 @@ const holidays: Record<string, { id: string; shifts: Shift[]; unconfirmedDay?: s
     ],
   },
 };
+
+// Static pages keep the effective date rather than freezing today's status.
+export function summerStart(id: string) {
+  const slug = "sanber-la-carossa";
+  if (holidays[slug].id !== id) return;
+  const [first] = specialSchedule({ slug, id, type: "bar", commercial_mode: "informational" }, "2027-01-01");
+  if (!first) return;
+  const label = (day: string) => day.split("-").reverse().join("/");
+  return { special: label(first.day) + " · " + first.label, from: label(addDaysToIso(first.day, 1)) };
+}
 
 export function specialSchedule(local: Venue, serviceDay: string) {
   const schedule = holidays[local.slug];

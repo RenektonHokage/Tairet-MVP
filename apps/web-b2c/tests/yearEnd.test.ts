@@ -27,7 +27,7 @@ import { pinOffsets } from "../src/components/discovery/map/pinLayout";
 import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
 import { resolvePublicEntry, yearEndPaths } from "../src/components/prelaunch/publicPaths";
 import { projectPosition, mapWidth, mapHeight } from "../src/components/discovery/map/projection";
-import { dateOptions, hasMultipleNights, hasUpcomingParties, season, when } from "../src/components/yearEnd/guide/calendar";
+import { archivedParty, dateOptions, hasMultipleNights, hasUpcomingParties, season, when } from "../src/components/yearEnd/guide/calendar";
 import routes from "../src/components/yearEnd/guide/routes.json";
 import { holidayRoutes } from "../scripts/holiday-routes";
 import { MAX_FAVORITES, planMessage, readSharedPlan, validFavorites, whatsappPlan } from "../src/components/yearEnd/guide/partyPlan";
@@ -163,7 +163,39 @@ test("La guía prioriza Año Nuevo el 26 y deja las fiestas finalizadas al final
   assert.deepEqual(result, [...result.filter(e => !finished(e, at)), ...result.filter(e => finished(e, at))]);
 });
 
-test("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
+test("El cierre de ambas noches conserva enlaces y favoritos sin volver a ofrecer las fiestas", () => {
+  assert.equal(parties.length, 27);
+  assert.ok(parties.every(archivedParty));
+  assert.deepEqual(listedParties, []);
+  assert.deepEqual(mapFilters, ["Todas"]);
+  assert.deepEqual(dates, dateOptions([]));
+  assert.deepEqual(mapParties("", "Todas"), []);
+  assert.equal(hasUpcomingParties(parties, "2027-01-01"), false);
+  const plan = readSharedPlan("ld.kk.wy");
+  assert.deepEqual(plan.map(p => p.slug), ["la-dulceria-xmas", "kova-kream", "wynwood-starlight"]);
+  assert.ok(plan.every(archivedParty));
+  const ids = parties.map(p => p.id);
+  assert.deepEqual(validFavorites(JSON.stringify(ids)), ids);
+  assert.equal(readGuideReturn({ tairetGuideMap: { filter: "Todas", selectedId: plan[1].id } }, ""), undefined);
+});
+
+// Replay the actual map and search tests against the last active selection.
+// Restore all three collections before the next test, including on failure.
+function duringNewYear(name: string, verify: () => void) {
+  test(name, t => {
+    const events = listedParties.splice(0, listedParties.length, ...parties.filter(e => season(e) === "Año Nuevo"));
+    const options = dates.splice(0, dates.length, ...dateOptions(listedParties));
+    const filters = mapFilters.splice(0, mapFilters.length, "Todas", "Año Nuevo");
+    t.after(() => {
+      listedParties.splice(0, listedParties.length, ...events);
+      dates.splice(0, dates.length, ...options);
+      mapFilters.splice(0, mapFilters.length, ...filters);
+    });
+    verify();
+  });
+}
+
+duringNewYear("El mapa permite elegir la celebración sin perder la búsqueda ni depender de favoritas", () => {
   assert.deepEqual(mapFilters, ["Todas", "Año Nuevo"]);
   assert.deepEqual(mapFilters.map(f => mapParties("", f).length), [16, 16]);
   assert.deepEqual(mapFilters.map(f => mapParties("mccarthys", f).length), [1, 1]);
@@ -181,7 +213,7 @@ test("El mapa permite elegir la celebración sin perder la búsqueda ni depender
   assert.equal(mapFilterForDate("2027-01-02"), "Todas");
 });
 
-test("Al volver desde una ficha se recuperan filtro, fiesta y cámara solo para resultados compatibles", () => {
+duringNewYear("Al volver desde una ficha se recuperan filtro, fiesta y cámara solo para resultados compatibles", () => {
   const events = mapParties("", "Año Nuevo");
   const selectedId = events.find(e => e.slug === "vertigo-austria")!.id;
   const camera = { group: events.map(e => e.id).join(), view: { x: 1550, y: 1290, scale: 1.2 } };
@@ -206,7 +238,7 @@ test("Al volver desde una ficha se recuperan filtro, fiesta y cámara solo para 
   assert.equal(readGuideReturn({ tairetGuideMap: { ...saved, camera: invalid } }, "")?.camera, null);
 });
 
-test("Los filtros del mapa móvil dejan los pines dentro del marco y fuera de los controles", () => {
+duringNewYear("Los filtros del mapa móvil dejan los pines dentro del marco y fuera de los controles", () => {
   for (const filter of mapFilters) {
     const events = mapParties("", filter);
     const points = events.map(e => projectPosition(e.geo[0], e.geo[1]));
@@ -253,16 +285,17 @@ test("Eventos muestra la guía solo si queda una fecha sin archivar desde hoy", 
   assert.equal(hasUpcomingParties([archived, open], archived.date), true);
   assert.equal(hasUpcomingParties([open], open.date), true);
   assert.equal(hasUpcomingParties([open], "2027-01-03"), false);
-  assert.equal(hasUpcomingParties([{ date: "2026-12-31" }], "2027-01-01"), true);
-  assert.equal(hasUpcomingParties([{ date: "2026-12-31" }], "2027-01-02"), false);
+  assert.equal(hasUpcomingParties([{ date: "2027-12-31" }], "2028-01-01"), true);
+  assert.equal(hasUpcomingParties([{ date: "2027-12-31" }], "2028-01-02"), false);
 });
 
 test("Guide and organizer pages have distinct public URLs and canonical metadata", () => {
-  assert.match(publicSeo(guidePath)!.title, /Guía de fiestas/);
+  assert.match(publicSeo(guidePath)!.title, /Fin de Año 2026 · Edición finalizada/);
   assert.match(publicSeo("/fin-de-ano")!.description, /Organizás/);
   assert.equal(publicSeo("/fin-de-ano/fiesta/umbral"), undefined);
   assert.deepEqual(parties.map(eventUrl), yearEndPaths);
   for (const pathname of [guidePath, ...yearEndPaths]) {
+    assert.equal(publicSeo(pathname)?.archived, true);
     assert.equal(publicSeo(pathname)?.canonical, siteOrigin + pathname);
     assert.equal(resolvePublicEntry({ pathname, search: "", hash: "" }, true), pathname + "#" + pathname);
   }
@@ -327,7 +360,7 @@ test("Un cierre de madrugada no agrega una fecha de inicio en la guía", () => {
   assert.equal(mapParties("volantis", "Navidad").length, 0);
 });
 
-test("COVER abre el 31 a las 23:59, conserva su identidad y sus tarifas vencen el 1 a las 02:00", () => {
+duringNewYear("COVER abre el 31 a las 23:59, conserva su identidad y sus tarifas vencen el 1 a las 02:00", () => {
   const [e] = filterParties("COVER", "2026-12-31");
   assert.deepEqual([e.slug, e.start, e.age, e.mode, e.entryUrl], ["cover-new-year", "23:59", "18", "consultas", ""]);
   assert.equal(e.id, "2026-12-31-cover-new-year");
@@ -374,7 +407,7 @@ test("Zazil usa la sede actual, envía entradas a Ticketea y mantiene los cinco 
   assert.ok(z.tables.every(t => t.state !== "Agotado"));
 });
 
-test("La guía y el mapa encuentran las mismas fiestas con y sin apóstrofos", () => {
+duringNewYear("La guía y el mapa encuentran las mismas fiestas con y sin apóstrofos", () => {
   assert.equal(filterParties("mcCarthys", "").length, 2);
   for (const spelling of ["McCarthy's", "McCarthy’s", "McCarthyʼs", "McCarthy´s"]) {
     assert.deepEqual(filterParties(spelling, ""), filterParties("mccarthys", ""));
@@ -382,7 +415,7 @@ test("La guía y el mapa encuentran las mismas fiestas con y sin apóstrofos", (
   }
 });
 
-test("La guía reconoce la celebración y conserva el orden de las fiestas vigentes por ciudad", () => {
+duringNewYear("La guía reconoce la celebración y conserva el orden de las fiestas vigentes por ciudad", () => {
   const ordered = editorialOrder("2026-12-26 18:00", listedParties);
   const query = "fiestas de año nuevo 2027 en Asunción";
   const inCity = ordered.filter(e => e.city === "Asunción");
@@ -398,7 +431,7 @@ test("La guía reconoce la celebración y conserva el orden de las fiestas vigen
   assert.equal(mapParties("fiestas de Navidad 2026", "Todas").length, 0);
 });
 
-test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de enero", () => {
+duringNewYear("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de enero", () => {
   for (const [day, queries] of [
     ["2026-12-31", ["31 de diciembre", "31 de diciembre del 2026", "31 dic", "31/12", "31/12/2026", "31/12/26", "diciembre 2026"]],
     ["2027-01-01", ["1 de enero", "01 ene", "01/01", "1/1/2027", "1/1/27", "enero"]],
@@ -427,7 +460,7 @@ test("Las búsquedas por fecha y el mapa distinguen el 31 de diciembre del 1 de 
   for (const q of ["1 de enero", "2028", "01"]) assert.equal(filterParties(q, "", [misleading]).length, 0);
 });
 
-test("Guía y mapa interpretan las horas de apertura copiadas de las tarjetas y las variantes musicales", () => {
+duringNewYear("Guía y mapa interpretan las horas de apertura copiadas de las tarjetas y las variantes musicales", () => {
   const halfPastMidnight = ["jacks-ologram-groovers", "boticario", "zazil"];
   for (const query of ["1 ene · 00:30", "1 ene 00:30", "01/01 — 00:30 hs.", "0:30h", "00.30 HS", "00:30 horas"]) {
     assert.deepEqual(filterParties(query, "", listedParties).map(e => e.slug), halfPastMidnight, query);
@@ -441,7 +474,7 @@ test("Guía y mapa interpretan las horas de apertura copiadas de las tarjetas y 
   assert.deepEqual(mapParties("Wynwood 06:00 hs", "Todas"), []);
 });
 
-test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos vinculados en la ciudad", () => {
+duringNewYear("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos vinculados en la ciudad", () => {
   assert.deepEqual(mapParties("Blindaje 10", "Todas").map(e => e.slug), ["boticario", "zazil"]);
   assert.deepEqual(mapParties("wynw", "Todas").map(e => e.slug), ["wynwood-starlight"]);
   const linked = parties.find(e => e.seriesVenueId)!;
@@ -452,7 +485,7 @@ test("La búsqueda parcial incorpora únicamente los nombres de sedes y ciclos v
   }
 });
 
-test("KÖVA conserva su URL, favoritos y planes y distingue tarifas y modalidades de las demás fiestas", () => {
+duringNewYear("KÖVA conserva su URL, favoritos y planes y distingue tarifas y modalidades de las demás fiestas", () => {
   const [mamba, kova, cover, ox, ce] = readSharedPlan("mb.kk.cv.ox.cl");
   assert.deepEqual([mamba.slug, mamba.start, mamba.age, mamba.mode], ["mamba-carmelitas", "00:00", "20", "consultas"]);
   assert.deepEqual([kova.slug, kova.date, kova.start, kova.age, kova.mode], ["kova-kream", "2026-12-31", "23:30", "18", "whatsapp"]);
@@ -548,7 +581,7 @@ test("El cierre de mesas no impide comprar entradas y los pases sin confirmar se
   assert.match(ol.conditions, /venta en puerta/);
 });
 
-test("La noche de Año Nuevo cruza medianoche incluso sin precios y respeta los cierres confirmados", () => {
+duringNewYear("La noche de Año Nuevo cruza medianoche incluso sin precios y respeta los cierres confirmados", () => {
   const [kova] = readSharedPlan("kk");
   assert.equal(finished({ ...kova, entries: [] }, "2027-01-01 00:01"), false);
   assert.equal(finished({ ...kova, end: "03:00" }, "2027-01-01 02:59"), false);
@@ -646,7 +679,7 @@ test("SAOKO Navidad tiene cuatro paquetes de mesa, con pases y crédito incluido
   assert.ok(s.tables.every(t => t.primary === s.tableUrl && t.passes === "Incluidas" && t.credit === t.price));
 });
 
-test("Vértigo y Noche Blanca comparten sede pero conservan sus fichas, edades y entradas en Entry", () => {
+duringNewYear("Vértigo y Noche Blanca comparten sede pero conservan sus fichas, edades y entradas en Entry", () => {
   const [vertigo, dlirio] = readSharedPlan("ve.dl");
   assert.deepEqual([vertigo.slug, dlirio.slug], ["vertigo-austria", "dlirio-noche-blanca"]);
   assert.deepEqual([vertigo.age, dlirio.age], ["18", "21"]);

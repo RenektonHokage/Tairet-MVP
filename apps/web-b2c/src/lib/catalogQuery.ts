@@ -226,7 +226,7 @@ export function matchesCatalogQuery(
       if (!named || !profile) return false;
       if (word.startsWith("consulta") && !profile.barService?.label.startsWith("Consultas")) return false;
       if (word.startsWith("horario") && !profile.regularHours.length &&
-        !profile.editorialHours?.length && !profile.dates.length) return false;
+        !profile.editorialHours?.length && !profile.dates.some(d => d.hours)) return false;
     } else if (!text.includes(word) && !(word.length >= 3 && compact.includes(word))) remaining.push(word);
   }
   if (!remaining.length && !query.agenda && !((needsTickets || needsTables) && profile?.dates.length)) return true;

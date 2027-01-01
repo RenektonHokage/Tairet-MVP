@@ -68,13 +68,14 @@ test("Un día explícito muestra el turno de la noche elegida y respeta cierres 
 
 test("El fin de semana de Sanber usa las fechas anunciadas una sola vez y corta a las 06:00", () => {
   const q = "boliches en Sanber este fin de semana";
-  const first = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
+  const first = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs", "sanber-tao": "" };
   assert.deepEqual(dayResults(q, "2026-12-28T21:00"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T05:59"), first);
   assert.deepEqual(dayResults(q, "2027-01-03T06:00"), {});
   assert.deepEqual(dayResults("boliches sábado en Sanber", "2027-01-06T19:00"), first);
   assert.deepEqual(dayResults(q, "2027-02-10T19:00"), {});
-  assert.deepEqual(Object.keys(dayResults("boliches hoy en Sanber", "2027-01-02T23:30")), Object.keys(first));
+  // A poster without doors or a price matches the date, not a live opening.
+  assert.deepEqual(Object.keys(dayResults("boliches hoy en Sanber", "2027-01-02T23:30")), ["sanber-amelia", "sanber-papaya-park"]);
   assert.deepEqual(dayResults("boliches ahora en Sanber", "2027-01-02T23:30"), {});
 });
 
@@ -166,9 +167,9 @@ test("Los descriptores del perfil identifican locales sin mezclar la sede ni el 
 
 test("Las fechas en lenguaje natural y numéricas muestran el turno de la noche elegida en Paraguay", () => {
   const december = "2026-12-28T17:00";
-  const both = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
+  const clubs = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs", "sanber-tao": "" };
   for (const date of ["2 enero", "02/01", "2/1/2027", "sábado 2 de enero de 2027"]) {
-    assert.deepEqual(dayResults("boliches de Sanber el " + date, december), both, date);
+    assert.deepEqual(dayResults("boliches de Sanber el " + date, december), clubs, date);
   }
   assert.deepEqual(dayResults("Papaya 2 enero", december), { "sanber-papaya-park": "23:00 hs" });
   assert.deepEqual(dayResults("Amelia 2 de enero", december), { "sanber-amelia": "21:30 hs" });
@@ -220,11 +221,11 @@ test("La fecha civil de un show de madrugada identifica su propia apertura solo 
 
 test("La agenda por mes conserva el año, la fecha del artista y la última noche vigente", () => {
   const at = "2026-12-31T18:00";
-  const both = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs" };
+  const clubs = { "sanber-amelia": "21:30 hs", "sanber-papaya-park": "23:00 hs", "sanber-tao": "" };
   const query = "boliches Sanber enero";
   assert.equal(catalogDestination(query), "/san-bernardino/discotecas?q=" + encodeURIComponent(query));
   for (const text of [query, "fechas en San Ber", "discotecas de Sanber sábados de enero de 2027"]) {
-    assert.deepEqual(dayResults(text, at), both, text);
+    assert.deepEqual(dayResults(text, at), clubs, text);
   }
   for (const text of ["Papaya fechas", "Papaya Park enero 2027", "Papaya agenda febrero", "Darell enero"]) {
     assert.deepEqual(dayResults(text, at), { "sanber-papaya-park": "23:00 hs" }, text);
@@ -358,7 +359,7 @@ test("Reservas usa los canales publicados, sin incluir simples consultas", () =>
   assert.deepEqual(results("bares con reservas"), expected);
   assert.deepEqual(results("bares con reserva"), expected);
   const terrace = ["HETŪ Sunset Bar", "Kessel San Bernardino"];
-  const sanber = [...terrace, "PuraPinta Jardín Cervecero"];
+  const sanber = [...terrace, "La Carossa San Bernardino", "PuraPinta Jardín Cervecero"];
   assert.deepEqual(results("bares en Sanber con reservas"), sanber);
   assert.deepEqual(results("reservar en San Bernardino"), sanber);
   assert.deepEqual(results("bares con terrazas y reservas en Sanber"), terrace);
@@ -424,7 +425,8 @@ test("Cada nombre publicado con una consulta de su ficha identifica solo ese loc
   const now = new Date("2026-12-28T17:00:00-03:00");
   for (const [path, name] of Object.entries(names)) {
     const topic = venueTopics(details[path as keyof typeof details], "2026-12-28");
-    const terms = ["", "horarios", "cómo llegar", "ubicación"];
+    const terms = ["", "cómo llegar", "ubicación"];
+    if (path !== "/club/sanber-tao") terms.push("horarios");
     if (topic.menu) terms.push("carta");
     if (topic.tickets) terms.push("entradas");
     if (topic.tables) terms.push("mesas");
@@ -466,7 +468,7 @@ test("Los servicios de la ficha se buscan por nombre y respetan filtros y vigenc
     "Wynwood entradas abierto ahora", "Avenida España mesas", "Sanber entradas", "Plaza Moiety entradas"]) {
     assert.deepEqual(slugs(text), [], text);
   }
-  assert.deepEqual(slugs("reservar en San Bernardino"), ["sanber-hetu", "sanber-kessel", "sanber-purapinta"]);
+  assert.deepEqual(slugs("reservar en San Bernardino"), ["sanber-hetu", "sanber-kessel", "sanber-la-carossa", "sanber-purapinta"]);
 });
 
 test("Otra identidad o modalidad no hereda entradas ni mesas informativas por el nombre", () => {
@@ -560,7 +562,7 @@ test("La edad exacta, la música y las reservas conservan las restricciones de c
   assert.deepEqual(results("discotecas de música reguetón 18+ en Asu"), results("boliches de reggaetón +18 en Asunción"));
   assert.deepEqual(results("bares para reservar"), results("bares con reserva"));
   assert.deepEqual(results("¿Dónde puedo reservar una mesa en San Ber?"), [
-    "HETŪ Sunset Bar", "Kessel San Bernardino", "PuraPinta Jardín Cervecero",
+    "HETŪ Sunset Bar", "Kessel San Bernardino", "La Carossa San Bernardino", "PuraPinta Jardín Cervecero",
   ]);
   assert.deepEqual(results("bares sin reserva en Asu"), ["Mala Vecina"]);
   assert.deepEqual(results("bares para after office"), ["Recoleto"]);

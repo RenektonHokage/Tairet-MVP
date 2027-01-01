@@ -1,4 +1,5 @@
 import { datedHoursParts, profileHours, type LocalInfo } from "@/lib/locals";
+import { calendarPoster, clubPosterDates } from "@/lib/clubPosterDates";
 
 // Locales de Sanber, M4. Each listing belongs to one night, not to the venue in general.
 const papayaTickets: ReadonlyMap<string, `https://www.passline.com/eventos/${string}`> = new Map([
@@ -65,13 +66,16 @@ export function availableTicketDates(local: LocalInfo, serviceDay: string, date 
 // The gallery, schedule and offers turn over together at the end of the
 // operating night. Preserve the venue, its contacts and all undated media.
 export function clubSeason(local: LocalInfo, serviceDay: string, date: string) {
-  if (!clubTicketLinks(local)) return;
+  const poster = clubPosterDates(local);
+  if (!clubTicketLinks(local) && !poster) return;
   const opening = openingOffer(local, serviceDay, date);
   const dates = availableTicketDates(local, serviceDay, date);
   const closed = local.is_open_today === false ? local.operational_date || serviceDay : null;
   const visible = (iso: string) => iso >= serviceDay && iso !== closed;
-  const announced = new Set(profileHours(local).dates.map(row => row.iso).filter(visible));
+  const calendar = profileHours(local);
+  const announced = new Set((calendar.dates.length ? calendar.dates : poster ?? []).map(row => row.iso).filter(visible));
   const gallery = (local.gallery ?? []).filter(image => {
+    if (image.path === calendarPoster) return announced.size > 0;
     const poster = image.kind === "carousel" && /^(\d{4}-\d{2}-\d{2})-/.exec(image.id);
     return !poster || announced.has(poster[1]);
   });
@@ -79,10 +83,11 @@ export function clubSeason(local: LocalInfo, serviceDay: string, date: string) {
     const dated = /^(\d\d)\/(\d\d)\/(\d{4}): /.exec(line.trim());
     return !dated || visible([dated[3], dated[2], dated[1]].join("-"));
   });
-  const tables = hasOpeningOffer(local) ? !!opening && !opening.ended : dates.length > 0;
+  const tables = hasOpeningOffer(local) ? !!opening && !opening.ended
+    : poster ? announced.size > 0 : dates.length > 0;
   return {
     dates, tables, opening, gallery, hours,
-    provider: hasOpeningOffer(local) ? "Linke-Arte" : "Passline",
+    provider: poster ? undefined : hasOpeningOffer(local) ? "Linke-Arte" : "Passline",
   };
 }
 

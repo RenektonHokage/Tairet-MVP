@@ -6,6 +6,7 @@ import ProfileIdentity from "@/components/discovery/ProfileIdentity";
 import ClubEditorialOffers, { ClubOfferRows } from "@/components/club-profile/ClubEditorialOffers";
 import { clubSeason, clubTicketLinks, type ClubSeason } from "@/components/club-profile/clubTicketLinks";
 import { useProfileDay } from "@/components/discovery/ProfileHours";
+import { clubPosterDates } from "@/lib/clubPosterDates";
 import { clubProfileNotes } from "@/lib/clubConditions";
 import { clubProfileTopics, managedVenueFacts } from "@/lib/profileTopics";
 import { ProfileBack } from "@/components/discovery/ProfileActions";
@@ -59,7 +60,7 @@ const ClubProfile = () => {
   if (query.isError) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-page dis-status" role="alert"><p>No pudimos cargar la discoteca.</p><Button onClick={() => void query.refetch()}>Reintentar</Button></div></PublicLayout>;
   if (query.isPending || (query.fetchStatus !== "idle" && local?.commercial_mode !== "informational")) return <PublicLayout page="perfil" title="Discoteca"><div className="dis-profile"><ProfileSkeleton venue="club" /></div></PublicLayout>;
   if (!local) return <Navigate to="/404" replace />;
-  if (clubTicketLinks(local)) return <SeasonalClub key={local.id} local={local} />;
+  if (clubTicketLinks(local) || clubPosterDates(local)) return <SeasonalClub key={local.id} local={local} />;
   const current = verifiedCommercial && products?.local === verifiedCommercial && products.fetchedAt === query.dataUpdatedAt ? products : null;
   return <ClubContent local={local} current={current} loadingCatalog={!!verifiedCommercial && !current} />;
 };

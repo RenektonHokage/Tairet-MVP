@@ -86,6 +86,11 @@ function matchingDays(venues: LocalListItem[], when: CatalogWhen, today: string)
       if (special?.closed) continue;
       const live = current && venue.is_open_today ? venue.today_hours : null;
       const hours = special?.label ?? live ?? hoursFor(venue, index, day, today);
+      // Match confirmed dates without claiming an opening time or availability.
+      if (hours === "" && index.dates.some(d => d.iso === day && !d.hours && d.artist)) {
+        matches.set(venue.id, "");
+        break;
+      }
       if (!hours || hours === "Cerrado" || hours === "Solo eventos privados") continue;
       // A confirmed opening without a public time still matches. An empty
       // label deliberately prevents falling back to a different day's shift.

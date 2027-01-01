@@ -226,6 +226,35 @@
       "menu": true
     }
   },
+  "/bar/sanber-la-carossa": {
+    "id": "9876e847-ed9d-4681-ae06-ca97afa89df0",
+    "city": "San Bernardino",
+    "address": "Yegros 840",
+    "description": "Restaurante peruano con barra de pisco, tiraditos y salón privado.",
+    "image": "/venue-previews/41bc38bac5c9-480.webp",
+    "area": null,
+    "geo": [
+      -25.3068303,
+      -57.2945374
+    ],
+    "attributes": [
+      "Cocteles",
+      "Vinos"
+    ],
+    "minAge": null,
+    "barService": {
+      "label": "Reservas por WhatsApp",
+      "acceptsReservations": true
+    },
+    "regularHours": [
+      "Lun a Dom: 12:00–00:00 hs"
+    ],
+    "seasonalHours": true,
+    "dates": [],
+    "topics": {
+      "menu": true
+    }
+  },
   "/bar/sanber-purapinta": {
     "id": "fed7dbf2-f67f-49fb-9997-acadfde9ccf8",
     "city": "San Bernardino",
@@ -586,6 +615,56 @@
       "tickets": true,
       "tables": true,
       "until": "2027-02-06"
+    }
+  },
+  "/club/sanber-tao": {
+    "id": "8dfb7ba1-ebd6-4f10-bd57-0e9095a3efb3",
+    "city": "San Bernardino",
+    "address": "PP46+4VF, San Bernardino",
+    "description": "Seis sábados de verano en San Bernardino. Mirá el calendario en la galería. Reservas de mesas por WhatsApp o con Tao Friends.",
+    "image": "/venue-previews/c2326b4a8043-1280.webp",
+    "area": null,
+    "geo": [
+      -25.294309,
+      -57.2869695
+    ],
+    "attributes": [],
+    "minAge": 18,
+    "regularHours": [],
+    "dates": [
+      {
+        "iso": "2027-01-02",
+        "artist": "Summer Opening",
+        "hours": ""
+      },
+      {
+        "iso": "2027-01-09",
+        "artist": "Old Reggaetón con Cami Flecha",
+        "hours": ""
+      },
+      {
+        "iso": "2027-01-16",
+        "artist": "Wild Lights con FARO",
+        "hours": ""
+      },
+      {
+        "iso": "2027-01-23",
+        "artist": "Full Moon con Benja Giménez",
+        "hours": ""
+      },
+      {
+        "iso": "2027-01-30",
+        "artist": "Back to Cumbia Cheta con Mano Arriba",
+        "hours": ""
+      },
+      {
+        "iso": "2027-02-06",
+        "artist": "Carnaval",
+        "hours": ""
+      }
+    ],
+    "topics": {
+      "tables": true
     }
   },
   "/club/space": {

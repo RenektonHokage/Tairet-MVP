@@ -5,12 +5,18 @@ import { renderPage } from "../publicPageEntries";
 import { holidayRoutes } from "../scripts/holiday-routes";
 import { holidayPreviews } from "../scripts/holiday-previews";
 import { linkedVenues } from "../src/lib/holidayVenues";
-import { eventUrl, parties } from "../src/components/yearEnd/guide/program";
+import { eventUrl, parties, type Holiday } from "../src/components/yearEnd/guide/program";
 import { archivedParty, holidayTitle, season } from "../src/components/yearEnd/guide/calendar";
 import { holidayDocument, holidaySeo } from "../src/lib/holidaySeo";
-import { publicSeo, siteOrigin } from "../src/lib/publicSeo";
+import { publicSchemas, publicSeo, siteOrigin } from "../src/lib/publicSeo";
 
 const template = readFileSync("index.html", "utf8");
+
+// Exercise the active template without changing the published dates in the archive.
+function activeFixture(e: Holiday): Holiday {
+  return { ...e, date: e.date.endsWith("12-31") ? "2027-12-31" : "2028-01-01",
+    title: e.title.replace(/ 2027$/, " 2028") };
+}
 
 function party(slug: string) {
   const event = parties.find(item => item.slug === slug);
@@ -90,11 +96,20 @@ test("Solo una asociación explícita vincula al local y las líneas del cartel 
 });
 
 test("Las copias de tarjeta son más livianas, conservan el 4:5 y dejan el original como última opción", () => {
-  const previews = holidayPreviews("public");
-  assert.deepEqual(holidayPreviews("sin-copias-de-tarjeta"), {});
+  assert.deepEqual(holidayPreviews("public"), {});
+  const active = parties.filter(e => season(e) === "Año Nuevo").map(activeFixture);
+  const original = parties.splice(0, parties.length, ...active);
+  let previews;
+  try {
+    previews = holidayPreviews("public");
+    assert.deepEqual(holidayPreviews("sin-copias-de-tarjeta"), {});
+  } finally {
+    parties.splice(0, parties.length, ...original);
+  }
+  assert.equal(Object.keys(previews).length, 16);
   for (const e of parties) {
     const srcSet = previews[e.art];
-    if (archivedParty(e)) {
+    if (season(e) === "Navidad") {
       assert.equal(srcSet, undefined);
       continue;
     }
@@ -120,14 +135,15 @@ test("HTML inicial, imagen social, datos estructurados y enlaces salen de la mis
     const page = holidayDocument(e);
     const html = renderPage(template, publicSeo(path));
     const scripts = [...html.matchAll(/<script id="tairet-event-schema" type="application\/ld\+json">(.*?)<\/script>/g)];
-    assert.equal(page.archived, e.date === "2026-12-25");
-    assert.equal(scripts.length, page.archived ? 0 : 1);
+    assert.equal(page.archived, true);
+    assert.equal(scripts.length, 0);
     const preloads = [...html.matchAll(/<link [^>]*data-entry-flyer="([^"]+)" href="([^"]+)"/g)];
-    assert.deepEqual(preloads.map(m => [m[1], m[2]]), page.archived ? [] : [[path, e.art]]);
-    if (page.archived) {
-      assert.match(html, /noindex, follow/);
-      assert.match(html, /Evento finalizado/);
-    } else assert.deepEqual(JSON.parse(scripts[0][1]), page.holiday!.schema);
+    assert.equal(preloads.length, 0);
+    assert.match(html, /noindex, follow/);
+    assert.match(html, /Evento finalizado/);
+    assert.deepEqual(publicSchemas(page), []);
+    const live = publicSchemas({ ...page, archived: false });
+    assert.deepEqual(live.find(([id]) => id === "tairet-event-schema")?.[1], page.holiday!.schema);
     assert.ok(html.includes('rel="canonical" href="' + siteOrigin + path + '"'));
     for (const tag of ["og:image", "twitter:image"]) {
       assert.equal(html.split('"' + tag + '" content="' + siteOrigin + e.art + '"').length, 2);
@@ -173,9 +189,10 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
     assert.equal(page.title, holidayTitle(e));
     assert.ok(!titles.has(page.title));
     titles.add(page.title);
-    if (archivedParty(e)) {
+    assert.ok(page.description.startsWith("Evento finalizado."));
+    assert.doesNotMatch(page.description, /entradas|mesas/i);
+    if (season(e) === "Navidad") {
       assert.equal(page.title, e.title + " | Navidad 2026 | TAIRET");
-      assert.ok(page.description.startsWith("Evento finalizado."));
       continue;
     }
     if (season(e) !== "Año Nuevo") continue;
@@ -186,8 +203,9 @@ test("Año Nuevo conserva la identidad del flyer y distingue la ciudad sin dupli
     assert.ok(page.description.includes(e.date === "2026-12-31" ? "31 de diciembre de 2026" : "1 de enero de 2027"));
     if (e.start) assert.ok(page.description.includes(e.start));
     else assert.doesNotMatch(page.description, /\d\d:\d\d/);
-    assert.equal(page.description.includes("entradas"), e.entries.length > 0);
-    assert.equal(page.description.includes("mesas"), e.tables.some(t => t.state !== "Agotado"));
+    const live = holidaySeo(activeFixture(e), siteOrigin).description;
+    assert.equal(live.includes("entradas"), e.entries.length > 0);
+    assert.equal(live.includes("mesas"), e.tables.some(t => t.state !== "Agotado"));
     assert.doesNotMatch(page.description, /₲|Gs\.|https?:|wa\.me|disponibles/i);
   }
 });
@@ -202,20 +220,21 @@ test("La descripción distingue nombre y sede y no atribuye una tarifa sin confi
   assert.equal(vertigo.holiday!.schema.location.address.streetAddress, "Paseo Los Árboles, Av. San Martín y Sucre");
   assert.match(page("boticario").holiday!.schema.description, /Joaco Ojeda/);
   assert.match(page("ox-grupo-flo").description, /OX × Grupo Flo en CONMEBOL, Luque.*00:00/);
-  assert.match(page("wynwood-starlight").description, /^Starlight en Wynwood, Asunción/);
-  assert.match(page("jacks-ologram-groovers").description, /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
-  assert.match(page("saoko-the-first-night").description, /The First Night.*SAOKO.*LUX Club, Asunción/);
-  const consultations = { ...party("navikilk"), date: "2027-01-01", start: "" };
+  const live = (slug: string) => holidaySeo(activeFixture(party(slug)), siteOrigin).description;
+  assert.match(live("wynwood-starlight"), /^Starlight en Wynwood, Asunción/);
+  assert.match(live("jacks-ologram-groovers"), /^Jack’s Social Club y Jack’s Terrace, Asunción.*00:30/);
+  assert.match(live("saoko-the-first-night"), /The First Night.*SAOKO.*LUX Club, Asunción/);
+  const consultations = { ...activeFixture(party("navikilk")), start: "" };
   assert.match(holidaySeo(consultations, siteOrigin).description, /Asunción.*Consultas y reservas por WhatsApp/);
-  assert.doesNotMatch(page("space-new-year").description, /Space en Space/);
-  assert.doesNotMatch(page("oleary").description, /Rooftop en O’Leary/);
+  assert.doesNotMatch(live("space-new-year"), /Space en Space/);
+  assert.doesNotMatch(live("oleary"), /Rooftop en O’Leary/);
   assert.equal(page("oleary").holiday!.schema.startDate, "2027-01-01T01:00:00-03:00");
-  const shortName = { ...party("ox-grupo-flo"), title: "OX", place: "Box" };
+  const shortName = { ...activeFixture(party("ox-grupo-flo")), title: "OX", place: "Box" };
   assert.match(holidaySeo(shortName, siteOrigin).description, /^OX en Box, Luque/);
 });
 
 test("Las fichas describen el canal de cada gestión sin exponer contactos, precios ni ventas propias", () => {
-  const info = (slug: string) => holidayDocument(party(slug)).description;
+  const info = (slug: string) => holidaySeo(activeFixture(party(slug)), siteOrigin).description;
   assert.match(info("ox-grupo-flo"), /entradas en Ticketea y mesas por WhatsApp/);
   for (const slug of ["wynwood-starlight", "mccarthys-first-night"]) {
     assert.doesNotMatch(info(slug), /mesas/i);

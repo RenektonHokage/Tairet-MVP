@@ -54,10 +54,14 @@ function BarProfileContent({ slug }: { slug?: string }) {
   const contactInfo = { phone: local.phone, whatsapp: local.whatsapp, email: null };
   const galleryImages = getBarGalleryImages(local.gallery);
   const menus = local.gallery.filter(isMenuDocument);
+  const rooms = getBarCategory(local.gallery, "interior");
+  const categoryName = (category: Category) =>
+    category === "Interior" && rooms.length === 1 && rooms[0].id === "patio" && local.commercial_mode === "informational"
+      ? "Patio" : category;
   const hero = getHero(local.gallery) ?? galleryImages[0] ?? local.gallery.find(i => i.kind === "cover");
   const heroImage = hero ? { src: hero.url, alt: venueDisplayName } : null;
   const getCategoryImages = (category: Category) => getBarCategory(local.gallery, categoryToKind[category])
-    .map(image => ({ src: image.url, alt: `${venueDisplayName} - ${category}` }));
+    .map(image => ({ src: image.url, alt: `${venueDisplayName} - ${categoryName(category)}` }));
   const isMenu = selectedCategory === "Carta";
   const activeImages = selectedCategory ? getCategoryImages(selectedCategory) : [];
   function categoryButton(category: Category) {
@@ -75,7 +79,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
           ? "absolute inset-0 bg-gradient-to-tr from-black/80 via-transparent to-transparent"
           : "absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"} />
         <span className="absolute bottom-3 left-3 text-left text-white">
-          <strong className="block">{category}</strong>
+          <strong className="block">{categoryName(category)}</strong>
           {!photo && <small>{hasDocument ? "Ver documento" : "Fotos pendientes"}</small>}
         </span>
       </button>
@@ -152,7 +156,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
       <Dialog open={selectedCategory !== null} onOpenChange={() => setSelectedCategory(null)}>
         <DialogContent className={isMenu ? "dis-menu-gallery" : "max-w-4xl max-h-[90vh] overflow-y-auto"} aria-describedby={undefined}>
           <DialogHeader className={isMenu ? "dis-menu-gallery-head" : undefined}>
-            <DialogTitle>{isMenu ? "Carta de " + venueDisplayName : "Galería de " + selectedCategory + " - " + venueDisplayName}</DialogTitle>
+            <DialogTitle>{isMenu ? "Carta de " + venueDisplayName : "Galería de " + (selectedCategory && categoryName(selectedCategory)) + " - " + venueDisplayName}</DialogTitle>
           </DialogHeader>
           {isMenu ? (
             <div className="dis-menu-gallery-scroll">
@@ -185,7 +189,7 @@ function BarProfileContent({ slug }: { slug?: string }) {
           ) : activeImages.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
               {activeImages.map((image, index) => (
-                <button type="button" aria-label={"Ampliar " + selectedCategory + ", foto " + (index + 1)} key={image.src}
+                <button type="button" aria-label={"Ampliar " + (selectedCategory && categoryName(selectedCategory)) + ", foto " + (index + 1)} key={image.src}
                   className="overflow-hidden aspect-square cursor-pointer hover:opacity-90 transition-opacity"
                   onClick={() => setSelectedImage(image)}>
                   <img onError={e => { retryVenueOriginal(e.currentTarget); }} loading="lazy" decoding="async" sizes="(max-width: 600px) 45vw, 275px" srcSet={venueSrcSet(image.src)} src={image.src} alt={image.alt} className="w-full h-full object-cover" />

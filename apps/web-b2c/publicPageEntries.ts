@@ -36,7 +36,7 @@ function catalogSchedule(venue: VenueDetail, path: string) {
   const seasonal = profileSeasonLines(venue);
   const dates = venue.dates.map(d => {
     const act = path === "/san-bernardino/discotecas" && (d.announcement || d.artist);
-    return calendarDate(d.iso) + " · " + escapeHtml(d.hours) + (act ? " · " + escapeHtml(act) : "");
+    return [calendarDate(d.iso), escapeHtml(d.hours), act && escapeHtml(act)].filter(Boolean).join(" · ");
   });
   const label = venue.seasonalHours ? "Horario de temporada" : "Horario habitual";
   return (hours.length ? " · " + label + " · " + escapeHtml(hours.join(" · ")) : "") +
@@ -160,7 +160,9 @@ function initialContent(page: PublicSeo) {
   const season = seasonal.length ? "<h2>Horarios de temporada</h2>" + paragraphs(seasonal) : "";
   const extras = v.amenities?.length ? "<h2>Información adicional</h2>" + paragraphs(v.amenities) : "";
   const announcements: string[] = [];
-  const dates = v.dates.map(date => {
+  const posters = v.dates.filter(d => !d.hours && d.artist)
+    .map(d => `<p>${calendarDate(d.iso)} · ${escapeHtml(d.artist!)}</p>`);
+  const dates = v.dates.filter(d => d.hours).map(date => {
     const { iso, hours } = date;
     const label = calendarDate(iso);
     if ("announcement" in date && date.announcement) {
@@ -169,6 +171,7 @@ function initialContent(page: PublicSeo) {
     return `<p>${label} · ${escapeHtml(hours)}</p>`;
   });
   return facts + summary + week + season + extras + (dates.length ? "<h2>Horarios</h2>" + dates.join("") : "")
+    + (posters.length ? "<h2>Fechas anunciadas</h2>" + posters.join("") : "")
     + (announcements.length ? "<h2>Entradas por fecha</h2>" + announcements.join("") : "");
 }
 
